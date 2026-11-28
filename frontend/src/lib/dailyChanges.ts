@@ -79,7 +79,7 @@ export const BAND_LABELS: Record<Band, string> = {
   headline: "Ownership and sanctions",
   ceased: "Ceased",
   ceased_lapsed: "Ceased, on an LEI that had already lapsed",
-  record: "Record changed",
+  record: "Record changes",
   note: "Note only",
   new: "New LEI",
 };
@@ -305,7 +305,7 @@ export function rowsIn(day: DailyDay, band: Band): DailyRow[] {
 export const STRIP: { band: Band; label: string }[] = [
   { band: "headline", label: "ownership and sanctions" },
   { band: "ceased", label: "ceased" },
-  { band: "record", label: "record changed" },
+  { band: "record", label: "record changes" },
   { band: "new", label: "new LEIs" },
 ];
 
