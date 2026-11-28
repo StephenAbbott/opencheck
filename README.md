@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 634** — The daily changes page now names each sanctions or regulatory list a company was added to by its OpenSanctions title instead of its code.
+**Latest: Phase 635** — The daily changes page now says "record changes" instead of "record changed", in the counts strip and the section heading.
 
 → [Full development history](docs/status.md)
 
