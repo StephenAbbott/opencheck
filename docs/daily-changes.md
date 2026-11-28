@@ -79,7 +79,7 @@ never stored. The rest are graded:
 | `headline` | Ownership and sanctions | A direct or ultimate parent changed; a successor named; a completed merger, absorption, demerger or similar event; on OpenSanctions, a sanctions, export-control, debarment, enforcement or crime topic added, or the organisation added to a list of that kind | 20–90 |
 | `ceased` | Ceased | The entity became inactive, or a dissolution, liquidation or bankruptcy event completed, on an LEI that was current | 90–220 |
 | `ceased_lapsed` | Ceased, on an LEI that had already lapsed | The same, where the LEI had lapsed before GLEIF recorded the ending. The company ceased some time ago and the record is catching up | 90–230 |
-| `record` | Record changed | Legal name, legal form, jurisdiction, address country, another completed event, an ending in progress; on OpenSanctions, a topic removed or a non-list dataset added | hundreds |
+| `record` | Record changes | Legal name, legal form, jurisdiction, address country, another completed event, an ending in progress; on OpenSanctions, a topic removed or a non-list dataset added | hundreds |
 | `note` | Note only | Reporting exceptions, the register identifier, the LEI's registration status, category and conformity flags | 1,500+ |
 | `new` | New LEI | An LEI the mirror did not hold before | about 1,200 |
 

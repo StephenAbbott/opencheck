@@ -79,7 +79,7 @@ export const BAND_LABELS: Record<Band, string> = {
   headline: "Ownership and sanctions",
   ceased: "Ceased",
   ceased_lapsed: "Ceased, on an LEI that had already lapsed",
-  record: "Record changed",
+  record: "Record changes",
   note: "Note only",
   new: "New LEI",
 };

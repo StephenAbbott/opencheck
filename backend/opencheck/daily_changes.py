@@ -81,7 +81,7 @@ BAND_WORDS: dict[str, str] = {
     HEADLINE: "Ownership and sanctions",
     CEASED: "Ceased",
     CEASED_LAPSED: "Ceased, on an LEI that had already lapsed",
-    RECORD: "Record changed",
+    RECORD: "Record changes",
     NOTE: "Note only",
     NEW: "New LEI",
 }
