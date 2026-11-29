@@ -309,7 +309,7 @@ async def test_opensanctions_person_filters_use_its_own_data(monkeypatch: pytest
     adapter = REGISTRY["opensanctions"]
     monkeypatch.setattr(type(adapter), "info", property(lambda self: SimpleNamespace(live_available=True)))
 
-    async def fake_get(self: Any, path: str, cache_key: str) -> dict[str, Any]:
+    async def fake_get(self: Any, path: str, cache_key: str, **_: Any) -> dict[str, Any]:
         assert "limit=50" in path
         return {
             "results": [

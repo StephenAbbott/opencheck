@@ -158,6 +158,18 @@ services:
       # KvK number read.
       - key: OPENCHECK_KVK_CACHE_DIR
         value: /var/data/kvk
+      # --- The OpenSanctions bulk-files ticket (29 Nov 2026) ---
+      # OpenSanctions and EveryPolitician answers on the persistent disk: on
+      # the ephemeral data root every deploy wiped them and the next lookups
+      # asked the API again. Searches are trusted a day, entity reads 30 days
+      # while the daily-changes worker expires them from the bulk deltas;
+      # files past 31 days are deleted at boot (opensanctions_cache.py).
+      - key: OPENCHECK_OPENSANCTIONS_CACHE_DIR
+        value: /var/data/opensanctions
+      # The OpenSanctions request counter, written through so a month's
+      # count spans deploys (/signalstats → opensanctions).
+      - key: OPENCHECK_OPENSANCTIONS_STATS_DB_FILE
+        value: /var/data/opensanctionsstats.sqlite
       # --- The Florida wiring (30 Oct 2026): the Sunbiz index ---
       # sunbiz_florida.sqlite (~1.2 GB; ~350 MB gzipped) — every active record
       # and every record an LEI names, built quarterly from the Division of

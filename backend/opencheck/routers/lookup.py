@@ -1171,6 +1171,19 @@ async def _reraise(exc: Exception) -> Any:
     raise exc
 
 
+async def _os_subject_screen(adapter: Any, lei: str) -> Any:
+    """The OpenSanctions subject screen: the bulk-file LEI table where it can
+    answer (``OpenSanctionsAdapter.screen_lei``), else ``/search`` on the
+    LEI. A test double that only answers ``search`` keeps the old path."""
+    from .. import opensanctionsstats
+
+    with opensanctionsstats.purpose("subject_screen"):
+        screen = getattr(adapter, "screen_lei", None)
+        if screen is not None:
+            return await screen(lei)
+        return await adapter.search(lei, SearchKind.ENTITY)
+
+
 def _dispatch(ctx: _LookupCtx, only: str | None = None) -> list[tuple[str, Any]]:
     """Build the (source_id, awaitable) dispatch list for this lookup.
 
@@ -1213,7 +1226,7 @@ def _dispatch(ctx: _LookupCtx, only: str | None = None) -> list[tuple[str, Any]]
         tasks.append(("wikidata", _reraise(ctx.qid_error)))
     os_adapter = REGISTRY.get("opensanctions")
     if os_adapter and SearchKind.ENTITY in os_adapter.info.supports and _want("opensanctions"):
-        tasks.append(("opensanctions", os_adapter.search(ctx.lei, SearchKind.ENTITY)))
+        tasks.append(("opensanctions", _os_subject_screen(os_adapter, ctx.lei)))
     if REGISTRY.get("openaleph") is not None and _want("openaleph"):
         tasks.append(("openaleph", _openaleph_strategies(ctx)))
     ct_adapter = REGISTRY.get("climatetrace")

@@ -230,7 +230,10 @@ async def _read_record(upstream_id: str) -> dict[str, Any] | None:
     if adapter is None:
         return None
     try:
-        bundle = await adapter.fetch(upstream_id)
+        from . import opensanctionsstats
+
+        with opensanctionsstats.purpose("debarment"):
+            bundle = await adapter.fetch(upstream_id)
     except Exception as exc:  # noqa: BLE001 — a refinement; never fail the lookup
         _LOG.info("Debarment terms: could not read %s (%s)", upstream_id, type(exc).__name__)
         return None

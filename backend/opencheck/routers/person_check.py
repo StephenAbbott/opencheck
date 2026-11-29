@@ -197,7 +197,10 @@ async def _person_check_impl(
     name: str, birth_year: int | None
 ) -> PersonCheckResponse:
     """Body of ``/person-check`` — callable in-process (future MCP tool)."""
-    results, errors = await _run_adapters(name, SearchKind.PERSON)
+    from .. import opensanctionsstats
+
+    with opensanctionsstats.purpose("person_check"):
+        results, errors = await _run_adapters(name, SearchKind.PERSON)
 
     matches: list[PersonMatch] = []
     for adapter_hits in results.values():

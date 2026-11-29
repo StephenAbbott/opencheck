@@ -470,7 +470,33 @@ def stats() -> dict[str, Any]:
         # The daily changes list (shadow): days held and counts by band and
         # counter key — never an LEI or a name (daily_changes.stats()).
         "daily_changes": _daily_changes_stats(),
+        # The OpenSanctions bulk-files ticket: OpenSanctions API requests by
+        # purpose, route and endpoint (persisted across deploys), the cache's
+        # windows and delta watch, and whether the LEI subject screen can be
+        # read from the bulk table (opensanctionsstats.py).
+        "opensanctions": _opensanctions_stats(),
     }
+
+
+def _opensanctions_stats() -> dict[str, Any]:
+    out: dict[str, Any] = {}
+    try:
+        from . import opensanctionsstats
+
+        out = opensanctionsstats.stats()
+    except Exception as exc:  # noqa: BLE001 — never fail /signalstats
+        out = {"error": type(exc).__name__}
+    try:
+        from . import opensanctions_cache
+
+        out["cache"] = opensanctions_cache.status()
+    except Exception as exc:  # noqa: BLE001
+        out["cache"] = {"error": type(exc).__name__}
+    try:
+        out["local_screen"] = opensanctionsstats.local_screen_status()
+    except Exception as exc:  # noqa: BLE001
+        out["local_screen"] = {"error": type(exc).__name__}
+    return out
 
 
 def _ariregister_rik_stats() -> dict[str, Any]:
