@@ -669,6 +669,19 @@ async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
         from .daily_changes import loop as daily_changes_loop
 
         changes_task = asyncio.create_task(daily_changes_loop(changes_interval))
+    # Option 3 of the OpenSanctions bulk-files ticket, in shadow: keep the
+    # name prefilter's index current with OpenSanctions' exports
+    # (opencheck/opensanctions_prefilter.py). Off unless the mode is "shadow"
+    # and the cache disk is set.
+    prefilter_task: asyncio.Task[None] | None = None
+    from . import opensanctions_prefilter
+
+    if (
+        opensanctions_prefilter.mode() == "shadow"
+        and opensanctions_prefilter.index_path() is not None
+        and get_settings().allow_live
+    ):
+        prefilter_task = asyncio.create_task(opensanctions_prefilter.refresh_loop())
     # Phase 216: delete saved reports past their retention date. Needs the
     # store file; 0 disables (an expired report is still refused on read).
     prune_task: asyncio.Task[None] | None = None
@@ -716,6 +729,8 @@ async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
                 backup_task.cancel()
             if changes_task is not None and not changes_task.done():
                 changes_task.cancel()
+            if prefilter_task is not None and not prefilter_task.done():
+                prefilter_task.cancel()
 
 
 app = FastAPI(

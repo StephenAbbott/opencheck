@@ -137,11 +137,29 @@ CREATE TABLE IF NOT EXISTS meta (
 )
 """
 
+_PREFILTER_SCHEMA = """
+CREATE TABLE IF NOT EXISTS prefilter (
+    day TEXT NOT NULL,
+    purpose TEXT NOT NULL,
+    rule TEXT NOT NULL,
+    outcome TEXT NOT NULL,
+    n INTEGER NOT NULL,
+    PRIMARY KEY (day, purpose, rule, outcome)
+)
+"""
+
 MIGRATIONS: tuple[sqlite_schema.Migration, ...] = (
     sqlite_schema.Migration(1, "the OpenSanctions request counter", sqlite_schema.statements(_SCHEMA)),
+    sqlite_schema.Migration(
+        2, "the name prefilter's shadow counts", sqlite_schema.statements(_PREFILTER_SCHEMA)
+    ),
 )
 
+#: The purposes a name prefilter would apply to — the per-name screens.
+PREFILTER_PURPOSES = frozenset({"related_entity", "related_person", "related_politician", "subject_name"})
+
 _Key = tuple[str, str, str, str, str]
+_PKey = tuple[str, str, str, str]
 
 
 class _State:
@@ -149,6 +167,7 @@ class _State:
         self.lock = threading.Lock()
         self.started = time.time()
         self.counts: Counter[_Key] = Counter()
+        self.prefilter: Counter[_PKey] = Counter()
         self.path: Path | None = None
         self.boots = 1
         self.last_refused_at: float | None = None
@@ -190,6 +209,8 @@ def configure(path: str | Path | None) -> bool:
             sqlite_schema.migrate(conn, p, MIGRATIONS)
             cutoff = _day(time.time() - KEEP_DAYS * 86400)
             conn.execute("DELETE FROM counts WHERE day < ?", (cutoff,))
+            conn.execute("DELETE FROM prefilter WHERE day < ?", (cutoff,))
+            prows = conn.execute("SELECT day, purpose, rule, outcome, n FROM prefilter").fetchall()
             meta = {k: v for k, v in conn.execute("SELECT key, value FROM meta")}
             rows = conn.execute(
                 "SELECT day, route, purpose, endpoint, outcome, n FROM counts"
@@ -199,6 +220,7 @@ def configure(path: str | Path | None) -> bool:
                 _state.started = float(meta.get("started", "0") or 0) or time.time()
                 _state.boots = int(meta.get("boots", "0")) + 1
                 _state.counts = Counter({(d, r, pu, e, o): int(n) for d, r, pu, e, o, n in rows})
+                _state.prefilter = Counter({(d, pu, ru, o): int(n) for d, pu, ru, o, n in prows})
                 _state.last_refused_at = float(meta["last_refused_at"]) if meta.get("last_refused_at") else None
                 _state.last_refused_outcome = meta.get("last_refused_outcome")
                 conn.executemany(
@@ -293,6 +315,83 @@ def record_failure(endpoint: str, exc: BaseException, *, queries: int = 0, purpo
     else:
         outcome = "unreachable"
     record(endpoint, outcome, queries=queries, purpose_default=purpose_default)
+
+
+def record_prefilter(purpose: str, verdicts: dict[str, bool], *, hit: bool, signal: bool) -> None:
+    """Count one shadow check of the name prefilter
+    (``opensanctions_prefilter``): the API answered a name screened for
+    ``purpose``; ``verdicts`` says which rules would have skipped it; ``hit``
+    / ``signal`` whether the answer held a candidate / a gated match. Never
+    raises; closed vocabularies only."""
+    try:
+        from .opensanctions_prefilter import RULES
+
+        if purpose not in PREFILTER_PURPOSES:
+            return
+        day = _day()
+        increments: Counter[_PKey] = Counter()
+        for rule in RULES:
+            if rule not in verdicts:
+                continue
+            increments[(day, purpose, rule, "screened")] += 1
+            if verdicts[rule]:
+                increments[(day, purpose, rule, "would_skip")] += 1
+                if hit:
+                    increments[(day, purpose, rule, "missed_hit")] += 1
+                if signal:
+                    increments[(day, purpose, rule, "missed_signal")] += 1
+        if not increments:
+            return
+        with _state.lock:
+            _state.prefilter.update(increments)
+            path = _state.path
+            if path is None:
+                return
+            try:
+                conn = _conn(path)
+                try:
+                    conn.executemany(
+                        "INSERT INTO prefilter (day, purpose, rule, outcome, n) VALUES (?,?,?,?,?) "
+                        "ON CONFLICT(day, purpose, rule, outcome) DO UPDATE SET n = excluded.n",
+                        [(*k, _state.prefilter[k]) for k in increments],
+                    )
+                finally:
+                    conn.close()
+            except Exception as exc:  # noqa: BLE001
+                log.warning("opensanctionsstats: prefilter write to %s failed (%s)", path, exc)
+                _state.path = None
+    except Exception as exc:  # noqa: BLE001
+        log.debug("opensanctionsstats.record_prefilter failed: %s", exc)
+
+
+def prefilter_stats(now: float | None = None) -> dict[str, Any]:
+    """The shadow counts: every day kept, per purpose and rule, plus the
+    totals per rule. ``missed_signal`` must stay 0 for a rule to be safe."""
+    from .opensanctions_prefilter import OUTCOMES as P_OUTCOMES
+
+    with _state.lock:
+        counts = Counter(_state.prefilter)
+    oldest = (
+        datetime.fromtimestamp(now if now is not None else time.time(), UTC) - timedelta(days=KEEP_DAYS)
+    ).strftime("%Y-%m-%d")
+
+    def blank() -> dict[str, int]:
+        return {k: 0 for k in P_OUTCOMES}
+
+    by_rule: dict[str, dict[str, int]] = {}
+    by_purpose: dict[str, dict[str, dict[str, int]]] = {}
+    first_day: str | None = None
+    for (day, pu, rule, outcome), n in counts.items():
+        if day < oldest:
+            continue
+        first_day = day if first_day is None or day < first_day else first_day
+        by_rule.setdefault(rule, blank())[outcome] += n
+        by_purpose.setdefault(pu, {}).setdefault(rule, blank())[outcome] += n
+    return {
+        "since_day": first_day,
+        "by_rule": dict(sorted(by_rule.items())),
+        "by_purpose": {k: dict(sorted(v.items())) for k, v in sorted(by_purpose.items())},
+    }
 
 
 # ---------------------------------------------------------------------------

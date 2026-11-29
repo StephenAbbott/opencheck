@@ -325,7 +325,22 @@ will be re-derived otherwise:
   the `/search` it was when the store is off, has no baseline, or was not
   current within `OPENCHECK_OPENSANCTIONS_LOCAL_SCREEN_MAX_LAG_HOURS`
   (`daily_changes.OS_CURRENT_META`). Related-party name screens stay on the
-  API (option 3, a local name prefilter, waits on a month of counts).
+  API.
+- **The name prefilter (option 3) only measures** (Stephen, 29 Nov 2026:
+  shadow first). `opencheck/opensanctions_prefilter.py` keeps two Bloom
+  filters of `names.txt` (every word, every word pair within one name, after
+  `names.normalise_name`; 20 MB under the cache dir, rebuilt per export in a
+  **subprocess** so the ~2-minute hashing never holds the GIL against
+  requests). `cross_check._check_target` calls `shadow()` after every answered
+  OpenSanctions or EveryPolitician name screen: four candidate rules
+  (`RULES`: `no_token`, `no_pair`, `half_tokens`, `any_token`) say whether
+  they would have skipped the name, and `opensanctionsstats.record_prefilter`
+  counts `screened` / `would_skip` / `missed_hit` / `missed_signal` per
+  purpose and rule (`/signalstats` → `opensanctions` → `prefilter`). **Nothing
+  is ever skipped.** A rule may skip only after its `missed_signal` has stayed
+  0 over a long enough window, and that is a separate change with its own
+  decision. `OPENCHECK_OPENSANCTIONS_PREFILTER_MODE` is `off` by default
+  (tests, local) and `shadow` in `render.yaml`. Counters take no name.
 
 ### Risk-signal instrumentation (Phase 110)
 

@@ -170,6 +170,12 @@ services:
       # count spans deploys (/signalstats → opensanctions).
       - key: OPENCHECK_OPENSANCTIONS_STATS_DB_FILE
         value: /var/data/opensanctionsstats.sqlite
+      # Option 3 in shadow: a word index of OpenSanctions' names.txt (20 MB,
+      # under the cache dir, rebuilt per export in a subprocess) and counts of
+      # what each candidate skip rule would have saved and missed. Never
+      # skips a screen (/signalstats → opensanctions → prefilter).
+      - key: OPENCHECK_OPENSANCTIONS_PREFILTER_MODE
+        value: shadow
       # --- The Florida wiring (30 Oct 2026): the Sunbiz index ---
       # sunbiz_florida.sqlite (~1.2 GB; ~350 MB gzipped) — every active record
       # and every record an LEI names, built quarterly from the Division of
