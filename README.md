@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 642** — A branch's head office from GLEIF is now shown on the GLEIF card, mapped into the BODS graph and followed by FullCheck.
+**Latest: Phase 643** — Integrated ownership takes one stake per holder per company, so a beneficial-owner entry with no share beside a stated 100% holding reads 100%, not "at least 100%".
 
 → [Full development history](docs/status.md)
 
