@@ -135,15 +135,33 @@ describe("coverageSentence", () => {
       [child("D", "529900T8BM49AURSDO55")],
     );
     const s = coverageSentence(cov, "Shell plc");
-    expect(s).toMatch(/^Three sources list what Shell plc owns — 4 distinct names across 5 rows/);
+    expect(s).toMatch(/^Three sources list subsidiaries of Shell plc — 4 distinct names across 5 rows/);
     expect(s).toContain("only 1 name appears in more than one of them");
     expect(s).toContain("each measures something different");
     expect(s).not.toMatch(/complete|comprehensive|guarantee/i);
   });
 
+  it("never says the company owns what a list names (GLEIF Level 2 is consolidation)", () => {
+    // Production explorer, 30 Nov 2026: Invercargill City Council's tab read
+    // "One source lists what Invercargill City Council owns" over GLEIF
+    // Level 2 alone. Every shape of the sentence keeps clear of "owns".
+    const shapes = [
+      coverageSentence(resolveLists([], null), "Acme"),
+      coverageSentence(resolveLists([src("meip", [])], null), "Acme"),
+      coverageSentence(resolveLists([src("meip", []), src("climatetrace", [])], []), "Acme"),
+      coverageSentence(resolveLists([], [child("D", "529900T8BM49AURSDO55")]), "Acme"),
+      coverageSentence(
+        resolveLists([src("eiti_assessment", [{ name: "B" }])], [child("D", "529900T8BM49AURSDO55")]),
+        "Acme",
+      ),
+    ];
+    for (const s of shapes) expect(s).not.toMatch(/\bowns?\b|\bowned\b|\bowning\b/i);
+    expect(shapes[3]).toMatch(/^One source lists subsidiaries of Acme/);
+  });
+
   it("does not call an absence of records a finding", () => {
     const s = coverageSentence(resolveLists([], null), "Acme");
-    expect(s).toContain("not a finding that it owns nothing");
+    expect(s).toContain("not a finding that it has no subsidiaries");
   });
 
   it("carries an Estonian row's registry code as a register key, never as an LEI", () => {
@@ -172,11 +190,11 @@ describe("coverageSentence", () => {
     const cov = resolveLists([src("meip", []), src("climatetrace", [])], []);
     const s = coverageSentence(cov, "A/S Norske Shell");
     expect(s).toBe(
-      "Three sources cover A/S Norske Shell, and none of them lists anything it owns. That is an absence of records, not a finding that it owns nothing.",
+      "Three sources cover A/S Norske Shell, and none of them lists any subsidiaries. That is an absence of records, not a finding that it has no subsidiaries.",
     );
     expect(s).not.toMatch(/0 distinct|0 rows/);
     const one = coverageSentence(resolveLists([src("meip", [])], null), "Acme");
-    expect(one).toMatch(/^One source covers Acme, and it lists nothing it owns/);
+    expect(one).toMatch(/^One source covers Acme, and it lists no subsidiaries/);
   });
 
   it("does not compare a single list against nothing", () => {

@@ -53,7 +53,7 @@ export const MODE_TABS: {
     label: "Subsidiaries",
     icon: "subsidiaries",
     accent: MODE_ACCENT.subsidiaries,
-    blurb: "What this company owns, from every source that publishes a list — they disagree, and the tab says why.",
+    blurb: "What this company consolidates or lists as subsidiaries, from every source that publishes a list — they disagree, and the tab says why.",
     topic: TOPIC_MODES.has("subsidiaries"),
   },
   {

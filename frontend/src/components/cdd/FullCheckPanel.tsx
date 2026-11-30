@@ -217,7 +217,7 @@ export default function FullCheckPanel({
 
       <PanelSection title="Subsidiaries">
         <p className="text-oo-small text-oo-muted leading-[1.6] max-w-[82ch]">
-          FullCheck follows the chain upwards. What this company owns — GLEIF&rsquo;s
+          FullCheck follows the chain upwards. What this company consolidates or lists as subsidiaries — GLEIF&rsquo;s
           Level 2 network and every other list OpenCheck holds — has its own tab:{" "}
           <a
             href={subsidiaryHref(lei)}

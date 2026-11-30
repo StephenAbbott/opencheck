@@ -280,6 +280,21 @@ describe("answeredCount and the sources that did not answer", () => {
   });
 });
 
+describe("jurisdictionPhrase", () => {
+  it("chooses the article from how the code is spoken", () => {
+    // Production explorer, 30 Nov 2026: "apply to a AU company".
+    expect(jurisdictionPhrase("AU")).toBe("an AU company");
+    expect(jurisdictionPhrase("NL")).toBe("an NL company");
+    expect(jurisdictionPhrase("FR")).toBe("an FR company");
+    expect(jurisdictionPhrase("EE")).toBe("an EE company");
+    expect(jurisdictionPhrase("SG")).toBe("an SG company");
+    expect(jurisdictionPhrase("GB")).toBe("a GB company");
+    expect(jurisdictionPhrase("US-DE")).toBe("a US company");
+    expect(jurisdictionPhrase("UA")).toBe("a UA company");
+    expect(jurisdictionPhrase(null)).toBe("this company");
+  });
+});
+
 describe("coverageCopy (Phase 156)", () => {
   it("names the registry and the company so ten of ten is never read as forty minus thirty", () => {
     const c = coverageCopy({ answered: 10, applicable: 10, total: 40, jurisdiction: "GB", screening: false });
@@ -303,7 +318,7 @@ describe("coverageCopy (Phase 156)", () => {
 
   it("states a shortfall plainly rather than claiming every one answered", () => {
     const c = coverageCopy({ answered: 8, applicable: 10, total: 40, jurisdiction: "NL", screening: false });
-    expect(c.detail).toBe("11 of OpenCheck's 40 sources apply to a NL company; 9 answered.");
+    expect(c.detail).toBe("11 of OpenCheck's 40 sources apply to an NL company; 9 answered.");
   });
 
   it("drops the registry total until /sources has loaded, and never overshoots it", () => {
