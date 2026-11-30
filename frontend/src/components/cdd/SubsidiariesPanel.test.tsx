@@ -157,7 +157,7 @@ describe("the rows", () => {
     expect(link).toHaveAttribute("href", `/?lei=${NORSKE}&mode=subsidiaries`);
     expect(within(rows[0]).getByText(/from OECD-UNSD MEIP/)).toBeVisible();
     expect(within(rows[0]).getByText("Also in OECD-UNSD MEIP")).toBeVisible();
-    // ●◐○ mean "corroborated by two or more sources". A name match is not that.
+    // ●◐○ are signal confidence ("High confidence"). A name match is not that.
     expect(rows[0].textContent ?? "").not.toMatch(/[●◐○]/);
     // The other declared name has nothing to open and says so.
     expect(within(rows[1]).queryByRole("link")).toBeNull();

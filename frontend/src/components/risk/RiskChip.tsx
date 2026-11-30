@@ -4,6 +4,7 @@ import { SignalEvidence } from "./SignalEvidence";
 import type { RiskSignal } from "../../lib/api";
 import { signalSourceIds, type SignalEvidenceData } from "../../lib/signalEvidence";
 import { sourceList } from "../../lib/vocab";
+import { chipConfidence } from "../../lib/signalKind";
 
 /** The quiet slate every *context* chip wears (kind="context") — structural
  *  information, never a warning. One string so the three cannot drift. */
@@ -267,7 +268,7 @@ export function rank(confidence: string): number {
  * summary sentence inside the button so that activating it was not the only
  * way to learn what it was about; but text inside a button *is* its
  * accessible name, so each chip announced as a 300-character paragraph —
- * "corroborated by two or more sources: Related PEP. Jane Holl Lute, a director, matches a
+ * "high confidence: Related PEP. Jane Holl Lute, a director, matches a
  * politically exposed person record… Source: OpenSanctions." — and the same
  * chip is rendered in the verdict strip and again in the Risk signals
  * section, so a screen-reader user tabbing the page heard every paragraph
@@ -322,10 +323,16 @@ export function RiskChip({
   const described =
     count > 1 ? `${count} instances. ${group!.map(describedText).join(" ")}` : describedText(signal);
   const description = <span id={descriptionId} hidden>{described}</span>;
+  // Structural context draws no confidence glyph (`chipConfidence`).
+  const confidence = chipConfidence(signal);
   const chipContent = (
     <>
-      <span aria-hidden className="text-oo-meta">{CONFIDENCE_GLYPH[signal.confidence] ?? "•"}</span>
-      <span className="sr-only">{CONFIDENCE_LABEL[signal.confidence] ?? signal.confidence}: </span>
+      {confidence && (
+        <>
+          <span aria-hidden className="text-oo-meta">{CONFIDENCE_GLYPH[confidence] ?? "•"}</span>
+          <span className="sr-only">{CONFIDENCE_LABEL[confidence] ?? confidence}: </span>
+        </>
+      )}
       <span>{presentation.label}</span>
       {count > 1 && (
         <>
