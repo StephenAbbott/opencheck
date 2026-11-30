@@ -198,7 +198,8 @@ def test_the_head_office_is_an_entity_the_branch_is_part_of():
     assert interest["type"] == "otherInfluenceOrControl"
     assert interest["beneficialOwnershipOrControl"] is False
     assert interest["details"] == GLEIF_HEAD_OFFICE_DETAILS
-    assert interest["startDate"] == "2022-05-18"
+    # GLEIF stores a local midnight as UTC; 17:05Z is read as the next day (event_day).
+    assert interest["startDate"] == "2022-05-19"
     assert rel["statementDate"] == "2026-11-18"
     assert gleif_head_office(rel)
     # FullCheck follows the head office's LEI.
