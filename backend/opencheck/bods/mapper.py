@@ -1450,6 +1450,15 @@ def map_gleif(bundle: dict[str, Any]) -> BODSBundle:
                 )
             )
 
+    head_office = bundle.get("head_office")
+    if head_office:
+        result.extend(
+            _gleif_head_office_statements(
+                lei, subject_sid, head_office, subject_statement_date,
+                rr=bundle.get("head_office_relationship"),
+            )
+        )
+
     child_rrs = bundle.get("direct_child_relationships") or {}
     for child in bundle.get("direct_children") or []:
         child_attrs = child.get("attributes") or child
@@ -1510,6 +1519,67 @@ def _gleif_parent_statements(
         fallback_statement_date=subject_statement_date,
     )
     return [parent_statement, rel]
+
+
+#: The interest details of a branch's head-office relationship. Read back by
+#: :func:`gleif_head_office` (and through it the disclosure status), so the
+#: opening words are the marker.
+GLEIF_HEAD_OFFICE_DETAILS = (
+    "GLEIF head office: the subject is an international branch of this legal "
+    "entity, part of it rather than a separate company (IS_INTERNATIONAL_BRANCH_OF)"
+)
+
+
+def gleif_head_office(rel: dict[str, Any]) -> bool:
+    """Whether ``rel`` is a branch's head-office relationship OpenCheck wrote."""
+    if rel.get("recordType") != "relationship":
+        return False
+    src = rel.get("source") or {}
+    if src.get("opencheckSourceId") != "gleif" and src.get("description") != SOURCE_NAMES.get("gleif"):
+        return False
+    return any(
+        str(i.get("details") or "").startswith("GLEIF head office:")
+        for i in (rel.get("recordDetails") or {}).get("interests") or []
+        if isinstance(i, dict)
+    )
+
+
+def _gleif_head_office_statements(
+    lei: str,
+    subject_sid: str,
+    head_office: dict[str, Any],
+    subject_statement_date: str | None = None,
+    *,
+    rr: dict[str, Any] | None = None,
+) -> list[dict[str, Any]]:
+    """Entity + relationship statements for a branch's head office.
+
+    GLEIF files a ``BRANCH`` record's head office as an
+    ``IS_INTERNATIONAL_BRANCH_OF`` relationship, not a consolidating parent.
+    The branch is part of the head office: ``otherInfluenceOrControl`` with
+    details that say so and no beneficial-ownership flag — the rule the
+    Estonian mapper follows for a foreign company's branch. Dated by the RR
+    record like the parent edges (Phase 313).
+    """
+    attrs = head_office.get("attributes") or head_office
+    head_lei = (attrs.get("lei") or head_office.get("id") or "").upper()
+    if not head_lei or head_lei == lei:
+        return []
+    head_url = f"https://www.gleif.org/lei/{head_lei}"
+    head_statement = _gleif_entity_statement(
+        head_lei, attrs.get("entity") or {}, head_url, attrs=attrs
+    )
+    rel = _gleif_child_relationship(
+        local_id=f"{lei}:head-office:{head_lei}",
+        child_sid=subject_sid,
+        parent_sid=head_statement["recordId"],
+        direct=True,
+        details=GLEIF_HEAD_OFFICE_DETAILS,
+        rr=rr,
+        source_url=head_url,
+        fallback_statement_date=subject_statement_date,
+    )
+    return [head_statement, rel]
 
 
 def _gleif_child_statements(
@@ -2179,8 +2249,27 @@ def _gleif_entity_statement(
     annotate(stmt, *_gleif_events.event_annotations(gleif_events, dissolution=ended_by))
     annotate(stmt, *_former_names.former_name_annotations(alternate_names, former_legal_names))
     annotate(stmt, jcn_note)
+    annotate(stmt, _gleif_branch_jurisdiction_note(entity_block))
 
     return stmt
+
+
+def _gleif_branch_jurisdiction_note(entity_block: dict[str, Any]) -> dict[str, Any] | None:
+    """Why a branch's jurisdiction is not where it is: GLEIF files an
+    international branch under its head office's jurisdiction, so CHUBB
+    EUROPEAN GROUP SE - UK BRANCH reads FR with a legal address in GB. Said
+    only when the two differ."""
+    if str(entity_block.get("category") or "").upper() != "BRANCH":
+        return None
+    jur = str(entity_block.get("jurisdiction") or "").strip().upper()
+    country = str((entity_block.get("legalAddress") or {}).get("country") or "").strip().upper()
+    if not jur or not country or jur.split("-")[0] == country:
+        return None
+    return commenting(
+        pointer("recordDetails", "jurisdiction"),
+        f"GLEIF files an international branch under its head office's "
+        f"jurisdiction ({jur}); this branch's legal address is in {country}.",
+    )
 
 
 def _gleif_legal_form_label(legal_form: dict[str, Any] | None) -> str | None:

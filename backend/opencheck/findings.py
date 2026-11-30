@@ -317,7 +317,28 @@ def finding_gleif(bundle: dict[str, Any]) -> str | None:
     lead: str | None
     second: str | None = None
 
-    if direct and ultimate and _gleif_parent_lei(direct) == _gleif_parent_lei(ultimate):
+    record = bundle.get("record") or {}
+    entity = ((record.get("attributes") or record).get("entity")) or {}
+    is_branch = str(entity.get("category") or "").upper() == "BRANCH"
+
+    if is_branch and not (direct or ultimate or direct_reason or ultimate_reason):
+        # A branch files its head office (IS_INTERNATIONAL_BRANCH_OF), never a
+        # consolidating parent or an exception in its place: "no parent on
+        # file" would read as something withheld (the head-office ticket).
+        head = bundle.get("head_office")
+        head_name = _gleif_parent_name(head) if head else None
+        if head:
+            lead = (
+                f"international branch of {head_name}"
+                if head_name
+                else "an international branch; its head office is reported"
+            )
+        elif bundle.get("head_office_read") is False:
+            lead = "an international branch; its head office was not read"
+        else:
+            lead = "an international branch; no head office is on file"
+        second = "a branch reports its head office, not a consolidating parent"
+    elif direct and ultimate and _gleif_parent_lei(direct) == _gleif_parent_lei(ultimate):
         # One entity filed at both levels — say it once, and say it is both.
         lead = (
             f"consolidated by {direct_name}, its direct and ultimate parent"
