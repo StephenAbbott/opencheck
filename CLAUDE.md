@@ -3754,13 +3754,19 @@ showing it to screen readers reproduces the original bug with the audiences
 swapped.
 
 **Two confidences, and they are not interchangeable.** `ui/Chip`'s
-`CONFIDENCE_GLYPH` / `CONFIDENCE_LABEL` (●◐○) describe **corroboration** — how
-many sources assert a thing. `ui/MatchConfidenceChip` describes **match
+`CONFIDENCE_GLYPH` / `CONFIDENCE_LABEL` (●◐○) are the **rule's confidence** —
+"High / Medium / Low confidence". They are **not** a count of sources: until
+30 Nov 2026 they read "Corroborated by two or more sources", which every
+single-source high signal (an LEI-matched listing, a GLEIF reporting
+exception) contradicted. Never put a source count in those words; say sources
+from the sources (`describedText`, the evidence box). Structural context
+(`kind: "context"`) draws no glyph — `chipConfidence()` in
+`lib/signalKind.ts`. `ui/MatchConfidenceChip` describes **match
 strength** — how sure we are that a record is the same party. Do not merge
-them: `CONFIDENCE_LABEL` reads "Corroborated by two or more sources", and
-beside a single-source name match that is false, in the one place OpenCheck is
-most careful (a name match is explicitly not an identity claim). Match strength
-never borrows the ●◐○ glyphs. `SubsidiaryNetwork`'s `RelationBadge` is a third
+them: "High confidence" beside a name match would overstate it, in the one
+place OpenCheck is most careful (a name match is explicitly not an identity
+claim). Match strength never borrows the ●◐○ glyphs. `SubsidiaryNetwork`'s
+`RelationBadge` is a third
 thing again — a relation kind, not a confidence.
 
 **One word per concept, in `frontend/src/lib/vocab.ts`.** Results, never hits.

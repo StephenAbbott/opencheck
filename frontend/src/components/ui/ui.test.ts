@@ -130,3 +130,13 @@ describe("Icon", () => {
     }
   });
 });
+
+describe("confidence words", () => {
+  it("name the level and claim no count of sources", () => {
+    // The level is the rule's confidence, not corroboration: a single-source
+    // signal is often "high" (30 Nov 2026 production explorer).
+    for (const label of Object.values(CONFIDENCE_LABEL)) {
+      expect(label).not.toMatch(/source|corroborat/i);
+    }
+  });
+});
