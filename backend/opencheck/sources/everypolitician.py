@@ -22,6 +22,8 @@ import hashlib
 from typing import Any
 from urllib.parse import quote
 
+from .. import opensanctions_cache as os_cache
+from .. import opensanctionsstats as os_stats
 from ..cache import Cache
 from ..config import get_settings
 from ..http import build_client, sanitize_name_query
@@ -44,8 +46,11 @@ class EveryPoliticianAdapter(SourceAdapter):
     # EveryPolitician hit never corroborates an OpenSanctions one.
     derived_from = frozenset({"opensanctions"})
 
-    def __init__(self) -> None:
-        self._cache = Cache()
+    @property
+    def _cache(self) -> Cache:
+        """The shared OpenSanctions cache (``opensanctions_cache``): same
+        API, same disk, same delta-driven expiry of entity reads."""
+        return os_cache.cache()
 
     @property
     def info(self) -> SourceInfo:
@@ -91,6 +96,8 @@ class EveryPoliticianAdapter(SourceAdapter):
         payload = await self._get(
             f"/search/{_DATASET}?q={quote(query)}&schema=Person&limit=10",
             cache_key=cache_key,
+            endpoint="search_peps",
+            max_age_days=os_cache.search_max_age_days(),
         )
         return [self._hit(item) for item in payload.get("results", [])]
 
@@ -106,6 +113,9 @@ class EveryPoliticianAdapter(SourceAdapter):
         payload = await self._get(
             f"/entities/{quote(hit_id)}",
             cache_key=cache_key,
+            endpoint="entities",
+            max_age_days=os_cache.entity_max_age_days(),
+            purpose_default="entity_read",
         )
         return {
             "source_id": self.id,
@@ -117,21 +127,44 @@ class EveryPoliticianAdapter(SourceAdapter):
     # HTTP with caching
     # ------------------------------------------------------------------
 
-    async def _get(self, path: str, *, cache_key: str) -> dict[str, Any]:
-        cached = self._cache.get_payload(cache_key)
+    async def _get(
+        self,
+        path: str,
+        *,
+        cache_key: str,
+        endpoint: str,
+        max_age_days: float,
+        purpose_default: str = "other",
+    ) -> dict[str, Any]:
+        # Until the OpenSanctions bulk-files ticket this read the cache with
+        # no age at all; it expires as the OpenSanctions adapter does, and
+        # only what can be replaced (no key: a stale answer is the best one).
+        settings = get_settings()
+        can_refetch = bool(settings.opensanctions_api_key and settings.allow_live)
+        cached = self._cache.get_payload(
+            cache_key, max_age_days=max_age_days if can_refetch else None
+        )
         if cached is not None:
+            os_stats.record(endpoint, "cache_hit", purpose_default=purpose_default)
             return cached[0]
 
-        settings = get_settings()
         assert settings.opensanctions_api_key, "live_available should have been false"
 
-        async with build_client() as client:
-            response = await client.get(
-                f"{_API_BASE}{path}",
-                headers={"Authorization": f"ApiKey {settings.opensanctions_api_key}"},
+        queries = 1 if endpoint.startswith("search") else 0
+        try:
+            async with build_client() as client:
+                response = await client.get(
+                    f"{_API_BASE}{path}",
+                    headers={"Authorization": f"ApiKey {settings.opensanctions_api_key}"},
+                )
+                response.raise_for_status()
+                payload = response.json()
+        except Exception as exc:
+            os_stats.record_failure(
+                endpoint, exc, queries=queries, purpose_default=purpose_default
             )
-            response.raise_for_status()
-            payload = response.json()
+            raise
+        os_stats.record(endpoint, "answered", queries=queries, purpose_default=purpose_default)
 
         self._cache.put(cache_key, payload)
         return payload

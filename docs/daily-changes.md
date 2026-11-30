@@ -147,6 +147,17 @@ weekends; ceased 10–55 a weekday, and 24–119 more on an already-lapsed LEI;
 about 1,400 new LEIs a weekday; OpenSanctions headline rows 0–35 a day. No
 errors and no gaps.
 
+## OpenSanctions reads it too
+
+Since the OpenSanctions bulk-files ticket (29 Nov 2026) the worker's
+OpenSanctions table does two more jobs, neither of which changes the list:
+the lookup's LEI screen reads it (by LEI, from a second table, `os_leis`)
+instead of asking OpenSanctions' API, whenever it was brought up to date in
+the last 24 hours; and each delta it reads deletes OpenCheck's cached copies
+of the records the delta names, so a cached OpenSanctions record is never
+older than the last version read. `/signalstats` → `opensanctions` says
+whether both are current.
+
 ## Not built
 
 A feed, changes from any register other than GLEIF and OpenSanctions, and any

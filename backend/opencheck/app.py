@@ -83,6 +83,18 @@ async def _warm_caches_background() -> None:
     except Exception as exc:  # noqa: BLE001
         log.warning("Startup cache warm-up failed (lazy fallback remains): %s", exc)
 
+    # OpenSanctions answers no age limit would serve any more: deleted so the
+    # persistent disk does not fill with them (opencheck/opensanctions_cache).
+    try:
+        from .opensanctions_cache import prune as prune_os_cache
+
+        removed = await asyncio.to_thread(prune_os_cache)
+        log.info("OpenSanctions cache: %d expired answers removed", removed)
+    except asyncio.CancelledError:
+        raise
+    except Exception as exc:  # noqa: BLE001
+        log.warning("OpenSanctions cache prune failed: %s", exc)
+
     # Sanctioned-securities index: load the file/URL off the event loop so the
     # first /securities request doesn't block on a download.
     try:
@@ -579,6 +591,11 @@ async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
     from . import consistencystats
 
     consistencystats.configure(get_settings().consistencystats_db_file)
+    # The OpenSanctions bulk-files ticket: the request counter, on the
+    # persistent disk so a month's count spans deploys. Never fails the boot.
+    from . import opensanctionsstats
+
+    opensanctionsstats.configure(get_settings().opensanctions_stats_db_file)
     # Phase 266: the suite turns the boot downloads off (see config.py).
     warmup: asyncio.Task[None] | None = None
     if get_settings().warm_caches_on_start:

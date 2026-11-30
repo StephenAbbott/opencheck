@@ -28,6 +28,8 @@ from urllib.parse import quote
 
 import httpx
 
+from .. import opensanctions_cache as os_cache
+from .. import opensanctionsstats as os_stats
 from ..cache import Cache
 from ..config import get_settings
 from ..findings import finding_opensanctions
@@ -126,12 +128,34 @@ _TOPIC_FINGERPRINT = hashlib.sha256(_TOPIC_PARAMS.encode("utf-8")).hexdigest()[:
 # the failure mode this whole adapter exists to avoid, so both the search and
 # the entity paths cap the age of a live-tier entry.
 #
-# Seven days is chosen against how the upstream publishes: daily builds, so a
-# week bounds the staleness at roughly seven builds while still absorbing the
-# repeat lookups a single session makes. Demo fixtures are never expired
-# (`Cache.get_payload` only ages the live tier), so the offline demo path is
-# untouched.
-_MAX_CACHE_AGE_DAYS = 7.0
+# The OpenSanctions bulk-files ticket (29 Nov 2026) replaced the single
+# seven-day cap: the default collection is rebuilt about every six hours, and
+# the cache now survives deploys (it did not before — the data root is
+# ephemeral on Render), so a search or /match answer is trusted for
+# ``opensanctions_cache.search_max_age_days()`` (a day) and an entity read
+# for ``entity_max_age_days()`` (30 days while the bulk deltas expire changed
+# records, else 7). Demo fixtures are never expired (`Cache.get_payload` only
+# ages the live tier), so the offline demo path is untouched.
+
+
+def flatten_entity(entity: dict[str, Any]) -> dict[str, Any]:
+    """An ``/entities/{id}`` answer in the shape a ``/search`` result has:
+    every nested entity replaced by its id. The record is otherwise as
+    OpenSanctions published it (the reverse properties ``/entities`` adds
+    stay, as ids)."""
+    out = dict(entity)
+    props: dict[str, Any] = {}
+    for key, values in (entity.get("properties") or {}).items():
+        if isinstance(values, list):
+            props[key] = [
+                (v.get("id") if isinstance(v, dict) else v)
+                for v in values
+                if not (isinstance(v, dict) and not v.get("id"))
+            ]
+        else:
+            props[key] = values
+    out["properties"] = props
+    return out
 
 
 # ---------------------------------------------------------------------------
@@ -230,8 +254,11 @@ class OpenSanctionsAdapter(SourceAdapter):
     # record, never the finding (see sources/lineage.py).
     derived_from = frozenset({"gleif", "companies_house"})
 
-    def __init__(self) -> None:
-        self._cache = Cache()
+    @property
+    def _cache(self) -> Cache:
+        """The shared OpenSanctions cache (``opensanctions_cache``), on the
+        persistent disk where one is configured."""
+        return os_cache.cache()
 
     @property
     def info(self) -> SourceInfo:
@@ -273,8 +300,65 @@ class OpenSanctionsAdapter(SourceAdapter):
         payload = await self._get(
             f"/search/default?q={quote(query)}&schema={schema}&limit=10&{_TOPIC_PARAMS}",
             cache_key=cache_key,
+            endpoint="search_default",
         )
         return [self._hit(item, kind) for item in payload.get("results", [])]
+
+    async def screen_lei(self, lei: str) -> list[SourceHit]:
+        """The lookup's subject screen: OpenSanctions' risk-topic records
+        carrying ``lei``.
+
+        Option 1 on the OpenSanctions bulk-files ticket (29 Nov 2026). The
+        answer used to be one ``/search`` per lookup — a credit each, the
+        largest single caller on the grant. The daily-changes worker already
+        keeps every LEI-bearing organisation in the bulk files, by LEI
+        (``daily_changes.os_leis``), so when that table is current the screen
+        is a local read, and each record it names is read with ``fetch`` —
+        the read the deepen pass makes anyway, cached and expired by the
+        deltas. The topic filter is ``_RISK_TOPICS``, the scope ``/search``
+        was asked for. When the table cannot answer (no store, a baseline
+        never taken, or not brought up to date within
+        ``opensanctions_local_screen_max_lag_hours``) the screen is the
+        ``/search`` it always was.
+        """
+        with os_stats.purpose("subject_screen"):
+            local = self._local_lei_ids(lei)
+            if local is None:
+                return await self.search(lei, SearchKind.ENTITY)
+            os_stats.record("search_default", "local")
+            hits: list[SourceHit] = []
+            for entity_id in local[:10]:
+                bundle = await self.fetch(entity_id)
+                entity = bundle.get("entity")
+                if not isinstance(entity, dict) or bundle.get("is_stub"):
+                    return await self.search(lei, SearchKind.ENTITY)
+                hits.append(self._hit(flatten_entity(entity), SearchKind.ENTITY))
+            return hits
+
+    def _local_lei_ids(self, lei: str) -> list[str] | None:
+        """The ids of the risk-topic records carrying ``lei`` in the bulk
+        table, or ``None`` when the table cannot answer."""
+        from .. import daily_changes
+
+        settings = get_settings()
+        max_lag_h = float(settings.opensanctions_local_screen_max_lag_hours or 0)
+        if max_lag_h <= 0 or not self.info.live_available:
+            return None
+        lei = (lei or "").strip().upper()
+        if len(lei) != 20 or not lei.isalnum():
+            return None
+        try:
+            store = daily_changes.get_store()
+            if store is None:
+                return None
+            age = store.os_current_age_s()
+            if age is None or age > max_lag_h * 3600:
+                return None
+            records = store.os_for_lei(lei)
+        except Exception:  # noqa: BLE001 — the API is the fallback
+            return None
+        wanted = set(_RISK_TOPICS)
+        return [eid for eid, state in records.items() if wanted & set(state.get("topics") or [])]
 
     # The advanced-search-filters ticket: OpenSanctions person records carry
     # ``birthDate`` and ``nationality`` / ``citizenship`` / ``country``, so the
@@ -300,6 +384,7 @@ class OpenSanctionsAdapter(SourceAdapter):
         payload = await self._get(
             f"/search/default?q={quote(query)}&schema={schema}&limit=50&{_TOPIC_PARAMS}",
             cache_key=cache_key,
+            endpoint="search_default",
         )
         kept: list[SourceHit] = []
         for item in payload.get("results", []):
@@ -330,6 +415,9 @@ class OpenSanctionsAdapter(SourceAdapter):
         payload = await self._get(
             f"/entities/{quote(hit_id)}",
             cache_key=cache_key,
+            endpoint="entities",
+            max_age_days=os_cache.entity_max_age_days(),
+            purpose_default="entity_read",
         )
         return {
             "source_id": self.id,
@@ -355,9 +443,9 @@ class OpenSanctionsAdapter(SourceAdapter):
         found". Never raises.
 
         Each query's answer is cached on its own (the example and the request
-        parameters are the key) and aged out after ``_MAX_CACHE_AGE_DAYS``
+        parameters are the key) and aged out after the search cache window
         exactly as ``search`` is, so a repeat lookup sends only the names it
-        has not seen this week.
+        has not seen within that window.
         """
         settings = get_settings()
         can_refetch = bool(settings.opensanctions_api_key and settings.allow_live)
@@ -376,9 +464,10 @@ class OpenSanctionsAdapter(SourceAdapter):
             canonical = json.dumps(example, sort_keys=True, ensure_ascii=False)
             cache_key = f"{_CACHE_NS}/match/Person/{_MATCH_FINGERPRINT}/{_slug(canonical)}"
             cached = self._cache.get_payload(
-                cache_key, max_age_days=_MAX_CACHE_AGE_DAYS if can_refetch else None
+                cache_key, max_age_days=os_cache.search_max_age_days() if can_refetch else None
             )
             if cached is not None:
+                os_stats.record("match_default", "cache_hit", purpose_default="related_person")
                 out[key] = self._match_hits(cached[0])
             elif not live:
                 out[key] = self._stub_search(example["properties"]["name"][0], SearchKind.PERSON)
@@ -393,9 +482,15 @@ class OpenSanctionsAdapter(SourceAdapter):
                     {k: pending[k][0] for k in chunk}
                 )
             except Exception as exc:  # noqa: BLE001 — recorded per query
+                os_stats.record_failure(
+                    "match_default", exc, queries=len(chunk), purpose_default="related_person"
+                )
                 for k in chunk:
                     out[k] = exc
                 continue
+            os_stats.record(
+                "match_default", "answered", queries=len(chunk), purpose_default="related_person"
+            )
             for k in chunk:
                 answer = responses.get(k)
                 status = (answer or {}).get("status", 200) if isinstance(answer, dict) else None
@@ -435,8 +530,21 @@ class OpenSanctionsAdapter(SourceAdapter):
     # HTTP with caching
     # ------------------------------------------------------------------
 
-    async def _get(self, path: str, *, cache_key: str) -> dict[str, Any]:
+    async def _get(
+        self,
+        path: str,
+        *,
+        cache_key: str,
+        endpoint: str = "other",
+        max_age_days: float | None = None,
+        purpose_default: str = "other",
+    ) -> dict[str, Any]:
+        """One cached GET. ``max_age_days`` defaults to the search window;
+        every answer — cached, sent, failed — is counted
+        (``opensanctionsstats``) under ``endpoint``."""
         settings = get_settings()
+        if max_age_days is None:
+            max_age_days = os_cache.search_max_age_days()
         # Only expire what we can replace. Without a key (or with live calls
         # off) an aged-out entry cannot be re-fetched, and treating it as a
         # miss would walk straight into the assertion below — so in that
@@ -444,20 +552,29 @@ class OpenSanctionsAdapter(SourceAdapter):
         # the provenance recorder reports it as cached either way.
         can_refetch = bool(settings.opensanctions_api_key and settings.allow_live)
         cached = self._cache.get_payload(
-            cache_key, max_age_days=_MAX_CACHE_AGE_DAYS if can_refetch else None
+            cache_key, max_age_days=max_age_days if can_refetch else None
         )
         if cached is not None:
+            os_stats.record(endpoint, "cache_hit", purpose_default=purpose_default)
             return cached[0]
 
         assert settings.opensanctions_api_key, "live_available should have been false"
 
-        async with build_client() as client:
-            response = await client.get(
-                f"{_API_BASE}{path}",
-                headers={"Authorization": f"ApiKey {settings.opensanctions_api_key}"},
+        queries = 1 if endpoint.startswith("search") else 0
+        try:
+            async with build_client() as client:
+                response = await client.get(
+                    f"{_API_BASE}{path}",
+                    headers={"Authorization": f"ApiKey {settings.opensanctions_api_key}"},
+                )
+                response.raise_for_status()
+                payload = response.json()
+        except Exception as exc:
+            os_stats.record_failure(
+                endpoint, exc, queries=queries, purpose_default=purpose_default
             )
-            response.raise_for_status()
-            payload = response.json()
+            raise
+        os_stats.record(endpoint, "answered", queries=queries, purpose_default=purpose_default)
 
         self._cache.put(cache_key, payload)
         return payload

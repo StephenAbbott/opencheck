@@ -422,9 +422,27 @@ CREATE TABLE IF NOT EXISTS meta (
 )
 """
 
+#: The OpenSanctions bulk-files ticket (29 Nov 2026): the LEI → entity index
+#: the lookup's subject screen reads instead of ``/search`` (option 1 on the
+#: ticket). Kept beside ``os_entities`` by ``os_put`` / ``os_replace_all``.
+_OS_LEIS = """
+CREATE TABLE IF NOT EXISTS os_leis (
+    lei TEXT NOT NULL,
+    id TEXT NOT NULL,
+    PRIMARY KEY (lei, id)
+);
+INSERT OR IGNORE INTO os_leis (lei, id)
+    SELECT j.value, e.id FROM os_entities e, json_each(e.state, '$.leis') j
+"""
+
 MIGRATIONS: tuple[sqlite_schema.Migration, ...] = (
     sqlite_schema.Migration(1, "the shadow list", sqlite_schema.statements(_SCHEMA)),
+    sqlite_schema.Migration(2, "the OpenSanctions LEI index", sqlite_schema.statements(_OS_LEIS)),
 )
+
+#: Meta key: when the OpenSanctions projections were last known to hold every
+#: version published (a tick that read them all, or a baseline).
+OS_CURRENT_META = "opensanctions_current_at"
 
 #: The counter keys ``day_counts`` holds beside the bands. Closed.
 COUNT_KEYS: tuple[str, ...] = (
@@ -542,23 +560,39 @@ class DailyChangesStore:
 
     def os_put(self, entity_id: str, state: dict[str, Any] | None) -> None:
         with self._conn() as conn:
-            if state is None:
-                conn.execute("DELETE FROM os_entities WHERE id = ?", (entity_id,))
-            else:
-                conn.execute(
-                    "INSERT INTO os_entities (id, state) VALUES (?, ?) "
-                    "ON CONFLICT(id) DO UPDATE SET state = excluded.state",
-                    (entity_id, json.dumps(state, sort_keys=True)),
-                )
+            conn.execute("BEGIN IMMEDIATE")
+            try:
+                conn.execute("DELETE FROM os_leis WHERE id = ?", (entity_id,))
+                if state is None:
+                    conn.execute("DELETE FROM os_entities WHERE id = ?", (entity_id,))
+                else:
+                    conn.execute(
+                        "INSERT INTO os_entities (id, state) VALUES (?, ?) "
+                        "ON CONFLICT(id) DO UPDATE SET state = excluded.state",
+                        (entity_id, json.dumps(state, sort_keys=True)),
+                    )
+                    conn.executemany(
+                        "INSERT OR IGNORE INTO os_leis (lei, id) VALUES (?, ?)",
+                        [(lei, entity_id) for lei in state.get("leis") or []],
+                    )
+                conn.execute("COMMIT")
+            except BaseException:
+                conn.execute("ROLLBACK")
+                raise
 
     def os_replace_all(self, states: dict[str, dict[str, Any]]) -> None:
         with self._conn() as conn:
             conn.execute("BEGIN IMMEDIATE")
             try:
                 conn.execute("DELETE FROM os_entities")
+                conn.execute("DELETE FROM os_leis")
                 conn.executemany(
                     "INSERT INTO os_entities (id, state) VALUES (?, ?)",
                     [(k, json.dumps(v, sort_keys=True)) for k, v in states.items()],
+                )
+                conn.executemany(
+                    "INSERT OR IGNORE INTO os_leis (lei, id) VALUES (?, ?)",
+                    [(lei, k) for k, v in states.items() for lei in v.get("leis") or []],
                 )
                 conn.execute("COMMIT")
             except BaseException:
@@ -568,6 +602,30 @@ class DailyChangesStore:
     def os_count(self) -> int:
         with self._conn() as conn:
             return int(conn.execute("SELECT COUNT(*) FROM os_entities").fetchone()[0])
+
+    def os_for_lei(self, lei: str) -> dict[str, dict[str, Any]]:
+        """Every LEI-bearing OpenSanctions organisation carrying ``lei``, as
+        ``{entity id: projection}``."""
+        with self._conn() as conn:
+            rows = conn.execute(
+                "SELECT e.id, e.state FROM os_leis l JOIN os_entities e ON e.id = l.id "
+                "WHERE l.lei = ? ORDER BY e.id",
+                (lei.strip().upper(),),
+            ).fetchall()
+        return {r["id"]: json.loads(r["state"]) for r in rows}
+
+    def os_current_age_s(self, now: float | None = None) -> float | None:
+        """Seconds since the projections last held every published version,
+        or ``None`` when they never have."""
+        value = self.get_meta(OS_CURRENT_META)
+        if not value:
+            return None
+        try:
+            at = datetime.fromisoformat(value.replace("Z", "+00:00"))
+        except ValueError:
+            return None
+        ref = datetime.fromtimestamp(now, UTC) if now is not None else datetime.now(UTC)
+        return max(0.0, (ref - at).total_seconds())
 
     # -- reads ----------------------------------------------------------------
     def days(self) -> list[dict[str, Any]]:
@@ -864,6 +922,12 @@ def _seed(client: Any, store: DailyChangesStore, version: str) -> int:
     store.os_replace_all(states)
     store.set_meta("opensanctions_version", version)
     store.set_meta("opensanctions_seeded_at", _now_iso())
+    store.set_meta(OS_CURRENT_META, _now_iso())
+    # A baseline cannot say what changed before it: the cached entity reads
+    # go, and the delta watch on them starts here (opensanctions_cache).
+    from . import opensanctions_cache
+
+    opensanctions_cache.restart_watch(version)
     log.info("daily changes: OpenSanctions baseline %s — %d LEI-bearing organisations", version, len(states))
     return len(states)
 
@@ -874,9 +938,12 @@ def scan_os_delta(
     *,
     list_datasets: frozenset[str] | None,
     mirror: Any | None,
+    touched: set[str] | None = None,
 ) -> tuple[list[dict[str, Any]], Counter[str]]:
     """Grade one delta file against the stored projections and move them on.
-    Returns the rows to store and the counters."""
+    Returns the rows to store and the counters. ``touched``, when given,
+    gathers every record id the file names (its own, and every id-shaped
+    value in its properties) for ``opensanctions_cache.invalidate``."""
     rows: list[dict[str, Any]] = []
     counts: Counter[str] = Counter()
     for raw in lines:
@@ -892,6 +959,11 @@ def scan_os_delta(
         op = str(rec.get("op") or "").upper()
         if not entity_id:
             continue
+        if touched is not None:
+            from .opensanctions_cache import referenced_ids
+
+            touched.add(entity_id)
+            touched |= referenced_ids(entity)
         prior = store.os_get(entity_id)
         current = None if op == "DEL" else os_projection(entity)
         if prior is None and current is None:
@@ -927,15 +999,21 @@ def _read_os_delta(
     client: Any, store: DailyChangesStore, version: str, list_datasets: frozenset[str] | None
 ) -> int:
     from . import entity_pages as ep
+    from . import opensanctions_cache
 
+    touched: set[str] = set()
     with client.stream("GET", OS_DELTA_URL.format(version=version), timeout=600.0) as r:
         if r.status_code == 404:
             raise _DeltaGone(version)
         r.raise_for_status()
         rows, counts = scan_os_delta(
-            r.iter_lines(), store, list_datasets=list_datasets, mirror=ep.get_store()
+            r.iter_lines(), store, list_datasets=list_datasets, mirror=ep.get_store(),
+            touched=touched,
         )
-    return store.record(version_day(version), SOURCE_OPENSANCTIONS, version, rows, dict(counts))
+    stored = store.record(version_day(version), SOURCE_OPENSANCTIONS, version, rows, dict(counts))
+    opensanctions_cache.invalidate(touched)
+    opensanctions_cache.mark_read(version)
+    return stored
 
 
 def opensanctions_tick(client: Any | None = None) -> dict[str, Any]:
@@ -964,6 +1042,12 @@ def opensanctions_tick(client: Any | None = None) -> dict[str, Any]:
             result["seeded"] = _seed(client, store, versions[-1])
             _note(os_last_version=versions[-1], os_last_error=None)
             return result
+        from . import opensanctions_cache
+
+        if not opensanctions_cache.watching():
+            # A store seeded before the cache was watched (or a cache dir
+            # that moved): start the watch at the version already held.
+            opensanctions_cache.restart_watch(last)
         pending = [v for v in versions if v > last]
         if pending and last not in versions and last < versions[0]:
             store.record(version_day(versions[-1]), SOURCE_OPENSANCTIONS, f"gap:{last}", [], {"gap": 1})
@@ -988,6 +1072,9 @@ def opensanctions_tick(client: Any | None = None) -> dict[str, Any]:
             result["stored"] += stored
             _note(os_last_version=version, os_last_error=None)
         result["backlog"] = max(0, len(pending) - OS_MAX_VERSIONS_PER_TICK)
+        if not result["backlog"] and not result.get("gaps"):
+            store.set_meta(OS_CURRENT_META, _now_iso())
+            opensanctions_cache.mark_current()
     except Exception as exc:  # noqa: BLE001
         log.warning("daily changes: OpenSanctions tick failed: %s", describe_exception(exc))
         _note(os_last_error=describe_exception(exc))

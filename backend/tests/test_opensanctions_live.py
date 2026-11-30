@@ -20,7 +20,6 @@ from opencheck.risk import (
 )
 from opencheck.sources import SearchKind
 from opencheck.sources.opensanctions import (
-    _MAX_CACHE_AGE_DAYS,
     _RISK_TOPICS,
     _TOPIC_FINGERPRINT,
     _TOPIC_PARAMS,
@@ -290,6 +289,10 @@ def _write_cache_entry(tmp_path, key: str, payload: dict, *, age_days: float) ->
     )
 
 
+#: The search cache window's default (OPENCHECK_OPENSANCTIONS_SEARCH_MAX_AGE_HOURS).
+_SEARCH_MAX_AGE_DAYS = 1.0
+
+
 def _search_key(query: str, schema: str = "LegalEntity") -> str:
     return f"opensanctions/search/{schema}/{_TOPIC_FINGERPRINT}/{_slug(query)}"
 
@@ -301,7 +304,7 @@ async def test_stale_search_cache_is_refetched(httpx_mock: HTTPXMock, tmp_path) 
         tmp_path,
         _search_key("rosneft"),
         {"results": [{"id": "NK-stale", "caption": "Stale Rosneft", "datasets": ["eu_fsf"]}]},
-        age_days=_MAX_CACHE_AGE_DAYS + 1,
+        age_days=_SEARCH_MAX_AGE_DAYS + 1,
     )
     httpx_mock.add_response(
         url=f"{_API}/search/default?q=rosneft&schema=LegalEntity&limit=10&{_TOPIC_PARAMS}",
@@ -332,7 +335,7 @@ async def test_fresh_search_cache_is_served_without_a_request(
         tmp_path,
         _search_key("rosneft"),
         {"results": [{"id": "NK-cached", "caption": "Rosneft Oil Company", "datasets": ["eu_fsf"]}]},
-        age_days=1.0,
+        age_days=0.5,
     )
 
     hits = await OpenSanctionsAdapter().search("rosneft", SearchKind.ENTITY)
@@ -355,7 +358,7 @@ async def test_stale_cache_is_still_served_when_no_refetch_is_possible(
         tmp_path,
         _search_key("rosneft"),
         {"results": [{"id": "NK-stale", "caption": "Stale Rosneft", "datasets": ["eu_fsf"]}]},
-        age_days=_MAX_CACHE_AGE_DAYS + 30,
+        age_days=_SEARCH_MAX_AGE_DAYS + 30,
     )
     monkeypatch.delenv("OPENSANCTIONS_API_KEY", raising=False)
     get_settings.cache_clear()

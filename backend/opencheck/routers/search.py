@@ -107,9 +107,12 @@ def _plan(kind: SearchKind, filters: sf.SearchFilters | None) -> tuple[
 async def _search_one(
     adapter: Any, q: str, kind: SearchKind, filtered: bool, filters: sf.SearchFilters | None
 ) -> list[SourceHit]:
-    if filtered and filters:
-        return await adapter.search_filtered(q, kind, filters)
-    return await adapter.search(q, kind)
+    from .. import opensanctionsstats
+
+    with opensanctionsstats.purpose("search"):
+        if filtered and filters:
+            return await adapter.search_filtered(q, kind, filters)
+        return await adapter.search(q, kind)
 
 
 async def _run_adapters(

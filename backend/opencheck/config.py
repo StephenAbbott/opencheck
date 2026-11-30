@@ -179,6 +179,31 @@ class Settings(BaseSettings):
     )
     daily_changes_keep_days: int = Field(default=30, alias="OPENCHECK_DAILY_CHANGES_KEEP_DAYS")
 
+    # --- The OpenSanctions bulk-files ticket (29 Nov 2026) ---
+    # Where OpenSanctions and EveryPolitician answers are cached. Unset = the
+    # response cache under the data root, which is ephemeral on Render, so
+    # every deploy wiped every answer (opencheck/opensanctions_cache.py).
+    opensanctions_cache_dir: str | None = Field(
+        default=None, alias="OPENCHECK_OPENSANCTIONS_CACHE_DIR"
+    )
+    # How long a cached /search or /match answer is trusted. Entity reads
+    # are expired by the bulk deltas instead (opensanctions_cache).
+    opensanctions_search_max_age_hours: float = Field(
+        default=24.0, alias="OPENCHECK_OPENSANCTIONS_SEARCH_MAX_AGE_HOURS"
+    )
+    # SQLite file the OpenSanctions request counter writes through to
+    # (opencheck/opensanctionsstats.py), so a month's count spans deploys.
+    opensanctions_stats_db_file: str | None = Field(
+        default=None, alias="OPENCHECK_OPENSANCTIONS_STATS_DB_FILE"
+    )
+    # The lookup's LEI subject screen reads the bulk-file table the daily
+    # changes worker keeps (daily_changes.os_leis) instead of /search, when
+    # that table was brought up to date within this many hours. 0 = always
+    # ask the API.
+    opensanctions_local_screen_max_lag_hours: float = Field(
+        default=24.0, alias="OPENCHECK_OPENSANCTIONS_LOCAL_SCREEN_MAX_LAG_HOURS"
+    )
+
     # --- Phase 268: record-consistency counters ---
     # SQLite file the /consistencystats counters are written through to
     # (opencheck/consistencystats.py) so the shadow-mode measurement window

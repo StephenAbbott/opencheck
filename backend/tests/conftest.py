@@ -203,7 +203,11 @@ def _clear_lookup_replay_cache():
     from opencheck import gleifstats as _gstats
     from opencheck import isin_index as _isin_index
     from opencheck.sources import ariregister_rest as _rik
+    from opencheck import opensanctions_cache as _os_cache
+    from opencheck import opensanctionsstats as _os_stats
 
+    _os_stats.reset()
+    _os_cache.reset_for_tests()
     _lookup_mod._REPLAY_CACHE.clear()
     _lookup_mod._IN_FLIGHT.clear()
     _budget.reset_for_tests()
@@ -219,6 +223,8 @@ def _clear_lookup_replay_cache():
     _gstats.reset_for_tests()
     _isin_index.reset_for_tests()
     _rik.reset_for_tests()
+    _os_stats.reset()
+    _os_cache.reset_for_tests()
 
 
 @pytest.fixture(autouse=True)

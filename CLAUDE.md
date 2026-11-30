@@ -290,6 +290,43 @@ Entities, the Phase 290 subject screen and EveryPolitician stay on per-name
 - **Test doubles that only answer `search`** keep the old per-name path:
   `_os_person_batch` returns `None` when the adapter has no `match_persons`.
 
+### OpenSanctions: counted, cached on the disk, read from the bulk files where it can be (the OpenSanctions bulk-files ticket, 29 Nov 2026)
+
+`opencheck/opensanctionsstats.py`, `opencheck/opensanctions_cache.py`,
+`OpenSanctionsAdapter.screen_lei`, `daily_changes.os_leis`. The 200,000-a-month
+grant ran out on 11 Nov 2026 and nothing said who spent it. Stephen's
+decisions (29 Nov 2026): options 0, 1 and 2 on the ticket in that order; a
+search cache of hours, not seven days; **no self-hosted yente**. Things that
+will be re-derived otherwise:
+
+- **Every OpenSanctions answer is counted** — the adapters' `_get` and
+  `match_persons`, EveryPolitician's `_get` — by route (`gleifstats`'
+  contextvar), purpose and endpoint; `/match` charges one query per name in
+  the chunk. A new caller of the adapters wraps its call in
+  `opensanctionsstats.purpose(<name in PURPOSES>)`, or its requests count as
+  `other`. The outer scope wins. Written through to
+  `OPENCHECK_OPENSANCTIONS_STATS_DB_FILE`; `/signalstats` → `opensanctions`.
+- **The cache is `opensanctions_cache.cache()`**, on
+  `OPENCHECK_OPENSANCTIONS_CACHE_DIR`. Before the ticket it was the ephemeral
+  data root, wiped by every deploy. Searches and `/match` are trusted
+  `search_max_age_days()` (a day); entity reads `entity_max_age_days()` — 30
+  while the delta watch is current, else 7. Never lengthen the search window
+  to save requests: nothing says when a search's answer changes.
+- **The delta watch.** `daily_changes._read_os_delta` collects every id a
+  delta line names (its own, and every id-shaped property value, nested
+  entities included — `referenced_ids`) and deletes those cached entity
+  reads in both namespaces; a baseline (`_seed`) clears them all
+  (`restart_watch`); a tick that read every version marks the watch current
+  (`mark_current`, 12 h). No FtM schema is used — the `ftm` extra is optional.
+- **The LEI subject screen** (`routers.lookup._os_subject_screen`) reads
+  `os_leis` → `os_entities` projections, keeps the records with a topic in
+  `_RISK_TOPICS`, and builds each hit from the cached `/entities` read
+  (`flatten_entity`: nested records become ids, the `/search` shape). It is
+  the `/search` it was when the store is off, has no baseline, or was not
+  current within `OPENCHECK_OPENSANCTIONS_LOCAL_SCREEN_MAX_LAG_HOURS`
+  (`daily_changes.OS_CURRENT_META`). Related-party name screens stay on the
+  API (option 3, a local name prefilter, waits on a month of counts).
+
 ### Risk-signal instrumentation (Phase 110)
 
 `opencheck/signalstats.py` counts risk signals per `(code, source_id)`,

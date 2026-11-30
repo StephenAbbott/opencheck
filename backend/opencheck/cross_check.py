@@ -604,6 +604,15 @@ def _person_nationalities(rd: dict[str, Any]) -> tuple[str, ...]:
 # ---------------------------------------------------------------------
 
 
+async def _counted(purpose: str, awaitable: Any) -> Any:
+    """Await ``awaitable`` with its OpenSanctions requests counted under
+    ``purpose`` (``opensanctionsstats``)."""
+    from . import opensanctionsstats
+
+    with opensanctionsstats.purpose(purpose):
+        return await awaitable
+
+
 def _os_person_batch(
     targets: list[dict[str, Any]],
 ) -> asyncio.Task[dict[str, list[SourceHit] | BaseException]] | None:
@@ -636,7 +645,7 @@ def _os_person_batch(
     }
     if not queries:
         return None
-    return asyncio.create_task(match_persons(queries))
+    return asyncio.create_task(_counted("related_person", match_persons(queries)))
 
 
 async def _batched_os_hits(
@@ -683,9 +692,16 @@ async def _check_target(
         if os_batch is not None and batch_key is not None and target["kind"] == _KIND_PERSON:
             tasks.append(asyncio.create_task(_batched_os_hits(os_batch, batch_key)))
         else:
-            tasks.append(asyncio.create_task(os_adapter.search(name, kind)))
+            os_purpose = (
+                "subject_name"
+                if target.get("subject")
+                else ("related_person" if target["kind"] == _KIND_PERSON else "related_entity")
+            )
+            tasks.append(asyncio.create_task(_counted(os_purpose, os_adapter.search(name, kind))))
     if ep_adapter is not None:
-        tasks.append(asyncio.create_task(ep_adapter.search(name, SearchKind.PERSON)))
+        tasks.append(asyncio.create_task(
+            _counted("related_politician", ep_adapter.search(name, SearchKind.PERSON))
+        ))
     if not tasks:
         return [], {}, []
 
