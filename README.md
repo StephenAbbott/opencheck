@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 635** — The daily changes page now says "record changes" instead of "record changed", in the counts strip and the section heading.
+**Latest: Phase 636** — OpenSanctions API requests are now counted by caller, cached across deploys, and the lookup's LEI screen reads OpenSanctions' bulk files instead of the API.
 
 → [Full development history](docs/status.md)
 
