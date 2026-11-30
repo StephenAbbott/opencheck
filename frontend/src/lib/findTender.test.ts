@@ -6,10 +6,10 @@ const base = { ocid: "ocds-h6vhtk-1", award_id: "1" };
 
 describe("findTender", () => {
   it("says what each date is", () => {
-    expect(dateLabel({ ...base, date: "2026-03-10", date_basis: "awarded" })).toBe("awarded 2026-03-10");
-    expect(dateLabel({ ...base, date: "2020-12-11", date_basis: "signed" })).toBe("signed 2020-12-11");
+    expect(dateLabel({ ...base, date: "2026-03-10", date_basis: "awarded" })).toBe("awarded 10 Mar 2026");
+    expect(dateLabel({ ...base, date: "2020-12-11", date_basis: "signed" })).toBe("signed 11 Dec 2020");
     expect(dateLabel({ ...base, date: "2026-01-01", date_basis: "updated" })).toBe(
-      "notice updated 2026-01-01",
+      "notice updated 1 Jan 2026",
     );
     expect(dateLabel({ ...base })).toBe("");
   });

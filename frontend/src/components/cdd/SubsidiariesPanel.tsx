@@ -53,6 +53,7 @@ import { Chip } from "../ui/Chip";
 import MatchConfidenceChip from "../ui/MatchConfidenceChip";
 import PanelSection from "../ui/PanelSection";
 import { SubsidiaryNetwork } from "./SubsidiaryNetwork";
+import { readableDate } from "../../lib/readableDate";
 
 /** Rows shown before a list collapses behind a control. */
 const VISIBLE_ROWS = 12;
@@ -393,7 +394,7 @@ export default function SubsidiariesPanel({
         >
           <p className="mb-2 text-oo-small text-oo-muted leading-[1.6] max-w-[82ch]">
             {capitalise(eeSource.measures)}
-            {typeof eeSource.context?.cut === "string" ? ` · register data of ${eeSource.context.cut}` : ""}.{" "}
+            {typeof eeSource.context?.cut === "string" ? ` · register data of ${readableDate(eeSource.context.cut)}` : ""}.{" "}
             <span className="italic">{NOT_IN_GRAPH}</span>. A row carries the held company's registry
             code; an LEI is shown only where another list publishes one for the same name.
           </p>

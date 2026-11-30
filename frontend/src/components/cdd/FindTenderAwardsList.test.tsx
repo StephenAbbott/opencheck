@@ -63,7 +63,7 @@ describe("FindTenderAwardsList", () => {
     render(<FindTenderAwardsList hit={hit([framework])} />);
     const link = screen.getByRole("link", { name: /Lot 09 - New Build/ });
     expect(link.getAttribute("href")).toBe("https://www.find-tender.service.gov.uk/Notice/094489-2026");
-    expect(screen.getByText(/£1,950,000,000, shared by 20 suppliers · 5 lots · awarded 2026-10-02/)).toBeTruthy();
+    expect(screen.getByText(/£1,950,000,000, shared by 20 suppliers · 5 lots · awarded 2 Oct 2026/)).toBeTruthy();
     expect(screen.getByText("awarded, contract not yet signed")).toBeTruthy();
   });
 

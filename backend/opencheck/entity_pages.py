@@ -82,13 +82,16 @@ from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
+from .ui_dates import ui_date
+
 log = logging.getLogger(__name__)
 
 # Bump when the rendered HTML changes materially — part of the ETag, so
 # crawlers re-fetch pages after a template change even when the row didn't.
 # "2": Phase 227 added the per-jurisdiction "What can be known" section.
 # "3": fonts from the site's own /fonts.css, not Google Fonts.
-TEMPLATE_VERSION = "3"
+# "4": dates read "9 Nov 2026", not "2026-11-09" (the ISO-dates ticket).
+TEMPLATE_VERSION = "4"
 
 #: The design-system fonts, served by this site (the "Speed up first load"
 #: ticket, 2 Nov 2026). The frontend build writes ``fonts.css`` beside
@@ -1435,7 +1438,7 @@ def knowability_section(jurisdiction: str | None, today: date | None = None) -> 
         f"<p>{html.escape(st.sentence)}</p>"
         "<p><small>A statement about the register, not about this company: what it publishes "
         "about beneficial owners, who may see it, and what OpenCheck reads of it. "
-        f"Rendered as of {(today or date.today()).isoformat()}.</small></p></section>"
+        f"Rendered as of {ui_date((today or date.today()).isoformat())}.</small></p></section>"
     )
 
 
@@ -1487,9 +1490,9 @@ def render_entity_page(
         reg_label = row.registration_status.replace("_", " ").title()
         rows.append(("LEI registration", html.escape(reg_label)))
     if _date(row.first_registered):
-        rows.append(("LEI first registered", _date(row.first_registered) or ""))
+        rows.append(("LEI first registered", ui_date(_date(row.first_registered))))
     if _date(row.last_updated):
-        rows.append(("Record last updated", _date(row.last_updated) or ""))
+        rows.append(("Record last updated", ui_date(_date(row.last_updated))))
     dp = rel_link(row.direct_parent_lei)
     if dp:
         rows.append(("Direct parent", dp))

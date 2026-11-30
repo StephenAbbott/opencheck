@@ -398,10 +398,10 @@ def test_a_note_card_and_a_stub_map_to_nothing():
 
 async def test_the_finding_sentence(index):
     s = finding_bce_belgium(await _fetch(PROXIMUS))
-    assert s == "On the register since 1930-06-19, Public limited company."
+    assert s == "On the register since 19 June 1930, Public limited company."
     assert len(s) <= MAX_FINDING_CHARS
     assert finding_bce_belgium(await _fetch(BANKRUPT)) == "Bankruptcy opened, Public limited company."
-    assert finding_bce_belgium(await _fetch(SOLE)) == "On the register since 2015-05-05, natural-person enterprise."
+    assert finding_bce_belgium(await _fetch(SOLE)) == "On the register since 5 May 2015, natural-person enterprise."
     assert finding_bce_belgium(await _fetch(ABSENT)).startswith("Not in the KBO open data")
     assert finding_bce_belgium({"is_stub": True}) is None
 
@@ -413,7 +413,7 @@ async def test_the_hit_builder_asserts_the_number_only_when_the_register_publish
     hit = _bh_bce_belgium(await _fetch(PROXIMUS), PROXIMUS, ctx)
     assert hit.identifiers == {"be_enterprise_number": PROXIMUS}
     assert hit.summary == "BE 0202.239.951"
-    assert hit.finding.startswith("On the register since 1930")
+    assert hit.finding.startswith("On the register since 19 June 1930")
     other = _LookupCtx(lei="549300CWRXC5EP004533", legal_name="GONE NV")
     hit = _bh_bce_belgium(await _fetch(ABSENT, legal_name="GONE NV"), ABSENT, other)
     assert hit.identifiers == {} and hit.name == "GONE NV"

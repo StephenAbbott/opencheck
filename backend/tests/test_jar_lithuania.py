@@ -478,12 +478,12 @@ async def test_statements_pass_libcovebods(index) -> None:
 @pytest.mark.parametrize(
     "code,legal_name,expected",
     [
-        (IGNITIS, "", "On the register since 2008-08-28, Akcinė bendrovė (public limited company)."),
-        (LIQUIDATING, "", "In liquidation since 2025-03-04, Uždaroji akcinė bendrovė (private limited company)."),
-        (GONE, "", "Deregistered on 2019-05-02, Uždaroji akcinė bendrovė (private limited company)."),
+        (IGNITIS, "", "On the register since 28 Aug 2008, Akcinė bendrovė (public limited company)."),
+        (LIQUIDATING, "", "In liquidation since 4 Mar 2025, Uždaroji akcinė bendrovė (private limited company)."),
+        (GONE, "", "Deregistered on 2 May 2019, Uždaroji akcinė bendrovė (private limited company)."),
         (
             SOLE, "IĮ 4 BIZ",
-            "On the register since 2016-12-01, Individuali įmonė (sole proprietorship), "
+            "On the register since 1 Dec 2016, Individuali įmonė (sole proprietorship), "
             "the open data publishes no name for this legal form.",
         ),
         (

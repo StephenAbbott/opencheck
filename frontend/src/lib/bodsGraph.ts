@@ -13,6 +13,7 @@
  * It is also unit-testable without a DOM (see bodsGraph.test.ts).
  */
 
+import { readableDatesIn } from "./readableDate";
 import { refIndex, resolveRef as resolveRefById } from "./bodsRefs";
 import { BOVS_ICONS } from "./bovsIcons";
 import { isIdentityVerified } from "./identityVerification";
@@ -348,7 +349,7 @@ function combineDetails(interests: Interest[]): string | undefined {
   const seen = new Set<string>();
   const out: string[] = [];
   for (const i of interests) {
-    const d = i.details;
+    const d = i.details ? readableDatesIn(i.details) : i.details;
     if (d && !seen.has(d)) {
       seen.add(d);
       out.push(d);

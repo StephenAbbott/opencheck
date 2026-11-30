@@ -67,7 +67,7 @@ describe("ProzorroContractsList", () => {
     expect(screen.getByText(/12 contracts signed/)).toBeTruthy();
     expect(screen.getByText(/2 since ended/)).toBeTruthy();
     expect(screen.getByText(/1 in another currency not added/)).toBeTruthy();
-    expect(screen.getByText(/changed on Prozorro since 2025-11-23/)).toBeTruthy();
+    expect(screen.getByText(/changed on Prozorro since 23 Nov 2025/)).toBeTruthy();
   });
 
   it("labels a terminated contract ended, and only that one", () => {

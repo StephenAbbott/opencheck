@@ -724,7 +724,7 @@ async def test_feed_is_valid_atom_with_one_entry_per_change(client: TestClient, 
     assert "GLEIF published a change to this record in the 2026-09-08 00:00:00 Golden Copy delta." in content
     assert "Materiality: Recheck the source — Something about the company's record or exposure moved" in content
     assert "Legal name: EASY POWER → EASY POWER (RENAMED). [recheck]" in content
-    assert "3 sources checked as a result (retrieved 2026-09-16)." in content
+    assert "3 sources checked as a result (retrieved 16 Sept 2026)." in content
     # The token itself never appears in the entry body.
     assert th not in r.text
 
@@ -1421,8 +1421,8 @@ async def test_a_gleif_rerun_fetches_the_log_once_and_gives_each_list_its_share(
     assert [i["date"] for i in log_b["items"]] == ["2026-10-06"]
     assert log_b["since"] == "2026-09-20T00:00:00Z"
     feed = client.get(f"/watch/{a}.atom").text
-    assert "GLEIF&#x27;s own modification log since 2026-09-07:" in feed or "GLEIF's own modification log since 2026-09-07:" in feed
-    assert "2026-10-06: registration status ISSUED → LAPSED" in feed
+    assert "GLEIF&#x27;s own modification log since 7 Sept 2026:" in feed or "GLEIF's own modification log since 7 Sept 2026:" in feed
+    assert "6 Oct 2026: registration status ISSUED → LAPSED" in feed
 
 
 async def test_an_opensanctions_rerun_does_not_read_the_log(client: TestClient, env: Path) -> None:
@@ -1499,17 +1499,17 @@ def test_the_feed_words_the_log() -> None:
              "field": "/lei:Entity/lei:LegalEntityEvents/lei:LegalEntityEvent/lei:LegalEntityEventType",
              "valueOld": None, "valueNew": "LIQUIDATION"}]
     lines = rw.gleif_log_lines(_gl.summarise(raw, since))
-    assert lines[0] == "GLEIF's own modification log since 2026-09-01:"
-    assert lines[1] == " - 2026-09-30: legal entity event type set to LIQUIDATION"
-    assert lines[2] == " - 2026-09-14: legal name N14 → N15"
+    assert lines[0] == "GLEIF's own modification log since 1 Sept 2026:"
+    assert lines[1] == " - 30 Sept 2026: legal entity event type set to LIQUIDATION"
+    assert lines[2] == " - 14 Sept 2026: legal name N14 → N15"
     assert lines[-1] == " - and 4 more." and len(lines) == 12
     assert rw.gleif_log_lines(_gl.summarise([], since)) == [
-        "GLEIF's own modification log has no change to this record since 2026-09-01 other than renewal dates."
+        "GLEIF's own modification log has no change to this record since 1 Sept 2026 other than renewal dates."
     ]
     assert rw.gleif_log_lines(_gl.unavailable("GLEIF's API was rate-limited", since)) == [
-        "GLEIF's own modification log could not be read since 2026-09-01: GLEIF's API was rate-limited."
+        "GLEIF's own modification log could not be read since 1 Sept 2026: GLEIF's API was rate-limited."
     ]
     assert rw.gleif_log_lines(None) == []
     assert rw.log_line_words({"date": "2026-09-30", "type": "DELETE", "label": "other name", "old": "X"}) == (
-        "2026-09-30: other name removed (was X)"
+        "30 Sept 2026: other name removed (was X)"
     )

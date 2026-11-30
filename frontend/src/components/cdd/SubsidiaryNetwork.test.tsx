@@ -65,7 +65,7 @@ describe("SubsidiaryNetwork mirror caption", () => {
     await reveal();
     const caption = screen.getByTestId("mirror-caption");
     expect(caption.textContent).toContain("GLEIF mirror");
-    expect(caption.textContent).toContain("2026-09-07");
+    expect(caption.textContent).toContain("7 Sept 2026");
     // Not a degradation: no status notice, and the counts render as normal.
     expect(screen.queryByRole("status")).toBeNull();
     expect(screen.getByRole("button", { name: /download bods/i })).toBeTruthy();

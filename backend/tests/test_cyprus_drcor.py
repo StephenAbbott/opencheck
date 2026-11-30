@@ -420,14 +420,14 @@ def test_a_note_card_and_a_stub_map_to_nothing():
 
 async def test_the_finding_sentence_counts_in_one_voice(index):
     s = finding_cyprus_drcor(await _fetch("449149"))
-    assert s == "On the register since 2023-07-13, private company, 2 directors on file, 1 secretary."
+    assert s == "On the register since 13 July 2023, private company, 2 directors on file, 1 secretary."
     assert len(s) <= MAX_FINDING_CHARS
     s = finding_cyprus_drcor(await _fetch("200200"))
-    assert s == "Members' voluntary liquidation since 2025-03-03, private company, 1 director on file, 0 secretaries."
+    assert s == "Members' voluntary liquidation since 3 Mar 2025, private company, 1 director on file, 0 secretaries."
     s = finding_cyprus_drcor(await _fetch("O:1"))
-    assert s == "Struck off since 1974-08-16, overseas company, 0 officials on file."
+    assert s == "Struck off since 16 Aug 1974, overseas company, 0 officials on file."
     s = finding_cyprus_drcor(await _fetch("P:10000"))
-    assert s == "On the register since 1996-06-06, general partnership, 2 officials on file."
+    assert s == "On the register since 6 June 1996, general partnership, 2 officials on file."
     assert finding_cyprus_drcor(await _fetch(ABSENT)).startswith("Not in the Registrar of Companies' open data")
     assert finding_cyprus_drcor({"is_stub": True}) is None
 
@@ -439,7 +439,7 @@ async def test_the_hit_builder_asserts_the_number_only_when_the_register_publish
     hit = _bh_cyprus_drcor(await _fetch("449149"), "449149", ctx)
     assert hit.identifiers == {"cy_he": "449149"}
     assert hit.summary == "CY HE 449149"
-    assert hit.finding.startswith("On the register since 2023-07-13")
+    assert hit.finding.startswith("On the register since 13 July 2023")
     hit = _bh_cyprus_drcor(await _fetch("200200"), "200200", ctx)
     assert hit.summary == "CY HE 200200 · members' voluntary liquidation"
     other = _LookupCtx(lei="254900YI1OJO26HFY821", legal_name="GHOST LTD")

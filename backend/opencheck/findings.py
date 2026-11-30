@@ -53,6 +53,7 @@ from datetime import datetime
 from typing import Any
 
 from .topics import topic_list
+from .ui_dates import ui_dates_in
 
 #: Hard cap from rule 1. ``clauses_to_sentence`` drops trailing clauses until
 #: the sentence fits; a lead clause that is on its own longer than this is
@@ -89,7 +90,10 @@ def clauses_to_sentence(parts: list[str | None], *, sep: str = ", ") -> str | No
     trailing clauses are dropped until the sentence fits :data:`MAX_FINDING_CHARS`.
     That is why every template orders its clauses most-important-first.
     """
-    kept = [str(p).strip() for p in parts if p and str(p).strip()]
+    # A date a template passes through as the source wrote it ("on the
+    # register since 2014-05-20") reads in the house form here, once, for
+    # every template (the 30 Nov 2026 ISO-dates ticket).
+    kept = [ui_dates_in(str(p).strip()) for p in parts if p and str(p).strip()]
     while kept:
         text = sep.join(kept)
         sentence = text[0].upper() + text[1:]

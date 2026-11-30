@@ -16,6 +16,7 @@
  * a payload cached before Phase 151) reads as `terminal`.
  */
 
+import { readableDate } from "./readableDate";
 import { annotationsAt, type BODSAnnotation } from "./annotations";
 
 export type LivenessClass = "live" | "pending" | "terminal";
@@ -79,6 +80,6 @@ export function registerStatusLabel(status: RegisterStatus): string | null {
   const head = status.liveness === "terminal" ? "Dissolved" : "Terminal process under way";
   const parts = [head];
   if (status.raw && status.raw.toLowerCase() !== head.toLowerCase()) parts.push(`“${status.raw}”`);
-  if (status.since) parts.push(`since ${status.since}`);
+  if (status.since) parts.push(`since ${readableDate(status.since)}`);
   return parts.join(" · ");
 }

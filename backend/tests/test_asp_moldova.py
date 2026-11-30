@@ -589,7 +589,7 @@ async def test_finding_sentences(index: Path) -> None:
     adapter = AspMoldovaAdapter()
     kaufland = finding_asp_moldova(await adapter.fetch(KAUFLAND))
     assert kaufland == (
-        "Registered 2016-02-12, societate cu răspundere limitată, 2 directors on file, "
+        "Registered 12 Feb 2016, societate cu răspundere limitată, 2 directors on file, "
         "founded by KAUFLAND ROMANIA SCS (100%)."
     )
     assert len(kaufland) <= MAX_FINDING_CHARS

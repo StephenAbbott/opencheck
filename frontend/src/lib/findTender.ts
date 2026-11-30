@@ -6,6 +6,8 @@
  * value is every supplier's ceiling, and one notice can carry several lots.
  */
 
+import { readableDate } from "./readableDate";
+
 export interface FindTenderRecord {
   ocid: string;
   award_id: string;
@@ -31,13 +33,13 @@ export function dateLabel(r: FindTenderRecord): string {
   if (!r.date) return "";
   switch (r.date_basis) {
     case "awarded":
-      return `awarded ${r.date}`;
+      return `awarded ${readableDate(r.date)}`;
     case "signed":
-      return `signed ${r.date}`;
+      return `signed ${readableDate(r.date)}`;
     case "published":
-      return `notice published ${r.date}`;
+      return `notice published ${readableDate(r.date)}`;
     default:
-      return `notice updated ${r.date}`;
+      return `notice updated ${readableDate(r.date)}`;
   }
 }
 

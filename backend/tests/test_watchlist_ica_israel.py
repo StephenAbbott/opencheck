@@ -32,6 +32,7 @@ from opencheck import watchlist as wl
 from opencheck import watchlist_materiality as m
 from opencheck import watchlist_psc as psc
 from opencheck.routers.watch import _entry_content, _entry_title
+from opencheck.ui_dates import ui_date
 from tests.test_ica_israel import _company
 from tests.test_ica_israel_changes import CUT, NUMBER, _change, _point_at, builder
 from tests.test_watchlist import EASY, _watch, client, env  # noqa: F401 — fixtures
@@ -252,9 +253,9 @@ async def test_a_register_rerun_writes_an_israeli_entry(israel: dict) -> None:
     assert entry["materiality"] == "recheck"
     assert _entry_title(entry) == "Recheck the source — EASY POWER: Israeli register record changed"
     assert _entry_content(entry).splitlines()[:4] == [
-        f"The Israel Corporations Authority recorded a change to this company in its open data of {CUT} (corporate number {NUMBER}).",
-        " - Share transfer recorded by the Corporations Authority on 2026-11-10; parties not published.",
-        " - Director added recorded by the Corporations Authority on 2026-11-10.",
+        f"The Israel Corporations Authority recorded a change to this company in its open data of {ui_date(CUT)} (corporate number {NUMBER}).",
+        " - Share transfer recorded by the Corporations Authority on 10 Nov 2026; parties not published.",
+        " - Director added recorded by the Corporations Authority on 10 Nov 2026.",
         " - Status: פעילה → בפירוק מרצון.",
     ]
 

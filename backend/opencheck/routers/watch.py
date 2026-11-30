@@ -31,6 +31,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
 from .. import watchlist as wl
+from ..ui_dates import ui_date
 from .. import watchlist_context as context_module
 from .. import watchlist_decisions as decisions_module
 from .. import watchlist_materiality as materiality
@@ -840,7 +841,7 @@ TIER_SENTENCE = {
 
 
 def _days_words(cuts: list[str]) -> str:
-    cuts = [c for c in cuts if c]
+    cuts = [ui_date(c) for c in cuts if c]
     if not cuts:
         return "its latest open data"
     if len(cuts) == 1:
@@ -861,7 +862,7 @@ def register_sentence(trig: dict[str, Any]) -> str:
     code = trig.get("code")
     if trig.get("register") == "bodacc":
         n = len((trig.get("changes") or {}).get("notices") or [])
-        days = [c for c in trig.get("cuts") or [] if c]
+        days = [ui_date(c) for c in trig.get("cuts") or [] if c]
         on = (
             f" on {days[0]}" if len(days) == 1
             else f" on {', '.join(days[:-1])} and {days[-1]}" if days
@@ -1148,7 +1149,7 @@ def _log_value(v: Any) -> str:
 
 
 def log_line_words(item: dict[str, Any]) -> str:
-    """One line of GLEIF's log: ``2026-09-16: registration status ISSUED → LAPSED``."""
+    """One line of GLEIF's log: ``16 Sept 2026: registration status ISSUED → LAPSED``."""
     kind = str(item.get("type") or "UPDATE").upper()
     what = item.get("label") or "a field"
     if kind in ("INITIAL", "INSERT"):
@@ -1157,7 +1158,7 @@ def log_line_words(item: dict[str, Any]) -> str:
         body = f"{what} removed (was {_log_value(item.get('old'))})"
     else:
         body = f"{what} {_log_value(item.get('old'))} → {_log_value(item.get('new'))}"
-    return f"{item.get('date') or 'undated'}: {body}"
+    return f"{ui_date(item.get('date')) or 'undated'}: {body}"
 
 
 def gleif_log_lines(glog: dict[str, Any] | None, *, heading: str = "GLEIF's own modification log") -> list[str]:
@@ -1167,7 +1168,7 @@ def gleif_log_lines(glog: dict[str, Any] | None, *, heading: str = "GLEIF's own 
     if glog is None:
         return []
     since = str(glog.get("since") or "")[:10]
-    span = f" since {since}" if since else ""
+    span = f" since {ui_date(since)}" if since else ""
     if not glog.get("available"):
         return [f"{heading} could not be read{span}: {glog.get('reason') or 'unavailable'}."]
     items = glog.get("items") or []
@@ -1237,7 +1238,7 @@ def _entry_content(entry: dict[str, Any]) -> str:
         dates = sorted({(c.get("retrieved_at") or "")[:10] for c in reached if c.get("retrieved_at")})
         lines.append(
             f"{len(reached)} source{'s' if len(reached) != 1 else ''} checked as a result"
-            + (f" (retrieved {', '.join(d for d in dates if d)})" if dates else "")
+            + (f" (retrieved {', '.join(ui_date(d) for d in dates if d)})" if dates else "")
             + "."
         )
     degraded = entry.get("degraded") or []
