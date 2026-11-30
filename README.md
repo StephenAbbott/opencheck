@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 636** — OpenSanctions API requests are now counted by caller, cached across deploys, and the lookup's LEI screen reads OpenSanctions' bulk files instead of the API.
+**Latest: Phase 637** — OpenCheck now measures, beside every related-party name screen, how many OpenSanctions requests a local first pass over the bulk names file would save and whether it would ever miss a match.
 
 → [Full development history](docs/status.md)
 
