@@ -170,6 +170,7 @@ from .mappers.switzerland import (  # noqa: F401  (re-exported, Phase 246)
     _re,
     _zefix_address,
     _zefix_format_uid,
+    ehraid_note,
     map_zefix,
 )
 from .mappers.netherlands import (  # noqa: F401  (re-exported, Phase 246)

@@ -79,7 +79,6 @@ SCHEME_KINDS: dict[str, str] = {
     "BRIGHTQUERY": OTHER,
     "CAPIQ": OTHER,
     "CA-ESTMA": OTHER,             # an ESTMA reporting-entity id
-    "CH-COA": OTHER,               # Zefix's internal id, not the UID
     "DK-CVR-ENHEDSNUMMER": OTHER,  # CVR's participant number (a person key)
     "EE-ARIREGISTER-HASH": OTHER,  # the register's person key
     "EFORMS-BT-501": OTHER,        # an eForms field, which names no register
