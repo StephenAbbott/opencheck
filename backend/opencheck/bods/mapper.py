@@ -1706,8 +1706,10 @@ def _gleif_rr_period(rr: dict[str, Any] | None) -> tuple[str | None, str | None]
     """``(startDate, endDate)`` of an RR record's ``RELATIONSHIP_PERIOD``."""
     for period in _gleif_rr_periods(rr):
         if period.get("type") == "RELATIONSHIP_PERIOD":
-            start = (period.get("startDate") or "")[:10] or None
-            end = (period.get("endDate") or "")[:10] or None
+            # GLEIF stores the filer's local midnight as UTC: read the day
+            # with event_day, never a [:10] trim (see gleif_events).
+            start = _gleif_events.event_day(period.get("startDate"))
+            end = _gleif_events.event_day(period.get("endDate"))
             return start, end
     return None, None
 
@@ -2088,9 +2090,12 @@ def _gleif_entity_statement(
     # OpenCheck's publication of this statement, and OpenCheck published it now.
     gleif_statement_date = _gleif_registration_date(attrs)
 
-    # entity.creationDate → foundingDate (ISO 8601 date or datetime; take date part).
-    creation_date_raw = entity_block.get("creationDate") or ""
-    founding_date = creation_date_raw[:10] if creation_date_raw else None
+    # entity.creationDate → foundingDate. GLEIF stores the filer's local
+    # midnight as UTC ("2019-07-25T22:00:00Z" is 26 July in Germany), so the
+    # day is read with event_day — a [:10] trim gave the day before for
+    # every filer east of UTC (EIGHTCAP GROUP PTY LTD: 27 Aug 2020, the ABR
+    # says 28 Aug).
+    founding_date = _gleif_events.event_day(entity_block.get("creationDate"))
 
     # entity.status (ACTIVE / INACTIVE) is the LEI system's view of whether the
     # legal entity still exists; entity.expiration.date/.reason say when and
@@ -2100,8 +2105,7 @@ def _gleif_entity_statement(
     # (ISSUED / LAPSED / RETIRED / ...) is a different question — whether the
     # LEI *record* is maintained — and is deliberately not read as liveness.
     expiration = entity_block.get("expiration") or {}
-    expiration_date_raw = expiration.get("date") or ""
-    expiration_date = expiration_date_raw[:10] if expiration_date_raw else None
+    expiration_date = _gleif_events.event_day(expiration.get("date"))
     entity_status = str(entity_block.get("status") or "")
 
     # Phase 305: GLEIF's Legal Entity Events. GLEIF no longer fills

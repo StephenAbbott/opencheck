@@ -339,3 +339,55 @@ def test_exported_statements_validate_under_libcovebods():
     report = validate_bods_statements(stmts)
     assert report["json_errors"] == [], report["json_errors"]
     assert report["additional_errors"] == [], report["additional_errors"]
+
+
+# --- Founding, expiration and relationship-period days (the "GLEIF founding
+# date is a day early" ticket, 30 Nov 2026). The same local-midnight-as-UTC
+# rule as an event: a [:10] trim gave the day before for every filer east of
+# UTC.
+
+
+def _with_entity(bundle, **entity):
+    bundle["record"]["attributes"]["entity"].update(entity)
+    return bundle
+
+
+@pytest.mark.parametrize(
+    "creation, expected",
+    [
+        # Jules Ventures UG (3912008AOCU7TCSCP226): 26 July 2019 in Germany.
+        ("2019-07-25T22:00:00Z", "2019-07-26"),
+        # EIGHTCAP GROUP PTY LTD (529900WT01U4WL3M6E20): the ABR's 28 Aug 2020.
+        ("2020-08-27T14:00:00Z", "2020-08-28"),
+        # Invercargill City Council: midnight UTC is already the day.
+        ("2017-06-14T00:00:00Z", "2017-06-14"),
+        ("2017-06-14", "2017-06-14"),
+    ],
+)
+def test_founding_date_is_the_local_day(creation, expected):
+    b = _with_entity(_bundle("529900TESTFOUNDING0001", "FOUNDED CO", "ACTIVE", []),
+                     creationDate=creation)
+    assert _subject(b)["recordDetails"]["foundingDate"] == expected
+
+
+def test_expiration_date_is_the_local_day():
+    b = _bundle(
+        "529900TESTEXPIRYDAY001",
+        "ENDED CO",
+        "INACTIVE",
+        [],
+        expiration={"date": "2021-03-30T22:00:00Z", "reason": "DISSOLVED"},
+    )
+    assert _subject(b)["recordDetails"]["dissolutionDate"] == "2021-03-31"
+
+
+def test_relationship_period_is_the_local_day():
+    from opencheck.bods.mapper import _gleif_rr_period
+
+    rr = {"attributes": {"relationship": {"periods": [{
+        "type": "RELATIONSHIP_PERIOD",
+        "startDate": "2017-12-31T23:00:00Z",
+        "endDate": "2020-06-30T00:00:00Z",
+    }]}}}
+    assert _gleif_rr_period(rr) == ("2018-01-01", "2020-06-30")
+

@@ -16,6 +16,7 @@ from typing import Any
 
 import pytest
 
+from opencheck.bods.reading_versions import READING_VERSIONS
 from opencheck.bods.statements import make_entity_statement, make_relationship_statement
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
@@ -105,7 +106,7 @@ def test_two_editions_through_the_ledger_stage(tmp_path, monkeypatch):
     assert manifest["partial"] is False
     assert manifest["statements"] == {"new": 4}
     assert manifest["licence"] == "CC0-1.0"
-    assert manifest["sources"]["gleif"]["reading_version"] == 1
+    assert manifest["sources"]["gleif"]["reading_version"] == READING_VERSIONS["gleif"]
     assert [p["statements"] for p in manifest["parts"]] == [2, 2]
     assert manifest["parts"][0]["file"] == "opencheck-bods-gleif-2026-11-01-01.jsonl.gz"
     rows = _statements(args.out_dir, manifest)
