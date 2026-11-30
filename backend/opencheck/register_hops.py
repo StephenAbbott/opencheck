@@ -79,8 +79,10 @@ class RegisterHop:
 #: wiring) for the Florida Division of Corporations, ``US-PA`` (the
 #: Pennsylvania ticket) for the Pennsylvania Department of State, and
 #: ``US-CT`` (the Connecticut wiring) for the Connecticut Secretary of the State.
+#: ``GB-CHC`` (the CCEW charities wiring) is a charity register, not the UK's
+#: company register: ``REG-GB`` must keep meaning Companies House.
 _NO_COUNTRY_ALIAS: frozenset[str] = frozenset(
-    {"US-DC", "US-NY", "US-FL", "US-PA", "US-CT", "CA-CC"}
+    {"US-DC", "US-NY", "US-FL", "US-PA", "US-CT", "CA-CC", "GB-CHC"}
 )
 
 

@@ -1098,6 +1098,47 @@ def _bh_cyprus_drcor(r: dict, local_id: str, ctx: _LookupCtx) -> SourceHit:
     )
 
 
+def _bh_ccew(r: dict, local_id: str, ctx: _LookupCtx) -> SourceHit:
+    """Hit builder for the Charity Commission's register, from the index (the
+    CCEW charities wiring, 30 Nov 2026).
+
+    * **A charity.** Asserts the charity number the register published
+      (``gb_chc``, with a linked charity's suffix) and, for a charitable
+      company, the company number it files (``gb_coh``).
+    * **Not in the index.** A note card: the row sentence says so, no
+      identifier is asserted and nothing is degraded.
+
+    Dispatched on the charity number GLEIF files under RA000589, or on the
+    charity a Companies House number maps to; gated on the index file.
+    """
+    from ..findings import finding_ccew
+
+    if r.get("is_stub") or r.get("not_found"):
+        return _hit(
+            "ccew", local_id,
+            name=ctx.legal_name or "",
+            summary=f"GB-CHC {local_id} · not in the register extract",
+            finding=finding_ccew(r),
+            identifiers={},
+            raw={"coverage_note": r.get("coverage_note"), "not_found": True},
+        )
+    summary = f"GB-CHC {local_id}"
+    if r.get("charity_type"):
+        summary += f" · {str(r['charity_type']).lower()}"
+    if r.get("status") and r["status"] != "Registered":
+        summary += f" · {str(r['status']).lower()}"
+    identifiers = {"gb_chc": local_id}
+    if r.get("company_no"):
+        identifiers["gb_coh"] = r["company_no"]
+    return _hit(
+        "ccew", local_id,
+        name=r.get("name") or ctx.legal_name or "",
+        summary=summary,
+        finding=finding_ccew(r),
+        identifiers=identifiers, raw=r,
+    )
+
+
 def _bh_ica_israel(r: dict, local_id: str, ctx: _LookupCtx) -> SourceHit:
     """Hit builder for the Israel Corporations Authority, from the index
     (the Israel wiring, 10 Nov 2026).
