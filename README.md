@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 643** — Integrated ownership takes one stake per holder per company, so a beneficial-owner entry with no share beside a stated 100% holding reads 100%, not "at least 100%".
+**Latest: Phase 644** — The "What can be known" sentence now names only the registers OpenCheck actually reads for officers and holdings, and a suite-wide test keeps that list in step with what each mapper draws.
 
 → [Full development history](docs/status.md)
 
