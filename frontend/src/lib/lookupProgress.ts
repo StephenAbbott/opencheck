@@ -293,8 +293,15 @@ export interface CoverageCopy {
  *  suffix (US-DE) names the country, which is what the registry is keyed on. */
 export function jurisdictionPhrase(jurisdiction: string | null | undefined): string {
   const code = (jurisdiction || "").trim().toUpperCase().split("-")[0];
-  return code ? `a ${code} company` : "this company";
+  if (!code) return "this company";
+  // The code is read letter by letter, so the article follows the sound of
+  // its first letter: "an AU company", "an NL company", "a US company".
+  return `${VOWEL_SOUND_LETTERS.has(code[0]) ? "an" : "a"} ${code} company`;
 }
+
+/** Letters whose spoken name starts with a vowel sound (ay, ee, ef, aitch,
+ *  eye, el, em, en, oh, ar, es, ex). U ("you") takes "a". */
+const VOWEL_SOUND_LETTERS = new Set(["A", "E", "F", "H", "I", "L", "M", "N", "O", "R", "S", "X"]);
 
 export function coverageCopy({
   answered,

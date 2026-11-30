@@ -1,7 +1,7 @@
 /**
  * The Subsidiaries tab's values layer (Phase 185).
  *
- * Four lists can describe what one company owns — GLEIF Level 2, OECD-UNSD
+ * Several lists can describe one company's subsidiaries — GLEIF Level 2, OECD-UNSD
  * MEIP, EITI's declared list and Global Energy Monitor's ownership graph —
  * and they disagree, because none of them measures the same thing. The tab
  * keeps them apart and says what each measures. What it *does* try to settle
@@ -200,20 +200,23 @@ export function orderRows(rows: ResolvedRow[]): ResolvedRow[] {
 export function coverageSentence(cov: Coverage, name: string): string {
   const n = cov.lists.length;
   if (n === 0) {
-    return `None of the sources checked publishes a subsidiary list for ${name}. That is an absence of records, not a finding that it owns nothing.`;
+    return `None of the sources checked publishes a subsidiary list for ${name}. That is an absence of records, not a finding that it has no subsidiaries.`;
   }
   // Covered but empty — a leaf company three registers know and none records
-  // as owning anything (A/S Norske Shell, found on production). "Three
-  // sources list what it owns — 0 names across 0 rows" is arithmetic, not a
+  // as having any (A/S Norske Shell, found on production). "Three sources
+  // list subsidiaries of it — 0 names across 0 rows" is arithmetic, not a
   // sentence, and the disagreement clause that follows has nothing to be
   // about. Say the absence in the same voice as the presence.
   if (cov.listed === 0) {
     const covers = n === 1 ? "One source covers" : `${numberWord(n)} sources cover`;
-    const lists = n === 1 ? "it lists nothing" : "none of them lists anything";
-    return `${covers} ${name}, and ${lists} it owns. That is an absence of records, not a finding that it owns nothing.`;
+    const lists = n === 1 ? "it lists no subsidiaries" : "none of them lists any subsidiaries";
+    return `${covers} ${name}, and ${lists}. That is an absence of records, not a finding that it has no subsidiaries.`;
   }
   const sources = n === 1 ? "One source lists" : `${numberWord(n)} sources list`;
-  const opening = `${sources} what ${name} owns — ${cov.distinctNames.toLocaleString()} distinct ${cov.distinctNames === 1 ? "name" : "names"} across ${cov.listed.toLocaleString()} ${cov.listed === 1 ? "row" : "rows"}`;
+  // "Subsidiaries", never "what it owns": GLEIF Level 2 is accounting
+  // consolidation, MEIP group membership, and only some lists state
+  // ownership. The sentence covers every list, so it uses the word they share.
+  const opening = `${sources} subsidiaries of ${name} — ${cov.distinctNames.toLocaleString()} distinct ${cov.distinctNames === 1 ? "name" : "names"} across ${cov.listed.toLocaleString()} ${cov.listed === 1 ? "row" : "rows"}`;
   if (n === 1) {
     return `${opening}. No second source is available to compare it against.`;
   }

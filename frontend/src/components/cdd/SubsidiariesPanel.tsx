@@ -1,7 +1,7 @@
 /**
  * SubsidiariesPanel — the Subsidiaries tab (Phase 185).
  *
- * What this company owns, from every source OpenCheck holds, kept apart per
+ * What this company consolidates or lists as subsidiaries, from every source OpenCheck holds, kept apart per
  * source. Before this the same lists were scattered across three tabs: the
  * GLEIF network behind a strip at the bottom of FullCheck, the MEIP signpost
  * at the bottom of QuickCheck (a source of its own since Phase 208, so the
