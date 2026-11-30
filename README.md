@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 641** — GLEIF founding dates are no longer a day early for companies east of UTC.
+**Latest: Phase 642** — A branch's head office from GLEIF is now shown on the GLEIF card, mapped into the BODS graph and followed by FullCheck.
 
 → [Full development history](docs/status.md)
 
