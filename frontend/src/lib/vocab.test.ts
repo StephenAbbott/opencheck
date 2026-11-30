@@ -270,7 +270,7 @@ describe("mirrorCaption", () => {
   it("names the mirror and the Golden Copy date, and never reads as a failure", () => {
     const text = mirrorCaption("2026-09-07");
     expect(text).toContain("GLEIF mirror");
-    expect(text).toContain("Golden Copy of 2026-09-07");
+    expect(text).toContain("Golden Copy of 7 Sept 2026");
     expect(text).not.toMatch(/refus|unreachable|rate-limit|could not/i);
   });
 
@@ -298,8 +298,8 @@ describe("chainSourceCaption", () => {
       stream_published_at: "2026-09-08T14:03:21",
     });
     expect(text).toContain("UK PSC register");
-    expect(text).toContain("snapshot of 2026-09-08");
-    expect(text).toContain("stream to 2026-09-08 14:03");
+    expect(text).toContain("snapshot of 8 Sept 2026");
+    expect(text).toContain("stream to 8 Sept 2026 14:03");
     expect(text).toContain("read from Companies House");
     // Nothing was refused, so it must not read as a degradation.
     expect(text).not.toMatch(/refus|unreachable|could not|failed|degrad/i);

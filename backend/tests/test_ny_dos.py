@@ -514,18 +514,18 @@ class TestMapper:
 class TestFinding:
     def test_names_the_ceo_and_the_former_name(self):
         assert finding_ny_dos(_bundle("corning")) == (
-            "Formed in New York 1936-12-24, chief executive officer on file: "
+            "Formed in New York 24 Dec 1936, chief executive officer on file: "
             "WENDELL P WEEKS, formerly CORNING GLASS WORKS."
         )
 
     def test_an_inactive_domestic_entity_leads_with_it(self):
         assert finding_ny_dos(_bundle("lentor")).startswith(
-            "Inactive at the New York Department of State since 2026-07-24"
+            "Inactive at the New York Department of State since 24 July 2026"
         )
 
     def test_a_foreign_entity_says_authorised_not_formed(self):
         assert finding_ny_dos(_bundle("quantexa")).startswith(
-            "Authorised to do business in New York since 2017-10-10"
+            "Authorised to do business in New York since 10 Oct 2017"
         )
 
     def test_a_corporation_with_no_ceo_says_so_and_an_llc_says_nothing(self):

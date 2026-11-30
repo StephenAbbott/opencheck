@@ -885,8 +885,8 @@ function PositionsList({ data }: { data: PersonPositionsResponse }) {
               {(p.start_date || p.end_date) && (
                 <span className="text-oo-muted font-mono text-[10px]">
                   {" "}
-                  ({p.start_date ?? "…"}
-                  {p.current ? " → present" : p.end_date ? ` → ${p.end_date}` : ""})
+                  ({p.start_date ? readableDate(p.start_date) : "…"}
+                  {p.current ? " → present" : p.end_date ? ` → ${readableDate(p.end_date)}` : ""})
                 </span>
               )}
               {p.current && (

@@ -106,6 +106,7 @@ from .bods import gleif_events as _gleif_events
 from .names import NAME_MATCH_THRESHOLD as _NAME_MATCH_THRESHOLD
 from .names import name_similarity
 from .secret_scrub import describe_exception
+from .ui_dates import ui_date
 from .verdict import VERDICT_TEMPLATE
 
 #: Mirrors ``risk.RETIRED_SIGNAL_CODES``. Not imported from ``risk`` to keep
@@ -2666,7 +2667,7 @@ def il_change_lines(changes: dict[str, Any]) -> list[str]:
         if not isinstance(item, dict):
             continue
         note = "; parties not published" if item.get("group") == "shares" else ""
-        lines.append(f"{item.get('label')} recorded by the Corporations Authority on {item.get('day')}{note}.")
+        lines.append(f"{item.get('label')} recorded by the Corporations Authority on {ui_date(item.get('day'))}{note}.")
     for key in ICA_ISRAEL_FIELDS:
         pair = changes.get(key)
         if not (isinstance(pair, list) and len(pair) == 2):

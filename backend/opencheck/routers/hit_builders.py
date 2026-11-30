@@ -34,6 +34,7 @@ from ..findings import (
     finding_wikidata,
 )
 from ..provenance import Provenance
+from ..ui_dates import ui_date
 from ..sources import REGISTRY, SearchKind, SourceHit
 
 
@@ -1899,7 +1900,7 @@ def _bh_meip(r: dict, ctx: _LookupCtx) -> SourceHit:
     if len(records) > 1:
         parts.append(f"{len(records)} register records")
     if r.get("edition"):
-        parts.append(f"register of {r['edition']}")
+        parts.append(f"register of {ui_date(r['edition'])}")
     identifiers: dict[str, str] = {"lei": ctx.lei} if ctx.lei else {}
     return _hit(
         "meip", ctx.lei,

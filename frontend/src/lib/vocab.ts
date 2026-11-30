@@ -30,6 +30,8 @@
  * they cannot read.
  */
 
+import { readableDate } from "./readableDate";
+
 // ---------------------------------------------------------------------------
 // Canonical terms
 // ---------------------------------------------------------------------------
@@ -142,7 +144,7 @@ export const EITI_DECLARED_CAPTION =
  * where the rows came from.
  */
 export function mirrorCaption(snapshotDate: string | null | undefined): string {
-  const dated = snapshotDate ? ` (GLEIF Golden Copy of ${snapshotDate})` : "";
+  const dated = snapshotDate ? ` (GLEIF Golden Copy of ${readableDate(snapshotDate)})` : "";
   return `Read from OpenCheck's GLEIF mirror${dated} rather than the live API. Counts and children are as GLEIF published them at that date.`;
 }
 
@@ -167,10 +169,10 @@ export function chainSourceCaption(chain: {
   stream_published_at?: string | null;
 } | null | undefined): string | null {
   if (!chain || chain.source !== "graph") return null;
-  const dated = chain.snapshot_date ? ` (snapshot of ${chain.snapshot_date}` : "";
+  const dated = chain.snapshot_date ? ` (snapshot of ${readableDate(chain.snapshot_date)}` : "";
   const streamed =
     dated && chain.stream_published_at
-      ? `, stream to ${chain.stream_published_at.slice(0, 16).replace("T", " ")})`
+      ? `, stream to ${readableDate(chain.stream_published_at.slice(0, 10))} ${chain.stream_published_at.slice(11, 16)})`
       : dated
         ? ")"
         : "";

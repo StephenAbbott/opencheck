@@ -28,6 +28,7 @@ export function readableDate(value: string | null | undefined): string {
 /** Every ISO day (and year-month) inside a free-text sentence, reworded. */
 export function readableDatesIn(text: string): string {
   return text
-    .replace(/\b\d{4}-\d{2}-\d{2}(?:T[\d:.]+(?:Z|[+-]\d{2}:?\d{2})?)?\b/g, (d) => readableDate(d))
-    .replace(/\b(\d{4})-(0[1-9]|1[0-2])\b(?!-\d)/g, (d) => readableDate(d));
+    // Never inside an identifier (Prozorro's "UA-2026-11-20-001568-a-c1").
+    .replace(/(?<![\w/.-])\d{4}-\d{2}-\d{2}(?:T[\d:.]+(?:Z|[+-]\d{2}:?\d{2})?)?(?![\w/-])/g, (d) => readableDate(d))
+    .replace(/(?<![\w/.-])(\d{4})-(0[1-9]|1[0-2])(?![\w/-])/g, (d) => readableDate(d));
 }

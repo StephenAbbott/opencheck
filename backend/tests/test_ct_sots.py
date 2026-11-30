@@ -404,7 +404,7 @@ class TestMapper:
 class TestFinding:
     def test_a_corporation(self):
         assert finding_ct_sots(_bundle("eurpac")) == (
-            "Active in Connecticut, registered 1961-09-19, 11 officers and directors on file."
+            "Active in Connecticut, registered 19 Sept 1961, 11 officers and directors on file."
         )
 
     def test_members_are_never_called_owners(self):
@@ -414,7 +414,7 @@ class TestFinding:
 
     def test_a_dissolved_business_leads_with_it(self):
         assert finding_ct_sots(_bundle("dissolved")).startswith(
-            "Dissolved at the Connecticut Secretary of the State on 2026-11-05"
+            "Dissolved at the Connecticut Secretary of the State on 5 Nov 2026"
         )
 
     def test_a_foreign_withdrawal(self):

@@ -29,7 +29,7 @@ describe("readRegisterStatus", () => {
       })
     );
     expect(s).toEqual({ source: "UK Companies House", liveness: "terminal", since: "2019-04-03", raw: "dissolved" });
-    expect(registerStatusLabel(s!)).toBe("Dissolved · since 2019-04-03");
+    expect(registerStatusLabel(s!)).toBe("Dissolved · since 3 Apr 2019");
   });
 
   it("reads pending and live, and labels only non-live", () => {

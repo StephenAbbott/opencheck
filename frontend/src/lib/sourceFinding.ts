@@ -1,3 +1,4 @@
+import { readableDatesIn } from "./readableDate";
 import type { SourceHit } from "./api";
 
 /**
@@ -22,7 +23,9 @@ export interface RowFinding {
 }
 
 export function rowFinding(hit: Pick<SourceHit, "summary" | "finding">): RowFinding | null {
-  const finding = (hit.finding ?? "").trim();
+  // A finding stored before the backend worded its dates (a saved report,
+  // the replay cache) still reads "16 Sept 2026" here.
+  const finding = readableDatesIn((hit.finding ?? "").trim());
   const summary = (hit.summary ?? "").trim();
 
   if (finding && summary && finding !== summary) return { lead: finding, sub: summary };

@@ -37,7 +37,7 @@ from xml.sax.saxutils import escape
 from ..bods.lifecycle import ended_phrase, interest_ended, statement_lifecycle
 from ..bods.undated import UNDATED_LABEL, is_undated
 from ..bods.officer_roles import officer_label, officer_position
-from ..ui_dates import ui_date
+from ..ui_dates import ui_date, ui_dates_in
 
 # Node palette — BOVS node colours.
 _PERSON = "#1d9e75"  # person node (green)
@@ -517,7 +517,7 @@ def _row_interest(interests: list[dict[str, Any]]) -> str:
         return "Relationship"
     parts = []
     for i in interests:
-        detail = i.get("details") or _interest_type_words(i.get("type")) or "Interest"
+        detail = ui_dates_in(i.get("details")) or _interest_type_words(i.get("type")) or "Interest"
         share = i.get("share") or {}
         smin = share.get("exclusiveMinimum", share.get("minimum"))
         smax = share.get("maximum")

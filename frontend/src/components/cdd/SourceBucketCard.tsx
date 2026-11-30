@@ -11,6 +11,7 @@ import type { SourceDisclosure } from "../../lib/disclosureStatus";
 import { DisclosureChips } from "./DisclosureChips";
 import { groupHitsForDisplay, siblingNote } from "../../lib/hitGroups";
 import { rowFinding } from "../../lib/sourceFinding";
+import { readableDate, readableDatesIn } from "../../lib/readableDate";
 import {
   coverageNote as findTenderCoverageNote,
   dateLabel as findTenderDate,
@@ -610,7 +611,7 @@ function RelationshipStatementCard({
               <span className="space-y-0.5 block">
                 {interests.map((int, i) => {
                   const desc = describeInterest(int);
-                  const details = stmtStr(int, "details");
+                  const details = readableDatesIn(stmtStr(int, "details"));
                   // The register's own nature-of-control code hangs off the
                   // interest's `type`, and a note on the figure (GEM's
                   // "imputed value") off its `share` — describeInterest
@@ -1248,7 +1249,11 @@ export function AusTenderContractsList({ hit }: { hit: SourceHit }) {
   const viaAcn = raw?.matched_via === "acn";
   const shown = expanded ? contracts : contracts.slice(0, 5);
   const period = (start?: string | null, end?: string | null) =>
-    start && end ? `${start} to ${end}` : start || end || "";
+    start && end
+      ? start === end
+        ? readableDate(start)
+        : `${readableDate(start)} to ${readableDate(end)}`
+      : readableDate(start || end || "");
 
   return (
     <RowList
@@ -1275,7 +1280,7 @@ export function AusTenderContractsList({ hit }: { hit: SourceHit }) {
             {[
               c.buyer,
               c.value_aud ? `AUD ${Number(c.value_aud).toLocaleString()}` : "",
-              c.published ? `published ${c.published}` : "",
+              c.published ? `published ${readableDate(c.published)}` : "",
               period(c.start_date, c.end_date),
               c.limited_tender_reason
                 ? `${c.procedure}: ${c.limited_tender_reason}`
@@ -1361,7 +1366,11 @@ export function KimdisContractsList({ hit }: { hit: SourceHit }) {
   const gaps = (raw?.gaps ?? []) as { from: string; to: string }[];
   const shown = expanded ? contracts : contracts.slice(0, 5);
   const period = (start?: string | null, end?: string | null) =>
-    start && end ? `${start} to ${end}` : start || end || "";
+    start && end
+      ? start === end
+        ? readableDate(start)
+        : `${readableDate(start)} to ${readableDate(end)}`
+      : readableDate(start || end || "");
 
   return (
     <RowList
@@ -1388,7 +1397,7 @@ export function KimdisContractsList({ hit }: { hit: SourceHit }) {
             {[
               c.buyer,
               c.value_eur ? `EUR ${Number(c.value_eur).toLocaleString()} without VAT` : "",
-              c.published ? `posted ${c.published}` : "",
+              c.published ? `posted ${readableDate(c.published)}` : "",
               period(c.start_date, c.end_date),
               c.procedure,
               c.bids ? `${c.bids} bid${c.bids === 1 ? "" : "s"}` : "",
@@ -1514,7 +1523,7 @@ export function MTenderAwardsList({ hit }: { hit: SourceHit }) {
             <>
               {" "}— of {supplier.awards.toLocaleString()} procurements awarded
               {supplier.first_date && supplier.last_date
-                ? ` from ${supplier.first_date} to ${supplier.last_date}`
+                ? ` from ${readableDate(supplier.first_date)} to ${readableDate(supplier.last_date)}`
                 : ""}
               , with MDL values totalling MDL{" "}
               {(supplier.value_mdl ?? 0).toLocaleString()} (OpenCheck&apos;s sum
@@ -1617,7 +1626,7 @@ export function ProzorroContractsList({ hit }: { hit: SourceHit }) {
             <>
               {" "}— of {supplier.contracts.toLocaleString()} contracts signed
               {supplier.first_date && supplier.last_date
-                ? ` from ${supplier.first_date} to ${supplier.last_date}`
+                ? ` from ${readableDate(supplier.first_date)} to ${readableDate(supplier.last_date)}`
                 : ""}
               {supplier.terminated
                 ? ` (${supplier.terminated.toLocaleString()} since ended)`
@@ -1635,7 +1644,7 @@ export function ProzorroContractsList({ hit }: { hit: SourceHit }) {
           when it is carried out or broken off; OpenCheck does not tell the two
           apart.
           {since
-            ? ` OpenCheck reads the contracts changed on Prozorro since ${since}, so an older contract not amended since is not here.`
+            ? ` OpenCheck reads the contracts changed on Prozorro since ${readableDate(since)}, so an older contract not amended since is not here.`
             : ""}
         </>
       }

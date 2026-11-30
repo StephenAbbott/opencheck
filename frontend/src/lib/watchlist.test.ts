@@ -233,7 +233,7 @@ describe("checkedSentence", () => {
         { source_id: "companies_house", liveness: "cached", retrieved_at: "2026-09-15T09:00:00Z" },
         { source_id: "kvk", liveness: "stub", retrieved_at: null },
       ]),
-    ).toBe("2 sources checked as a result on 2026-09-15 and 2026-09-16.");
+    ).toBe("2 sources checked as a result on 15 Sept 2026 and 16 Sept 2026.");
     expect(checkedSentence([])).toBeNull();
   });
 });
@@ -275,7 +275,7 @@ describe("tierSentence", () => {
       },
     });
     expect(s).toContain("8 OpenSanctions versions are still to be read, oldest first.");
-    expect(s).toContain("On 2026-09-28 some OpenSanctions versions could not be read");
+    expect(s).toContain("On 28 Sept 2026 some OpenSanctions versions could not be read");
     const quiet = tierSentence({ ...base, opensanctions: { available: true, last_version: "v12", last_checked_at: null, backlog: 0, gaps: [] } });
     expect(quiet).not.toContain("still to be read");
     expect(quiet).not.toContain("could not be read");
@@ -316,7 +316,7 @@ describe("register tier entries (Israel)", () => {
 
   it("names the Corporations Authority and the corporate number", () => {
     expect(triggerSentence(entry({ code: "516478872", cuts: ["2026-11-12"] }))).toBe(
-      "The Israel Corporations Authority recorded a change to this company in its open data of 2026-11-12 (corporate number 516478872).",
+      "The Israel Corporations Authority recorded a change to this company in its open data of 12 Nov 2026 (corporate number 516478872).",
     );
     expect(entryHeadline(entry({}))).toBe("PAYPAL ISRAEL LTD: Israeli register record changed");
   });
@@ -334,8 +334,8 @@ describe("register tier entries (Israel)", () => {
         },
       }),
     ).toEqual([
-      "Share transfer recorded by the Corporations Authority on 2026-11-09; parties not published.",
-      "Fast-track voluntary winding-up recorded by the Corporations Authority on 2026-11-10.",
+      "Share transfer recorded by the Corporations Authority on 9 Nov 2026; parties not published.",
+      "Fast-track voluntary winding-up recorded by the Corporations Authority on 10 Nov 2026.",
       "Status: פעילה → בפירוק מרצון.",
     ]);
   });
@@ -359,10 +359,10 @@ describe("register tier entries (Estonia)", () => {
 
   it("says which days of the register's open data and which company", () => {
     expect(triggerSentence(entry({ code: "10421629", cuts: ["2026-10-17"] }))).toBe(
-      "The Estonian e-Business Register recorded a change to this company in its open data of 2026-10-17 (registry code 10421629).",
+      "The Estonian e-Business Register recorded a change to this company in its open data of 17 Oct 2026 (registry code 10421629).",
     );
     expect(triggerSentence(entry({ cuts: ["2026-10-16", "2026-10-17"] }))).toContain(
-      "its open data of 2026-10-16 and 2026-10-17.",
+      "its open data of 16 Oct 2026 and 17 Oct 2026.",
     );
   });
 
@@ -406,7 +406,7 @@ describe("register tier entries (Estonia)", () => {
       ...base,
       register: { available: true, index_cut: "2026-10-17", last_cut: "2026-10-17", waiting: false, gaps: [] },
     });
-    expect(s).toContain("this instance holds 2026-10-17");
+    expect(s).toContain("this instance holds 17 Oct 2026");
     expect(s).toContain("No other national register is polled");
     expect(tierSentence(base)).toContain("National registers are never polled");
   });
@@ -458,29 +458,29 @@ describe("gleifLogLines (Phase 303)", () => {
 
   it("words the feed's lines, word for word", () => {
     expect(logLineWords(item("2026-09-16", "registration status", "ISSUED", "LAPSED"))).toBe(
-      "2026-09-16: registration status ISSUED → LAPSED",
+      "16 Sept 2026: registration status ISSUED → LAPSED",
     );
     expect(logLineWords(item("2026-09-30", "legal entity event type", null, "LIQUIDATION", "INITIAL"))).toBe(
-      "2026-09-30: legal entity event type set to LIQUIDATION",
+      "30 Sept 2026: legal entity event type set to LIQUIDATION",
     );
-    expect(logLineWords(item("2026-09-30", "other name", "X", null, "DELETE"))).toBe("2026-09-30: other name removed (was X)");
+    expect(logLineWords(item("2026-09-30", "other name", "X", null, "DELETE"))).toBe("30 Sept 2026: other name removed (was X)");
   });
 
   it("leads with the span, caps at ten lines and counts the rest", () => {
     const items = Array.from({ length: 13 }, (_, i) => item(`2026-09-${String(14 - i).padStart(2, "0")}`, "legal name", "A", "B"));
     const out = gleifLogLines({ available: true, since: "2026-09-01T00:00:00Z", items, more: 1 });
-    expect(out?.lead).toBe("GLEIF's own modification log since 2026-09-01:");
+    expect(out?.lead).toBe("GLEIF's own modification log since 1 Sept 2026:");
     expect(out?.items.length).toBe(11);
     expect(out?.items[10]).toBe("and 4 more.");
   });
 
   it("says when GLEIF had nothing, or could not be read, and nothing when no log was fetched", () => {
     expect(gleifLogLines({ available: true, since: "2026-09-01T00:00:00Z", items: [], more: 0 })?.lead).toBe(
-      "GLEIF's own modification log has no change to this record since 2026-09-01 other than renewal dates.",
+      "GLEIF's own modification log has no change to this record since 1 Sept 2026 other than renewal dates.",
     );
     expect(
       gleifLogLines({ available: false, reason: "GLEIF's API was rate-limited", since: "2026-09-01T00:00:00Z", items: [], more: 0 })?.lead,
-    ).toBe("GLEIF's own modification log could not be read since 2026-09-01: GLEIF's API was rate-limited.");
+    ).toBe("GLEIF's own modification log could not be read since 1 Sept 2026: GLEIF's API was rate-limited.");
     expect(gleifLogLines(null)).toBeNull();
     expect(gleifLogLines({ available: true, since: null, items: [], more: 0 }, "GLEIF's log")?.lead).toBe(
       "GLEIF's log has no change to this record other than renewal dates.",
@@ -772,9 +772,9 @@ describe("PSC tier entries (Companies House stream, pKYC stage E)", () => {
         gaps: [{ since: "2026-10-19T08:00:00Z", detected_at: "2026-10-19T08:00:01Z" }] },
       worker: { enabled: true, interval_s: 300 },
     });
-    expect(s).toContain("Companies House: the register's own PSC stream is read as it publishes (not connected just now), last at 2026-10-19 09:14 UTC");
+    expect(s).toContain("Companies House: the register's own PSC stream is read as it publishes (not connected just now), last at 19 Oct 2026 09:14 UTC");
     expect(s).toContain("counts only, never a name");
-    expect(s).toContain("On 2026-10-19 the stream was rejoined live");
+    expect(s).toContain("On 19 Oct 2026 the stream was rejoined live");
     expect(s).toContain("No other national register is polled");
   });
 });
@@ -788,7 +788,7 @@ describe("register tier entries (BODACC)", () => {
 
   it("names BODACC, the day and the SIREN", () => {
     const sentence = triggerSentence(entry({ code: "401251566", cuts: ["2026-11-10"], changes: { notices: [{}] } }));
-    expect(sentence).toContain("BODACC, France's official bulletin, published 1 notice about this company on 2026-11-10");
+    expect(sentence).toContain("BODACC, France's official bulletin, published 1 notice about this company on 10 Nov 2026");
     expect(sentence).toContain("401251566");
     expect(entryHeadline(entry({}))).toBe("EMEIS: notice published in BODACC");
   });
@@ -805,8 +805,8 @@ describe("register tier entries (BODACC)", () => {
         },
       } as WatchEntry["trigger"]),
     ).toEqual([
-      "Judicial liquidation opened (judgment of 2026-11-05; published in BODACC 2026-11-10).",
-      "Business sold (published in BODACC 2026-11-10) — buyer: ROGANDCO (SIREN 552100554).",
+      "Judicial liquidation opened (judgment of 5 Nov 2026; published in BODACC 10 Nov 2026).",
+      "Business sold (published in BODACC 10 Nov 2026) — buyer: ROGANDCO (SIREN 552100554).",
     ]);
   });
 });

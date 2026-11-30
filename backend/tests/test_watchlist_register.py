@@ -27,6 +27,7 @@ from fastapi.testclient import TestClient
 
 from opencheck import watchlist as wl
 from opencheck.routers.watch import _entry_content, _entry_title
+from opencheck.ui_dates import ui_date
 from tests.test_ariregister_index import CUT, EESTI, HOLD, _build, _point_at
 from tests.test_watchlist import EASY, _watch, client, env  # noqa: F401 — fixtures
 
@@ -314,7 +315,7 @@ async def test_a_register_rerun_writes_an_entry_even_when_nothing_else_moved(est
     assert _entry_title(entry) == "Recheck the source — EASY POWER: Estonian register record changed"
     content = _entry_content(entry)
     assert content.splitlines()[:3] == [
-        f"The Estonian e-Business Register recorded a change to this company in its open data of {CUT} (registry code {EESTI}).",
+        f"The Estonian e-Business Register recorded a change to this company in its open data of {ui_date(CUT)} (registry code {EESTI}).",
         " - Shareholders: 1 → 2 entries.",
         " - Status: Entered in the register → In liquidation.",
     ]

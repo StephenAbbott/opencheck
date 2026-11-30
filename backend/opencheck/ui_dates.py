@@ -9,6 +9,7 @@ written, so a wrong input is visible rather than silently dropped.
 
 from __future__ import annotations
 
+import re
 from datetime import UTC, datetime
 
 MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "June", "July", "Aug", "Sept", "Oct", "Nov", "Dec"]
@@ -31,3 +32,23 @@ def ui_date(iso: object) -> str:
     except ValueError:
         return text[:10] if len(text) > 10 and text[4:5] == "-" else text
     return f"{d.day} {MONTHS[d.month - 1]} {d.year}"
+
+
+# Not inside an identifier: Prozorro's ``UA-2026-11-20-001568-a-c1`` or a
+# file number built on a date keeps its digits.
+_ISO_DAY_IN_TEXT = re.compile(
+    r"(?<![\w/.-])\d{4}-\d{2}-\d{2}(?:T[\d:.]+(?:Z|[+-]\d{2}:?\d{2})?)?(?![\w/-])"
+)
+
+
+def ui_dates_in(text: object) -> str:
+    """Every ISO day inside a sentence, in the reader's form.
+
+    For text a register wrote and OpenCheck keeps as filed — a BODS
+    interest's ``details`` ("Entry source: Electronic submission,
+    2020-12-18") stays ISO in the export and reads "18 Dec 2020" where a
+    reader sees it. Mirrors ``readableDatesIn`` in ``lib/readableDate.ts``
+    (days only: a bare year-month inside free text is too easily something
+    else). A day that is not a real date is left as written.
+    """
+    return _ISO_DAY_IN_TEXT.sub(lambda m: ui_date(m.group(0)), str(text or ""))

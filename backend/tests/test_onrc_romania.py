@@ -608,7 +608,7 @@ async def test_anaf_finding_leads_with_registration(no_index, anaf_client) -> No
     bundle = await AnafRomaniaAdapter().fetch("14399840")
     sentence = finding_anaf_romania(bundle)
     assert sentence is not None
-    assert sentence.startswith("Registered since 2002-01-23")
+    assert sentence.startswith("Registered since 23 Jan 2002")
     assert "registered for VAT" in sentence
     assert len(sentence) <= 140
 

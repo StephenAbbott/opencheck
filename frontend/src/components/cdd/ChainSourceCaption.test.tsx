@@ -51,7 +51,7 @@ describe("the chain-provenance caption", () => {
     render(<DeepenBlock detail={detail(GRAPH)} />);
     const caption = screen.getByTestId("chain-source-caption");
     expect(caption.textContent).toContain("UK PSC register");
-    expect(caption.textContent).toContain("2026-09-08");
+    expect(caption.textContent).toContain("8 Sept 2026");
   });
 
   it("is absent for a chain walked live, and for every other source", () => {

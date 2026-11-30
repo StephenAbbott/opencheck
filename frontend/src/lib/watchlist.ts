@@ -19,6 +19,8 @@
  * wrapped, because storage can be absent or throw.
  */
 
+import { readableDate } from "./readableDate";
+
 export const TOKEN_KEY = "opencheck.watchlist.token";
 
 export const WATCH_LABEL = "Watch for changes";
@@ -82,7 +84,7 @@ export function logLineWords(i: GleifLogItem): string {
   if (kind === "INITIAL" || kind === "INSERT") body = `${what} set to ${logValue(i.new)}`;
   else if (kind === "DELETE") body = `${what} removed (was ${logValue(i.old)})`;
   else body = `${what} ${logValue(i.old)} → ${logValue(i.new)}`;
-  return `${i.date || "undated"}: ${body}`;
+  return `${i.date ? readableDate(i.date) : "undated"}: ${body}`;
 }
 
 /** The feed's `gleif_log_lines`, split for the page: a lead sentence and
@@ -93,7 +95,7 @@ export function gleifLogLines(
 ): { lead: string; items: string[] } | null {
   if (!log) return null;
   const since = String(log.since ?? "").slice(0, 10);
-  const span = since ? ` since ${since}` : "";
+  const span = since ? ` since ${readableDate(since)}` : "";
   if (!log.available) return { lead: `${heading} could not be read${span}: ${log.reason || "unavailable"}.`, items: [] };
   const items = log.items ?? [];
   if (!items.length) return { lead: `${heading} has no change to this record${span} other than renewal dates.`, items: [] };
@@ -1162,7 +1164,7 @@ export function ilChangeLines(changes: RegisterChanges | undefined): string[] {
   if (c.added) out.push("The corporation appeared in the register's open data.");
   for (const f of c.filings ?? []) {
     const note = f.group === "shares" ? "; parties not published" : "";
-    out.push(`${f.label} recorded by the Corporations Authority on ${f.day}${note}.`);
+    out.push(`${f.label} recorded by the Corporations Authority on ${readableDate(f.day)}${note}.`);
   }
   for (const key of IL_FIELDS) {
     const pair = c[key];
@@ -1177,8 +1179,8 @@ export function ilChangeLines(changes: RegisterChanges | undefined): string[] {
 export function bodaccChangeLines(changes: RegisterChanges | undefined): string[] {
   return (changes?.notices ?? []).map((n) => {
     const when = n.effective
-      ? ` (judgment of ${n.effective}; published in BODACC ${n.published})`
-      : ` (published in BODACC ${n.published})`;
+      ? ` (judgment of ${readableDate(n.effective)}; published in BODACC ${readableDate(n.published)})`
+      : ` (published in BODACC ${readableDate(n.published)})`;
     const buyer = n.counterparty ? ` — buyer: ${n.counterparty}` : "";
     return `${n.label}${when}${buyer}.`;
   });
@@ -1194,8 +1196,9 @@ export function registerTriggerLines(trigger: WatchEntry["trigger"] | undefined)
 function daysWords(cuts: string[] | undefined): string {
   const c = (cuts ?? []).filter(Boolean);
   if (!c.length) return "its latest open data";
-  if (c.length === 1) return `its open data of ${c[0]}`;
-  return `its open data of ${c.slice(0, -1).join(", ")} and ${c[c.length - 1]}`;
+  const d = c.map(readableDate);
+  if (d.length === 1) return `its open data of ${d[0]}`;
+  return `its open data of ${d.slice(0, -1).join(", ")} and ${d[d.length - 1]}`;
 }
 
 // The PSC tier's words (pKYC stage E, Route 1). Keep in step with
@@ -1282,7 +1285,7 @@ export function triggerSentence(e: WatchEntry): string {
   }
   if (e.tier === "register" && t.register === "bodacc") {
     const n = t.changes?.notices?.length ?? 0;
-    const days = (t.cuts ?? []).filter(Boolean);
+    const days = (t.cuts ?? []).filter(Boolean).map(readableDate);
     const on =
       days.length === 1
         ? ` on ${days[0]}`
@@ -1378,7 +1381,7 @@ export function checkedSentence(checked: CheckedSource[]): string | null {
   const dates = Array.from(
     new Set(reached.map((c) => (c.retrieved_at ?? "").slice(0, 10)).filter(Boolean)),
   ).sort();
-  const when = dates.length ? ` on ${dates.join(" and ")}` : "";
+  const when = dates.length ? ` on ${dates.map(readableDate).join(" and ")}` : "";
   return `${reached.length} source${reached.length === 1 ? "" : "s"} checked as a result${when}.`;
 }
 
@@ -1414,20 +1417,20 @@ export function tierSentence(t: WatchlistTiers | null): string {
   const gap = t.opensanctions.gaps?.length ? t.opensanctions.gaps[t.opensanctions.gaps.length - 1] : null;
   if (gap) {
     parts.push(
-      `On ${gap.detected_at.slice(0, 10)} some OpenSanctions versions could not be read, so every watched company was re-checked instead.`,
+      `On ${readableDate(gap.detected_at.slice(0, 10))} some OpenSanctions versions could not be read, so every watched company was re-checked instead.`,
     );
   }
   const reg = t.register;
   if (reg?.available) {
     parts.push(
       `Estonia: OpenCheck rebuilds the e-Business Register's open data every day${
-        reg.index_cut ? ` (this instance holds ${reg.index_cut})` : ""
+        reg.index_cut ? ` (this instance holds ${readableDate(reg.index_cut)})` : ""
       }, and a watched Estonian company whose people, name, status or legal form changed is re-run.`,
     );
     const regGap = reg.gaps?.length ? reg.gaps[reg.gaps.length - 1] : null;
     if (regGap) {
       parts.push(
-        `On ${regGap.detected_at.slice(0, 10)} some days of Estonian register changes could not be read, so every watched Estonian company was re-checked instead.`,
+        `On ${readableDate(regGap.detected_at.slice(0, 10))} some days of Estonian register changes could not be read, so every watched Estonian company was re-checked instead.`,
       );
     }
   }
@@ -1435,13 +1438,13 @@ export function tierSentence(t: WatchlistTiers | null): string {
   if (il?.available) {
     parts.push(
       `Israel: OpenCheck rebuilds the Corporations Authority's open data every day${
-        il.index_cut ? ` (this instance holds ${il.index_cut})` : ""
+        il.index_cut ? ` (this instance holds ${readableDate(il.index_cut)})` : ""
       }, and a watched Israeli company with a new share, capital, director, name, status, merger, attachment or classification filing — or a changed name or status — is re-run. The change log names the kind of filing, never who or what changed.`,
     );
     const ilGap = il.gaps?.length ? il.gaps[il.gaps.length - 1] : null;
     if (ilGap) {
       parts.push(
-        `On ${ilGap.detected_at.slice(0, 10)} some days of Israeli register changes could not be read, so every watched Israeli company was re-checked instead.`,
+        `On ${readableDate(ilGap.detected_at.slice(0, 10))} some days of Israeli register changes could not be read, so every watched Israeli company was re-checked instead.`,
       );
     }
   }
@@ -1458,12 +1461,12 @@ export function tierSentence(t: WatchlistTiers | null): string {
     parts.push(
       `Companies House: the register's own PSC stream is read as it publishes${
         psc.connected ? "" : " (not connected just now)"
-      }${psc.last_published_at ? `, last at ${psc.last_published_at.slice(0, 16).replace("T", " ")} UTC` : ""}, and a watched UK company whose people with significant control were filed is re-run — counts only, never a name.`,
+      }${psc.last_published_at ? `, last at ${readableDate(psc.last_published_at.slice(0, 10))} ${psc.last_published_at.slice(11, 16)} UTC` : ""}, and a watched UK company whose people with significant control were filed is re-run — counts only, never a name.`,
     );
     const pscGap = psc.gaps?.length ? psc.gaps[psc.gaps.length - 1] : null;
     if (pscGap) {
       parts.push(
-        `On ${pscGap.detected_at.slice(0, 10)} the stream was rejoined live, so filings before that were not seen and every watched UK company was re-checked instead.`,
+        `On ${readableDate(pscGap.detected_at.slice(0, 10))} the stream was rejoined live, so filings before that were not seen and every watched UK company was re-checked instead.`,
       );
     }
   }

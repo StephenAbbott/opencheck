@@ -32,6 +32,7 @@ import {
 } from "../../lib/estma";
 import MatchConfidenceChip from "../ui/MatchConfidenceChip";
 import { ESG_SOURCE_META } from "./esgSources";
+import { readableDate } from "../../lib/readableDate";
 
 function Eyebrow({ children }: { children: React.ReactNode }) {
   return (
@@ -247,7 +248,7 @@ export function EstmaCard({ hit }: { hit: SourceHit }) {
 
         <p className="text-oo-meta text-oo-esg-text">
           Source: Statistics Canada, Extractive Sector Transparency Measures Act data, collected by Natural Resources
-          Canada{raw.cut ? `, published ${raw.cut}` : ""}. Amounts are in Canadian dollars as reported. A company's own
+          Canada{raw.cut ? `, published ${readableDate(String(raw.cut))}` : ""}. Amounts are in Canadian dollars as reported. A company's own
           disclosure under Canadian law — not a beneficial ownership or sanctions check.
         </p>
       </div>

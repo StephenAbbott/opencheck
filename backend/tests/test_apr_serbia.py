@@ -405,7 +405,7 @@ async def test_mapper_insolvency_is_pending_never_terminal(index: Path, mb: str)
 
 async def test_finding_sentences(index: Path) -> None:
     eps = finding_apr_serbia(await AprSerbiaAdapter().fetch(EPS))
-    assert eps == "Founded 2005-07-01, акционарско друштво."
+    assert eps == "Founded 1 July 2005, акционарско друштво."
     bankrupt = finding_apr_serbia(await AprSerbiaAdapter().fetch(BANKRUPT))
     assert bankrupt is not None and bankrupt.startswith("In bankruptcy (У стечају)")
     for mb in (*RECORDS, ABSENT):
