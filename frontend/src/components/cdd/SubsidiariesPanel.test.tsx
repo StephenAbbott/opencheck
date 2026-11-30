@@ -110,7 +110,7 @@ beforeEach(() => {
 describe("the coverage strip", () => {
   it("counts the lists, names the disagreement, and says who does not cover the company", async () => {
     render(<SubsidiariesPanel lei={LEI} legalName="Shell plc" />);
-    expect(await screen.findByText(/^Three sources list what Shell plc owns/)).toBeVisible();
+    expect(await screen.findByText(/^Three sources list subsidiaries of Shell plc/)).toBeVisible();
     expect(screen.getByText(/only 1 name appears in more than one of them/)).toBeVisible();
     const pills = within(screen.getByRole("list", { name: "Lists available" })).getAllByRole("listitem");
     expect(pills.map((p) => p.textContent)).toEqual([
@@ -130,7 +130,7 @@ describe("the coverage strip", () => {
     );
     const onPanelError = vi.fn();
     render(<SubsidiariesPanel lei={LEI} legalName="Shell plc" onPanelError={onPanelError} />);
-    expect(await screen.findByText(/^Two sources list what Shell plc owns/)).toBeVisible();
+    expect(await screen.findByText(/^Two sources list subsidiaries of Shell plc/)).toBeVisible();
     expect(screen.getByText(/GLEIF Level 2 — did not answer/)).toBeVisible();
     expect(onPanelError).toHaveBeenCalledWith(
       expect.objectContaining({ panel: "subsidiaries", detail: "GLEIF rate-limited the direct-children call" }),
@@ -142,7 +142,7 @@ describe("the coverage strip", () => {
     render(<SubsidiariesPanel lei={LEI} legalName="Shell plc" />);
     expect(await screen.findByRole("alert")).toHaveTextContent(/declared lists could not be fetched/);
     expect(await screen.findByText("Shell Energy North America")).toBeVisible();
-    expect(screen.getByText(/^One source lists what Shell plc owns/)).toBeVisible();
+    expect(screen.getByText(/^One source lists subsidiaries of Shell plc/)).toBeVisible();
   });
 });
 
@@ -157,7 +157,7 @@ describe("the rows", () => {
     expect(link).toHaveAttribute("href", `/?lei=${NORSKE}&mode=subsidiaries`);
     expect(within(rows[0]).getByText(/from OECD-UNSD MEIP/)).toBeVisible();
     expect(within(rows[0]).getByText("Also in OECD-UNSD MEIP")).toBeVisible();
-    // ●◐○ mean "corroborated by two or more sources". A name match is not that.
+    // ●◐○ are signal confidence ("High confidence"). A name match is not that.
     expect(rows[0].textContent ?? "").not.toMatch(/[●◐○]/);
     // The other declared name has nothing to open and says so.
     expect(within(rows[1]).queryByRole("link")).toBeNull();

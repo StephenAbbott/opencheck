@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 637** — OpenCheck now measures, beside every related-party name screen, how many OpenSanctions requests a local first pass over the bulk names file would save and whether it would ever miss a match.
+**Latest: Phase 644** — The "What can be known" sentence now names only the registers OpenCheck actually reads for officers and holdings, and a suite-wide test keeps that list in step with what each mapper draws.
 
 → [Full development history](docs/status.md)
 

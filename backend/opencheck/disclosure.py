@@ -121,6 +121,9 @@ DISCLOSES: dict[str, tuple[str, ...]] = {
     "wikidata": ("shareholders",),
 }
 
+#: The detail on a branch's GLEIF entry: what it reports is its head office.
+HEAD_OFFICE_DETAIL = "head office reported: a branch reports its head office, not a parent"
+
 #: ``unspecifiedReason`` → value. ``informationUnknownToPublisher`` is a party
 #: that exists unnamed (Ukraine's "ФІЗИЧНІ ОСОБИ" founders, GEM's
 #: placeholders) — an owner declared, so ``declared``. Anything else
@@ -363,7 +366,7 @@ def entries_from_statements(
     source's, else the one ``declarationSubject`` the source's statements
     share.
     """
-    from .bods.mapper import gleif_reporting_exception  # local: mapper is heavy
+    from .bods.mapper import gleif_head_office, gleif_reporting_exception  # local: mapper is heavy
 
     offered = DISCLOSES.get(source_id, ())
     if not offered:
@@ -378,6 +381,12 @@ def entries_from_statements(
             continue
         rd = rel.get("recordDetails") or {}
         if resolve(rd.get("subject")) not in subjects:
+            continue
+        if gleif_head_office(rel):
+            # A branch reports its head office, not a parent: said as such,
+            # never folded into a count of declared parents.
+            if _current_ownership_interests(rel, as_of):
+                entries.append(_entry("declared", "parent", count=1, detail=HEAD_OFFICE_DETAIL))
             continue
         exc = gleif_reporting_exception(rel)
         if exc is not None:

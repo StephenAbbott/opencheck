@@ -103,3 +103,9 @@ class GLEIFBundle(_Base):
     direct_parent_relationship: dict[str, Any] | None = None
     ultimate_parent_relationship: dict[str, Any] | None = None
     direct_child_relationships: dict[str, Any] = Field(default_factory=dict)
+    # A BRANCH record's head office (IS_INTERNATIONAL_BRANCH_OF): the head
+    # office's Level 1 record and the RR record naming it. ``head_office_read``
+    # is set only on a branch — False when GLEIF could not be read for it.
+    head_office: dict[str, Any] | None = None
+    head_office_relationship: dict[str, Any] | None = None
+    head_office_read: bool | None = None

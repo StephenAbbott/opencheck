@@ -4,8 +4,9 @@
  * The three glyphs appear on risk chips, citation chips and the verdict strip.
  * Their meaning was written down in exactly one place — `CONFIDENCE_LABEL` in
  * `Chip.tsx` — and that string was only ever emitted `sr-only`. A sighted user
- * had no way to learn that ◐ means one source said this and ● means two or
- * more, which is the difference between a lead and a corroborated finding.
+ * had no way to learn what ◐ and ● meant. They are the rule's confidence
+ * level, not a count of sources (the words said "two or more sources" until
+ * 30 Nov 2026, which was false for every single-source high signal).
  *
  * It renders beside the chips it explains rather than in a page-level key,
  * because a legend the reader has to go and find is a legend they will not read.

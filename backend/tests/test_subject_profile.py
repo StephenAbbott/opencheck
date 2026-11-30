@@ -174,3 +174,33 @@ def test_profile_carries_no_risk_vocabulary() -> None:
     text = json.dumps(p).lower()
     for word in ("risk", "suspicious", "flag", "warning"):
         assert word not in text
+
+
+def test_a_procurement_summary_is_never_read_as_a_legal_form() -> None:
+    """CHUBB EUROPEAN GROUP SE - UK BRANCH, 30 Nov 2026: the Find a Tender
+    card's summary sentence appeared as a second legal form beside GLEIF's
+    "Société européenne"."""
+    from opencheck.bods.mappers.find_tender import map_find_tender_uk
+
+    fts = list(map_find_tender_uk({
+        "company_number": "04366849",
+        "supplier": {
+            "name": "SHELL PLC", "awards": 1, "buyers": 1,
+            "first_date": "2026-03-09", "last_date": "2026-03-09",
+        },
+    }))
+    assert fts[0]["recordDetails"]["entityType"]["details"].startswith("Supplier to UK")
+    p = build_subject_profile(LEI, _shell_bundle() + fts)
+    assert p is not None
+    assert p["legal_form"]["value"] == "Public limited company"
+    assert p["legal_form"]["other_values"] == []
+    assert "find_tender_uk" not in p["legal_form"]["sources"]
+
+
+def test_activity_details_sources_are_registered_sources() -> None:
+    from opencheck.sources import REGISTRY
+    from opencheck.subject_profile import ACTIVITY_DETAILS_SOURCES
+
+    assert ACTIVITY_DETAILS_SOURCES <= set(REGISTRY), (
+        ACTIVITY_DETAILS_SOURCES - set(REGISTRY)
+    )

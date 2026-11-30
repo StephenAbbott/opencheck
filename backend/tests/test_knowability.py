@@ -157,7 +157,7 @@ def test_an_adapter_that_reads_only_the_company_register_is_not_credited_with_ow
     # hergebruik van overheidsinformatie art. 2(1)(h); KvK, 17 Nov 2026).
     st = statement_for("NL", _TODAY)
     assert st.opencheck_reads and not any(s.reads_beneficial_owners for s in st.opencheck_reads)
-    assert "no officers or owners are published" in st.sentence
+    assert "not officers or owners" in st.sentence
 
 
 def test_opencheck_reads_is_derived_from_the_registry() -> None:
@@ -567,3 +567,23 @@ def test_no_row_puts_a_capital_or_a_person_after_holders_of():
         first = rest.split(" ", 1)[0]
         assert not (first[:1].isupper() and not first.isupper()), (j.code, clause)
         assert not re.match(r"it records holders of (a|an|any|the) ", clause), (j.code, clause)
+
+
+def test_australia_reads_the_abr_for_the_record_only() -> None:
+    """ABN Lookup publishes no officers or holders; the sentence said it did
+    (weekly production explorer, 30 Nov 2026, EIGHTCAP GROUP PTY LTD)."""
+    st = statement_for("AU", date(2026, 11, 30))
+    assert "officers and registered holdings" not in st.sentence
+    assert "for the register record only" in st.sentence
+    abr = [s for s in st.opencheck_reads if s.source_id == "abr_australia"]
+    assert abr and abr[0].reads_people is False
+
+
+def test_a_record_only_source_beside_a_people_source_is_not_named_for_officers() -> None:
+    """Romania: ONRC draws officers and holders, ANAF only the record. The
+    officers sentence names the source that reads them, not both."""
+    st = statement_for("RO", date(2026, 11, 30))
+    names = {s.source_id: s for s in st.opencheck_reads}
+    assert names["anaf_romania"].reads_people is False
+    if "officers and registered holdings" in st.sentence:
+        assert names["anaf_romania"].name not in st.sentence

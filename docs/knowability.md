@@ -102,7 +102,7 @@ Data generated 2026-11-26T20:18:05+00:00; sentences rendered as of 2026-11-26. *
 
 ### Argentina (AR) — verified 2026-11-11
 
-> Registro de Beneficiarios Finales (ARCA) is open to authorities and obliged entities only. OpenCheck reads Argentina — Registro Nacional de Sociedades and IGJ for officers and registered holdings, not beneficial owners.
+> Registro de Beneficiarios Finales (ARCA) is open to authorities and obliged entities only. OpenCheck reads Argentina — Registro Nacional de Sociedades and IGJ for the register record only, not officers or owners.
 
 | Field | Value |
 |---|---|
@@ -143,7 +143,7 @@ Data generated 2026-11-26T20:18:05+00:00; sentences rendered as of 2026-11-26. *
 
 ### Australia (AU) — **unverified draft**
 
-> Australia keeps no central register of beneficial owners. OpenCheck reads Australian Business Register (ABN Lookup) for officers and registered holdings, not beneficial owners.
+> Australia keeps no central register of beneficial owners. OpenCheck reads Australian Business Register (ABN Lookup) for the register record only, not officers or owners.
 
 | Field | Value |
 |---|---|
@@ -244,7 +244,7 @@ Data generated 2026-11-26T20:18:05+00:00; sentences rendered as of 2026-11-26. *
 
 ### Belgium (BE) — verified 2026-10-21
 
-> Belgium UBO Register is accessible to authorities and obliged entities, and to others on legitimate interest. OpenCheck reads Belgian Crossroads Bank for Enterprises (BCE/KBO) for the register record only: no officers or owners are published.
+> Belgium UBO Register is accessible to authorities and obliged entities, and to others on legitimate interest. OpenCheck reads Belgian Crossroads Bank for Enterprises (BCE/KBO) for the register record only, not officers or owners.
 
 | Field | Value |
 |---|---|
@@ -795,7 +795,7 @@ Data generated 2026-11-26T20:18:05+00:00; sentences rendered as of 2026-11-26. *
 
 ### Croatia (HR) — verified 2026-09-18
 
-> Croatia Register of Beneficial Owners is open to authorities and obliged entities only. OpenCheck reads Sudski registar — Croatian Court Register for officers and registered holdings, not beneficial owners.
+> Croatia Register of Beneficial Owners is open to authorities and obliged entities only. OpenCheck reads Sudski registar — Croatian Court Register for the register record only, not officers or owners.
 
 | Field | Value |
 |---|---|
@@ -1142,7 +1142,7 @@ Data generated 2026-11-26T20:18:05+00:00; sentences rendered as of 2026-11-26. *
 
 ### Finland (FI) — verified 2026-09-18
 
-> Finland Register of Companies is open to authorities and obliged entities only. OpenCheck reads PRH — Finnish Patent and Registration Office for officers and registered holdings, not beneficial owners.
+> Finland Register of Companies is open to authorities and obliged entities only. OpenCheck reads PRH — Finnish Patent and Registration Office for the register record only, not officers or owners.
 
 | Field | Value |
 |---|---|
@@ -1164,7 +1164,7 @@ Data generated 2026-11-26T20:18:05+00:00; sentences rendered as of 2026-11-26. *
 
 ### France (FR) — verified 2026-09-18
 
-> Registre National des Entreprises (RNE) is accessible to authorities and obliged entities, and to others on legitimate interest, since 3 May 2025. OpenCheck reads INPI — Registre National des Entreprises, Sirene — INSEE register of legal units (France), with the RNA.
+> Registre National des Entreprises (RNE) is accessible to authorities and obliged entities, and to others on legitimate interest, since 3 May 2025. OpenCheck reads INPI — Registre National des Entreprises for officers and registered holdings, not beneficial owners.
 
 | Field | Value |
 |---|---|
@@ -1436,7 +1436,7 @@ Data generated 2026-11-26T20:18:05+00:00; sentences rendered as of 2026-11-26. *
 
 ### Hong Kong (HK) — **unverified draft**
 
-> Who may look up the beneficial owners of companies in Hong Kong is not yet recorded here. OpenCheck reads Hong Kong Companies Registry for officers and registered holdings, not beneficial owners.
+> Who may look up the beneficial owners of companies in Hong Kong is not yet recorded here. OpenCheck reads Hong Kong Companies Registry for the register record only, not officers or owners.
 
 | Field | Value |
 |---|---|
@@ -1495,7 +1495,7 @@ Data generated 2026-11-26T20:18:05+00:00; sentences rendered as of 2026-11-26. *
 
 ### India (IN) — **unverified draft**
 
-> Who may look up the beneficial owners of companies in India is not yet recorded here. OpenCheck reads Ministry of Corporate Affairs — Company Master Data (India) for officers and registered holdings, not beneficial owners.
+> Who may look up the beneficial owners of companies in India is not yet recorded here. OpenCheck reads Ministry of Corporate Affairs — Company Master Data (India) for the register record only, not officers or owners.
 
 | Field | Value |
 |---|---|
@@ -1570,7 +1570,7 @@ Data generated 2026-11-26T20:18:05+00:00; sentences rendered as of 2026-11-26. *
 
 ### Ireland (IE) — verified 2026-11-15
 
-> Central Register of Beneficial Ownership of Companies and Industrial and Provident Societies (RBO) is accessible to authorities and obliged entities, and to others on legitimate interest, since 10 Nov 2026. OpenCheck reads CRO — Companies Registration Office Ireland for officers and registered holdings, not beneficial owners.
+> Central Register of Beneficial Ownership of Companies and Industrial and Provident Societies (RBO) is accessible to authorities and obliged entities, and to others on legitimate interest, since 10 Nov 2026. OpenCheck reads CRO — Companies Registration Office Ireland for the register record only, not officers or owners.
 
 | Field | Value |
 |---|---|
@@ -1660,7 +1660,7 @@ Data generated 2026-11-26T20:18:05+00:00; sentences rendered as of 2026-11-26. *
 
 ### Japan (JP) — verified 2026-11-23
 
-> Japan keeps no central register of beneficial owners. OpenCheck reads National Tax Agency — Corporate Number (Japan) for the register record only: no officers or owners are published.
+> Japan keeps no central register of beneficial owners. OpenCheck reads National Tax Agency — Corporate Number (Japan) for the register record only, not officers or owners.
 
 | Field | Value |
 |---|---|
@@ -1957,7 +1957,7 @@ Data generated 2026-11-26T20:18:05+00:00; sentences rendered as of 2026-11-26. *
 
 ### Lithuania (LT) — verified 2026-09-18
 
-> Information System of Legal Entities Participants (JADIS) is accessible to authorities and obliged entities, and to others on legitimate interest. OpenCheck reads JAR — Lithuanian Register of Legal Entities for officers and registered holdings, not beneficial owners.
+> Information System of Legal Entities Participants (JADIS) is accessible to authorities and obliged entities, and to others on legitimate interest. OpenCheck reads JAR — Lithuanian Register of Legal Entities for the register record only, not officers or owners.
 
 | Field | Value |
 |---|---|
@@ -2115,7 +2115,7 @@ Data generated 2026-11-26T20:18:05+00:00; sentences rendered as of 2026-11-26. *
 
 ### Malta (MT) — verified 2026-10-06
 
-> Business Automation Registry Online System (BAROS) is accessible to authorities and obliged entities, and to others on legitimate interest, since 10 Jul 2026. OpenCheck reads Malta Business Registry (MBR) for officers and registered holdings, not beneficial owners.
+> Business Automation Registry Online System (BAROS) is accessible to authorities and obliged entities, and to others on legitimate interest, since 10 Jul 2026. OpenCheck reads Malta Business Registry (MBR) for the register record only, not officers or owners.
 
 | Field | Value |
 |---|---|
@@ -2389,7 +2389,7 @@ Data generated 2026-11-26T20:18:05+00:00; sentences rendered as of 2026-11-26. *
 
 ### Netherlands (NL) — verified 2026-11-25
 
-> UBO register is accessible to authorities and obliged entities, since 16 Jul 2025. A legitimate-interest route is provided for in law but is not yet open. OpenCheck reads KvK — Netherlands Chamber of Commerce for the register record only: no officers or owners are published.
+> UBO register is accessible to authorities and obliged entities, since 16 Jul 2025. A legitimate-interest route is provided for in law but is not yet open. OpenCheck reads KvK — Netherlands Chamber of Commerce for the register record only, not officers or owners.
 
 | Field | Value |
 |---|---|
@@ -2721,7 +2721,7 @@ Data generated 2026-11-26T20:18:05+00:00; sentences rendered as of 2026-11-26. *
 
 ### Poland (PL) — verified 2026-11-25
 
-> Centralny Rejestr Beneficjentów Rzeczywistych (CRBR) is accessible to authorities and obliged entities, since 1 Jul 2026. A legitimate-interest route is provided for in law but is not yet open. OpenCheck reads KRS — Polish National Court Register for officers and registered holdings, not beneficial owners.
+> Centralny Rejestr Beneficjentów Rzeczywistych (CRBR) is accessible to authorities and obliged entities, since 1 Jul 2026. A legitimate-interest route is provided for in law but is not yet open. OpenCheck reads KRS — Polish National Court Register for the register record only, not officers or owners.
 
 | Field | Value |
 |---|---|
@@ -2807,7 +2807,7 @@ Data generated 2026-11-26T20:18:05+00:00; sentences rendered as of 2026-11-26. *
 
 ### Romania (RO) — verified 2026-09-18
 
-> Registrul Beneficiarilor Reali (RBR) is accessible to authorities and obliged entities. A legitimate-interest route is provided for in law but is not yet open. OpenCheck reads ANAF — Agenția Națională de Administrare Fiscală (Romania), ONRC — Oficiul Național al Registrului Comerțului (Romania).
+> Registrul Beneficiarilor Reali (RBR) is accessible to authorities and obliged entities. A legitimate-interest route is provided for in law but is not yet open. OpenCheck reads ONRC — Oficiul Național al Registrului Comerțului (Romania) for officers and registered holdings, not beneficial owners.
 
 | Field | Value |
 |---|---|
@@ -2904,7 +2904,7 @@ Data generated 2026-11-26T20:18:05+00:00; sentences rendered as of 2026-11-26. *
 
 ### Serbia (RS) — verified 2026-09-18
 
-> Who may look up the beneficial owners of companies in Serbia is not yet recorded here. OpenCheck reads APR — Business Registers Agency company register (Serbia) for officers and registered holdings, not beneficial owners.
+> Who may look up the beneficial owners of companies in Serbia is not yet recorded here. OpenCheck reads APR — Business Registers Agency company register (Serbia) for the register record only, not officers or owners.
 
 | Field | Value |
 |---|---|
@@ -2963,7 +2963,7 @@ Data generated 2026-11-26T20:18:05+00:00; sentences rendered as of 2026-11-26. *
 
 ### Singapore (SG) — verified 2026-09-18
 
-> Register of Registrable Controllers (RORC) is open to authorities and obliged entities only. OpenCheck reads Singapore ACRA — Accounting and Corporate Regulatory Authority for officers and registered holdings, not beneficial owners.
+> Register of Registrable Controllers (RORC) is open to authorities and obliged entities only. OpenCheck reads Singapore ACRA — Accounting and Corporate Regulatory Authority for the register record only, not officers or owners.
 
 | Field | Value |
 |---|---|
@@ -3005,7 +3005,7 @@ Data generated 2026-11-26T20:18:05+00:00; sentences rendered as of 2026-11-26. *
 
 ### Slovenia (SI) — verified 2026-09-18
 
-> Register of Beneficial Owners (RDL) is accessible to authorities and obliged entities, and to others on legitimate interest, since 9 Aug 2025. OpenCheck reads AJPES — Slovenian Business Register (PRS) for the register record only: no officers or owners are published.
+> Register of Beneficial Owners (RDL) is accessible to authorities and obliged entities, and to others on legitimate interest, since 9 Aug 2025. OpenCheck reads AJPES — Slovenian Business Register (PRS) for the register record only, not officers or owners.
 
 | Field | Value |
 |---|---|
@@ -3181,7 +3181,7 @@ Data generated 2026-11-26T20:18:05+00:00; sentences rendered as of 2026-11-26. *
 
 ### Sweden (SE) — verified 2026-10-14
 
-> Register of Real Principals is accessible to authorities and obliged entities, since 1 Jul 2026. A legitimate-interest route is provided for in law but is not yet open. OpenCheck reads Bolagsverket — Swedish Companies Registration Office for officers and registered holdings, not beneficial owners.
+> Register of Real Principals is accessible to authorities and obliged entities, since 1 Jul 2026. A legitimate-interest route is provided for in law but is not yet open. OpenCheck reads Bolagsverket — Swedish Companies Registration Office for the register record only, not officers or owners.
 
 | Field | Value |
 |---|---|
@@ -3203,7 +3203,7 @@ Data generated 2026-11-26T20:18:05+00:00; sentences rendered as of 2026-11-26. *
 
 ### Switzerland (CH) — verified 2026-10-08
 
-> Swiss Transparency Register is open to authorities and obliged entities only, since 1 Oct 2026. OpenCheck reads Zefix — Swiss Commercial Registry for officers and registered holdings, not beneficial owners.
+> Swiss Transparency Register is open to authorities and obliged entities only, since 1 Oct 2026. OpenCheck reads Zefix — Swiss Commercial Registry for the register record only, not officers or owners.
 
 | Field | Value |
 |---|---|

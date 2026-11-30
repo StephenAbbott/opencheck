@@ -123,6 +123,14 @@ read `none_filed` until the adapter followed the link.
 | `NATURAL_PERSONS`, `NO_KNOWN_PERSON`, `NON_CONSOLIDATING`, `NO_LEI` | `exempt` |
 | `NON_PUBLIC` and its deprecated family (`BINDING_LEGAL_COMMITMENTS`, `CONSENT_NOT_OBTAINED`, `DETRIMENT_NOT_EXCLUDED`, `DISCLOSURE_DETRIMENTAL`, `LEGAL_OBSTACLES`) | `not_provided` |
 | A named parent | `declared` |
+| A branch's head office (`IS_INTERNATIONAL_BRANCH_OF`) | `declared`, count 1, detail "head office reported: a branch reports its head office, not a parent" |
+
+A GLEIF `BRANCH` record files no consolidating parent and no exception: it
+reports the legal entity it is part of. OpenCheck reads that head office
+(`/head-office-relationship`, then the head office's record) and maps it as
+an entity the branch is part of — `otherInfluenceOrControl`, no
+beneficial-ownership flag — so the chip reads "Parent: Declared" with the
+detail saying it is a head office, never "None on record" or "Exempt".
 
 ### Ukraine ЄДР filed absences
 

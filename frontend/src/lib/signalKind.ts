@@ -32,6 +32,21 @@ export function isContextObservation(signal: RiskSignal): boolean {
 }
 
 /**
+ * The confidence level a chip draws as ●◐○, or `null` for none.
+ *
+ * Structural context draws no glyph. Its `confidence` says how sure the rule
+ * is of an observation (GLEIF filed an exception; OpenCheck compared the
+ * records), and beside the risk findings a ● read as a strong finding — and,
+ * until the glyph's words changed on 30 Nov 2026, as "Corroborated by two or
+ * more sources" on `GLEIF_REPORTING_EXCEPTION` and `RECORD_CONSISTENCY`,
+ * each of which has exactly one source.
+ */
+export function chipConfidence(signal: RiskSignal): string | null {
+  if (isContextObservation(signal)) return null;
+  return signal.confidence || null;
+}
+
+/**
  * How many distinct risk findings there are, counted the way the report
  * counts them.
  *

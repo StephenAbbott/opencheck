@@ -210,16 +210,23 @@ function topology(group: Set<string>, target: string, pairs: Iterable<string>): 
 /** How much of `target` the `group` holds, directly and through companies it
  *  holds, as a percentage interval. A repeated (owner, owned) pair is one
  *  holding: the widest reading is kept, never the sum. */
+function unstatedEdge(e: Edge): boolean {
+  return e.low <= 0 && e.high === null;
+}
+
 export function integratedOwnership(edges: Iterable<Edge>, group: Iterable<string>, target: string): Integrated {
   const members = new Set(group);
   const pairs = new Map<string, Edge>();
   for (const e of edges) {
     const k = key(e.owner, e.owned);
     const prev = pairs.get(k);
-    if (!prev) {
-      pairs.set(k, e);
+    // A reading that states no share gives way to one that does (MARMINT
+    // OÜ: a BO entry with no share beside a 100% shareholding is 100%).
+    if (!prev || unstatedEdge(prev)) {
+      pairs.set(k, !prev || !unstatedEdge(e) ? e : prev);
       continue;
     }
+    if (unstatedEdge(e)) continue;
     const widest = prev.high === null || e.high === null ? null : Math.max(prev.high, e.high);
     pairs.set(k, { owner: e.owner, owned: e.owned, low: Math.max(prev.low, e.low), high: widest });
   }

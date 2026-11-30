@@ -147,7 +147,7 @@ describe("RiskChip accessible name and description", () => {
   it("keeps the summary out of the name and reachable as a description (self-expanding chip)", () => {
     const html = renderToStaticMarkup(createElement(RiskChip, { signal: RELATED_PEP, compact: true }));
     const name = buttonText(html);
-    expect(name).toBe("●Corroborated by two or more sources: Related PEP");
+    expect(name).toBe("●High confidence: Related PEP");
     expect(name).not.toContain("Jane Holl Lute");
     const id = html.match(/aria-describedby="([^"]+)"/)?.[1];
     expect(id, "button carries aria-describedby").toBeTruthy();
@@ -197,5 +197,56 @@ describe("RiskChip accessible name and description", () => {
     expect(SIGNAL_STYLE.EU_HIGH_RISK_THIRD_COUNTRY.severity).toBeGreaterThan(
       SIGNAL_STYLE.EU_TAX_NON_COOPERATIVE.severity,
     );
+  });
+});
+
+describe("a chip never claims corroboration it cannot see", () => {
+  // Weekly production explorer, 30 Nov 2026: GLEIF_REPORTING_EXCEPTION and
+  // RECORD_CONSISTENCY (one source each, confidence "high") rendered as
+  // "Corroborated by two or more sources" on every QuickCheck page checked.
+  const single = (code: string, kind: "risk" | "context", confidence: RiskSignal["confidence"], source_id: string): RiskSignal => ({
+    code,
+    kind,
+    confidence,
+    source_id,
+    hit_id: "x",
+    summary: `${code} summary.`,
+    evidence: {},
+  });
+  const cases = [
+    single("GLEIF_REPORTING_EXCEPTION", "context", "high", "gleif"),
+    single("RECORD_CONSISTENCY", "context", "high", "opencheck"),
+    single("SANCTIONED", "risk", "high", "opensanctions"),
+    single("FATF_GREY_LIST", "risk", "medium", "gleif"),
+    single("OFFSHORE_LEAKS", "risk", "low", "icij"),
+  ];
+
+  for (const sig of cases) {
+    for (const mode of ["self", "select", "static"] as const) {
+      it(`${sig.code} (${mode}) never says "two or more" or "corroborated"`, () => {
+        const props =
+          mode === "select"
+            ? { signal: sig, onSelect: () => {} }
+            : mode === "static"
+              ? { signal: sig, interactive: false }
+              : { signal: sig };
+        const html = renderToStaticMarkup(createElement(RiskChip, props));
+        expect(html).not.toMatch(/two or more/i);
+        expect(html).not.toMatch(/corroborat/i);
+      });
+    }
+  }
+
+  it("draws no confidence glyph on structural context", () => {
+    for (const sig of cases.filter((s) => s.kind === "context")) {
+      const html = renderToStaticMarkup(createElement(RiskChip, { signal: sig, onSelect: () => {} }));
+      expect(buttonText(html)).not.toMatch(/[●◐○]/);
+      expect(buttonText(html)).not.toMatch(/confidence/i);
+    }
+  });
+
+  it("still draws the glyph and names the level on a risk finding", () => {
+    const html = renderToStaticMarkup(createElement(RiskChip, { signal: cases[2], onSelect: () => {} }));
+    expect(buttonText(html)).toBe("●High confidence: Sanctioned");
   });
 });

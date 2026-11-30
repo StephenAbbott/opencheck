@@ -55,7 +55,16 @@ export function chipClasses(
  * Confidence is shown as a glyph *and* named in text for assistive
  * technology. v1 marked the glyph `aria-hidden` and gave the level nowhere
  * else, so a screen-reader user heard "Sanctioned" with no indication of
- * whether one source or three said so.
+ * how sure the check was.
+ *
+ * The words name the level and nothing more. Until 30 Nov 2026 they read
+ * "Corroborated by two or more sources" / "One source only" / "Inferred",
+ * but the level is the rule's confidence (`risk.py`, the narrative's
+ * evidence rating), not a count of sources: an OpenSanctions listing matched
+ * on its LEI is `high` from one source, a FATF grey-list jurisdiction
+ * `medium` from none. Every single-source high signal said it was
+ * corroborated. Where a count of sources matters it is said beside the chip
+ * (`describedText`, the evidence box), from the sources themselves.
  */
 export const CONFIDENCE_GLYPH: Record<string, string> = {
   high: "●",
@@ -64,9 +73,9 @@ export const CONFIDENCE_GLYPH: Record<string, string> = {
 };
 
 export const CONFIDENCE_LABEL: Record<string, string> = {
-  high: "Corroborated by two or more sources",
-  medium: "One source only",
-  low: "Inferred",
+  high: "High confidence",
+  medium: "Medium confidence",
+  low: "Low confidence",
 };
 
 export function Chip({

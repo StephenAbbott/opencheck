@@ -6,9 +6,10 @@
  *
  * The app has **two** confidences and they are not interchangeable:
  *
- * - **Corroboration** — how many sources assert a thing. Lives in
+ * - **Signal confidence** — how sure a rule is of what it asserts. Lives in
  *   `ui/Chip.tsx` as `CONFIDENCE_GLYPH` / `CONFIDENCE_LABEL`, rendered as
- *   ●◐○, and its prose says "Corroborated by two or more sources".
+ *   ●◐○ ("High confidence" …). It said "Corroborated by two or more
+ *   sources" until 30 Nov 2026, which was not what the level measured.
  * - **Match strength** — how sure we are that this record is *the same party*
  *   as the subject. That is what `ClusterGroup` and `NzPersonCompanies`
  *   (QuickCheck's `NzAssociations` until 19 Oct 2026) both render, graded from
@@ -17,10 +18,10 @@
  * The Phase 124 audit listed four "confidence chip" designs and suggested one
  * component. Two of them are this one. The other two are not confidence at
  * all — `SubsidiaryNetwork`'s `RelationBadge` renders a *relation kind*
- * (direct / ultimate / both), and `RiskChip`'s glyphs are corroboration, which
- * Phase 124 already unified with `ui/Chip`. Folding match strength into the
- * corroboration vocabulary would put "Corroborated by two or more sources"
- * beside a single-source name match — a false statement in the one place the
+ * (direct / ultimate / both), and `RiskChip`'s glyphs are signal confidence,
+ * which Phase 124 already unified with `ui/Chip`. Folding match strength into
+ * that vocabulary would put "High confidence" beside a name match — an
+ * overstatement in the one place the
  * product is most careful, since a name match is explicitly *not* an identity
  * claim.
  *
