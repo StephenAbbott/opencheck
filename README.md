@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 646** — The jurisdiction picker in search filters now uses the five names GLEIF updated in version 1.6 of its accepted jurisdictions list, Nauru becoming Naoero among them.
+**Latest: Phase 647** — Swiss Zefix statements no longer label the register's internal EHRA ID with CH-COA, org-id's code for the Swiss Chart of Accounts; it is now an identifying annotation and the UID is the only identifier.
 
 → [Full development history](docs/status.md)
 
