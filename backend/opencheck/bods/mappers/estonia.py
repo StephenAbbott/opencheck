@@ -58,6 +58,7 @@ the page path already hand over ISO days.
 from __future__ import annotations
 
 import re
+from decimal import Decimal, InvalidOperation
 from typing import Any, Iterable
 
 import pycountry
@@ -749,6 +750,22 @@ def _ee_party_key(row: dict[str, Any], kirje_id: str, prefix: str) -> str:
     return "F:" + _ee_person_id(row)
 
 
+def _ee_share_value(value: Any) -> str:
+    """A share's value as the register shows it: two decimals ("2500.00"),
+    more only where the value has them. The files write "2500.00" and the
+    SOAP/REST history "2500.000000" for the same holding."""
+    text = str(value).strip()
+    try:
+        amount = Decimal(text)
+    except (InvalidOperation, ValueError):
+        return text
+    if not amount.is_finite():
+        return text
+    if amount == amount.quantize(Decimal("0.01")):
+        return f"{amount:.2f}"
+    return format(amount.normalize(), "f")
+
+
 def _ee_shareholding_interest(row: dict[str, Any]) -> dict[str, Any]:
     """One ``shareholding`` interest from a shareholder-shaped row — an OÜ
     shareholder (``osanikud``), an AS shareholder (off-card role ``S``) or
@@ -771,7 +788,7 @@ def _ee_shareholding_interest(row: dict[str, Any]) -> dict[str, Any]:
         interest["share"] = {"exact": pct}
     details: list[str] = []
     if share_size:
-        details.append(f"Share value: {share_size} {currency}".strip())
+        details.append(f"Share value: {_ee_share_value(share_size)} {currency}".strip())
     kind = (row.get("osaluse_omandiliik") or "").strip()
     kind_text = (row.get("osaluse_omandiliik_tekstina") or "").strip()
     if kind and kind != "L":

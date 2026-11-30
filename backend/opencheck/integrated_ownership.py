@@ -155,7 +155,11 @@ def _edge_kind(
     """What one relationship contributes: ("share", bounds) for a current
     shareholding (bounds None when no share is stated), ("voting", None) for
     current voting rights with no current shareholding, ("ended", None) when
-    it held shares or votes that have all ended, else None (roles, control)."""
+    it held shares or votes that have all ended, else None (roles, control).
+
+    An interest that states no share beside one that does is the same
+    holding read twice (a register's beneficial-owner entry repeating its
+    shareholding): the stated reading is used, never left open-ended."""
     closed = record_closed(dict(stmt))
     kinds = []
     for i in _rd(stmt).get("interests") or []:
@@ -175,7 +179,6 @@ def _edge_kind(
         for i in current_share:
             b = share_bounds(i.get("share") if isinstance(i.get("share"), dict) else None)
             if b is None:
-                unstated = True
                 continue
             stated = True
             lo = b[0] if lo is None else max(lo, b[0])

@@ -2839,6 +2839,178 @@
      ]
     }
    ]
+  },
+  {
+   "name": "a share-less BO entry beside a stated shareholding is one holding (MARMINT OÜ)",
+   "as_of": "2026-11-30",
+   "subject_ids": [
+    "M"
+   ],
+   "statements": [
+    {
+     "statementId": "M",
+     "recordId": "M",
+     "recordType": "entity",
+     "recordDetails": {
+      "entityType": {
+       "type": "registeredEntity"
+      },
+      "name": "MARMINT OÜ"
+     },
+     "source": {
+      "description": "Estonian e-Business Register",
+      "opencheckSourceId": "ariregister"
+     }
+    },
+    {
+     "statementId": "P",
+     "recordId": "P",
+     "recordType": "person",
+     "recordDetails": {
+      "personType": "knownPerson",
+      "names": [
+       {
+        "fullName": "Andrus Roosaare"
+       }
+      ]
+     },
+     "source": {
+      "description": "Estonian e-Business Register",
+      "opencheckSourceId": "ariregister"
+     }
+    },
+    {
+     "statementId": "sh",
+     "recordId": "sh",
+     "recordType": "relationship",
+     "recordDetails": {
+      "isComponent": false,
+      "subject": "M",
+      "interestedParty": "P",
+      "interests": [
+       {
+        "type": "shareholding",
+        "directOrIndirect": "direct",
+        "share": {
+         "exact": 100
+        },
+        "startDate": "2023-09-02"
+       }
+      ]
+     },
+     "source": {
+      "description": "Estonian e-Business Register",
+      "opencheckSourceId": "ariregister"
+     }
+    },
+    {
+     "statementId": "bo",
+     "recordId": "bo",
+     "recordType": "relationship",
+     "recordDetails": {
+      "isComponent": false,
+      "subject": "M",
+      "interestedParty": "P",
+      "interests": [
+       {
+        "type": "shareholding",
+        "directOrIndirect": "direct",
+        "beneficialOwnershipOrControl": true,
+        "startDate": "2020-12-18"
+       }
+      ]
+     },
+     "source": {
+      "description": "Estonian e-Business Register",
+      "opencheckSourceId": "ariregister"
+     }
+    },
+    {
+     "statementId": "old",
+     "recordId": "old",
+     "recordType": "relationship",
+     "recordDetails": {
+      "isComponent": false,
+      "subject": "M",
+      "interestedParty": "P",
+      "interests": [
+       {
+        "type": "shareholding",
+        "directOrIndirect": "direct",
+        "share": {
+         "exact": 100
+        },
+        "startDate": "2020-12-18",
+        "endDate": "2023-09-02"
+       }
+      ]
+     },
+     "source": {
+      "description": "Estonian e-Business Register",
+      "opencheckSourceId": "ariregister"
+     },
+     "recordStatus": "closed"
+    },
+    {
+     "statementId": "both",
+     "recordId": "both",
+     "recordType": "relationship",
+     "recordDetails": {
+      "isComponent": false,
+      "subject": "M",
+      "interestedParty": "P",
+      "interests": [
+       {
+        "type": "shareholding",
+        "share": {
+         "exact": 100
+        }
+       },
+       {
+        "type": "shareholding",
+        "beneficialOwnershipOrControl": true
+       }
+      ]
+     },
+     "source": {
+      "description": "Estonian e-Business Register",
+      "opencheckSourceId": "ariregister"
+     }
+    },
+    {
+     "statementId": "board",
+     "recordId": "board",
+     "recordType": "relationship",
+     "recordDetails": {
+      "isComponent": false,
+      "subject": "M",
+      "interestedParty": "P",
+      "interests": [
+       {
+        "type": "boardMember"
+       }
+      ]
+     },
+     "source": {
+      "description": "Estonian e-Business Register",
+      "opencheckSourceId": "ariregister"
+     }
+    }
+   ],
+   "expect": [
+    {
+     "party": "P",
+     "status": "current",
+     "kind": "person",
+     "figures": [
+      {
+       "source_id": "ariregister",
+       "text": "100%",
+       "route": "directly"
+      }
+     ]
+    }
+   ]
   }
  ]
 }
