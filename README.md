@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 644** — The "What can be known" sentence now names only the registers OpenCheck actually reads for officers and holdings, and a suite-wide test keeps that list in step with what each mapper draws.
+**Latest: Phase 645** — Dates on source findings, procurement and register cards, entity pages, watchlist lines and report tables now read in words, not as YYYY-MM-DD.
 
 → [Full development history](docs/status.md)
 
