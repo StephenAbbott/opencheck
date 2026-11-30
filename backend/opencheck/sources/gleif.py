@@ -434,6 +434,7 @@ class GleifAdapter(SourceAdapter):
             bundle = self._mirror_bundle(lei)
             if bundle is not None:
                 await self._crossref_topup(lei, bundle)
+                await self._attach_head_office(lei, bundle)
                 validate_raw("gleif", GLEIFBundle, bundle)
                 return bundle
 
@@ -501,6 +502,7 @@ class GleifAdapter(SourceAdapter):
                 bundle["crossrefs_unavailable_reason"] = (
                     CROSSREFS_TIMEOUT if isinstance(exc, TimeoutError) else CROSSREFS_RATE_LIMITED
                 )
+            await self._attach_head_office(lei, bundle)
             validate_raw("gleif", GLEIFBundle, bundle)
             return bundle
 
@@ -516,8 +518,84 @@ class GleifAdapter(SourceAdapter):
             "direct_children_total": direct_children_total,
         }
         await self._attach_relationship_records(lei, bundle)
+        await self._attach_head_office(lei, bundle)
         validate_raw("gleif", GLEIFBundle, bundle)
         return bundle
+
+    # ------------------------------------------------------------------
+    # A branch's head office (IS_INTERNATIONAL_BRANCH_OF)
+    # ------------------------------------------------------------------
+
+    async def _attach_head_office(self, lei: str, bundle: dict[str, Any]) -> None:
+        """Put a branch's head office, and the relationship record naming it,
+        on the bundle.
+
+        A GLEIF ``BRANCH`` record files no consolidating parent: it reports
+        the legal entity it is part of as an ``IS_INTERNATIONAL_BRANCH_OF``
+        relationship, served at ``/head-office-relationship`` (the RR record)
+        and ``/head-office`` (the head office's Level 1 record). Until the
+        head-office ticket (30 Nov 2026) neither was read, so CHUBB EUROPEAN
+        GROUP SE - UK BRANCH showed no parent at all and its jurisdiction
+        (FR, its head office's) read unexplained.
+
+        The Golden Copy mirror holds consolidation records only, so the RR
+        record is read live (cached a day, like the parent edges) inside the
+        Phase 234 discretionary scope; the head office's own record comes
+        from the mirror when it holds it, else live. Any refusal or failure
+        leaves ``head_office_read: False`` and never fails the anchor. A
+        record that is not a branch is left untouched.
+        """
+        record = bundle.get("record") or {}
+        entity = ((record.get("attributes") or record).get("entity")) or {}
+        if str(entity.get("category") or "").upper() != "BRANCH":
+            return
+        bundle["head_office_read"] = False
+        try:
+            with gleif_discretionary():
+                payload = await self._get_optional(
+                    f"/lei-records/{quote(lei)}/head-office-relationship",
+                    cache_key=f"{_CACHE_NS}/lei/{lei}/head-office-relationship",
+                    max_age_days=_RELATIONSHIP_CACHE_MAX_AGE_DAYS,
+                )
+                rr = (payload or {}).get("data")
+                if not isinstance(rr, dict):
+                    # A 404: GLEIF holds no head-office relationship for this
+                    # branch — an answer, not a failure.
+                    bundle["head_office_read"] = payload is not None or self.info.live_available
+                    return
+                if _rr_start_lei(rr) != lei:
+                    return
+                head_lei = _rr_end_lei(rr)
+                if not head_lei:
+                    return
+                head = self._mirror_record(head_lei)
+                if head is None:
+                    head_payload = await self._get_optional(
+                        f"/lei-records/{quote(lei)}/head-office",
+                        cache_key=f"{_CACHE_NS}/lei/{lei}/head-office",
+                        max_age_days=_RELATIONSHIP_CACHE_MAX_AGE_DAYS,
+                    )
+                    head = (head_payload or {}).get("data")
+                    if not isinstance(head, dict) or _record_lei(head) != head_lei:
+                        # The relationship names the head office even when its
+                        # record cannot be read: keep the LEI, claim nothing else.
+                        head = {"id": head_lei, "attributes": {"lei": head_lei}}
+        except Exception:  # noqa: BLE001 — enrichment never fails the anchor
+            return
+        bundle["head_office"] = head
+        bundle["head_office_relationship"] = rr
+        bundle["head_office_read"] = True
+
+    @staticmethod
+    def _mirror_record(lei: str) -> dict[str, Any] | None:
+        """``lei``'s Level 1 record from the Golden Copy store, or ``None``."""
+        from ..entity_pages import get_store, gleif_record_from_row
+
+        store = get_store()
+        if store is None:
+            return None
+        row = store.get(lei)
+        return gleif_record_from_row(row) if row is not None else None
 
     # ------------------------------------------------------------------
     # Phase 313 — the relationship records behind the Level 2 edges

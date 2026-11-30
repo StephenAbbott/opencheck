@@ -937,6 +937,22 @@ _ALL_GLEIF_FINDINGS: dict[str, str | None] = {
         )
     ),
     "neither": finding_gleif(_gleif_bundle(direct_parent=None)),
+    # The head-office ticket: a branch reports its head office, not a parent.
+    "branch/head-office": finding_gleif(
+        _gleif_bundle(
+            direct_parent=None,
+            record={"attributes": {"entity": {"category": "BRANCH"}}},
+            head_office=_gleif_parent("HEADOFFICEXXXXXXXX01", "BP p.l.c."),
+            head_office_read=True,
+        )
+    ),
+    "branch/not-read": finding_gleif(
+        _gleif_bundle(
+            direct_parent=None,
+            record={"attributes": {"entity": {"category": "BRANCH"}}},
+            head_office_read=False,
+        )
+    ),
     "parquet": finding_bods_gleif(_gleif_payload(), _GLEIF_STATEMENT_ID),
     "parquet/no-parent": finding_bods_gleif(
         _gleif_payload(parents=0, children=0, jurisdiction=""), _GLEIF_STATEMENT_ID
