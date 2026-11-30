@@ -255,13 +255,40 @@ class SourceRead(BaseModel):
     reads_people: bool = True
 
 
-#: Registered sources whose open data carries the entity's own record and no
-#: people: the coverage sentence must not say "officers and registered
-#: holdings" of them. Each one's module docstring says what its file holds.
+#: Registered sources OpenCheck reads for the entity's own record only: their
+#: mapper draws no person and no relationship, so the coverage sentence must
+#: not say "officers and registered holdings" of them. Some registers publish
+#: no people at all (kvk: the High-Value Dataset carries no names, Wet
+#: hergebruik van overheidsinformatie art. 2(1)(h), KvK's reply of 17 Nov
+#: 2026; abr_australia: ABN Lookup holds the business's own record only);
+#: others publish officers OpenCheck does not map. Kept in step with the
+#: mappers by ``test_record_only_sources_are_the_mappers_that_draw_no_people``
+#: (the ABR was missing; weekly production explorer, 30 Nov 2026).
 RECORD_ONLY_SOURCES: frozenset[str] = frozenset(
-    # kvk: the High-Value Dataset carries no names at all (Wet hergebruik
-    # van overheidsinformatie art. 2(1)(h); KvK's reply of 17 Nov 2026).
-    {"bce_belgium", "ica_israel", "si_prs", "nta_japan", "kvk"}
+    {
+        "abr_australia",
+        "acra_singapore",
+        "anaf_romania",
+        "apr_serbia",
+        "bce_belgium",
+        "bolagsverket",
+        "cr_hongkong",
+        "cro",
+        "ica_israel",
+        "jar_lithuania",
+        "krs_poland",
+        "kvk",
+        "malta_mbr",
+        "mca_india",
+        "nta_japan",
+        "prh",
+        "registro_sociedades_argentina",
+        "rpo_slovakia",
+        "si_prs",
+        "sirene",
+        "sudreg_croatia",
+        "zefix",
+    }
 )
 
 
@@ -520,12 +547,16 @@ def _reads_sentence(j: Jurisdiction, reads: list[SourceRead]) -> str | None:
     if bo:
         head = f"OpenCheck reads beneficial owners from {', '.join(s.name for s in bo[:2])}"
         return clauses_to_sentence([head], sep=", ")
-    names = ", ".join(s.name for s in reads[:3])
-    if not any(s.reads_people for s in reads):
+    people = [s for s in reads if s.reads_people]
+    if not people:
+        names = ", ".join(s.name for s in reads[:3])
         return clauses_to_sentence(
-            [f"OpenCheck reads {names}", "for the register record only: no officers or owners are published"],
+            [f"OpenCheck reads {names}", "for the register record only, not officers or owners"],
             sep=" ",
         )
+    # Name only the sources that draw people: a record-only register beside
+    # one that does must not be credited with officers it is not read for.
+    names = ", ".join(s.name for s in people[:3])
     return clauses_to_sentence(
         [f"OpenCheck reads {names}", "for officers and registered holdings, not beneficial owners"],
         sep=" ",
