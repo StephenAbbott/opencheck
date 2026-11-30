@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 639** — Risk-signal confidence glyphs now name the level rather than claiming a number of sources, and structural context chips no longer carry one.
+**Latest: Phase 640** — The subject profile no longer shows a procurement or extractives source's activity summary as a second legal form.
 
 → [Full development history](docs/status.md)
 
