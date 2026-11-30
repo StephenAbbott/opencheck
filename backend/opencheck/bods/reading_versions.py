@@ -29,7 +29,7 @@ from .statements import content_digest
 
 #: source id → the version of OpenCheck's reading of it.
 READING_VERSIONS: dict[str, int] = {
-    "gleif": 1,
+    "gleif": 2,  # 2: GLEIF days read with event_day (30 Nov 2026)
 }
 
 

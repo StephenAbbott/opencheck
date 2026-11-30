@@ -1,0 +1,6 @@
+---
+title: GLEIF's founding, expiration and relationship-period dates are read as the filer's local day, not a trimmed UTC timestamp.
+readme: GLEIF founding dates are no longer a day early for companies east of UTC.
+tests: backend +6
+---
+GLEIF stores a filer's local midnight as UTC, so `entity.creationDate` for a company east of UTC is a timestamp on the day before (`2019-07-25T22:00:00Z` is 26 July in Germany). Phase 305 settled the rule for Legal Entity Events (`gleif_events.event_day`: a UTC time at or after 12:00 is the next day), but the GLEIF mapper still cut `creationDate`, `expiration.date` and the RR `RELATIONSHIP_PERIOD` start and end dates with `[:10]`. The weekly production explorer found EIGHTCAP GROUP PTY LTD's founding date as 27 Aug 2020 beside OpenCorporates' and the ABR's 28 Aug. All four now go through `event_day`; `lastUpdateDate` is a real moment and still trims. The GLEIF reading version moves to 2, so the next BODS series edition publishes the changed dates as `updated` with a `correcting` annotation rather than as GLEIF's own change; the new `statementId`s are expected (the date is in the content digest). After deploy, check `/lookup` for 529900WT01U4WL3M6E20 reads `2020-08-28` and 3912008AOCU7TCSCP226 `2019-07-26`.
