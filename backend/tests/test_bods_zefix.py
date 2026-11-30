@@ -197,14 +197,29 @@ def test_map_zefix_identifier_uid_formatted() -> None:
 
 
 def test_map_zefix_identifier_ehraid() -> None:
-    """EHRAID (Zefix internal key) uses the CH-COA scheme."""
-    stmts = list(map_zefix(_bundle()))
-    schemes = {i["scheme"] for i in stmts[0]["recordDetails"]["identifiers"]}
-    assert "CH-COA" in schemes
-    ehraid_id = next(
-        i["id"] for i in stmts[0]["recordDetails"]["identifiers"] if i["scheme"] == "CH-COA"
-    )
-    assert ehraid_id == "348639"
+    """The EHRA ID is an identifying annotation, never an identifier.
+
+    It was written under CH-COA, which org-id defines as the Switzerland Chart
+    of Accounts. The UID is the statement's only identifier.
+    """
+    from opencheck.bods.annotations import resolve_pointer
+
+    stmt = list(map_zefix(_bundle()))[0]
+    idents = stmt["recordDetails"]["identifiers"]
+    assert [i["scheme"] for i in idents] == ["CH-FDJP"]
+    assert not any(i["id"] == "348639" for i in idents)
+    notes = [a for a in stmt.get("annotations", []) if a["motivation"] == "identifying"]
+    assert len(notes) == 1
+    assert "EHRA ID 348639" in notes[0]["description"]
+    assert notes[0]["statementPointerTarget"] == "/recordDetails"
+    resolve_pointer(stmt, notes[0]["statementPointerTarget"])
+
+
+def test_map_zefix_without_ehraid_has_no_note() -> None:
+    bundle = _bundle()
+    bundle["company"] = {k: v for k, v in bundle["company"].items() if k != "ehraid"}
+    stmt = list(map_zefix(bundle))[0]
+    assert not [a for a in stmt.get("annotations", []) if a["motivation"] == "identifying"]
 
 
 def test_map_zefix_address() -> None:

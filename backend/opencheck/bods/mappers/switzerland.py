@@ -11,6 +11,7 @@ from typing import Any, Iterable
 from .. import liveness as _liveness
 from ..statements import SOURCE_NAMES, _addr, latest_record_date, make_entity_statement
 from ..statements import content_addressed
+from ..annotations import annotate, identifying, pointer
 
 
 # ----------------------------------------------------------------------
@@ -96,18 +97,13 @@ def map_zefix(bundle: dict[str, Any]) -> Iterable[dict[str, Any]]:
             "schemeName": "Swiss commercial register (Federal Department of Justice and Police)",
         }
     ]
-    # EHRA-ID (internal Zefix identifier) as a secondary cross-reference.
-    # Uses CH-COA (generic Swiss company register) since the EHRAID is a
-    # Zefix-internal key distinct from the publicly-issued UID.
+    # The EHRA ID (Zefix's internal key) is not an identifier here. It was
+    # written under ``CH-COA`` until 30 Nov 2026, but org-id's CH-COA is the
+    # Switzerland Chart of Accounts, a list of government bodies. org-id's
+    # CH-FDJP guidance allows the EHRA ID under CH-FDJP where no UID is
+    # available; Zefix always gives the UID, so the UID stays the one CH-FDJP
+    # value and the EHRA ID goes to an ``identifying`` annotation below.
     ehraid = company.get("ehraid")
-    if ehraid is not None:
-        identifiers.append(
-            {
-                "id": str(ehraid),
-                "scheme": "CH-COA",
-                "schemeName": "Zefix (FCRO/EHRA) internal ID",
-            }
-        )
 
     # Address
     addr_block = company.get("address") or {}
@@ -161,7 +157,20 @@ def map_zefix(bundle: dict[str, Any]) -> Iterable[dict[str, Any]]:
     if legal_form_text:
         entity["recordDetails"]["legalFormLabel"] = legal_form_text
 
+    if ehraid is not None and str(ehraid).strip():
+        annotate(entity, ehraid_note(str(ehraid).strip()))
+
     yield entity
+
+
+def ehraid_note(ehraid: str) -> dict[str, Any]:
+    """The ``identifying`` annotation carrying Zefix's EHRA ID."""
+    return identifying(
+        pointer("recordDetails"),
+        f"Zefix EHRA ID {ehraid}: the Swiss Federal Commercial Registry's "
+        "internal key for this company. It is not the UID, which is the "
+        "statement's CH-FDJP identifier.",
+    )
 
 
 def _zefix_address(block: dict[str, Any]) -> list[dict[str, str]]:
