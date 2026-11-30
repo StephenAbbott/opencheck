@@ -383,6 +383,21 @@ async def _warm_caches_background() -> None:
             "until it is present): %s",
             exc,
         )
+    # The BORME wiring: the index of Spain's BORME acts since 2020, extended
+    # each weekday by a GitHub workflow and downloaded here when absent or
+    # changed. Until it lands ``borme`` is not announced.
+    try:
+        from .sources.borme import warm_index as warm_borme_index
+
+        stats = await asyncio.to_thread(warm_borme_index)
+        log.info("BORME index warm-up: %s", stats)
+    except asyncio.CancelledError:
+        raise
+    except Exception as exc:  # noqa: BLE001
+        log.warning(
+            "BORME index warm-up failed (the source is not announced until present): %s",
+            exc,
+        )
     # The Cyprus wiring: the DRCOR register index, rebuilt monthly by a
     # GitHub workflow (data.gov.cy answers a datacentre) and downloaded here
     # when absent or changed. Until it lands ``cyprus_drcor`` is not announced.

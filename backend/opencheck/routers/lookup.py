@@ -114,6 +114,7 @@ from .hit_builders import (  # noqa: F401
     _bh_bce_belgium,
     _bh_bods_gleif,
     _bh_bolagsverket,
+    _bh_borme,
     _bh_brreg,
     _bh_cac_nigeria,
     _bh_eiti_assessment,

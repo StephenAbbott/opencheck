@@ -1098,6 +1098,55 @@ def _bh_cyprus_drcor(r: dict, local_id: str, ctx: _LookupCtx) -> SourceHit:
     )
 
 
+def _bh_borme(r: dict, local_id: str, ctx: _LookupCtx) -> SourceHit:
+    """Hit builder for BORME, Spain's Official Gazette of the Commercial
+    Register, from the index of Section A acts since 2020 (the BORME ticket,
+    30 Nov 2026).
+
+    * **A company.** The hit id is the register sheet (``M-694405``), the
+      index key and the only number BORME publishes; it is the one
+      identifier asserted (``es_hoja``). The number GLEIF files is the
+      lookup key, never asserted here: BORME does not print it.
+    * **A note card** — no company of GLEIF's name in the index, or more
+      than one sheet carrying it at once (decision F). No identifier, and
+      nothing degraded.
+
+    Dispatch is gated on the index file (``covers_lei``).
+    """
+    from ..findings import finding_borme
+    from ..sources.borme import sheet_display
+
+    if r.get("is_stub") or r.get("not_found"):
+        return _hit(
+            "borme", local_id,
+            name=ctx.legal_name or "",
+            summary="ES · " + (
+                "more than one register sheet carries this name"
+                if r.get("reason") == "ambiguous" else "not in the index of acts since 2020"
+            ),
+            finding=finding_borme(r),
+            identifiers={},
+            raw={
+                "coverage_note": r.get("coverage_note"),
+                "not_found": True,
+                "reason": r.get("reason"),
+            },
+        )
+    sheet = r.get("sheet") or local_id
+    segments = [f"ES {sheet_display(sheet)}"]
+    if r.get("province"):
+        segments.append(str(r["province"]).title())
+    if r.get("status_class") in ("terminal", "pending") and r.get("status_label"):
+        segments.append(str(r["status_label"]).lower())
+    return _hit(
+        "borme", sheet,
+        name=r.get("name") or ctx.legal_name or "",
+        summary=" · ".join(segments),
+        finding=finding_borme(r),
+        identifiers={"es_hoja": sheet}, raw=r,
+    )
+
+
 def _bh_ica_israel(r: dict, local_id: str, ctx: _LookupCtx) -> SourceHit:
     """Hit builder for the Israel Corporations Authority, from the index
     (the Israel wiring, 10 Nov 2026).

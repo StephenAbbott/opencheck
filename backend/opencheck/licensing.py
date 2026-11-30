@@ -138,6 +138,22 @@ _CANONICAL: dict[str, LicenseTerms] = {
     # included, with the prescribed acknowledgement of the source; no
     # share-alike. Assumed by Stephen's decision (10 Nov 2026) rather than
     # confirmed with Natural Resources Canada, who collect the reports.
+    # BORME (the BORME wiring, 30 Nov 2026): the BOE's reuse conditions,
+    # Resolución de 27 de junio de 2024 (BOE-A-2024-13134), in force 28 June
+    # 2024. Reuse for any purpose, commercial included; credit "Basado en
+    # datos de la Agencia Estatal Boletín Oficial del Estado", state the
+    # update date, say what was changed, never suggest the BOE sponsors the
+    # reuse, and comply with the GDPR and the LOPDGDD. No share-alike.
+    "boe-reuse-2024": _terms(
+        "BOE-Reuse-2024", "BOE reuse conditions (Resolución de 27 de junio de 2024)",
+        commercial="yes", attribution=True, share_alike=False, redistribution="yes",
+        url="https://www.boe.es/buscar/doc.php?id=BOE-A-2024-13134",
+        summary=(
+            "Commercial reuse permitted, crediting the Agencia Estatal Boletín "
+            "Oficial del Estado and stating the update date; the reuse must not "
+            "suggest BOE sponsorship and must comply with data-protection law."
+        ),
+    ),
     "statcan-open-licence": _terms(
         "StatCan-Open-Licence", "Statistics Canada Open Licence",
         commercial="yes", attribution=True, share_alike=False, redistribution="yes",

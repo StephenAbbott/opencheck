@@ -35,6 +35,8 @@ IDENTIFIER_LABELS: dict[str, str] = {
     "che_uid": "Swiss enterprise identification number (UID)",
     "co_rues": "Colombian NIT or registration number",
     "cy_he": "Cypriot registration number",
+    "es_hoja": "Spanish register sheet (hoja registral)",
+    "es_registration": "Spanish number filed with GLEIF",
     "cz_ico": "Czech identification number (IČO)",
     "dk_cvr": "Danish CVR number",
     "ee_registry_code": "Estonian registry code",

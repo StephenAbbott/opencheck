@@ -2508,6 +2508,61 @@ def finding_cyprus_drcor(bundle: dict[str, Any]) -> str | None:
         n = len(officials)
         counts.append(f"{n} official{'' if n == 1 else 's'} on file")
     return clauses_to_sentence([lead, form, *counts])
+def finding_borme(bundle: dict[str, Any]) -> str | None:
+    """What the BORME acts since 2020 say (the BORME ticket, 30 Nov 2026).
+
+    * **Not in the index** and **ambiguous** say so, in the reader's terms:
+      the index holds acts since 1 January 2020 only, and a name two sheets
+      carry at once is not resolved (decision F).
+    * An **extinguished** company, or one **dissolved and in liquidation**,
+      leads, dated by the act's inscription.
+    * Officers are counted as **"appointed per BORME since 2020"** — an
+      inference from the acts, never "the board" (decision B); none is said
+      as none in that window, not as no officers.
+    * A **sole shareholder** is named, because the act declares it and it
+      is 100 % of the shares.
+    """
+    if not bundle or bundle.get("is_stub"):
+        return None
+    if bundle.get("not_found"):
+        if bundle.get("reason") == "ambiguous":
+            return (
+                "More than one BORME register sheet carries this name at the "
+                "same time, so none is attached."
+            )
+        return (
+            "No act in BORME since 2020 under this name; a company with no "
+            "act inscribed since then is not in the index."
+        )
+    cls = bundle.get("status_class")
+    since = str(bundle.get("status_date") or "").strip()
+    if cls == "terminal":
+        lead = "Extinguished" + (f" {since}" if since else "")
+    elif cls == "pending":
+        lead = "Dissolved, in liquidation" + (f" since {since}" if since else "")
+    elif bundle.get("founded"):
+        lead = f"Formed {bundle['founded']}"
+    else:
+        n = int(bundle.get("acts_count") or 0)
+        lead = f"{n} act{'' if n == 1 else 's'} in BORME since 2020"
+    officers = bundle.get("officers") or []
+    n_off = len({(o.get("name") or "").strip().upper() for o in officers if o.get("name")})
+    officer_clause: str | None = (
+        f"{n_off} officer{'' if n_off == 1 else 's'} appointed per BORME since 2020"
+        if n_off else "no officer appointment published since 2020"
+    )
+    if cls == "terminal":
+        officer_clause = None
+    sole = bundle.get("sole_shareholder") or {}
+    sole_clause = (
+        f"sole shareholder {sole['name']}" if (sole.get("name") or "").strip() else None
+    )
+    closed = (
+        f"register sheet closed {bundle['sheet_closed']}" if bundle.get("sheet_closed") else None
+    )
+    return clauses_to_sentence([lead, closed, officer_clause, sole_clause])
+
+
 def finding_si_prs(bundle: dict[str, Any]) -> str | None:
     """What the Slovenian Business Register's open file says: the legal form,
     the registering authority and the settlement (the Slovenia wiring,

@@ -117,6 +117,7 @@ SCHEME_KINDS: dict[str, str] = {
 REGISTER_SCHEMES: frozenset[str] = frozenset(
     {
         "AM-SRALE",   # Armenian State Register of Legal Entities
+        "ES-RM-HOJA", # a Registro Mercantil sheet, as BORME publishes it
         "FR-RNA",     # Répertoire national des associations
         "NZ-NZBN",
         "PL-REGON",   # the statistical register's number

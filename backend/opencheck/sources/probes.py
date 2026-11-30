@@ -857,6 +857,29 @@ PROBES: dict[str, SourceProbe] = {
             "counted, never listed; no shareholders are published."
         ),
     ),
+    "borme": _p(
+        tier="index",
+        subject="BANCO SANTANDER, S.A. (RA000535 A39000013)",
+        args=("A39000013",),
+        kwargs={"legal_name": "BANCO SANTANDER S.A."},
+        expect_fields=("sheet", "name", "officers", "acts_count"),
+        # SKIP without an index (the jar_lithuania shape), never allow_empty.
+        # warm_bulk_stores.py downloads the asset first.
+        requires_files=("borme.sqlite",),
+        expect_liveness=frozenset({"snapshot"}),
+        # Rebuilt on weekdays by refresh-borme-index.yml; BORME publishes
+        # every working day. Three weeks means several missed rebuilds.
+        snapshot_max_age_days=21,
+        anchor_lei="5493006QMFDDMYWIAM13",
+        bods_mapper="map_borme",
+        notes=(
+            "The BORME ticket (30 Nov 2026): an index of BORME Section A acts "
+            "since 1 January 2020 from the BOE open-data API, joined to GLEIF "
+            "by name (BORME prints no number GLEIF files). Officers are "
+            "OpenCheck's reading of the acts; the sole shareholder of a "
+            "single-member company is declared in them."
+        ),
+    ),
     "cyprus_drcor": _p(
         tier="index",
         subject="BERN INVESTMENTS LIMITED (CY HE 449149)",
