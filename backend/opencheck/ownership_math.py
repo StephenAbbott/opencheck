@@ -253,6 +253,11 @@ def _solve(
     return min(result, 1.0), (nodes & up) - {target}, None
 
 
+def _unstated(e: Edge) -> bool:
+    """An edge that states no share: no low end and no high end."""
+    return e.low <= 0.0 and e.high is None
+
+
 def integrated_ownership(
     edges: Iterable[Edge], group: Iterable[str], target: str
 ) -> Integrated:
@@ -261,14 +266,19 @@ def integrated_ownership(
 
     One edge per (owner, owned) pair is used: when a source repeats a pair,
     the widest reading is kept (the higher of each end), never the sum —
-    two statements of one pair are one holding reported twice."""
+    two statements of one pair are one holding reported twice. A reading
+    that states no share at all gives way to one that does: MARMINT OÜ's
+    beneficial-owner entry (no share) beside its 100% shareholding is one
+    holding of 100%, not "at least 100%"."""
     members = frozenset(group)
     pairs: dict[tuple[str, str], Edge] = {}
     for e in edges:
         key = (e.owner, e.owned)
         prev = pairs.get(key)
-        if prev is None:
-            pairs[key] = e
+        if prev is None or _unstated(prev):
+            pairs[key] = e if prev is None or not _unstated(e) else prev
+            continue
+        if _unstated(e):
             continue
         widest: float | None = (
             None if prev.high is None or e.high is None else max(prev.high, e.high)

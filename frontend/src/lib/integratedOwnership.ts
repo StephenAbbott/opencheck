@@ -156,10 +156,8 @@ function edgeKind(s: Stmt, asOf: string): EdgeKind {
     let unstated = false;
     for (const i of currentShare) {
       const b = shareBounds(i.share);
-      if (b === null) {
-        unstated = true;
-        continue;
-      }
+      // No share beside a stated one: the same holding read twice.
+      if (b === null) continue;
       stated = true;
       lo = lo === null ? b[0] : Math.max(lo, b[0]);
       if (b[1] === null) unstated = true;

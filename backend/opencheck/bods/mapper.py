@@ -287,6 +287,7 @@ from .mappers.estonia import (  # noqa: F401  (re-exported, Phase 246)
     _ee_person_identifiers,
     _ee_residence,
     _ee_scheme_name,
+    _ee_share_value,
     _ee_shareholding_interest,
     _ee_status,
     _map_ariregister,
