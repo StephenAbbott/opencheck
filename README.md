@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 645** — Dates on source findings, procurement and register cards, entity pages, watchlist lines and report tables now read in words, not as YYYY-MM-DD.
+**Latest: Phase 646** — The jurisdiction picker in search filters now uses the five names GLEIF updated in version 1.6 of its accepted jurisdictions list, Nauru becoming Naoero among them.
 
 → [Full development history](docs/status.md)
 
