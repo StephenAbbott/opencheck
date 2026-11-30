@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 638** — The Subsidiaries tab words its lists as what a company consolidates or lists as subsidiaries rather than what it owns, and the sources-apply line picks "a" or "an" from the country code.
+**Latest: Phase 639** — Risk-signal confidence glyphs now name the level rather than claiming a number of sources, and structural context chips no longer carry one.
 
 → [Full development history](docs/status.md)
 
