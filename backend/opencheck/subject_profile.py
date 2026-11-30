@@ -24,6 +24,12 @@ the API and the MCP surface read the same profile:
   to an aggregator's; the sources that state the same value are listed with
   it, counted for independence through ``sources.lineage`` so OpenCorporates
   republishing Companies House is one observation, not two.
+* **A legal form comes only from a source that states one.** Procurement
+  and extractives sources put a sentence about the company's activity in
+  ``entityType.details`` ("Supplier to UK public bodies on Find a Tender; 1
+  contract award…"); ``ACTIVITY_DETAILS_SOURCES`` names them and their
+  ``details`` is never read as a legal form (the Find a Tender legal-form
+  ticket, 30 Nov 2026).
 * **It states facts, never findings.** A dissolved company is reported as
   dissolved. Whether that matters is the analyst's call — the same rule as
   ``verdict.py``.
@@ -141,7 +147,30 @@ def _source_rank(source_id: str, registers: frozenset[str]) -> int:
     return 2
 
 
+#: Sources whose ``entityType.details`` describes what the company did
+#: (contract awards, payments to governments, emissions assets), never its
+#: legal form. Their statements are still read for everything else.
+ACTIVITY_DETAILS_SOURCES: frozenset[str] = frozenset({
+    # Public procurement — the TED / ChileCompra mapper precedent.
+    "ted_eu",
+    "chilecompra",
+    "find_tender_uk",
+    "compras_gov_br",
+    "austender",
+    "mtender_moldova",
+    "kimdis_greece",
+    "prozorro_ukraine",
+    # Extractives and climate disclosures.
+    "estma",
+    "eiti_soe",
+    "eiti_zambia",
+    "climatetrace",
+})
+
+
 def _legal_form(stmt: dict[str, Any]) -> str | None:
+    if source_id_of(stmt) in ACTIVITY_DETAILS_SOURCES:
+        return None
     rd = _rd(stmt)
     et = rd.get("entityType")
     if isinstance(et, dict):
