@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 640** — The subject profile no longer shows a procurement or extractives source's activity summary as a second legal form.
+**Latest: Phase 641** — GLEIF founding dates are no longer a day early for companies east of UTC.
 
 → [Full development history](docs/status.md)
 
