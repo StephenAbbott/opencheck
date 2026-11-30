@@ -141,6 +141,15 @@ def pytest_addoption(parser):
     )
 
 
+#: Tests that read what the whole suite's mapper calls recorded, so run last.
+_RUN_LAST = frozenset(
+    {
+        "test_every_registered_source_mapper_was_checked",
+        "test_record_only_sources_are_the_mappers_that_draw_no_people",
+    }
+)
+
+
 def pytest_collection_modifyitems(config, items):
     """Skip @pytest.mark.live tests unless explicitly opted in. Keeps the
     default suite (and CI) fully offline; run live with `pytest --run-live`
@@ -149,7 +158,7 @@ def pytest_collection_modifyitems(config, items):
     Also moves the mapper-coverage check (Phase 239) to the end of the run: it
     asserts every registered source's mapper went through the contract guard,
     which is only true once every other test has run."""
-    last = [i for i in items if i.name == "test_every_registered_source_mapper_was_checked"]
+    last = [i for i in items if i.name in _RUN_LAST]
     for item in last:
         items.remove(item)
         items.append(item)

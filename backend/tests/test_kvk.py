@@ -343,7 +343,7 @@ def test_knowability_says_kvk_publishes_no_people():
 
     sentence = statement_for("NL").sentence
     assert "officers and registered holdings" not in sentence
-    assert "no officers or owners are published" in sentence
+    assert "not officers or owners" in sentence
 
 
 async def test_answers_are_kept_in_the_kvk_cache_dir(adapter, monkeypatch, tmp_path):

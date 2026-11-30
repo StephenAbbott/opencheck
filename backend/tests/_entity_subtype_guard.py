@@ -86,6 +86,11 @@ PUBLISHER_VERBATIM: frozenset[str] = frozenset({"map_meip"})
 #: mapper went through the checks, not just the ones someone tested.
 EXERCISED: set[str] = set()
 
+#: Mappers that yielded at least one person or relationship statement — read
+#: by ``test_mapper_contract.py`` to check ``knowability.RECORD_ONLY_SOURCES``
+#: against what each source's mapper actually draws.
+PEOPLE_OR_RELATIONSHIPS: set[str] = set()
+
 
 def _unclassified_schemes(stmt: dict) -> list[str]:
     rd = stmt.get("recordDetails") or {}
@@ -108,6 +113,8 @@ def check_statement(mapper: str, stmt: Any) -> None:
     if not isinstance(stmt, dict):
         return
     EXERCISED.add(mapper)
+    if stmt.get("recordType") in ("person", "relationship"):
+        PEOPLE_OR_RELATIONSHIPS.add(mapper)
     sid = str(stmt.get("statementId") or "?")
     # Phase 239: the risk engine's jurisdiction / identifier input contract.
     for issue in jurisdiction_input_issues(

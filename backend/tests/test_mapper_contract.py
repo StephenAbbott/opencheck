@@ -487,3 +487,43 @@ def test_every_registered_source_mapper_was_checked(request: pytest.FixtureReque
         "these source mappers produced no statement anywhere in the suite, so "
         f"the mapper contract never checked them: {unchecked}"
     )
+
+
+def test_record_only_sources_are_the_mappers_that_draw_no_people(
+    request: pytest.FixtureRequest,
+) -> None:
+    """``knowability.RECORD_ONLY_SOURCES`` decides whether the "What can be
+    known" sentence says a register is read "for officers and registered
+    holdings". It must name exactly the registered sources whose mapper drew
+    no person and no relationship anywhere in the suite — the ABR was missing
+    from it and Australia's sentence claimed officers it never reads (weekly
+    production explorer, 30 Nov 2026). Moved to the end of the session by
+    ``conftest.py``; meaningful only on a full run."""
+    from opencheck.knowability import RECORD_ONLY_SOURCES
+
+    config = request.config
+    partial = bool(config.option.keyword) or bool(config.option.markexpr) or any(
+        "::" in arg or arg.endswith(".py") for arg in config.args
+    )
+    if partial:
+        pytest.skip("partial run — the record-only check needs the whole suite")
+    countried = {sid for sid, a in REGISTRY.items() if a.info.country}
+    record_only = {
+        sid
+        for sid in countried
+        if f"map_{sid}" in guard.EXERCISED
+        and f"map_{sid}" not in guard.PEOPLE_OR_RELATIONSHIPS
+    }
+    missing = sorted(record_only - RECORD_ONLY_SOURCES)
+    assert missing == [], (
+        "these sources' mappers draw no person or relationship, so the "
+        "knowability sentence must not say OpenCheck reads officers or "
+        f"holdings from them: add them to knowability.RECORD_ONLY_SOURCES: {missing}"
+    )
+    drawing = sorted(RECORD_ONLY_SOURCES & {
+        sid[len("map_"):] for sid in guard.PEOPLE_OR_RELATIONSHIPS
+    })
+    assert drawing == [], (
+        "these sources are in knowability.RECORD_ONLY_SOURCES but their mappers "
+        f"draw people or relationships: {drawing}"
+    )
