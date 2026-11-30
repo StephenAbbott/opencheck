@@ -203,6 +203,14 @@ class Settings(BaseSettings):
     opensanctions_local_screen_max_lag_hours: float = Field(
         default=24.0, alias="OPENCHECK_OPENSANCTIONS_LOCAL_SCREEN_MAX_LAG_HOURS"
     )
+    # Option 3, the local name prefilter (opencheck/opensanctions_prefilter.py):
+    # "shadow" builds a word index from OpenSanctions' names.txt on the cache
+    # disk and counts, beside every name screen, what each candidate rule would
+    # have skipped and missed. It never skips. "off" (the default) builds
+    # nothing.
+    opensanctions_prefilter_mode: str = Field(
+        default="off", alias="OPENCHECK_OPENSANCTIONS_PREFILTER_MODE"
+    )
 
     # --- Phase 268: record-consistency counters ---
     # SQLite file the /consistencystats counters are written through to

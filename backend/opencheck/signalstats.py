@@ -496,6 +496,15 @@ def _opensanctions_stats() -> dict[str, Any]:
         out["local_screen"] = opensanctionsstats.local_screen_status()
     except Exception as exc:  # noqa: BLE001
         out["local_screen"] = {"error": type(exc).__name__}
+    try:
+        from . import opensanctions_prefilter
+
+        out["prefilter"] = {
+            **opensanctions_prefilter.status(),
+            **opensanctionsstats.prefilter_stats(),
+        }
+    except Exception as exc:  # noqa: BLE001
+        out["prefilter"] = {"error": type(exc).__name__}
     return out
 
 

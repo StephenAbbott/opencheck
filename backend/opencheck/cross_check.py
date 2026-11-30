@@ -54,7 +54,7 @@ import re
 from dataclasses import dataclass, field
 from typing import Any
 
-from . import names
+from . import names, opensanctions_prefilter
 from .config import get_settings
 from .matching import is_matchable_name
 from .risk import (
@@ -688,15 +688,15 @@ async def _check_target(
     )
 
     tasks: list[asyncio.Task[list[SourceHit]]] = []
+    os_purpose = (
+        "subject_name"
+        if target.get("subject")
+        else ("related_person" if target["kind"] == _KIND_PERSON else "related_entity")
+    )
     if os_adapter is not None:
         if os_batch is not None and batch_key is not None and target["kind"] == _KIND_PERSON:
             tasks.append(asyncio.create_task(_batched_os_hits(os_batch, batch_key)))
         else:
-            os_purpose = (
-                "subject_name"
-                if target.get("subject")
-                else ("related_person" if target["kind"] == _KIND_PERSON else "related_entity")
-            )
             tasks.append(asyncio.create_task(_counted(os_purpose, os_adapter.search(name, kind))))
     if ep_adapter is not None:
         tasks.append(asyncio.create_task(
@@ -721,6 +721,10 @@ async def _check_target(
             os_hits = os_raw
         for hit in os_hits:
             signals.extend(_signals_from_os(hit, target, min_score=min_score))
+        if not isinstance(os_raw, BaseException):
+            # Option 3 in shadow: what a local name prefilter would have done
+            # with this name. Counts only; the answer above stands.
+            opensanctions_prefilter.shadow(os_purpose, name, hits=len(os_hits), signals=len(signals))
     # EveryPolitician hits — every hit is by construction a PEP.
     if ep_adapter is not None:
         ep_index = 0 if os_adapter is None else 1
@@ -730,11 +734,17 @@ async def _check_target(
             ep_hits: list[SourceHit] = []
         else:
             ep_hits = ep_raw
+        ep_signals = 0
         for hit in ep_hits:
             sig = _signal_from_ep(hit, target, min_score=min_score)
             if sig is not None:
                 signals.append(sig)
                 ep_matches.append((hit, target))
+                ep_signals += 1
+        if not isinstance(ep_raw, BaseException):
+            opensanctions_prefilter.shadow(
+                "related_politician", name, hits=len(ep_hits), signals=ep_signals
+            )
     return signals, failed, ep_matches
 
 
