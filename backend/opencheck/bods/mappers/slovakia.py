@@ -329,3 +329,60 @@ def map_rpvs_slovakia(bundle: dict[str, Any]) -> Iterable[dict[str, Any]]:
             source_url=source_url,
         )
         yield rel_stmt
+
+
+# ---------------------------------------------------------------------------
+# RÚZ Slovakia (Register účtovných závierok)
+# ---------------------------------------------------------------------------
+
+
+@content_addressed
+def map_ruz_slovakia(bundle: dict[str, Any]) -> Iterable[dict[str, Any]]:
+    """Map a RuzSlovakiaAdapter bundle to one identity-only entity statement.
+
+    Name, IČO (``SK-ICO``, the scheme RPO writes, so the two corroborate),
+    founding and dissolution dates and the seat. The filing facts and the
+    document links stay out of BODS (the RÚZ ticket, decision 5): RÚZ
+    publishes no owners and no officers, and a filing is not a party.
+    """
+    if not bundle or bundle.get("is_stub") or bundle.get("not_found"):
+        return
+    unit = bundle.get("unit") or {}
+    ico = str(unit.get("ico") or bundle.get("ico") or "").strip()
+    if not ico:
+        return
+    name = str(unit.get("nazovUJ") or "").strip()
+    if not name:
+        return
+    street = str(unit.get("ulica") or "").strip()
+    town = " ".join(
+        part for part in (str(unit.get("psc") or "").strip(), str(unit.get("mesto") or "").strip()) if part
+    )
+    address = ", ".join(part for part in (street, town) if part)
+    dissolved = unit.get("datumZrusenia") or None
+    entity = make_entity_statement(
+        source_id="ruz_slovakia",
+        local_id=ico,
+        name=name,
+        jurisdiction=("Slovakia", "SK"),
+        identifiers=[{
+            "id": ico,
+            "scheme": "SK-ICO",
+            "schemeName": "Identifikačné číslo organizácie — IČO (Slovakia)",
+        }],
+        founding_date=unit.get("datumZalozenia") or None,
+        dissolution_date=dissolved,
+        addresses=[_addr("registered", address, "SK")] if address else [],
+        entity_type="registeredEntity",
+        source_url=bundle.get("link") or "https://www.registeruz.sk/",
+        statement_date=latest_record_date([unit.get("datumPoslednejUpravy")]),
+    )
+    if dissolved:
+        _liveness.apply_register_status(
+            entity,
+            source_label=SOURCE_NAMES["ruz_slovakia"],
+            liveness=_liveness.TERMINAL,
+            raw="dissolved",
+            since=dissolved,
+        )
+    yield entity

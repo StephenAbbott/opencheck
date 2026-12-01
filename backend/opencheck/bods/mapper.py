@@ -507,6 +507,7 @@ from .mappers.slovakia import (  # noqa: F401  (re-exported, Phase 246)
     _rpvs_country,
     map_rpo_slovakia,
     map_rpvs_slovakia,
+    map_ruz_slovakia,
 )
 from .mappers.belgium import (  # noqa: F401  (re-exported, Phase 246)
     _BE_SCHEME,

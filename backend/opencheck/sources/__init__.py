@@ -80,6 +80,7 @@ from .opensanctions import OpenSanctionsAdapter
 from .prh import PrhAdapter
 from .rpo_slovakia import RpoSlovakiaAdapter
 from .rpvs_slovakia import RpvsSlovakiaAdapter
+from .ruz_slovakia import RuzSlovakiaAdapter
 from .sec_edgar import SecEdgarAdapter
 from .sudreg_croatia import SudregCroatiaAdapter
 from .ted_eu import TedEuAdapter
@@ -162,6 +163,7 @@ REGISTRY: dict[str, SourceAdapter] = {
     "prh": PrhAdapter(),
     "rpo_slovakia": RpoSlovakiaAdapter(),
     "rpvs_slovakia": RpvsSlovakiaAdapter(),
+    "ruz_slovakia": RuzSlovakiaAdapter(),
     "sec_edgar": SecEdgarAdapter(),
     "sudreg_croatia": SudregCroatiaAdapter(),
     "ted_eu": TedEuAdapter(),

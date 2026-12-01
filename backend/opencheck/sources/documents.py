@@ -71,6 +71,7 @@ DOCUMENT_HOSTS: dict[str, frozenset[str]] = {
     "brreg": frozenset({"data.brreg.no"}),
     "borme": frozenset({"www.boe.es", "boe.es"}),
     "companies_house": frozenset({"find-and-update.company-information.service.gov.uk"}),
+    "ruz_slovakia": frozenset({"www.registeruz.sk"}),
 }
 
 

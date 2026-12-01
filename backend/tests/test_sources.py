@@ -127,6 +127,9 @@ _IDENTIFIER_KEYED = {
     "ct_sots",
     # pa_dos: the same — name search is a live SODA query with no stub tier.
     "pa_dos",
+    # ruz_slovakia: reached from the IČO GLEIF files under RA000526; no name
+    # search (RÚZ holds sole traders under their own names).
+    "ruz_slovakia",
     "asp_moldova", "onrc_romania",
     # chilecompra: reached from the RUT GLEIF files; procurement records are
     # not name-searchable here.
