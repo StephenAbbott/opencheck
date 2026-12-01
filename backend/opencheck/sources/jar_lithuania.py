@@ -376,6 +376,7 @@ class JarLithuaniaAdapter(SourceAdapter):
     """Source adapter for the Lithuanian Register of Legal Entities (JAR)."""
 
     id = "jar_lithuania"
+    supplies = frozenset({"identity", "status"})
 
     lookup_derivers = (
         LookupDeriver(frozenset({LT_RA_CODE}), "lt_code", normalise_code),

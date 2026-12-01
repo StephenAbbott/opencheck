@@ -477,6 +477,7 @@ class RegistroSociedadesArgentinaAdapter(SourceAdapter):
     """Source adapter for Argentina's RNS and IGJ open data (local SQLite index)."""
 
     id = SOURCE_ID
+    supplies = frozenset({"identity", "status"})
 
     lookup_derivers = (LookupDeriver(AR_RA_CODES, "ar_cuit", normalise_ar_key),)
     lookup_pass_legal_name = True

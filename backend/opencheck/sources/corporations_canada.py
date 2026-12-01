@@ -435,6 +435,7 @@ class CorporationsCanadaAdapter(SourceAdapter):
     """Source adapter for Corporations Canada — ISED federal register."""
 
     id = "corporations_canada"
+    supplies = frozenset({"identity", "status", "officers"})
 
     lookup_derivers = (
         LookupDeriver(frozenset({CA_CORP_RA_CODE}), "ca_corp_id", normalise_corp_id),

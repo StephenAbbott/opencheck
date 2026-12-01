@@ -398,6 +398,7 @@ class EstmaAdapter(SourceAdapter):
     """ESTMA payments to governments (Statistics Canada's file) — ESG."""
 
     id = "estma"
+    supplies = frozenset({"identity"})
 
     #: LEI-keyed, dispatched in routers/lookup.py beside the other LEI-keyed
     #: offline sources (eiti_zambia, eiti_assessment), not by RA code.

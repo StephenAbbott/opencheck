@@ -689,6 +689,7 @@ class FindTenderUkAdapter(SourceAdapter):
     """UK public contracts from Find a Tender, via the Companies House number."""
 
     id = "find_tender_uk"
+    supplies = frozenset({"identity"})
 
     # No ``lookup_derivers``: procurement is activity, reached the way TED and
     # ChileCompra are — ``fetch_by_identifiers`` from ``_dispatch`` — never a

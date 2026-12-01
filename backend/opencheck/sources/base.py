@@ -313,6 +313,29 @@ class SourceAdapter(ABC):
     #: adapter that declares nothing under-claims rather than over-claims.
     derived_from: ClassVar[frozenset[str]] = frozenset()
 
+    # --- Which fields this source supplies (the field-sources ticket) ------
+    # Read by ``opencheck.field_sources`` to build the per-country table of
+    # which source supplies which field. Checked against what the mapper
+    # actually draws across the test suite (``test_field_sources.py``), so a
+    # declaration cannot drift from the mapper.
+
+    #: Fields of ``field_sources.FIELDS`` this source's mapper draws, except
+    #: ``history`` (read from the timeline emitters).
+    supplies: ClassVar[frozenset[str]] = frozenset()
+
+    #: Countries (ISO 3166-1 alpha-2) a source that is not the national
+    #: register is placed under, e.g. SEC EDGAR under ``US`` (decision D3).
+    countries: ClassVar[frozenset[str]] = frozenset()
+
+    #: The ISO 3166-2 subdivision a state register covers (``US-NY``),
+    #: decision D7. ``SourceInfo.country`` stays the country.
+    subdivision: ClassVar[str | None] = None
+
+    #: True for a source that supplies its fields in every jurisdiction
+    #: (GLEIF, OpenCorporates, OpenAleph, Wikidata, MEIP), listed once as
+    #: the table's "every country" block (decision D4).
+    everywhere: ClassVar[bool] = False
+
     #: Wall-clock budget (seconds) for this adapter inside one lookup. The
     #: pipeline cancels the fetch and emits a source_error when exceeded, so
     #: one hung source can never stall the whole lookup. Slow-by-design

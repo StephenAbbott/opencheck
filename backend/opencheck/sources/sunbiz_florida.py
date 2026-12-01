@@ -690,6 +690,8 @@ class SunbizFloridaAdapter(SourceAdapter):
     """Source adapter for the Florida Division of Corporations (local index)."""
 
     id = "sunbiz_florida"
+    supplies = frozenset({"identity", "status", "officers"})
+    subdivision = "US-FL"
 
     lookup_derivers = (
         LookupDeriver(frozenset({FL_RA_CODE}), "us_fl_doc", normalise_doc),

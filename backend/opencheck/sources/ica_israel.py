@@ -480,6 +480,7 @@ class IcaIsraelAdapter(SourceAdapter):
     """Source adapter for the Israel Corporations Authority (local SQLite index)."""
 
     id = "ica_israel"
+    supplies = frozenset({"identity", "status"})
 
     lookup_derivers = (
         LookupDeriver(frozenset({IL_ICA_RA_CODE}), "il_roc", normalise_il_number),

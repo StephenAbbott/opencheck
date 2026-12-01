@@ -937,6 +937,7 @@ class ChileCompraAdapter(SourceAdapter):
     """ChileCompra public procurement (Mercado Público), via the RUT."""
 
     id = "chilecompra"
+    supplies = frozenset({"identity"})
 
     # Phase 281: no ``lookup_derivers``. Declaring one made this a register
     # adapter in the pipeline's eyes — dispatched through the register loop,

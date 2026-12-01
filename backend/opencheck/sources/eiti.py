@@ -323,6 +323,7 @@ class EitiAdapter(SourceAdapter):
     """EITI payments-to-governments adapter — ESG category."""
 
     id = "eiti"
+    supplies = frozenset({"identity"})
 
     def __init__(self) -> None:
         self._cache = Cache()

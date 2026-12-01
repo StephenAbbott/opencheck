@@ -112,6 +112,7 @@ class MaltaMbrAdapter(SourceAdapter):
     """Source adapter for the Malta Business Registry Open Data API."""
 
     id = "malta_mbr"
+    supplies = frozenset({"identity", "status"})
 
     lookup_derivers = (
         LookupDeriver(frozenset({MT_RA_CODE}), "mt_crn", normalise_mt_crn),

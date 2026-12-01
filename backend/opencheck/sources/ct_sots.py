@@ -487,6 +487,8 @@ class CtSotsAdapter(SourceAdapter):
     """Source adapter for the Connecticut Secretary of the State business registry."""
 
     id = "ct_sots"
+    supplies = frozenset({"identity", "status", "officers"})
+    subdivision = "US-CT"
 
     lookup_derivers = (
         LookupDeriver(frozenset({CT_SOTS_RA_CODE}), "us_ct_business_id", normalise_business_id),

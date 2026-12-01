@@ -561,6 +561,8 @@ def _slug(text: str) -> str:
 
 class WikidataAdapter(SourceAdapter):
     id = "wikidata"
+    supplies = frozenset({"identity", "officers", "shareholders"})
+    everywhere = True
 
     def __init__(self) -> None:
         self._cache = Cache()

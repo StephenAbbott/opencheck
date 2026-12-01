@@ -269,6 +269,7 @@ class GemiGreeceAdapter(SourceAdapter):
     """Source adapter for the Greek General Commercial Registry Open Data API."""
 
     id = "gemi_greece"
+    supplies = frozenset({"identity", "status", "officers", "shareholders"})
 
     lookup_derivers = (
         LookupDeriver(frozenset({GR_RA_CODE}), "gr_argemi", normalise_argemi),

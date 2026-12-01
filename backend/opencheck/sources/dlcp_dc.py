@@ -403,6 +403,8 @@ class DlcpDcAdapter(SourceAdapter):
     """Source adapter for the Washington DC Corporations Division register."""
 
     id = "dlcp_dc"
+    supplies = frozenset({"identity", "status", "beneficial_owners"})
+    subdivision = "US-DC"
 
     lookup_derivers = (
         LookupDeriver(

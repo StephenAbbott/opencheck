@@ -713,6 +713,7 @@ class MTenderMoldovaAdapter(SourceAdapter):
     """MTender procurement awards, via the IDNO."""
 
     id = "mtender_moldova"
+    supplies = frozenset({"identity"})
 
     # No ``lookup_derivers``: procurement is reached the way TED, ChileCompra
     # and AusTender are, from ``_dispatch`` via ``fetch_by_identifiers``.

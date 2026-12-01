@@ -314,6 +314,8 @@ class PaDosAdapter(SourceAdapter):
     """Source adapter for the Pennsylvania Department of State (data.pa.gov)."""
 
     id = "pa_dos"
+    supplies = frozenset({"identity", "officers"})
+    subdivision = "US-PA"
 
     lookup_derivers = (
         LookupDeriver(frozenset({PA_DOS_RA_CODE}), "us_pa_filing_number", normalise_filing_number),

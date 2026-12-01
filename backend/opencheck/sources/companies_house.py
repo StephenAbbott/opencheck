@@ -260,6 +260,7 @@ def current_exemptions(
 
 class CompaniesHouseAdapter(SourceAdapter):
     id = "companies_house"
+    supplies = frozenset({"identity", "status", "officers", "beneficial_owners"})
 
     # Dispatched via the GB jurisdiction special case in the lookup pipeline.
     lookup_dispatch_keys = ("gb_coh",)

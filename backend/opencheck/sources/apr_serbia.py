@@ -763,6 +763,7 @@ class AprSerbiaAdapter(SourceAdapter):
     """Source adapter for Serbia's register of companies (APR)."""
 
     id = "apr_serbia"
+    supplies = frozenset({"identity", "status"})
 
     lookup_derivers = (LookupDeriver(RS_RA_CODES, "rs_mb", normalise_mb),)
     lookup_pass_legal_name = True

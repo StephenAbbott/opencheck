@@ -743,6 +743,7 @@ class OnrcRomaniaAdapter(SourceAdapter):
     """Source adapter for the Romanian Trade Register (local SQLite index)."""
 
     id = "onrc_romania"
+    supplies = frozenset({"identity", "status", "officers"})
 
     #: The deriver lives on ``anaf_romania`` — it owns the RA codes and the
     #: shape-sniffing — and this adapter reuses its derived key, the

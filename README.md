@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 653** — Australian companies are now read from ASIC's own company register, with former names, deregistration dates and banned-organisation entries, beside ABN Lookup.
+**Latest: Phase 654** — OpenCheck publishes, per country, which source supplies a company's identity, status, officers, shareholders, beneficial owners, parent and history, derived from the code and checked against what each source's mapper draws.
 
 → [Full development history](docs/status.md)
 

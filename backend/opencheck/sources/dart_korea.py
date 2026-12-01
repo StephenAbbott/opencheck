@@ -534,6 +534,7 @@ class DartKoreaAdapter(SourceAdapter):
     """Source adapter for Open DART (FSS disclosure filings, South Korea)."""
 
     id = "dart_korea"
+    supplies = frozenset({"identity", "officers", "shareholders"})
 
     lookup_derivers = (
         LookupDeriver(frozenset({KR_BRN_RA_CODE}), "kr_bizr_no", normalise_bizr_no),

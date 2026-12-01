@@ -173,6 +173,7 @@ class RpoSlovakiaAdapter(SourceAdapter):
     """Adapter for the Slovak Register of Legal Persons (RPO)."""
 
     id = "rpo_slovakia"
+    supplies = frozenset({"identity", "status"})
 
     lookup_derivers = (
         LookupDeriver(frozenset({SK_RPO_RA_CODE}), "sk_ico", normalise_ico),

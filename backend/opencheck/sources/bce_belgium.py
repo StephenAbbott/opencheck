@@ -316,6 +316,7 @@ class BceBelgiumAdapter(SourceAdapter):
     """Source adapter for the Belgian Crossroads Bank for Enterprises (BCE/KBO)."""
 
     id = "bce_belgium"
+    supplies = frozenset({"identity", "status"})
 
     lookup_derivers = (
         LookupDeriver(frozenset({BCE_RA_CODE}), "be_enterprise_number", normalise_enterprise_number),

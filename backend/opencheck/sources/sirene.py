@@ -270,6 +270,7 @@ class SireneAdapter(SourceAdapter):
     """Source adapter for INSEE's Sirene register, with the RNA for associations."""
 
     id = "sirene"
+    supplies = frozenset({"identity", "status"})
 
     #: The SIREN INPI's deriver builds from RA000189 / RA000192 / RA001129
     #: (decision B: every French SIREN reaches both registers).

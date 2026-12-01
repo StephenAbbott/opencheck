@@ -34,6 +34,7 @@ import pkgutil
 import types
 from typing import Any, Callable, Iterator
 
+from opencheck import field_sources as _field_sources
 from opencheck import provenance as _provenance
 from opencheck.bods import identifier_kinds
 from opencheck.bods.annotations import person_identifiers_from_annotations
@@ -87,9 +88,13 @@ PUBLISHER_VERBATIM: frozenset[str] = frozenset({"map_meip"})
 EXERCISED: set[str] = set()
 
 #: Mappers that yielded at least one person or relationship statement — read
-#: by ``test_mapper_contract.py`` to check ``knowability.RECORD_ONLY_SOURCES``
+#: by ``test_mapper_contract.py`` to check ``knowability.record_only_sources()``
 #: against what each source's mapper actually draws.
 PEOPLE_OR_RELATIONSHIPS: set[str] = set()
+
+#: Mapper → the ``field_sources`` fields its statements showed, read by
+#: ``test_field_sources.py`` to check each adapter's ``supplies``.
+FIELDS_SEEN: dict[str, set[str]] = {}
 
 
 def _unclassified_schemes(stmt: dict) -> list[str]:
@@ -115,6 +120,10 @@ def check_statement(mapper: str, stmt: Any) -> None:
     EXERCISED.add(mapper)
     if stmt.get("recordType") in ("person", "relationship"):
         PEOPLE_OR_RELATIONSHIPS.add(mapper)
+    if mapper.startswith("map_"):
+        FIELDS_SEEN.setdefault(mapper, set()).update(
+            _field_sources.statement_fields(mapper[len("map_"):], stmt)
+        )
     sid = str(stmt.get("statementId") or "?")
     # Phase 239: the risk engine's jurisdiction / identifier input contract.
     for issue in jurisdiction_input_issues(

@@ -40,6 +40,7 @@ def _slug(text: str) -> str:
 
 class EveryPoliticianAdapter(SourceAdapter):
     id = "everypolitician"
+    supplies = frozenset({"identity", "shareholders"})
 
     # Reads the OpenSanctions database (same canonical FtM ids — the
     # reconciler already bridges the two on ``opensanctions_id``), so an

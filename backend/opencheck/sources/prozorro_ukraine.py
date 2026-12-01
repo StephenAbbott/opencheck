@@ -598,6 +598,7 @@ class ProzorroUkraineAdapter(SourceAdapter):
     """Prozorro public contracts, via the EDRPOU."""
 
     id = "prozorro_ukraine"
+    supplies = frozenset({"identity"})
 
     # No ``lookup_derivers``: procurement is reached the way TED, ChileCompra
     # and MTender are, from ``_dispatch`` via ``fetch_by_identifiers``.

@@ -426,6 +426,7 @@ class BgTrAdapter(SourceAdapter):
     """Source adapter for Bulgaria's Commercial Register."""
 
     id = "bg_tr"
+    supplies = frozenset({"identity", "status", "officers", "shareholders", "beneficial_owners"})
 
     lookup_derivers = (LookupDeriver(BG_RA_CODES, "bg_eik", normalise_eik),)
     lookup_pass_legal_name = True
