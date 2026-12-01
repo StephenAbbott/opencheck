@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 649** — Spanish companies now show the officers and sole shareholder that BORME's published acts since 2020 leave on record, found by name from GLEIF.
+**Latest: Phase 650** — The OpenSanctions subject screen again shows the company's own record when it carries no risk topic, and says when the bulk files have no record of it.
 
 → [Full development history](docs/status.md)
 
