@@ -120,6 +120,21 @@ def status_rank(summary: str | None) -> int:
     return 0
 
 
+def status_segment(summary: str | None) -> str | None:
+    """The summary segment :func:`status_rank` read as terminal or pending
+    ("dissolved", "in liquidation"), as the source wrote it; ``None`` when
+    the summary states neither (live, or not said)."""
+    terminal = pending = None
+    for seg in str(summary or "").split("·"):
+        text = " ".join(seg.split())
+        key = text.lower()
+        if key in _TERMINAL_STATUS and terminal is None:
+            terminal = text
+        elif key in _PENDING_STATUS and pending is None:
+            pending = text
+    return terminal or pending
+
+
 def _query_tokens(query: str) -> list[str]:
     """The query's own tokens with legal forms removed — the query "BP plc"
     asks for BP, and must not require "plc" in the candidate. Falls back to

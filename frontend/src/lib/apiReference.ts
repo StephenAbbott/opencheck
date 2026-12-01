@@ -69,7 +69,7 @@ export const RATE_TIERS: { tier: string; perMinute: number; covers: string }[] =
   {
     tier: "default",
     perMinute: 60,
-    covers: "Most endpoints: /deepen, /lookup-source, /history, /securities, /subsidiaries, /knowability, /resolve-national-id. /sources and /health are not limited.",
+    covers: "Most endpoints: /search/registers (its live registers are asked at most 30 times a minute), /deepen, /lookup-source, /history, /securities, /subsidiaries, /knowability, /resolve-national-id. /sources and /health are not limited.",
   },
   {
     tier: "lookup",

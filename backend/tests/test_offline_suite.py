@@ -24,6 +24,7 @@ WARM_UPS: dict[str, tuple[str, str]] = {
     "climatetrace": ("opencheck.sources.climatetrace", "warm_caches"),
     "securities": ("opencheck.securities", "warm_index"),
     "entity_pages": ("opencheck.entity_pages", "warm_entity_pages_db"),
+    "gleif_local_ids": ("opencheck.gleif_local_ids", "ensure_built"),
     "apr_serbia": ("opencheck.sources.apr_serbia", "warm_index"),
     "asp_moldova": ("opencheck.sources.asp_moldova", "warm_index"),
     "onrc_romania": ("opencheck.sources.onrc_romania", "warm_index"),
