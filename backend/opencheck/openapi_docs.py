@@ -131,6 +131,19 @@ OPERATIONS: dict[tuple[str, str], tuple[str, str, str]] = {
         "`/search` as server-sent events: a `filters` event, then `source_started`, `hit`, "
         "`source_error` and `source_completed` for each source as it answers. Open to scripts.",
     ),
+    ("get", "/search/registers"): (
+        "Search", "Search the national registers by name",
+        "For a company GLEIF holds no LEI for. Asks the registers OpenCheck holds as local indexes, "
+        "then a short list of fast register APIs (at most 30 searches a minute per address). Each row "
+        "carries the `scheme` and `id` that `/lookup-register` takes, the register's own status and "
+        "the LEI GLEIF files for that number where it files one; `lei_checked` false means the number "
+        "was not checked, not that there is no LEI.",
+    ),
+    ("get", "/search/registers/stream"): (
+        "Search", "Search the national registers by name, streamed",
+        "`/search/registers` as server-sent events: `started` (the registers asked), one `rows` "
+        "event per register as it answers, then `done`.",
+    ),
     ("get", "/resolve-national-id"): (
         "Search", "Find the LEI for a registration number",
         "Asks GLEIF which LEIs are filed with a company-registration number. Give a country and "
@@ -425,6 +438,7 @@ CONTENT_TYPES: dict[tuple[str, str], dict[str, str]] = {
     ("get", "/lookup-stream"): {"text/event-stream": "One event per pipeline step."},
     ("get", "/lookup-register-stream"): {"text/event-stream": "One event per pipeline step."},
     ("get", "/stream"): {"text/event-stream": "One event per source and result."},
+    ("get", "/search/registers/stream"): {"text/event-stream": "One event per register."},
     ("get", "/batch-stream"): {"text/event-stream": "One event per LEI."},
     ("get", "/export"): _EXPORT_TYPES,
     ("post", "/export-network"): _EXPORT_TYPES,

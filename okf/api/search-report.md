@@ -4,7 +4,7 @@ title: Search & report
 description: Free-text company/person search across sources, and a one-shot synthesis report.
 tags: [api, search, report]
 method: GET
-path: /search, /report, /elf-forms
+path: /search, /search/registers, /report, /elf-forms
 timestamp: 2026-06-14
 ---
 
@@ -19,6 +19,15 @@ timestamp: 2026-06-14
   active filter are searched; the response's `filters` block names them
   (`applied_by`) and the sources left out (`left_out`, with a reason). The
   jurisdiction filter is exact.
+- `GET /search/registers?q=<name>&limit=<n>` — the national registers
+  alone, for a company with no LEI: the registers OpenCheck holds as a local
+  index, then a short allowlist of fast live register APIs (asked at most 30
+  times a minute per address). Each row carries the `scheme` and `id`
+  [/lookup-register](/api/lookup.md) takes, the register's own status word,
+  the match tier, and the LEI GLEIF files for that number when it files one
+  (`lei_checked: false` means the number was not checked, never "no LEI").
+  `/search/registers/stream` sends one `rows` event per register as it
+  answers.
 - `GET /elf-forms?jurisdiction=<code>` — the ISO 20275 legal forms of one
   jurisdiction for the legal-form filter, most used first where the Golden
   Copy mirror is present.

@@ -457,6 +457,12 @@ def apply_delta(db_path: Path, publish: dict, delta: str) -> dict[str, int]:
             )
         finally:
             conn.close()
+        # The register-number → LEI table the register name search reads
+        # (``gleif_local_ids``): rewrite the rows of every LEI the delta
+        # carried. A no-op until the table is built; never raises.
+        from . import gleif_local_ids
+
+        gleif_local_ids.on_delta(db_path, mb.leis_in_csv(paths["lei2"], mb.COL_LEI))
     # The watchlist's Tier 1 (Phase 215): intersect the delta with the
     # watched LEIs and queue re-runs where a material field changed. It
     # never raises, and it runs after the watermark so a hit is read from
