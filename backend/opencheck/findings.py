@@ -2682,6 +2682,54 @@ def finding_ccni(bundle: dict[str, Any]) -> str | None:
     return clauses_to_sentence([lead, trustee_clause, accounts])
 
 
+def finding_hatvp_lobbying(bundle: dict[str, Any]) -> str | None:
+    """What France's register of interest representatives says about the
+    company: registered since when, its latest activity report, and how many
+    registered lobbyists name it as a client (the HATVP lobbying wiring,
+    1 Dec 2026).
+
+    * A spend band is the register's band, never a figure of OpenCheck's.
+    * A report recorded as not filed is said as the register records it.
+    * Context only: nothing here is a risk word.
+    """
+    if not bundle or bundle.get("is_stub"):
+        return None
+    registrant = bundle.get("registrant") or None
+    clauses: list[str | None] = []
+    if registrant:
+        if registrant.get("ceased_on"):
+            clauses.append(
+                "Left the lobbying register on "
+                + (human_date(registrant["ceased_on"]) or registrant["ceased_on"])
+            )
+        else:
+            since = human_date(registrant.get("first_published"))
+            clauses.append("Registered lobbyist" + (f" since {since}" if since else ""))
+            latest = registrant.get("latest") or {}
+            state, year = latest.get("state"), latest.get("year")
+            if state == "filed":
+                n = int(latest.get("activities") or 0)
+                clause = f"{year} report: {n} {'activity' if n == 1 else 'activities'}"
+                if latest.get("spend_words"):
+                    clause += f", spend {latest['spend_words']}"
+                clauses.append(clause)
+            elif state == "no_activity":
+                clauses.append(f"{year} report: no activity")
+            elif state == "not_filed":
+                clauses.append(f"{year} report not filed")
+    clients = int(bundle.get("client_of") or 0)
+    if clients:
+        plural = "" if clients == 1 else "s"
+        clauses.append(
+            f"client of {clients} other registrant{plural}" if registrant
+            else f"named as a client by {clients} registered lobbyist{plural}"
+        )
+    people = (registrant or {}).get("people_count")
+    if people and not (registrant or {}).get("ceased_on"):
+        clauses.append(f"{people} {'person' if people == 1 else 'people'} lobbying for it")
+    return clauses_to_sentence(clauses)
+
+
 def finding_asic_companies(bundle: dict[str, Any]) -> str | None:
     """What ASIC's company register says: the status (dated where it ended),
     the kind of company, a banned-organisations entry and the latest former

@@ -838,6 +838,23 @@ class Settings(BaseSettings):
         alias="REQ_QUEBEC_DB_URL",
     )
 
+    # --- HATVP register of interest representatives (France, lobbying) ---
+    # No API key: the HATVP's daily open data file (Licence Ouverte 2.0) is
+    # built into a SQLite index by scripts/build_hatvp_lobbying_index.py —
+    # daily on GitHub Actions (.github/workflows/refresh-hatvp-lobbying-index.yml)
+    # — and shipped as the ``hatvp-lobbying-index`` release asset. Unset: the
+    # data-root default (``hatvp_lobbying.sqlite``).
+    hatvp_lobbying_db_file: str | None = Field(default=None, alias="HATVP_LOBBYING_DB_FILE")
+    # Downloaded at boot when absent and replaced when the asset changed.
+    # Empty string disables the download.
+    hatvp_lobbying_db_url: str = Field(
+        default=(
+            "https://github.com/StephenAbbott/opencheck/releases/download/"
+            "hatvp-lobbying-index/hatvp_lobbying.sqlite.gz"
+        ),
+        alias="HATVP_LOBBYING_DB_URL",
+    )
+
     # --- Slovenian Business Register (AJPES PRS; podatki.gov.si open data) ---
     # No API key. podatki.gov.si answers 407 to every non-browser client, so
     # the CSV is saved from a browser and built by

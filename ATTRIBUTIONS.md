@@ -142,6 +142,15 @@ OpenCheck's own source code is MIT-licensed (see [`LICENSE`](LICENSE)).
 - **Attribution:** "Contains public sector information from the Register of Charities, Charity Commission for Northern Ireland, licensed under the Open Government Licence v3.0."
 - **Entry point:** `gb_nic` (charity number) derived from GLEIF RA code `RA000701`.
 
+## HATVP — Répertoire des représentants d'intérêts (France)
+
+- **Data:** France's register of interest representatives (lobbyists): for a company on it, its name, SIREN, category, the day it first appeared on the register and the day and reason it left, how many people it declares lobby for it, and its latest year's activity report (filed, filed as no activity, or recorded as not filed; the spend band and the number of activities); and, for any company, how many registrants still on the register name it as a current client. People's names, contact details, addresses, the activity sheets and earlier years are not carried. Context only: no risk signal is drawn from it.
+- **Portal:** <https://www.hatvp.fr/le-repertoire/>
+- **Access:** the HATVP's daily open data file (`agora_repertoire_opendata.json`), built into a SQLite index by `scripts/build_hatvp_lobbying_index.py` daily on GitHub Actions (`refresh-hatvp-lobbying-index.yml`), shipped as the `hatvp-lobbying-index` release asset and downloaded by the backend at boot.
+- **License:** [Licence Ouverte / Open Licence 2.0](https://www.etalab.gouv.fr/licence-ouverte-open-licence/). The arrêté of 8 July 2014, art. 2, asks a reuser to state the source and the date of its last update: the attribution names the source and each statement carries the date of the file read.
+- **Attribution:** "Répertoire des représentants d'intérêts, Haute Autorité pour la transparence de la vie publique (HATVP), Licence Ouverte / Open Licence 2.0."
+- **Entry point:** `siren` derived from GLEIF RA codes `RA000189`, `RA000192`, `RA001129` (the key INPI's deriver builds).
+
 ## PRH — Patentti- ja rekisterihallitus (Finnish Patent and Registration Office)
 
 - **Data:** entity records for all organisations registered in Finland, via the YTJ (Yritys- ja yhteisötietojärjestelmä / Business Information System) Open Data API

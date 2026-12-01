@@ -759,6 +759,7 @@ SOURCE_NAMES: dict[str, str] = {
     "asic_companies": "ASIC company register",
     "req_quebec": "Registre des entreprises du Québec",
     "ccni": "Charity Commission for Northern Ireland — Register of Charities",
+    "hatvp_lobbying": "HATVP — Répertoire des représentants d'intérêts (France)",
     "cyprus_drcor": "Cyprus DRCOR — Department of Registrar of Companies and Intellectual Property",
     "borme": "BORME — Boletín Oficial del Registro Mercantil (Spain)",
     "nta_japan": "National Tax Agency — Corporate Number Publication Site (国税庁法人番号公表サイト, Japan)",

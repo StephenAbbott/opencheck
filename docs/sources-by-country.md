@@ -234,7 +234,7 @@ CVR — Det Centrale Virksomhedsregister also names fully liable partners (fuldt
 
 | Field | Sources |
 |---|---|
-| Name, number, legal form and address | INPI — Registre National des Entreprises (`inpi`; read live; Licence Ouverte / Open Licence 2.0; needs an API key)<br>Sirene — INSEE register of legal units (France), with the RNA (`sirene`; read live; Licence Ouverte / Open Licence 2.0; needs an API key) |
+| Name, number, legal form and address | HATVP — Register of interest representatives (France) (`hatvp_lobbying`; read from an index OpenCheck builds; Licence Ouverte / Open Licence 2.0)<br>INPI — Registre National des Entreprises (`inpi`; read live; Licence Ouverte / Open Licence 2.0; needs an API key)<br>Sirene — INSEE register of legal units (France), with the RNA (`sirene`; read live; Licence Ouverte / Open Licence 2.0; needs an API key) |
 | Register status | Sirene — INSEE register of legal units (France), with the RNA (`sirene`; read live; Licence Ouverte / Open Licence 2.0; needs an API key) |
 | Officers and directors | INPI — Registre National des Entreprises (`inpi`; read live; Licence Ouverte / Open Licence 2.0; needs an API key) |
 | Shareholders and registered holders | — no OpenCheck source |

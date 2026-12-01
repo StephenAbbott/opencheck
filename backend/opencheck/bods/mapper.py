@@ -573,6 +573,16 @@ from .mappers.ccni import (  # noqa: F401  (re-exported; the CCNI charities wiri
     _ni_sentence_day,
     map_ccni,
 )
+from .mappers.hatvp import (  # noqa: F401  (re-exported; the HATVP lobbying wiring)
+    CEASED_REASONS,
+    HATVP_REGISTER_NOTE,
+    HATVP_SIREN_SCHEME,
+    HATVP_SIREN_SCHEME_NAME,
+    _hatvp_day,
+    client_note,
+    map_hatvp_lobbying,
+    registrant_note,
+)
 from .mappers.japan import (  # noqa: F401  (re-exported; the NTA Japan wiring)
     _JP_LEGAL_ENTITY_KINDS,
     _JP_STATE_BODY_KINDS,

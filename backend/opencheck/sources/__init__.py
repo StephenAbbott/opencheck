@@ -62,6 +62,7 @@ from .ccew import CcewAdapter
 from .asic_companies import AsicCompaniesAdapter
 from .req_quebec import ReqQuebecAdapter
 from .ccni import CcniAdapter
+from .hatvp_lobbying import HatvpLobbyingAdapter
 from .ica_israel import IcaIsraelAdapter
 from .si_prs import SiPrsAdapter
 from .nta_japan import NtaJapanAdapter
@@ -141,6 +142,7 @@ REGISTRY: dict[str, SourceAdapter] = {
     "req_quebec": ReqQuebecAdapter(),
     "ccew": CcewAdapter(),
     "ccni": CcniAdapter(),
+    "hatvp_lobbying": HatvpLobbyingAdapter(),
     "ica_israel": IcaIsraelAdapter(),
     "si_prs": SiPrsAdapter(),
     "nta_japan": NtaJapanAdapter(),

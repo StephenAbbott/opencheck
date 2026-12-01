@@ -110,6 +110,8 @@ from opencheck.sources.req_quebec import db_path as req_quebec_db_path  # noqa: 
 from opencheck.sources.req_quebec import warm_index as warm_req_quebec_index  # noqa: E402
 from opencheck.sources.ccni import db_path as ccni_db_path  # noqa: E402
 from opencheck.sources.ccni import warm_index as warm_ccni_index  # noqa: E402
+from opencheck.sources.hatvp_lobbying import db_path as hatvp_lobbying_db_path  # noqa: E402
+from opencheck.sources.hatvp_lobbying import warm_index as warm_hatvp_lobbying_index  # noqa: E402
 from opencheck.sources.estma import db_path as estma_db_path  # noqa: E402
 from opencheck.sources.estma import warm_index as warm_estma_index  # noqa: E402
 from opencheck.sources.ica_israel import db_path as ica_israel_db_path  # noqa: E402
@@ -150,6 +152,7 @@ WARMERS = (
     ("borme", warm_borme_index, borme_db_path),
     ("ccew", warm_ccew_index, ccew_db_path),
     ("ccni", warm_ccni_index, ccni_db_path),
+    ("hatvp_lobbying", warm_hatvp_lobbying_index, hatvp_lobbying_db_path),
     ("estma", warm_estma_index, estma_db_path),
     ("ica_israel", warm_ica_israel_index, ica_israel_db_path),
     ("si_prs", warm_si_prs_index, si_prs_db_path),
