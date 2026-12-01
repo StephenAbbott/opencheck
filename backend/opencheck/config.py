@@ -781,6 +781,23 @@ class Settings(BaseSettings):
         alias="CCEW_DB_URL",
     )
 
+    # --- Charity Commission for Northern Ireland (Register of Charities) ---
+    # No API key: the register's CSV export (OGL, per the OpenDataNI listing)
+    # is built into a SQLite index by scripts/build_ccni_index.py — daily on
+    # GitHub Actions (.github/workflows/refresh-ccni-index.yml) — and shipped
+    # as the ``ccni-index`` release asset. Unset: the data-root default
+    # (``ccni.sqlite``). Source: https://www.charitycommissionni.org.uk/charity-search/
+    ccni_db_file: str | None = Field(default=None, alias="CCNI_DB_FILE")
+    # Downloaded at boot when absent and replaced when the asset changed.
+    # Empty string disables the download.
+    ccni_db_url: str = Field(
+        default=(
+            "https://github.com/StephenAbbott/opencheck/releases/download/"
+            "ccni-index/ccni.sqlite.gz"
+        ),
+        alias="CCNI_DB_URL",
+    )
+
     # --- Slovenian Business Register (AJPES PRS; podatki.gov.si open data) ---
     # No API key. podatki.gov.si answers 407 to every non-browser client, so
     # the CSV is saved from a browser and built by

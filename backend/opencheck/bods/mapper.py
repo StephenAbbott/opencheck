@@ -565,6 +565,13 @@ from .mappers.ccew import (  # noqa: F401  (re-exported; the CCEW charities wiri
     _sentence_day,
     map_ccew,
 )
+from .mappers.ccni import (  # noqa: F401  (re-exported; the CCNI charities wiring)
+    CCNI_SCHEME,
+    CCNI_SCHEME_NAME,
+    CCNI_TRUSTEE_NOTE,
+    _ni_sentence_day,
+    map_ccni,
+)
 from .mappers.japan import (  # noqa: F401  (re-exported; the NTA Japan wiring)
     _JP_LEGAL_ENTITY_KINDS,
     _JP_STATE_BODY_KINDS,
@@ -987,6 +994,11 @@ _GLEIF_RA_TO_ORG_ID: dict[str, tuple[str, str]] = {
     # is the charity number, with a linked charity's suffix (``1089464-1``),
     # the key the ccew mapper writes (the CCEW charities wiring).
     "RA000589": ("GB-CHC", "Charity Commission for England and Wales"),
+    # Northern Ireland — the Charity Commission for Northern Ireland's
+    # register; ``registeredAs`` is the bare six-digit charity number on all
+    # 146 records (1 Dec 2026), the key the ccni mapper writes. Kept apart
+    # from GB-CHC: the two registers' number ranges overlap.
+    "RA000701": ("GB-NIC", "Charity Commission for Northern Ireland"),
     # Cyprus — Department of Registrar of Companies and Intellectual Property
     "RA000161": ("CY-DRCOR", "Registrar of Companies (Cyprus)"),
     # Finland — Business Information System (PRH / YTJ); the Y-tunnus.

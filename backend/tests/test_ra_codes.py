@@ -99,6 +99,7 @@ NOT_A_COMPANY_REGISTRY: frozenset[str] = frozenset({
     "RA000591",  # The Pensions Regulator (UK)
     "RA000588",  # Mutuals Public Register (FCA)
     "RA000589",  # Charity Commission for England and Wales
+    "RA000701",  # Charity Commission for Northern Ireland
     "RA000592",  # Financial Services Register (FCA)
 })
 

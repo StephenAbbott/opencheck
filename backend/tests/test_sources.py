@@ -168,6 +168,8 @@ _IDENTIFIER_KEYED = {
     "borme",
     # ccew (the CCEW charities wiring): a LIKE over the local index.
     "ccew",
+    # ccni (the CCNI charities wiring): the same LIKE over the local index.
+    "ccni",
     # ica_israel (the Israel wiring): the same LIKE over the local index.
     "ica_israel",
     # si_prs (the Slovenia wiring): a LIKE over the local index, legal

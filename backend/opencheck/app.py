@@ -430,6 +430,23 @@ async def _warm_caches_background() -> None:
             "announced until present): %s",
             exc,
         )
+    # The CCNI charities wiring: the Charity Commission for Northern
+    # Ireland's register index, rebuilt daily by a GitHub workflow and
+    # downloaded here when absent or changed. Until it lands ``ccni`` is not
+    # announced.
+    try:
+        from .sources.ccni import warm_index as warm_ccni_index
+
+        stats = await asyncio.to_thread(warm_ccni_index)
+        log.info("Charity Commission for Northern Ireland index warm-up: %s", stats)
+    except asyncio.CancelledError:
+        raise
+    except Exception as exc:  # noqa: BLE001
+        log.warning(
+            "Charity Commission for Northern Ireland index warm-up failed (the "
+            "source is not announced until present): %s",
+            exc,
+        )
     # ESTMA payments to governments: Statistics Canada's weekly file, rebuilt
     # into an index by a GitHub workflow and downloaded here when absent or
     # changed. Until it lands ``estma`` is not announced.
