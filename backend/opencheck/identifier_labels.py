@@ -21,6 +21,7 @@ IDENTIFIER_LABELS: dict[str, str] = {
     "zm_tpin": "Zambian taxpayer identification number (TPIN)",
     "gb_coh": "Companies House number",
     "gb_chc": "Charity number (England and Wales)",
+    "gb_nic": "Charity number (Northern Ireland)",
     # Older payloads.
     "company_number": "Company registration number",
     "vat": "VAT number",

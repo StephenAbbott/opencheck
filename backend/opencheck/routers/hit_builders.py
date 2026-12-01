@@ -1188,6 +1188,42 @@ def _bh_ccew(r: dict, local_id: str, ctx: _LookupCtx) -> SourceHit:
     )
 
 
+def _bh_ccni(r: dict, local_id: str, ctx: _LookupCtx) -> SourceHit:
+    """Hit builder for the Charity Commission for Northern Ireland's
+    register, from the index and the charity's page (the CCNI charities
+    wiring, 1 Dec 2026).
+
+    * **A charity.** Asserts the charity number the register published
+      (``gb_nic``).
+    * **Not in the index.** A note card: the row sentence says so, no
+      identifier is asserted and nothing is degraded.
+
+    Dispatched on the charity number GLEIF files under RA000701; gated on the
+    index file.
+    """
+    from ..findings import finding_ccni
+
+    if r.get("is_stub") or r.get("not_found"):
+        return _hit(
+            "ccni", local_id,
+            name=ctx.legal_name or "",
+            summary=f"GB-NIC {local_id} · not in the register",
+            finding=finding_ccni(r),
+            identifiers={},
+            raw={"coverage_note": r.get("coverage_note"), "not_found": True},
+        )
+    summary = f"GB-NIC {local_id}"
+    if r.get("status") and r["status"] != "Registered":
+        summary += f" · {str(r['status']).lower()}"
+    return _hit(
+        "ccni", local_id,
+        name=r.get("name") or ctx.legal_name or "",
+        summary=summary,
+        finding=finding_ccni(r),
+        identifiers={"gb_nic": local_id}, raw=r,
+    )
+
+
 def _bh_asic_companies(r: dict, local_id: str, ctx: _LookupCtx) -> SourceHit:
     """Hit builder for ASIC's company register, from the index (the ASIC
     companies wiring, 1 Dec 2026).

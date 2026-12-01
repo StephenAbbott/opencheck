@@ -133,6 +133,15 @@ OpenCheck's own source code is MIT-licensed (see [`LICENSE`](LICENSE)).
 - **Attribution:** "Contains public sector information from the Register of Charities, Charity Commission for England and Wales, licensed under the Open Government Licence v3.0."
 - **Entry point:** `gb_chc` (charity number) derived from GLEIF RA code `RA000589`, or a Companies House number crosswalked to its charity.
 
+## Charity Commission for Northern Ireland — Register of Charities
+
+- **Data:** the register of charities in Northern Ireland: name, number, other name, registration date, status, the annual return's state, the financial year end, the governing document's type and the town; and, from each looked-up charity's own register page, the trustees' names where the page publishes them and a removed charity's removal date. Addresses beyond the town, contact details, activity descriptions and financial figures are not carried.
+- **Portal:** <https://www.charitycommissionni.org.uk/charity-search/>
+- **Access:** the register search's whole-register CSV export, built into a SQLite index by `scripts/build_ccni_index.py` daily on GitHub Actions (`refresh-ccni-index.yml`), shipped as the `ccni-index` release asset and downloaded by the backend at boot; the charity's page is read live at lookup time and cached for a day.
+- **License:** [Open Government Licence v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/), as stated on the OpenDataNI listing of the register.
+- **Attribution:** "Contains public sector information from the Register of Charities, Charity Commission for Northern Ireland, licensed under the Open Government Licence v3.0."
+- **Entry point:** `gb_nic` (charity number) derived from GLEIF RA code `RA000701`.
+
 ## PRH — Patentti- ja rekisterihallitus (Finnish Patent and Registration Office)
 
 - **Data:** entity records for all organisations registered in Finland, via the YTJ (Yritys- ja yhteisötietojärjestelmä / Business Information System) Open Data API

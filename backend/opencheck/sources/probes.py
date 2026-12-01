@@ -928,6 +928,27 @@ PROBES: dict[str, SourceProbe] = {
             "owners; trustees are board members."
         ),
     ),
+    "ccni": _p(
+        tier="index",
+        subject="The Route Presbytery of the Presbyterian Church in Ireland (GB-NIC 106481)",
+        args=("106481",),
+        kwargs={"legal_name": "The Route Presbytery of the Presbyterian Church in Ireland"},
+        expect_fields=("name", "status", "registered_on", "trustees"),
+        # SKIP without an index (the jar_lithuania shape), never allow_empty.
+        # warm_bulk_stores.py downloads the asset first.
+        requires_files=("ccni.sqlite",),
+        # The index is the worst clock; the trustee page read adds a live one.
+        expect_liveness=frozenset({"snapshot"}),
+        snapshot_max_age_days=10,
+        anchor_lei="98450061CB1H066ED755",
+        bods_mapper="map_ccni",
+        notes=(
+            "The CCNI charities wiring (1 Dec 2026): an index of the Charity "
+            "Commission for Northern Ireland's register export, plus the "
+            "looked-up charity's own page for its trustee names and removal "
+            "date. Charities have no owners; trustees are board members."
+        ),
+    ),
     "asic_companies": _p(
         tier="index",
         subject="BHP GROUP LIMITED (AU-ACN 004028077)",

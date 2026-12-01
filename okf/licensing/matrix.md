@@ -29,6 +29,7 @@ Generated from the live registry. The OpenCheck `/license-matrix` API endpoint a
 | Brønnøysundregistrene — Norwegian Register Centre (`brreg`) | `NLOD-2.0` | yes | yes | no |
 | Nigeria CAC — Persons with Significant Control register (`cac_nigeria`) | `Public register (bor.cac.gov.ng)` | conditional | yes | no |
 | Charity Commission for England and Wales — Register of Charities (`ccew`) | `OGL-3.0` | yes | yes | no |
+| Charity Commission for Northern Ireland — Register of Charities (`ccni`) | `OGL-3.0` | yes | yes | no |
 | ChileCompra — Mercado Público (Chilean public procurement) (`chilecompra`) | `CC0-1.0` | yes | no | no |
 | Global Energy Monitor / Climate TRACE (`climatetrace`) | `GEM-CC-BY-4.0` | yes | yes | no |
 | Receita Federal — CNPJ register (Brazil) (`cnpj_brazil`) | `BR-Open-Data` | conditional | yes | no |

@@ -60,6 +60,7 @@ from .cyprus_drcor import CyprusDrcorAdapter
 from .borme import BormeAdapter
 from .ccew import CcewAdapter
 from .asic_companies import AsicCompaniesAdapter
+from .ccni import CcniAdapter
 from .ica_israel import IcaIsraelAdapter
 from .si_prs import SiPrsAdapter
 from .nta_japan import NtaJapanAdapter
@@ -134,8 +135,9 @@ REGISTRY: dict[str, SourceAdapter] = {
     "bg_tr": BgTrAdapter(),
     "cyprus_drcor": CyprusDrcorAdapter(),
     "borme": BormeAdapter(),
-    "ccew": CcewAdapter(),
     "asic_companies": AsicCompaniesAdapter(),
+    "ccew": CcewAdapter(),
+    "ccni": CcniAdapter(),
     "ica_israel": IcaIsraelAdapter(),
     "si_prs": SiPrsAdapter(),
     "nta_japan": NtaJapanAdapter(),

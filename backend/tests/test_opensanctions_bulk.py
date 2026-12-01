@@ -292,28 +292,60 @@ async def test_the_subject_screen_reads_the_bulk_table_and_sends_no_search(
     httpx_mock.add_response(
         url=f"{_API}/entities/os-easy", json=_entity("os-easy", topics=["sanction"])
     )
+    httpx_mock.add_response(
+        url=f"{_API}/entities/os-clean", json=_entity("os-clean", topics=[])
+    )
     from opencheck.routers.lookup import _os_subject_screen
 
     adapter = OpenSanctionsAdapter()
     hits = await _os_subject_screen(adapter, EASY)
-    # The clean GLEIF-mirror record carries no risk topic: /search would not
-    # have returned it either.
-    assert [h.hit_id for h in hits] == ["os-easy"]
+    # Every record carrying the LEI, the risk-topic one first: /search on an
+    # LEI returns the subject's own record whatever its topics.
+    assert [h.hit_id for h in hits] == ["os-easy", "os-clean"]
     assert hits[0].identifiers["lei"] == EASY
     assert hits[0].raw["properties"]["sanctions"] == ["ofac-s-1"]
-    assert [r.url.path for r in httpx_mock.get_requests()] == ["/entities/os-easy"]
+    assert [r.url.path for r in httpx_mock.get_requests()] == [
+        "/entities/os-easy", "/entities/os-clean",
+    ]
     stats = oss.stats()["by_purpose"]["subject_screen"]
     assert stats["local"] == 1 and stats["queries"] == 0
     # The deepen pass's fetch of the same record is a cache hit.
     await adapter.fetch("os-easy")
-    assert len(httpx_mock.get_requests()) == 1
+    assert len(httpx_mock.get_requests()) == 2
 
 
-async def test_no_risk_record_is_an_empty_screen_with_no_request(
+async def test_a_record_with_no_risk_topic_is_still_the_subjects_record(
     env: Path, live: Path, httpx_mock: HTTPXMock  # noqa: F811
 ) -> None:
+    """The findings regression of 1 Dec 2026: Shell plc's OpenSanctions record
+    carries only ``corp.public``, and the screen read nothing for it."""
+    client = _Client()
+    client.versions = [V1]
+    client.full[V1] = [_os("os-shell", topics=["corp.public"])]
+    dc.opensanctions_tick(client)
+    httpx_mock.add_response(
+        url=f"{_API}/entities/os-shell", json=_entity("os-shell", topics=["corp.public"])
+    )
+    hits = await OpenSanctionsAdapter().screen_lei(EASY)
+    assert [h.hit_id for h in hits] == ["os-shell"]
+
+
+async def test_an_lei_no_record_carries_is_a_dated_snapshot_with_no_request(
+    env: Path, live: Path, httpx_mock: HTTPXMock  # noqa: F811
+) -> None:
+    """Not a stub: the bulk table answered, as of its version."""
+    from opencheck import provenance
+
     _seed_store([])
-    assert await OpenSanctionsAdapter().screen_lei(EASY) == []
+    other = "5493001KJTIIGC8Y1R12"
+    with provenance.recording() as rec:
+        assert await OpenSanctionsAdapter().screen_lei(other) == []
+    # The pipeline resolves a list result with ``is_stub=False``.
+    resolved = rec.resolve(is_stub=False)
+    assert resolved.liveness == "snapshot"
+    assert resolved.retrieved_at is not None
+    assert resolved.source_as_of is not None
+    assert resolved.source_as_of.date().isoformat() == dc.version_day(V1)
     assert httpx_mock.get_requests() == []
 
 

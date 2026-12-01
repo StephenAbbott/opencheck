@@ -27,6 +27,7 @@ from ..bods import unique_statements, validate_shape
 from ..sources.base import LookupDeriver, raw_redaction_notice
 from ..sources.ccew import CCEW_RA_CODE as _CCEW_RA_CODE
 from ..sources.ccew import charity_for_company as _ccew_charity_for_company
+from ..sources.ccni import CCNI_RA_CODE as _CCNI_RA_CODE
 from .. import bods_data
 from ..config import get_settings
 from ..secret_scrub import describe_exception, scrub
@@ -901,11 +902,12 @@ def _build_derived(ctx: _LookupCtx, registered_at_id: str) -> None:
     ctx.registered_at = (registered_at_id or "").strip().upper()
     ctx.derived["lei"] = ctx.lei
     # A GB record's registeredAs is a Companies House number, except under
-    # the Charity Commission (RA000589), where it is a charity number.
+    # the two Charity Commissions — England and Wales (RA000589) and Northern
+    # Ireland (RA000701) — where it is a charity number.
     if (
         ctx.jurisdiction.upper() == "GB"
         and ctx.registered_as
-        and ctx.registered_at != _CCEW_RA_CODE
+        and ctx.registered_at not in (_CCEW_RA_CODE, _CCNI_RA_CODE)
     ):
         ctx.derived["gb_coh"] = ctx.registered_as
     # US federal EIN. Not on the GLEIF record -- GLEIF publishes a US

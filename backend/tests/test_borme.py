@@ -512,3 +512,47 @@ async def test_the_hit_asserts_the_sheet_and_never_gleifs_number(index):
     hit = _build_result_hit("borme", await _fetch("B99", "NOBODY SL"), ctx)
     assert hit is not None and hit.identifiers == {}
     assert hit.finding and "No act in BORME since 2020" in hit.finding
+
+
+@pytest.mark.parametrize(
+    "error",
+    [
+        __import__("ssl").SSLError("record layer failure"),
+        __import__("http.client").client.IncompleteRead(b""),
+        ConnectionResetError(),
+    ],
+)
+def test_http_get_retries_a_transport_failure_while_reading(monkeypatch, error):
+    """A TLS error or a cut connection during the read is retried, not fatal
+    (it stopped a 2,100-day backfill at 7 Dec 2021)."""
+    calls = {"n": 0}
+
+    class _Body:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            return False
+
+        def read(self):
+            calls["n"] += 1
+            if calls["n"] == 1:
+                raise error
+            return b"<ok/>"
+
+    monkeypatch.setattr(builder.urllib.request, "urlopen", lambda *a, **k: _Body())
+    monkeypatch.setattr(builder.time, "sleep", lambda s: None)
+    assert builder.http_get("https://example.invalid/x") == b"<ok/>"
+    assert calls["n"] == 2
+
+
+def test_http_get_raises_after_the_last_try(monkeypatch):
+    import ssl
+
+    def _fail(*a, **k):
+        raise ssl.SSLError("record layer failure")
+
+    monkeypatch.setattr(builder.urllib.request, "urlopen", _fail)
+    monkeypatch.setattr(builder.time, "sleep", lambda s: None)
+    with pytest.raises(ssl.SSLError):
+        builder.http_get("https://example.invalid/x", tries=3)
