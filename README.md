@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 656** — Search statistics now name any source whose search runs on the event loop long enough to hold up other requests.
+**Latest: Phase 657** — The Sources page gained a "By country" view showing which source supplies which field for each country and US state OpenCheck reads.
 
 → [Full development history](docs/status.md)
 
