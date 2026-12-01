@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 660** — Source cards now link to the documents a register publishes about the company, such as filed accounts, gazette acts and PSC filings, without OpenCheck fetching or storing them.
+**Latest: Phase 661** — The search panel now lists companies the national registers hold with no LEI, under GLEIF's results, and opens a report anchored on the register number with QuickCheck, FullCheck, BackgroundCheck, the exports and saved reports.
 
 → [Full development history](docs/status.md)
 
