@@ -57,10 +57,15 @@ export default function SearchLoadingGrid({
   completed,
   errored,
   queuePosition = null,
+  gleifAnchor = true,
 }: {
   /** The registry, used only to put a display name on a chip. */
   sources: SourceInfo[];
   anchored?: boolean;
+  /** Whether the anchor is GLEIF, counted on top of the applicable sources.
+   *  False for a register-anchored run, whose anchor is the register itself
+   *  and is already in `applicable`. */
+  gleifAnchor?: boolean;
   applicable?: string[];
   started?: ReadonlySet<string>;
   completed?: ReadonlySet<string>;
@@ -81,7 +86,7 @@ export default function SearchLoadingGrid({
   // Phase 241: the same count the "What each source said" header prints,
   // GLEIF anchor included — they read "6 of 8" and "7 of 9" side by side.
   const counts = settledCount({
-    anchored,
+    anchored: anchored && gleifAnchor,
     applicable,
     completed: completed ?? empty,
     errored: errored ?? empty,

@@ -21,7 +21,7 @@ import type {
 } from "../lib/api";
 import { answeredCount, settledCount } from "../lib/lookupProgress";
 import { runCompletedAtFrom } from "../lib/savedReport";
-import { registerSubjectRef } from "../lib/registerSubject";
+import { isRegisterSubject, registerSubjectRef } from "../lib/registerSubject";
 import type { RegisterRecord } from "../lib/registerLinks";
 
 /*
@@ -124,12 +124,14 @@ export function useLookupStream() {
   const settled = useMemo(
     () =>
       settledCount({
-        anchored: true,
+        // A register-anchored run never asks GLEIF: its anchor is the
+        // register, which is already one of the applicable sources.
+        anchored: !isRegisterSubject(streamingLei),
         applicable: applicableSources,
         completed: completedSources,
         errored: erroredSources,
       }),
-    [applicableSources, completedSources, erroredSources]
+    [applicableSources, completedSources, erroredSources, streamingLei]
   );
   const [streaming, setStreaming] = useState(false);
   // Maps "source_id:hit_id" → BODS statement count; populated by the bods_counts SSE event.

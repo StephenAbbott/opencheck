@@ -406,7 +406,9 @@ regression asserts what the engine *finds*. `.github/workflows/findings-regressi
 against the **deployed** API — `/lookup?refresh=true`, then the MCP
 `opencheck_lookup` replay of the same run — for the golden set in
 `backend/findings_golden/` (four curated examples, BP, Equinor, Eli Lilly, Shell, Maersk, Bank
-Saderat PLC, ASDA Stores, Regulatory DataCorp, Persia International Bank, two clean controls). Rules that keep it honest:
+Saderat PLC, ASDA Stores, Regulatory DataCorp, Persia International Bank, two clean controls, and
+METASTAR INVEST LLP — a company with no LEI, whose file's `lei` is `GB-COH:OC346224` and which is
+read from `/lookup-register` and `opencheck_register_lookup`). Rules that keep it honest:
 
 - **Golden files are lower bounds and shapes, never snapshots.** A genuine
   upstream change is fixed by editing the subject's file in a reviewed PR.

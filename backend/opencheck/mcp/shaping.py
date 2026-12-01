@@ -14,7 +14,7 @@ from typing import Any
 
 from .. import lei_registration as _lei_reg
 from .. import lei_successor as _lei_succ
-from ..coverage import coverage_sentence, source_coverage
+from ..coverage import coverage_sentence, is_gleif_anchored, source_coverage
 from ..sources import REGISTRY
 
 
@@ -426,8 +426,12 @@ def _coverage(payload: Any) -> dict[str, Any]:
         payload.hits,
         payload.errors,
         getattr(payload, "sources_applicable", None) or [],
-        anchored=bool(payload.legal_name)
-        or any(getattr(h, "source_id", None) == "gleif" for h in payload.hits or []),
+        anchored=is_gleif_anchored(
+            lei=getattr(payload, "lei", None),
+            scheme=getattr(payload, "scheme", None),
+            legal_name=payload.legal_name,
+            hits=payload.hits or [],
+        ),
     )
 
 

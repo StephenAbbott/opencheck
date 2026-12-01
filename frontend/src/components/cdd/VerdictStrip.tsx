@@ -71,6 +71,7 @@ export function VerdictStrip({
   jurisdiction = null,
   knowability = null,
   retriedNote = null,
+  gleifAnchor = true,
 }: {
   /** The deterministic sentences from the backend. */
   verdict?: string | null;
@@ -113,6 +114,9 @@ export function VerdictStrip({
    *  retry, so the strip says they predate it rather than let them read as
    *  current. */
   retriedNote?: string | null;
+  /** Whether GLEIF anchored the run and is counted as a source that answered.
+   *  False for a register-anchored run (no LEI): GLEIF was never asked. */
+  gleifAnchor?: boolean;
 }) {
   const total = riskSignals.length + contextSignals.length;
 
@@ -135,6 +139,7 @@ export function VerdictStrip({
     total: registryTotal ?? null,
     jurisdiction,
     screening,
+    anchorAnswered: gleifAnchor,
   });
   const network = networkSummary(graphShape);
   const showNetwork = Boolean(network && onOpenNetwork);
