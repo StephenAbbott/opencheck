@@ -11,7 +11,14 @@ from __future__ import annotations
 from fastapi import APIRouter, Query, Request, Response
 from pydantic import BaseModel
 
-from ..field_sources import FieldRow, FieldSourceTable, covered_codes, everywhere, field_sources
+from ..field_sources import (
+    FieldRow,
+    FieldSourceTable,
+    covered_codes,
+    everywhere,
+    field_sources,
+    place_names,
+)
 from ..ratelimit import default_tier, limiter
 
 router = APIRouter(tags=["knowability"])
@@ -29,6 +36,8 @@ class FieldSourcesResponse(BaseModel):
     #: Every code with at least one source placed in it, so a client can tell
     #: "no OpenCheck source reads this country" from "not asked for".
     covered_codes: list[str]
+    #: Each covered code in words ("New York, United States"), for a picker.
+    place_names: dict[str, str]
 
 
 @router.get("/field-sources", response_model=FieldSourcesResponse)
@@ -49,4 +58,5 @@ async def get_field_sources(
         jurisdictions=[field_sources(c) for c in codes],
         everywhere=everywhere(),
         covered_codes=covered_codes(),
+        place_names=place_names(covered_codes()),
     )

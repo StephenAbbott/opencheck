@@ -324,6 +324,9 @@ class FieldSourceTable(BaseModel):
     #: The code asked for, upper-cased (ISO 3166-1 alpha-2, or a US state
     #: as ISO 3166-2).
     code: str
+    #: The place in words ("Norway"; "New York, United States"), or the code
+    #: when it names no country.
+    name: str
     #: One row per field, in ``FIELDS`` order.
     rows: list[FieldRow]
     #: Subdivisions with their own registers (``US`` → ``US-NY`` …), whose
@@ -331,6 +334,9 @@ class FieldSourceTable(BaseModel):
     subdivisions: list[str] = Field(default_factory=list)
     #: True when no OpenCheck source is placed in this jurisdiction.
     no_country_source: bool
+    #: People a source here names that none of the fields describe, one
+    #: sentence each (Denmark's fully liable partners).
+    also_names: list[str] = Field(default_factory=list)
 
 
 def _tiers(source_id: str) -> list[str]:
@@ -450,12 +456,29 @@ def field_sources(code: str) -> FieldSourceTable:
     cc = (code or "").strip().upper()
     by_code, _everywhere, subdivisions = _index()
     cells = by_code.get(cc, {})
+    rows = _rows(cells)
+    placed = sorted({s.source_id for r in rows for s in r.sources})
     return FieldSourceTable(
         code=cc,
-        rows=_rows(cells),
+        name=_place_name(cc),
+        rows=rows,
         subdivisions=sorted(subdivisions.get(cc, set())),
         no_country_source=not any(cells.values()),
+        also_names=[also_names_sentence(sid) for sid in placed if sid in PEOPLE_IN_NO_FIELD],
     )
+
+
+def also_names_sentence(source_id: str) -> str:
+    """The sentence the page and the table say for a ``PEOPLE_IN_NO_FIELD`` source."""
+    from .sources import REGISTRY
+
+    name = REGISTRY[source_id].info.name if source_id in REGISTRY else source_id
+    return f"{name} also names {PEOPLE_IN_NO_FIELD[source_id]}."
+
+
+def place_names(codes: Iterable[str]) -> dict[str, str]:
+    """Each code in words, for a picker."""
+    return {c: _place_name(c) for c in codes}
 
 
 def everywhere() -> list[FieldRow]:
@@ -583,7 +606,7 @@ def render_markdown() -> str:
     ]
     for code in covered_codes():
         table = field_sources(code)
-        lines += [f"### {_place_name(code)} ({code})", ""]
+        lines += [f"### {table.name} ({code})", ""]
         if table.subdivisions:
             lines += [
                 "State registers have their own tables: "
@@ -592,9 +615,7 @@ def render_markdown() -> str:
                 "",
             ]
         lines += _table(table.rows)
-        placed = sorted({s.source_id for r in table.rows for s in r.sources})
-        for sid in placed:
-            if sid in PEOPLE_IN_NO_FIELD:
-                lines += ["", f"`{sid}` also names {PEOPLE_IN_NO_FIELD[sid]}."]
+        for sentence in table.also_names:
+            lines += ["", sentence]
         lines.append("")
     return "\n".join(lines).rstrip() + "\n"

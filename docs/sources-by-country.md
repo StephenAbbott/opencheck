@@ -178,7 +178,7 @@ A field with no OpenCheck source says so. A country not listed has no source pla
 | Parent company (accounting consolidation) | — no OpenCheck source |
 | Changes over time | CVR — Det Centrale Virksomhedsregister (`cvr_denmark`; read live; Danish Open Government Data (CVR brugervilkår); needs an API key) |
 
-`cvr_denmark` also names fully liable partners (fuldt ansvarlige deltagere) of a partnership: a partnership interest CVR states no size for, neither an officer role nor a registered shareholding.
+CVR — Det Centrale Virksomhedsregister also names fully liable partners (fuldt ansvarlige deltagere) of a partnership: a partnership interest CVR states no size for, neither an officer role nor a registered shareholding.
 
 ### Estonia (EE)
 
