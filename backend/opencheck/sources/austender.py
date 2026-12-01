@@ -665,6 +665,7 @@ class AusTenderAdapter(SourceAdapter):
     """AusTender contract notices, via the ABN (or the ABN an ACN implies)."""
 
     id = "austender"
+    supplies = frozenset({"identity"})
 
     # No ``lookup_derivers``: procurement is reached the way TED and
     # ChileCompra are, from ``_dispatch`` via ``fetch_by_identifiers``.

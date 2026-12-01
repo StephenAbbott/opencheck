@@ -251,45 +251,35 @@ class SourceRead(BaseModel):
     requires_api_key: bool
     reads_beneficial_owners: bool
     #: False for a register whose open data names no people at all — no
-    #: officers, members or owners (``RECORD_ONLY_SOURCES``).
+    #: officers, members or owners (``record_only_sources()``).
     reads_people: bool = True
 
 
-#: Registered sources OpenCheck reads for the entity's own record only: their
-#: mapper draws no person and no relationship, so the coverage sentence must
-#: not say "officers and registered holdings" of them. Some registers publish
-#: no people at all (kvk: the High-Value Dataset carries no names, Wet
-#: hergebruik van overheidsinformatie art. 2(1)(h), KvK's reply of 17 Nov
-#: 2026; abr_australia: ABN Lookup holds the business's own record only);
-#: others publish officers OpenCheck does not map. Kept in step with the
-#: mappers by ``test_record_only_sources_are_the_mappers_that_draw_no_people``
-#: (the ABR was missing; weekly production explorer, 30 Nov 2026).
-RECORD_ONLY_SOURCES: frozenset[str] = frozenset(
-    {
-        "abr_australia",
-        "acra_singapore",
-        "anaf_romania",
-        "apr_serbia",
-        "bce_belgium",
-        "bolagsverket",
-        "cr_hongkong",
-        "cro",
-        "ica_israel",
-        "jar_lithuania",
-        "krs_poland",
-        "kvk",
-        "malta_mbr",
-        "mca_india",
-        "nta_japan",
-        "prh",
-        "registro_sociedades_argentina",
-        "rpo_slovakia",
-        "si_prs",
-        "sirene",
-        "sudreg_croatia",
-        "zefix",
-    }
-)
+def record_only_sources() -> frozenset[str]:
+    """Registered national registers OpenCheck reads for the entity's own
+    record only: they supply none of officers, shareholders or beneficial
+    owners, so the coverage sentence must not say "officers and registered
+    holdings" of them. Some registers publish no people at all (kvk: the
+    High-Value Dataset carries no names, Wet hergebruik van
+    overheidsinformatie art. 2(1)(h), KvK's reply of 17 Nov 2026;
+    abr_australia: ABN Lookup holds the business's own record only); others
+    publish officers OpenCheck does not map.
+
+    Derived from each adapter's ``supplies`` since the field-sources ticket
+    (1 Dec 2026, decision D6); it was a hand-kept set, checked against the
+    mappers by ``test_record_only_sources_are_the_mappers_that_draw_no_people``
+    — the ABR was missing from it until the weekly production explorer of
+    30 Nov 2026. ``supplies`` is itself checked against what each mapper
+    draws (``test_field_sources.py``).
+    """
+    from .field_sources import PEOPLE_FIELDS
+    from .sources import REGISTRY
+
+    return frozenset(
+        source_id
+        for source_id, adapter in REGISTRY.items()
+        if adapter.info.country and not (set(adapter.supplies) & PEOPLE_FIELDS)
+    )
 
 
 class KnowabilityStatement(BaseModel):
@@ -361,6 +351,7 @@ def opencheck_reads(code: str) -> list[SourceRead]:
 
     cc = code.strip().upper().split("-")[0]
     out: list[SourceRead] = []
+    record_only = record_only_sources()
     for source_id, adapter in REGISTRY.items():
         info = adapter.info
         if (info.country or "").upper() != cc:
@@ -375,7 +366,7 @@ def opencheck_reads(code: str) -> list[SourceRead]:
                 name=info.name,
                 requires_api_key=bool(info.requires_api_key),
                 reads_beneficial_owners=reads_bo,
-                reads_people=source_id not in RECORD_ONLY_SOURCES,
+                reads_people=source_id not in record_only,
             )
         )
     return sorted(out, key=lambda s: s.source_id)

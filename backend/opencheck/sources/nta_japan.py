@@ -551,6 +551,7 @@ class NtaJapanAdapter(SourceAdapter):
     """Source adapter for the NTA Corporate Number register (index + Web-API)."""
 
     id = SOURCE_ID
+    supplies = frozenset({"identity", "status"})
 
     lookup_derivers = (
         LookupDeriver(JP_RA_CODES, "jp_jcn", normalise_corporate_number),

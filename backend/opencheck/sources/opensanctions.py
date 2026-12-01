@@ -246,6 +246,7 @@ def _schema_for(kind: SearchKind) -> str:
 
 class OpenSanctionsAdapter(SourceAdapter):
     id = "opensanctions"
+    supplies = frozenset({"identity", "officers", "shareholders"})
 
     # OpenSanctions' *entity records* for ordinary companies are its GLEIF
     # and UK PSC dataset mirrors (a Novo Nordisk record carries GLEIF's LEI

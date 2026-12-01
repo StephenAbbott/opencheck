@@ -480,6 +480,7 @@ class OeceRnpAdapter(SourceAdapter):
     """Source adapter for the RNP's declared legal make-up of suppliers."""
 
     id = SOURCE_ID
+    supplies = frozenset({"identity", "officers", "shareholders"})
 
     lookup_derivers = (LookupDeriver(PE_RA_CODES, "pe_ruc", normalise_ruc),)
     lookup_pass_legal_name = True

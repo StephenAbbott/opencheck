@@ -148,6 +148,7 @@ class AnafRomaniaAdapter(SourceAdapter):
     """Source adapter for ANAF's keyless public taxpayer web service."""
 
     id = "anaf_romania"
+    supplies = frozenset({"identity", "status"})
 
     lookup_derivers = (
         LookupDeriver(RO_RA_CODES, "ro_fiscal_or_reg_id", _normalise_ro_id),

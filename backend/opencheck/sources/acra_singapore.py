@@ -308,6 +308,7 @@ class AcraSingaporeAdapter(SourceAdapter):
     """Source adapter for Singapore's ACRA register on data.gov.sg."""
 
     id = "acra_singapore"
+    supplies = frozenset({"identity", "status"})
 
     lookup_derivers = (
         LookupDeriver(frozenset({ACRA_RA_CODE}), "sg_uen", normalise_uen),

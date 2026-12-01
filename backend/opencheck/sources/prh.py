@@ -133,6 +133,7 @@ class PrhAdapter(SourceAdapter):
     """Source adapter for the Finnish Patent and Registration Office (PRH)."""
 
     id = "prh"
+    supplies = frozenset({"identity"})
 
     lookup_derivers = (
         LookupDeriver(frozenset({FI_RA_CODE}), "fi_ytunnus", normalise_ytunnus),

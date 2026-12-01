@@ -87,6 +87,7 @@ class BrregAdapter(SourceAdapter):
     """Source adapter for Brønnøysundregistrene — Norwegian Register Centre."""
 
     id = "brreg"
+    supplies = frozenset({"identity", "officers"})
 
     lookup_derivers = (
         LookupDeriver(frozenset({NO_RA_CODE}), "no_orgnr", normalise_orgnr),

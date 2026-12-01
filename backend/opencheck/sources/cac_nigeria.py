@@ -130,6 +130,7 @@ class CacNigeriaAdapter(SourceAdapter):
     """Nigeria CAC beneficial ownership register adapter — CDD category."""
 
     id = "cac_nigeria"
+    supplies = frozenset({"identity", "status", "beneficial_owners"})
 
     #: LEI-keyed source. Dispatched directly in routers/lookup.py alongside the
     #: other LEI-keyed sources (bods_gleif, eiti_soe), not via an RA-code deriver.

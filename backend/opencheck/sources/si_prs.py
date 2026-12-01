@@ -341,6 +341,7 @@ class SiPrsAdapter(SourceAdapter):
     """Source adapter for the Slovenian Business Register (local SQLite index)."""
 
     id = "si_prs"
+    supplies = frozenset({"identity"})
 
     lookup_derivers = (
         LookupDeriver(frozenset({SI_PRS_RA_CODE}), "si_maticna", normalise_maticna),

@@ -108,6 +108,7 @@ class AbrAustraliaAdapter(SourceAdapter):
     """Source adapter for the Australian Business Register (ABN Lookup)."""
 
     id = "abr_australia"
+    supplies = frozenset({"identity", "status"})
 
     lookup_derivers = (
         LookupDeriver(frozenset({ABR_ASIC_RA_CODE}), "au_acn", normalise_acn),

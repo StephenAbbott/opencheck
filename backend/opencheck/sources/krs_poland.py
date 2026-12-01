@@ -279,6 +279,7 @@ class KrsPolandAdapter(SourceAdapter):
     """Source adapter for the Polish National Court Register (KRS)."""
 
     id = "krs_poland"
+    supplies = frozenset({"identity"})
 
     lookup_derivers = (
         LookupDeriver(frozenset({PL_KRS_RA_CODE}), "pl_krs", normalise_krs),

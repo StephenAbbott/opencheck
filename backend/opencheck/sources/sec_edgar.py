@@ -689,6 +689,8 @@ class SecEdgarAdapter(SourceAdapter):
     """SEC EDGAR adapter for Schedule 13D/13G beneficial ownership filings."""
 
     id = "sec_edgar"
+    supplies = frozenset({"identity", "shareholders"})
+    countries = frozenset({"US"})
 
     def __init__(self) -> None:
         self._cache = Cache()

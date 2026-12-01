@@ -176,6 +176,7 @@ class CnpjBrazilAdapter(SourceAdapter):
     """Source adapter for the Brazilian CNPJ register (Receita Federal)."""
 
     id = "cnpj_brazil"
+    supplies = frozenset({"identity", "status", "officers", "shareholders"})
 
     lookup_derivers = (
         LookupDeriver(frozenset({BR_RA_CODE}), "br_cnpj", normalise_cnpj),

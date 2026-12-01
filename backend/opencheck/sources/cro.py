@@ -106,6 +106,7 @@ class CroAdapter(SourceAdapter):
     """Source adapter for the Irish Companies Registration Office (CRO)."""
 
     id = "cro"
+    supplies = frozenset({"identity", "status"})
 
     lookup_derivers = (
         LookupDeriver(frozenset({IE_RA_CODE}), "ie_crn", normalise_crn),

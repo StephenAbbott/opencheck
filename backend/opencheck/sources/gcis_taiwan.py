@@ -389,6 +389,7 @@ class GcisTaiwanAdapter(SourceAdapter):
     """Source adapter for Taiwan's company register (MOEA GCIS open data)."""
 
     id = "gcis_taiwan"
+    supplies = frozenset({"identity", "status", "officers", "shareholders"})
 
     lookup_derivers = (LookupDeriver(TW_RA_CODES, "tw_ubn", normalise_ubn),)
     lookup_pass_legal_name = True

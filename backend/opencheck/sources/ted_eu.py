@@ -433,6 +433,7 @@ class TedEuAdapter(SourceAdapter):
     """Source adapter for TED — Tenders Electronic Daily (EU procurement)."""
 
     id = "ted_eu"
+    supplies = frozenset({"identity"})
 
     # No lookup_derivers: dispatched from _dispatch() like eiti, keyed on the
     # GLEIF anchor's (lei, registeredAs, jurisdiction) rather than an RA code,

@@ -673,6 +673,7 @@ class EdrUkraineAdapter(SourceAdapter):
     """Source adapter for the Ukrainian ЄДР (local SQLite index)."""
 
     id = "edr_ukraine"
+    supplies = frozenset({"identity", "status", "officers", "shareholders", "beneficial_owners"})
 
     # All three authorities file the 8-digit EDRPOU in ``registeredAs``.
     lookup_derivers = (

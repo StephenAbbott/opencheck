@@ -339,6 +339,7 @@ class UrLatviaAdapter(SourceAdapter):
     """Source adapter for the Latvian Register of Enterprises (UR)."""
 
     id = "ur_latvia"
+    supplies = frozenset({"identity", "status", "officers", "shareholders", "beneficial_owners"})
 
     lookup_derivers = (
         LookupDeriver(frozenset({LV_RA_CODE}), "lv_regcode", normalise_regcode),

@@ -189,6 +189,7 @@ class RpvsSlovakiaAdapter(SourceAdapter):
     """
 
     id = "rpvs_slovakia"
+    supplies = frozenset({"identity", "beneficial_owners"})
 
     # Dispatches on the sk_ico identifier derived by the RPO adapter.
     lookup_dispatch_keys = ("sk_ico",)

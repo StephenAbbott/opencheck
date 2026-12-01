@@ -951,6 +951,18 @@ API_MODELS: tuple[tuple[str, tuple[str, ...], str, str], ...] = (
         "What is knowable about beneficial owners in a jurisdiction — a dated statement, never a signal.",
     ),
     (
+        "routers.field_sources",
+        ("FieldSourcesResponse",),
+        "`GET /field-sources`",
+        "Which OpenCheck source supplies which field (identity, status, officers, shareholders, beneficial owners, parent, history) in a jurisdiction, derived from the adapter registry.",
+    ),
+    (
+        "field_sources",
+        ("FieldSourceTable", "FieldRow", "FieldSource"),
+        "`GET /field-sources` (table shapes)",
+        "One jurisdiction's table, its rows and the sources in each cell.",
+    ),
+    (
         "routers.person_check",
         ("PersonCheckResponse", "CheckedSource", "PersonMatch", "PersonAppointmentsResponse", "AppointmentItem", "PersonPositionsResponse", "PositionItem", "LegalPersonRelationsResponse", "LegalPersonCompany", "LegalPersonRelation"),
         "`GET /person-check`, `/person-appointments`, `/person-positions`, `/legal-person-relations`",
@@ -999,6 +1011,10 @@ STRICT_MODELS: frozenset[str] = frozenset({
     "DegradedSource",
     "CrossSourceLink",
     "PossiblySame",
+    "FieldSourcesResponse",
+    "FieldSourceTable",
+    "FieldRow",
+    "FieldSource",
 })
 
 

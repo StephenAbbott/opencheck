@@ -492,14 +492,16 @@ def test_every_registered_source_mapper_was_checked(request: pytest.FixtureReque
 def test_record_only_sources_are_the_mappers_that_draw_no_people(
     request: pytest.FixtureRequest,
 ) -> None:
-    """``knowability.RECORD_ONLY_SOURCES`` decides whether the "What can be
+    """``knowability.record_only_sources()`` decides whether the "What can be
     known" sentence says a register is read "for officers and registered
     holdings". It must name exactly the registered sources whose mapper drew
     no person and no relationship anywhere in the suite — the ABR was missing
     from it and Australia's sentence claimed officers it never reads (weekly
     production explorer, 30 Nov 2026). Moved to the end of the session by
     ``conftest.py``; meaningful only on a full run."""
-    from opencheck.knowability import RECORD_ONLY_SOURCES
+    from opencheck.knowability import record_only_sources
+
+    RECORD_ONLY_SOURCES = record_only_sources()
 
     config = request.config
     partial = bool(config.option.keyword) or bool(config.option.markexpr) or any(
@@ -518,12 +520,15 @@ def test_record_only_sources_are_the_mappers_that_draw_no_people(
     assert missing == [], (
         "these sources' mappers draw no person or relationship, so the "
         "knowability sentence must not say OpenCheck reads officers or "
-        f"holdings from them: add them to knowability.RECORD_ONLY_SOURCES: {missing}"
+        f"holdings from them: check their adapters' `supplies` (opencheck.field_sources): {missing}"
     )
+    from opencheck.field_sources import PEOPLE_IN_NO_FIELD
+
     drawing = sorted(RECORD_ONLY_SOURCES & {
         sid[len("map_"):] for sid in guard.PEOPLE_OR_RELATIONSHIPS
     })
-    assert drawing == [], (
-        "these sources are in knowability.RECORD_ONLY_SOURCES but their mappers "
-        f"draw people or relationships: {drawing}"
+    assert drawing == sorted(PEOPLE_IN_NO_FIELD), (
+        "these sources supply no officers, shareholders or beneficial owners but their mappers "
+        "draw people or relationships; name them in "
+        f"opencheck.field_sources.PEOPLE_IN_NO_FIELD with why: {drawing}"
     )

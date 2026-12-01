@@ -269,6 +269,7 @@ class CrHongKongAdapter(SourceAdapter):
     """Source adapter for the Hong Kong Companies Registry open data API."""
 
     id = "cr_hongkong"
+    supplies = frozenset({"identity", "status"})
 
     lookup_derivers = (
         LookupDeriver(HK_RA_CODES, "hk_brn", normalise_hk_brn),

@@ -965,6 +965,7 @@ class BormeAdapter(SourceAdapter):
     """Source adapter for BORME Section A (local SQLite index of acts)."""
 
     id = "borme"
+    supplies = frozenset({"identity", "officers", "shareholders"})
 
     lookup_derivers = (
         LookupDeriver(ES_RA_CODES, "es_registration", normalise_gleif_number),
