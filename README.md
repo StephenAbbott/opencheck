@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 659** — The beneficial ownership access table now covers 214 jurisdictions, adding twenty in the Caribbean and Latin America and ten in Europe.
+**Latest: Phase 660** — Source cards now link to the documents a register publishes about the company, such as filed accounts, gazette acts and PSC filings, without OpenCheck fetching or storing them.
 
 → [Full development history](docs/status.md)
 
