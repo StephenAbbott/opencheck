@@ -48,6 +48,16 @@ OpenCheck's own source code is MIT-licensed (see [`LICENSE`](LICENSE)).
 - **Entry point:** `au_acn` (9-digit ACN) from GLEIF RA code `RA000014` (ASIC), or `au_abn` (11-digit ABN) from `RA000013` (ABR/ATO)
 - **Note:** Entity-level firmographic data only — no officers or beneficial owners. Requires a free GUID (`ABN_GUID`) from the ABR web-service registration.
 
+## ASIC company register (Australia)
+
+- **Data:** every company ASIC has registered (current, and deregistered within the last year): name, ACN (an ARBN for a foreign company or registrable body), type, class and sub-class, status, registration and deregistration dates, the state it was first registered in before 1991, its ABN and its former names; plus ASIC's register of banned and disqualified organisations. No officers, shareholders or beneficial owners.
+- **Portal:** <https://data.gov.au/data/dataset/asic-companies> · <https://data.gov.au/data/dataset/asic-banned-disqualified-org>
+- **Access:** the weekly open extract (a zipped tab-separated file) and the banned-organisations file, built into a SQLite index by `scripts/build_asic_companies_index.py` weekly on GitHub Actions (`refresh-asic-companies-index.yml`), shipped as the `asic-companies-index` release asset and downloaded by the backend at boot.
+- **License:** [CC BY 3.0 AU](https://creativecommons.org/licenses/by/3.0/au/)
+- **Attribution:** "Contains data from the Australian Securities and Investments Commission (ASIC) Company and Banned and Disqualified Organisations datasets, data.gov.au, used under CC BY 3.0 AU. ASIC does not endorse OpenCheck or this use."
+- **Entry point:** `au_acn` (9-digit ACN) from GLEIF RA code `RA000014` (ASIC).
+- **Note:** Business names, banned persons, auditors and financial advisers are deliberately not read. A trust GLEIF files under its trustee company's ACN is a note card, not the trustee's record.
+
 ## ЄДР — Unified State Register of Legal Entities, Individual Entrepreneurs and Public Organisations (Ukraine)
 
 - **Data:** legal entities with their founders (and each founder's hryvnia holding), heads and signatories, governing-body members, the executive authority above a state enterprise, and — unusually for a commercial register — **beneficial owners**: 533,958 entities carry a named ultimate beneficial owner, and a further 117,266 record the register's own stated reason for the absence of one.

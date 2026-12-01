@@ -62,8 +62,8 @@ A field with no OpenCheck source says so. A country not listed has no source pla
 
 | Field | Sources |
 |---|---|
-| Name, number, legal form and address | Australian Business Register (ABN Lookup) (`abr_australia`; read live; CC-BY-3.0-AU; needs an API key) |
-| Register status | Australian Business Register (ABN Lookup) (`abr_australia`; read live; CC-BY-3.0-AU; needs an API key) |
+| Name, number, legal form and address | Australian Business Register (ABN Lookup) (`abr_australia`; read live; CC-BY-3.0-AU; needs an API key)<br>ASIC company register (`asic_companies`; read from an index OpenCheck builds; CC-BY-3.0-AU) |
+| Register status | Australian Business Register (ABN Lookup) (`abr_australia`; read live; CC-BY-3.0-AU; needs an API key)<br>ASIC company register (`asic_companies`; read from an index OpenCheck builds; CC-BY-3.0-AU) |
 | Officers and directors | — no OpenCheck source |
 | Shareholders and registered holders | — no OpenCheck source |
 | Beneficial owners | — no OpenCheck source |

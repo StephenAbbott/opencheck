@@ -1,0 +1,77 @@
+name: Refresh ASIC company index
+
+# Rebuilds the index of ASIC's company register from the weekly open extract
+# on data.gov.au ("ASIC - Company Dataset": every company ASIC has registered,
+# current and deregistered, with former names) and the Banned and Disqualified
+# Organisations register, and replaces the `asic-companies-index` release
+# asset the backend downloads at boot (ASIC_COMPANIES_DB_URL). The ASIC
+# companies ticket, 1 Dec 2026.
+#
+# data.gov.au answers a datacentre address (checked from the cloud,
+# 1 Dec 2026). ASIC publishes on Tuesdays; the builder reads the current
+# resources from CKAN, checks the header row, the row counts and the ACN
+# check digits, and refuses anything that is not the register. ~4.0M
+# companies: ~372 MB, ~97 MB gzipped. Licence: CC BY 3.0 AU.
+#
+# No Render redeploy: the backend compares the asset's Last-Modified at boot,
+# so a new week's index lands at the next restart.
+#
+# The release is created on the first run if it does not exist.
+on:
+  schedule:
+    - cron: "17 6 * * 3" # 06:17 UTC Wednesdays — ASIC publishes on Tuesdays (Australian time)
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: refresh-asic-companies-index
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write # required to create/upload the release asset
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false # uploads use GH_TOKEN; nothing pushes
+
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+
+      - name: Download this week's extract and build the index
+        working-directory: backend
+        run: |
+          uv sync
+          uv run python scripts/build_asic_companies_index.py --download \
+            --work "$RUNNER_TEMP/asic" \
+            --out "$RUNNER_TEMP/asic_companies.sqlite" --gzip
+
+      - name: Sanity-check the output (guard against a broken or partial export)
+        run: |
+          python3 - <<'PY'
+          import os, sqlite3, sys
+          path = os.path.join(os.environ["RUNNER_TEMP"], "asic_companies.sqlite")
+          conn = sqlite3.connect(path)
+          meta = dict(conn.execute("SELECT key, value FROM meta"))
+          n = conn.execute("SELECT COUNT(*) FROM company WHERE status = 'REGD'").fetchone()[0]
+          t = conn.execute("SELECT COUNT(*) FROM company").fetchone()[0]
+          print(f"{n} registered of {t} companies, cut {meta.get('cut')}, schema {meta.get('schema_version')}")
+          if n < 3_000_000 or t < 3_500_000:
+              sys.exit(f"Refusing to publish: {n} registered / {t} companies — likely a source/format change.")
+          PY
+
+      - name: Replace the `asic-companies-index` release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: |
+          gh release view asic-companies-index >/dev/null 2>&1 || gh release create asic-companies-index \
+            --title "ASIC company index" \
+            --notes "Built weekly by refresh-asic-companies-index.yml from ASIC's company and banned-organisations datasets on data.gov.au (CC BY 3.0 AU). Downloaded by the backend at boot (ASIC_COMPANIES_DB_URL)."
+          bash backend/scripts/replace_release_asset.sh asic-companies-index \
+            "$RUNNER_TEMP/asic_companies.sqlite.gz" asic_companies.sqlite.gz \
+            "Rebuilt automatically by refresh-asic-companies-index on $(date -u +%Y-%m-%d)."

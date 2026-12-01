@@ -621,6 +621,15 @@ from .mappers.us_fl import (  # noqa: F401  (re-exported; the Florida wiring)
 from .mappers.australia import (  # noqa: F401  (re-exported, Phase 246)
     map_abr_australia,
 )
+from .mappers.australia import (  # noqa: F401  (re-exported; the ASIC companies wiring)
+    ASIC_ARBN_NOTE,
+    ASIC_SCHEME,
+    ASIC_SCHEME_NAME,
+    _asic_day,
+    asic_ban_sentence,
+    asic_entity_details,
+    map_asic_companies,
+)
 from .mappers.india import (  # noqa: F401  (re-exported, Phase 246)
     _MCA_LIVE_STATUSES,
     _MCA_PENDING_STATUSES,
