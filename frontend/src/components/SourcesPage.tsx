@@ -41,6 +41,7 @@ import {
   STATUS_WORD,
   type CardHealth,
 } from "../lib/sourceHealth";
+import { FieldSourcesByCountry } from "./FieldSourcesByCountry";
 import { Chip, SectionLabel } from "./ui";
 
 /** A note is set in its status's text colour — the same hue as the chip. */
@@ -130,6 +131,9 @@ export function SourcesPage({
         </div>
       )}
 
+      <FieldSourcesByCountry />
+
+      <h3 className="font-head font-bold text-oo-title text-oo-ink mb-4">Every source</h3>
       {loading && <p className="text-oo-muted">Loading…</p>}
       {sources && (
         <ul

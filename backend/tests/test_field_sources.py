@@ -212,3 +212,38 @@ async def test_the_mcp_preflight_carries_the_table() -> None:
     officers = {r["field"]: r for r in tables[0]["rows"]}["officers"]
     assert [s["source_id"] for s in officers["sources"]] == ["brreg"]
     assert any(r["field"] == "parent" for r in out["field_sources"]["everywhere"])
+
+
+def test_a_table_names_its_place_and_people_no_field_describes() -> None:
+    assert fs.field_sources("NO").name == "Norway"
+    assert fs.field_sources("US-NY").name == "New York, United States"
+    assert fs.field_sources("ZZ").name == "ZZ"
+    dk = fs.field_sources("DK")
+    assert len(dk.also_names) == 1 and "fully liable partners" in dk.also_names[0]
+    assert fs.field_sources("NO").also_names == []
+
+
+def test_the_endpoint_names_every_covered_code() -> None:
+    from fastapi.testclient import TestClient
+
+    from opencheck.app import app
+
+    body = TestClient(app).get("/field-sources", params={"jurisdictions": "NO"}).json()
+    assert set(body["place_names"]) == set(body["covered_codes"])
+    assert body["place_names"]["NO"] == "Norway"
+    assert body["jurisdictions"][0]["name"] == "Norway"
+
+
+def test_the_sources_page_words_a_cell_as_the_generated_page_does() -> None:
+    """``lib/fieldSources.ts`` mirrors ``_cell``'s notes; a change to one alone fails."""
+    ts = (_REPO / "frontend/src/lib/fieldSources.ts").read_text(encoding="utf-8")
+    src = (_REPO / "backend/opencheck/field_sources.py").read_text(encoding="utf-8")
+    for words in (
+        "non-commercial",
+        "commercial use on conditions",
+        "share-alike",
+        "needs an API key",
+        "republishes registers",
+    ):
+        assert f'"{words}"' in ts, words
+        assert f'"{words}"' in src, words

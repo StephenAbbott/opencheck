@@ -393,6 +393,7 @@ Which OpenCheck source supplies which field (identity, status, officers, shareho
 | `jurisdictions` | `list[FieldSourceTable]` | `required` | One table per code asked for, in the order asked. |
 | `everywhere` | `list[FieldRow]` | `required` | The sources that supply a field in every jurisdiction (GLEIF, OpenCorporates, OpenAleph, Wikidata, MEIP), listed once rather than in every table. |
 | `covered_codes` | `list[str]` | `required` | Every code with at least one source placed in it, so a client can tell "no OpenCheck source reads this country" from "not asked for". |
+| `place_names` | `dict[str, str]` | `required` | Each covered code in words ("New York, United States"), for a picker. |
 
 ### `GET /field-sources` (table shapes)
 
@@ -405,9 +406,11 @@ Which source supplies which field, for one jurisdiction.
 | Field | Type | Default | Meaning |
 |---|---|---|---|
 | `code` | `str` | `required` | The code asked for, upper-cased (ISO 3166-1 alpha-2, or a US state as ISO 3166-2). |
+| `name` | `str` | `required` | The place in words ("Norway"; "New York, United States"), or the code when it names no country. |
 | `rows` | `list[FieldRow]` | `required` | One row per field, in `FIELDS` order. |
 | `subdivisions` | `list[str]` | `list()` | Subdivisions with their own registers (`US` → `US-NY` …), whose tables are asked for separately. |
 | `no_country_source` | `bool` | `required` | True when no OpenCheck source is placed in this jurisdiction. |
+| `also_names` | `list[str]` | `list()` | People a source here names that none of the fields describe, one sentence each (Denmark's fully liable partners). |
 
 #### `FieldRow`
 

@@ -14,12 +14,21 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { SourcesPage } from "./SourcesPage";
-import type { SourceHealthReport, SourceHealthRow, SourceInfo } from "../lib/api";
+import type {
+  FieldRow,
+  FieldSource,
+  FieldSourcesResponse,
+  SourceHealthReport,
+  SourceHealthRow,
+  SourceInfo,
+} from "../lib/api";
 
 const fetchSourceHealth = vi.hoisted(() => vi.fn());
+const fetchFieldSources = vi.hoisted(() => vi.fn());
 vi.mock("../lib/api", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../lib/api")>()),
   fetchSourceHealth,
+  fetchFieldSources,
 }));
 
 const source = (id: string, name: string, overrides: Partial<SourceInfo> = {}): SourceInfo => ({
@@ -91,8 +100,61 @@ const REPORT: SourceHealthReport = {
   },
 };
 
+const fieldSource = (id: string, name: string, over: Partial<FieldSource> = {}): FieldSource => ({
+  source_id: id,
+  name,
+  tiers: ["live"],
+  tier_words: "read live",
+  licence: "CC-BY-4.0",
+  commercial_use: "yes",
+  share_alike: false,
+  requires_api_key: false,
+  derived_from: [],
+  ...over,
+});
+
+const fieldRows = (cells: Record<string, FieldSource[]>): FieldRow[] =>
+  [
+    ["identity", "Name, number, legal form and address"],
+    ["officers", "Officers and directors"],
+    ["beneficial_owners", "Beneficial owners"],
+  ].map(([field, label]) => ({ field, label, note: `What ${label} means.`, sources: cells[field] ?? [] }));
+
+function fieldTables(code: string): FieldSourcesResponse {
+  const names: Record<string, string> = { GB: "United Kingdom", DK: "Denmark" };
+  const cvr = fieldSource("cvr_denmark", "CVR", { requires_api_key: true });
+  const ch = fieldSource("companies_house", "UK Companies House", { licence: "OGL-UK-3.0" });
+  return {
+    jurisdictions: [
+      code === "DK"
+        ? {
+            code: "DK",
+            name: "Denmark",
+            rows: fieldRows({ identity: [cvr] }),
+            subdivisions: [],
+            no_country_source: false,
+            also_names: ["CVR also names fully liable partners of a partnership."],
+          }
+        : {
+            code: "GB",
+            name: "United Kingdom",
+            rows: fieldRows({ identity: [ch], officers: [ch], beneficial_owners: [ch] }),
+            subdivisions: [],
+            no_country_source: false,
+            also_names: [],
+          },
+    ],
+    everywhere: fieldRows({
+      identity: [fieldSource("opensanctions_x", "OpenSanctions", { commercial_use: "no", licence: "CC-BY-NC-4.0" })],
+    }),
+    covered_codes: ["DK", "GB"],
+    place_names: names,
+  };
+}
+
 function renderPage(health: SourceHealthReport = REPORT) {
   fetchSourceHealth.mockResolvedValue(health);
+  fetchFieldSources.mockImplementation(async (code: string) => fieldTables(code));
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={client}>
@@ -108,7 +170,10 @@ function card(name: string | RegExp): HTMLElement {
 }
 
 describe("SourcesPage", () => {
-  beforeEach(() => fetchSourceHealth.mockReset());
+  beforeEach(() => {
+    fetchSourceHealth.mockReset();
+    fetchFieldSources.mockReset();
+  });
 
   it("summarises the sweep once it has loaded, in the four statuses", async () => {
     renderPage();
@@ -228,5 +293,34 @@ describe("SourcesPage", () => {
     // appear, because neither substitutes for the other.
     expect(within(gleif).getByText("Healthy")).toBeInTheDocument();
     expect(within(card("Bolagsverket")).getByText(/placeholder data/)).toBeInTheDocument();
+  });
+
+  it("shows which source supplies which field for the chosen country (field-sources)", async () => {
+    renderPage();
+    const table = await screen.findByRole("table", { name: "United Kingdom (GB)" });
+    const officers = within(table).getByRole("rowheader", { name: /Officers and directors/ });
+    expect(within(officers.closest("tr")!).getByText("UK Companies House")).toBeInTheDocument();
+    expect(fetchFieldSources).toHaveBeenCalledWith("GB");
+  });
+
+  it("switches country from the picker and says what no field describes", async () => {
+    renderPage();
+    const picker = await screen.findByLabelText("Country or US state");
+    await screen.findByRole("option", { name: "Denmark (DK)" });
+    await userEvent.selectOptions(picker, "DK");
+    const table = await screen.findByRole("table", { name: "Denmark (DK)" });
+    const bo = within(table).getByRole("rowheader", { name: /Beneficial owners/ }).closest("tr")!;
+    expect(within(bo).getByText("No OpenCheck source")).toBeInTheDocument();
+    expect(screen.getByText("CVR also names fully liable partners of a partnership.")).toBeInTheDocument();
+    expect(within(table).getByText("needs an API key")).toBeInTheDocument();
+  });
+
+  it("lists the every-country sources once, with their licence conditions", async () => {
+    renderPage();
+    const every = await screen.findByRole("table", { name: "Every country" });
+    expect(within(every).getByText("OpenSanctions")).toBeInTheDocument();
+    expect(within(every).getByText("non-commercial")).toBeInTheDocument();
+    // Rows no every-country source supplies are left out of that block.
+    expect(within(every).queryByText("Officers and directors")).toBeNull();
   });
 });

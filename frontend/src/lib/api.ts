@@ -879,6 +879,54 @@ export function fetchSourceHealth(): Promise<SourceHealthReport> {
   return getJson("/source-health");
 }
 
+// --- Which source supplies which field, per jurisdiction (field-sources) ---
+
+/** One source in one cell of the table (`GET /field-sources`). */
+export interface FieldSource {
+  source_id: string;
+  name: string;
+  tiers: string[];
+  /** How it is read, in words ("read from an index OpenCheck builds, then read live"). */
+  tier_words: string;
+  licence: string;
+  commercial_use: "yes" | "no" | "conditional";
+  share_alike: boolean;
+  requires_api_key: boolean;
+  /** Source ids this one republishes (OpenCorporates mirrors the registers). */
+  derived_from: string[];
+}
+
+export interface FieldRow {
+  field: string;
+  label: string;
+  note: string;
+  /** Empty means no OpenCheck source supplies the field here. */
+  sources: FieldSource[];
+}
+
+export interface FieldSourceTable {
+  code: string;
+  name: string;
+  rows: FieldRow[];
+  subdivisions: string[];
+  no_country_source: boolean;
+  /** People a source here names that none of the fields describe. */
+  also_names: string[];
+}
+
+export interface FieldSourcesResponse {
+  jurisdictions: FieldSourceTable[];
+  everywhere: FieldRow[];
+  covered_codes: string[];
+  place_names: Record<string, string>;
+}
+
+/** The field table for one jurisdiction, plus the every-country block and
+ *  the list of covered codes the picker offers. */
+export function fetchFieldSources(code: string): Promise<FieldSourcesResponse> {
+  return getJson(`/field-sources?jurisdictions=${encodeURIComponent(code.trim().toUpperCase())}`);
+}
+
 // --- Licensing compatibility matrix (the export "licensing assistant") -------
 
 export interface LicenseTerms {
