@@ -233,3 +233,21 @@ async def read_accounts(
     summary = summarise(records, pdf_years, orgnr)
     cache.put(key, summary)
     return summary
+
+
+def documents(accounts: dict[str, Any] | None) -> list[Any]:
+    """The filed accounts' PDF copy as a register document, when Brreg lists
+    one for the latest year (the "Link to registers' own documents" ticket).
+    The register gives no filing day here, so the document is undated and
+    named by its year."""
+    from .documents import make_document
+
+    if not accounts or not accounts.get("pdf_url"):
+        return []
+    year = accounts.get("year")
+    title = f"Annual accounts {year} (årsregnskap)" if year else "Annual accounts (årsregnskap)"
+    return [
+        make_document(
+            "brreg", title=title, kind="accounts", url=accounts["pdf_url"], format="pdf"
+        )
+    ]

@@ -71,6 +71,16 @@ import { SearchPanel } from "./components/SearchPanel";
 import { useSearchForm } from "./hooks/useSearchForm";
 import { useLookupStream } from "./hooks/useLookupStream";
 import { useSavedReport } from "./hooks/useSavedReport";
+import {
+  isRegisterSubject,
+  modeForRegisterSubject,
+  normaliseSubjectRef,
+  notForRegisterSubject,
+  REGISTER_MODES,
+  savedSubjectRef,
+  setSubjectParams,
+  subjectFromSearch,
+} from "./lib/registerSubject";
 
 // FullCheck (enhanced due diligence) view — lazy so Cytoscape/graph code only
 // loads when a user switches into FullCheck mode. Phase 331: every lazy part
@@ -372,7 +382,7 @@ export default function App() {
       setFocusStatementId(null);
       // A tab a saved report does not hold still opens, and says so.
       setMode(opts?.mode ?? "quick");
-      search.setLeiInput(report.lei);
+      search.setLeiInput(report.lei ?? "");
       setSavedReport(report);
       setExportPayload({
         narrative: report.payload.narrative,
@@ -407,7 +417,7 @@ export default function App() {
   >({
     mutationFn: ({ lei, refresh, mode: startMode, focus: startFocus }) =>
       new Promise((resolve, reject) => {
-        if (!isValidLei(lei)) {
+        if (!isValidLei(lei) && !isRegisterSubject(lei)) {
           reject(
             new Error(
               "Enter a 20-character ISO 17442 LEI " +
@@ -476,8 +486,10 @@ export default function App() {
     rawLei: string,
     opts?: { refresh?: boolean; mode?: CheckMode; focus?: string | null }
   ) {
-    const lei = rawLei.trim().toUpperCase();
-    search.setLeiInput(lei);
+    // An LEI, or a register subject reference (`GB-COH:OC346224`) for a
+    // company with no LEI; a register number keeps its own case.
+    const lei = normaliseSubjectRef(rawLei);
+    search.setLeiInput(isRegisterSubject(lei) ? "" : lei);
     setView("main");
     // Leaving a saved report for a live check: the address must stop saying
     // /report/{id}, or a refresh would reopen the record, not the check.
@@ -490,7 +502,7 @@ export default function App() {
       new URL(window.location.href),
       Boolean(reportIdFromPath(window.location.pathname)),
     );
-    url.searchParams.set("lei", lei);
+    setSubjectParams(url, lei);
     // A curated example's view tile asks for a mode, and the address must
     // say it (the tile's own href does), or a refresh would fall back to
     // QuickCheck. Callers that pass no mode leave `?mode=` as it was.
@@ -586,7 +598,6 @@ export default function App() {
   // On first load and on back/forward navigation, honour ?lei= in the URL.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => {
-    const fromUrl = (q: string | null) => (q ?? "").trim().toUpperCase();
     // Phase 88: /entity/{LEI}-{slug} is normally served by the backend as a
     // server-rendered page. If the SPA receives it (split-deploy fallback, or
     // a stale deep link), treat it as a deep link: normalise to the app's
@@ -601,8 +612,8 @@ export default function App() {
     if (savedId) {
       void openSavedReport(savedId, deepLinkOptions(window.location.search));
     }
-    const initial = savedId ? "" : fromUrl(new URLSearchParams(window.location.search).get("lei"));
-    if (initial && isValidLei(initial)) {
+    const initial = savedId ? "" : subjectFromSearch(window.location.search) ?? "";
+    if (initial && (isValidLei(initial) || isRegisterSubject(initial))) {
       // The mode goes *into* the lookup rather than being set beside it: the
       // mutationFn's own reset runs later and would otherwise overwrite it.
       lookupLei(initial, deepLinkOptions(window.location.search));
@@ -627,8 +638,8 @@ export default function App() {
       setPersonReport(person);
       if (person) return;
       // Back on main — honour ?lei= if present, otherwise clear results.
-      const lei = fromUrl(new URLSearchParams(window.location.search).get("lei"));
-      if (lei && isValidLei(lei)) {
+      const lei = subjectFromSearch(window.location.search);
+      if (lei && (isValidLei(lei) || isRegisterSubject(lei))) {
         lookupLei(lei, deepLinkOptions(window.location.search));
       } else {
         // Navigated back to the landing page — clear the result view.
@@ -1004,7 +1015,7 @@ export default function App() {
   }, []);
 
   const runLiveFromSaved = useCallback(() => {
-    if (savedReport) lookupLei(savedReport.lei);
+    if (savedReport) lookupLei(savedSubjectRef(savedReport));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [savedReport]);
 
@@ -1039,7 +1050,10 @@ export default function App() {
     />
   );
 
-  const modeTabs = <ModeTabs mode={mode} onSelect={selectMode} />;
+  const registerSubject = Boolean(streamingLei && isRegisterSubject(streamingLei));
+  const modeTabs = (
+    <ModeTabs mode={mode} onSelect={selectMode} modes={registerSubject ? REGISTER_MODES : undefined} />
+  );
 
   // The two "part of this report did not run" notices, drawn as the bottom
   // strip of the subject-and-verdict card. They used to sit between the mode
@@ -1262,7 +1276,7 @@ export default function App() {
             onPdf={downloadPdf}
             onMarkdown={downloadMarkdown}
             exportError={exportError}
-            onOpenWatchlist={() => navigate("watchlist")}
+            onOpenWatchlist={registerSubject ? undefined : () => navigate("watchlist")}
             savedShare={
               savedReport
                 ? { url: savedReportShareUrl(savedReport.report_id) }
@@ -1363,6 +1377,17 @@ export default function App() {
               />
             </PanelCard>
           </div>
+        ) : registerSubject && !modeForRegisterSubject(mode) ? (
+          <div id={`panel-${mode}`} role="tabpanel" aria-labelledby={`tab-${mode}`} tabIndex={-1}>
+            <PanelCard>
+              <ModeBlurb mode={mode} />
+              <PanelSection>
+                <p className="text-oo-small text-oo-muted max-w-prose">
+                  {notForRegisterSubject(modeLabel(mode))}
+                </p>
+              </PanelSection>
+            </PanelCard>
+          </div>
         ) : mode === "full" && streamingLei ? (
           <div id="panel-full" role="tabpanel" aria-labelledby="tab-full" tabIndex={-1}>
             <PanelCard>
@@ -1377,7 +1402,7 @@ export default function App() {
                     savedStatements={savedNetwork}
                     knowabilityChain={knowabilityChain}
                     integratedOwnership={integratedOwnership}
-                    onOpenSubsidiaries={() => selectMode("subsidiaries")}
+                    onOpenSubsidiaries={registerSubject ? undefined : () => selectMode("subsidiaries")}
                     onPanelError={(e) => setPanelErrors((prev) => mergePanelError(prev, e))}
                     onPanelRecovered={(panel) =>
                       setPanelErrors((prev) => clearPanelError(prev, panel))
@@ -1456,7 +1481,7 @@ export default function App() {
                       onRecovered={(panel) =>
                         setPanelErrors((prev) => clearPanelError(prev, panel))
                       }
-                      onOpenSubsidiaries={() => selectMode("subsidiaries")}
+                      onOpenSubsidiaries={registerSubject ? undefined : () => selectMode("subsidiaries")}
                       disclosureStatus={disclosureStatus}
                     />
                   </Suspense>
@@ -1520,7 +1545,7 @@ export default function App() {
                   savedReport={savedReport}
                   savedNarrative={savedNarrative}
                   onExportPayload={setExportPayload}
-                  onRetrySource={retrySource}
+                  onRetrySource={registerSubject ? undefined : retrySource}
                   retryingSources={retryingSources}
                   onPanelError={(e) => setPanelErrors((prev) => mergePanelError(prev, e))}
                   onPanelRecovered={(panel) => setPanelErrors((prev) => clearPanelError(prev, panel))}

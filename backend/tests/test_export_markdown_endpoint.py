@@ -107,7 +107,9 @@ def test_export_markdown_falls_back_to_stored_dispositions(monkeypatch, tmp_path
     assert "**[Accepted" in r.text
 
 
-def test_export_markdown_requires_lei():
+def test_export_markdown_requires_a_subject():
+    # An LEI, a register scheme + id (a company with no LEI), or a saved report.
     client = TestClient(app)
     r = client.post("/export/markdown", json={})
-    assert r.status_code == 422
+    assert r.status_code == 400
+    assert "register scheme and id" in r.json()["detail"]

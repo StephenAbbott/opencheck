@@ -45,7 +45,11 @@ class SaveRequest(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    lei: str = Field(..., min_length=20, max_length=40)
+    lei: str | None = Field(default=None, min_length=20, max_length=40)
+    #: For a company with no LEI (the no-LEI search ticket): the register
+    #: scheme and number the check was anchored on, as /lookup-register took them.
+    scheme: str | None = Field(default=None, max_length=40)
+    id: str | None = Field(default=None, max_length=80)
     run_completed_at: str = Field(
         ...,
         max_length=64,
@@ -144,12 +148,23 @@ async def open_for_export(report_id: str, lei: str | None = None) -> SavedForExp
     except sr.SavedReportError as exc:
         raise _refuse(exc) from exc
     if lei is not None and lei.strip().upper() != meta["lei"]:
+        named = meta["lei"] or f"{meta.get('scheme')} {meta.get('id')}"
         raise HTTPException(
             status_code=400,
-            detail=f"Saved report {report_id} is for {meta['lei']}, not {lei.strip().upper()}.",
+            detail=f"Saved report {report_id} is for {named}, not {lei.strip().upper()}.",
         )
     payload = json.loads(data)
-    response = fold_lookup_events(meta["lei"], sr.deserialise_events(payload.get("events") or []))
+    events = sr.deserialise_events(payload.get("events") or [])
+    if meta["lei"] is None and meta.get("scheme"):
+        # A company with no LEI: the register fold, so ``lei`` is None and
+        # ``scheme`` / ``id`` say what the report was anchored on.
+        from .lookup import fold_register_lookup_events
+
+        response: Any = fold_register_lookup_events(
+            meta["scheme"], meta.get("id") or "", events
+        )
+    else:
+        response = fold_lookup_events(meta["lei"], events)
     saved = {
         "report_id": meta["report_id"],
         "content_hash": meta["content_hash"],
@@ -180,6 +195,8 @@ async def save_report(request: Request, response: Response, body: SaveRequest) -
             sr.save_from_replay,
             store,
             lei=body.lei,
+            scheme=body.scheme,
+            id=body.id,
             run_completed_at=body.run_completed_at,
             deepen_top=body.deepen_top,
             narrative_run_id=body.narrative_run_id,
@@ -210,7 +227,7 @@ async def saved_report_json(request: Request, report_id: str) -> Response:
             **NOINDEX,
             "X-OpenCheck-Content-SHA256": meta["content_hash"],
             "Content-Disposition": (
-                f'attachment; filename="opencheck-saved-{meta["lei"]}-{meta["saved_at"][:10]}.json"'
+                f'attachment; filename="opencheck-saved-{sr.subject_slug(meta)}-{meta["saved_at"][:10]}.json"'
             ),
             "Cache-Control": "private, max-age=60",
         },

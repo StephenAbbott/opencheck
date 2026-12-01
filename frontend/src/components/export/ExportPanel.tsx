@@ -1,4 +1,5 @@
 import { useRef, useState, type ReactNode } from "react";
+import { parseRegisterSubject, registerSubjectLabel } from "../../lib/registerSubject";
 import { useQuery } from "@tanstack/react-query";
 import {
   EXPORT_FORMATS,
@@ -280,7 +281,12 @@ export function ExportPanel({
   });
   const a = saved ? saved.licensing : licensing.data?.assessment;
 
-  const href = exportUrl(lei, format, { subsidiaries, savedReportId: saved?.reportId ?? null });
+  // A company with no LEI (`SCHEME:id`): no GLEIF subsidiary network to add.
+  const noLei = parseRegisterSubject(lei);
+  const href = exportUrl(lei, format, {
+    subsidiaries: subsidiaries && !noLei,
+    savedReportId: saved?.reportId ?? null,
+  });
 
   // Arrow keys move the selection and the focus together, which is what the
   // radiogroup pattern specifies and what makes the chips usable in a screen
@@ -380,7 +386,7 @@ export function ExportPanel({
               >
                 Download the saved JSON
               </a>
-            ) : (
+            ) : noLei ? null : (
               <label className="flex items-center gap-2 text-oo-small text-oo-muted cursor-pointer select-none">
                 <input
                   type="checkbox"
@@ -398,9 +404,11 @@ export function ExportPanel({
             <p className="text-oo-meta text-oo-muted leading-[1.6] max-w-[70ch]">
               Exports for{" "}
               {legalName ? <span>{legalName} (</span> : null}
-              <span className="font-mono">{lei}</span>
-              {legalName ? <span>)</span> : null}. {LIVE_DOWNLOADS} The subsidiary network is
-              off by default — a large corporate group can add hundreds of statements.
+              <span className="font-mono">{noLei ? registerSubjectLabel(noLei) : lei}</span>
+              {legalName ? <span>)</span> : null}. {LIVE_DOWNLOADS}{" "}
+              {noLei
+                ? "The GLEIF subsidiary network needs an LEI, so it cannot be added."
+                : "The subsidiary network is off by default — a large corporate group can add hundreds of statements."}
             </p>
           )}
         </div>

@@ -277,12 +277,14 @@ _SAVED_NOINDEX = {"X-Robots-Tag": "noindex, nofollow"}
 
 async def _saved_summary(report_id: str) -> tuple[str, str | None, list[dict[str, Any]], str, str]:
     """(lei, legal_name, risk_signals, saved_at, report_path) for a saved report."""
+    from ..saved_reports import subject_ref as sr_subject_ref
     from .saved_reports import open_for_export
 
     opened = await open_for_export(report_id)
     resp = opened.response
     return (
-        resp.lei or opened.meta["lei"],
+        # An LEI, or ``SCHEME:id`` for a company with no LEI (the card says which).
+        resp.lei or sr_subject_ref(opened.meta),
         resp.legal_name,
         list(resp.risk_signals or []),
         opened.saved["saved_at"],

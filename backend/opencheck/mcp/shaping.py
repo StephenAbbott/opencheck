@@ -78,6 +78,15 @@ def _sources_summary(
             continue
         if not h.is_stub:
             row["found"] = True
+        # Links to the register's own documents (filed accounts, a gazette's
+        # act, a filing), newest first. OpenCheck has not read them; only a
+        # source that lists some carries the key.
+        docs = [d.model_dump() if hasattr(d, "model_dump") else d for d in getattr(h, "documents", None) or []]
+        if docs:
+            row.setdefault("documents", []).extend(docs)
+            row["documents_total"] = row.get("documents_total", 0) + (
+                getattr(h, "documents_total", 0) or len(docs)
+            )
     for sid, msg in (errors or {}).items():
         by_source.setdefault(sid, {"id": sid, "found": False})["error"] = msg
 

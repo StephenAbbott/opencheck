@@ -257,6 +257,15 @@ export function ApiPage() {
           <ApiEndpoint path="/stream?q=<query>&kind=<...>">
             The same search, streamed as Server-Sent Events.
           </ApiEndpoint>
+          <ApiEndpoint path="/search/registers?q=<name>">
+            A name search on the national registers alone, for a company GLEIF holds
+            no LEI for. Each row carries the <code className={mono}>scheme</code> and{" "}
+            <code className={mono}>id</code> that{" "}
+            <code className={mono}>/lookup-register</code> takes, the register&apos;s own
+            status, and the LEI GLEIF files for that number where it files one.{" "}
+            <code className={mono}>/search/registers/stream</code> streams one register
+            at a time.
+          </ApiEndpoint>
           <ApiEndpoint path="/report?q=<query>&kind=<...>">
             One-shot free-text synthesis (the pre-LEI flow): search, reconcile, deepen
             the top hits, assess risk.

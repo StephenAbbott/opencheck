@@ -44,7 +44,7 @@ from .openapi_docs import build_openapi
 from .static_cache import DownloadNoStoreMiddleware, spa_cache_control
 from .ratelimit import limiter, rate_limit_exceeded_handler
 from .secret_scrub import safe_message
-from .routers import health, search, lookup, expand, national_id, export, narrative, securities, history, nz_associations, person_check, share, subsidiaries, entity_pages, batch, watch, saved_reports, knowability, field_sources as field_sources_router, leads, blog as blog_router, daily_changes as daily_changes_router
+from .routers import health, search, lookup, expand, national_id, export, narrative, securities, history, nz_associations, person_check, share, subsidiaries, entity_pages, batch, watch, saved_reports, knowability, field_sources as field_sources_router, leads, blog as blog_router, daily_changes as daily_changes_router, register_search as register_search_router
 from .routers.search import _ch_ra_code as _ch_ra_code  # re-exported for backward compat
 
 log = logging.getLogger(__name__)
@@ -119,6 +119,20 @@ async def _warm_caches_background() -> None:
         raise
     except Exception as exc:  # noqa: BLE001
         log.warning("Entity pages DB warm-up failed (503s until present): %s", exc)
+
+    # The register name search's LEI bridge: build the register-number → LEI
+    # table from the mirror (in a subprocess) when it is missing or was built
+    # from another full build. Until then a register row says its LEI was not
+    # checked.
+    try:
+        from .gleif_local_ids import ensure_built
+
+        stats = await asyncio.to_thread(ensure_built)
+        log.info("GLEIF local-id table: %s", stats)
+    except asyncio.CancelledError:
+        raise
+    except Exception as exc:  # noqa: BLE001
+        log.warning("GLEIF local-id table warm-up failed: %s", exc)
 
     # Phase 222: Serbia's APR company register index — download and index the
     # register when absent, and check for a newer monthly cut once the one
@@ -879,6 +893,7 @@ app.add_middleware(ClientScopeMiddleware)
 app.add_middleware(DownloadNoStoreMiddleware)
 
 app.include_router(health.router)
+app.include_router(register_search_router.router)
 app.include_router(search.router)
 app.include_router(lookup.router)
 app.include_router(expand.router)

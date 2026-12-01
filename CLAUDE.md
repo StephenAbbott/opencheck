@@ -487,6 +487,47 @@ cold disk, ~2 s warm). Things that will be re-derived otherwise:
   `LIKE '%…%'` (`jar_lithuania`, `onrc_romania`, `cyprus_drcor`, …); off the
   loop they cost wall time, not the loop — fix each with its next rebuild.
 
+### A register name search for companies with no LEI (the no-LEI search ticket, Step 1, 1 Dec 2026)
+
+`opencheck/register_search.py`, `routers/register_search.py`,
+`opencheck/gleif_local_ids.py`. `GET /search/registers?q=` asks the
+registers alone. Things that will be re-derived otherwise:
+
+- **Two tiers, two lists, nothing else** (Stephen, 1 Dec 2026):
+  `INDEX_SOURCES` (local indexes, `INDEX_BUDGET_S` 1.5 s) and
+  `LIVE_SOURCES` (fast register APIs, `LIVE_BUDGET_S` 6 s, behind
+  `LIVE_QUOTA` 30/minute per address; a query under three characters asks
+  none). Never KvK, OpenCorporates or a non-register; `borme`,
+  `onrc_romania` and `oece_rnp` are left out on purpose. Every listed source
+  must own a register hop (`test_every_listed_source_is_a_register_with_a_hop`).
+- **A row is a next step**: its `register.scheme` / `register.id` are the
+  hop's scheme and the hop's own normalised number, so `/lookup-register`
+  takes them as given. A stub, a `fuzzy` match or a hit no hop follows is
+  dropped; rows naming one `(scheme, id)` fold.
+- **The LEI bridge is a file beside the mirror**, `gleif_local_ids.sqlite`
+  — not a mirror table: the mirror's full build is stdlib-only and the hop
+  normalisers live in the adapters. Built in a **subprocess** at boot when
+  missing or when the mirror's `meta.built_at` moved (a 3.4M-row scan in a
+  thread would hold the GIL), kept current by `mirror_refresh.apply_delta`
+  (`on_delta`). Only numbers a hop follows are stored. No file → `leis_for`
+  is `None` → `lei_checked: false`, never "no LEI"; several LEIs on one
+  number → `lei_candidates`, never a choice.
+- **The web page (Steps 2 and 3).** `lib/registerSearch.ts` +
+  `components/RegisterResults.tsx`: a name search streams the registers
+  beside GLEIF; rows with no LEI and no `lei_candidates` sit under GLEIF's
+  results, "On national registers (no LEI)", as links to `/?scheme=&id=`.
+  `lib/registerSubject.ts` is the one place the page tells a register subject
+  (`SCHEME:id`, carried in `streamingLei` where an LEI run carries the LEI)
+  from an LEI — never by the string's length. Offered: QuickCheck, FullCheck,
+  BackgroundCheck (`REGISTER_MODES`), exports, saved reports. Not offered,
+  said in `NO_LEI_SENTENCE`: watchlist, live share card, AI summary (also
+  securities, per-source retry, the GLEIF subsidiary network). The backend
+  takes `scheme` + `id` on `/saved-reports`, `/export`, `/export/pdf|markdown`;
+  a saved report keeps `SCHEME:id` in its `lei` column and serves `lei: null`
+  with `scheme`/`id`. Report wording reads `reporting/subject.py`. The
+  National ID tab's "check it on the register" sends `REG-<country>`;
+  `NO_REGISTER_CHECK` (CA, NL) is pinned by `test_register_reports.py`.
+
 ### OpenAleph: FtM /match step, percolation + mentions enrichment
 
 - The OpenAleph strategy cascade is: leiCode → OC URL → registration

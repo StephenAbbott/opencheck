@@ -33,7 +33,7 @@ from urllib.parse import quote
 import httpx
 
 from .. import degradation, psc_graph, signalstats
-from ..bods.ch_filings import FILING_CATEGORIES
+from ..bods.ch_filings import DOCUMENT_CATEGORIES, FILING_CATEGORIES
 from ..cache import Cache
 from ..config import get_settings
 from ..http import build_client
@@ -188,6 +188,14 @@ def _filing_history_path(number: str) -> str:
 
 def _filing_history_key(number: str) -> str:
     return f"{_CACHE_NS}/company/{number}/filing-history-psc"
+
+
+def _documents_history_path(number: str) -> str:
+    return f"/company/{number}/filing-history?category={DOCUMENT_CATEGORIES}"
+
+
+def _documents_history_key(number: str) -> str:
+    return f"{_CACHE_NS}/company/{number}/filing-history-docs"
 
 
 def _looks_like_company_number(value: str) -> bool:
@@ -490,7 +498,10 @@ class CompaniesHouseAdapter(SourceAdapter):
         stats.predicted = len(predicted)
         sem = asyncio.Semaphore(_PREFETCH_CONCURRENCY)
         await asyncio.gather(
-            *(self._prefetch_company(n, stats, sem) for n in [number, *sorted(predicted)])
+            *(
+                self._prefetch_company(n, stats, sem, subject=n == number)
+                for n in [number, *sorted(predicted)]
+            )
         )
         stats.prefetch_seconds = time.monotonic() - started
         graph_meta = {
@@ -500,7 +511,12 @@ class CompaniesHouseAdapter(SourceAdapter):
         return predicted, graph_meta
 
     async def _prefetch_company(
-        self, number: str, stats: _WalkStats, sem: asyncio.Semaphore
+        self,
+        number: str,
+        stats: _WalkStats,
+        sem: asyncio.Semaphore,
+        *,
+        subject: bool = False,
     ) -> None:
         """Warm the cache with one company's four register records. A
         failure here is not a failure of the lookup: the walk asks again,
@@ -541,8 +557,12 @@ class CompaniesHouseAdapter(SourceAdapter):
                 stats.prefetched.add(cache_key)
 
         await asyncio.gather(*(one(path, key, paged) for path, key, paged in paths))
-        # The filing history is read only for a company with PSCs on file (as
-        # the walk reads it), so it waits for the PSC list the gather warmed.
+        # The subject's filing history is read whatever it holds, with its
+        # accounts (``_filing_history``); any other company's only when it
+        # has PSCs on file, so it waits for the PSC list the gather warmed.
+        if subject:
+            await one(_documents_history_path(number), _documents_history_key(number), True)
+            return
         pscs = self._cache.get_payload(f"{_CACHE_NS}/company/{number}/pscs")
         if pscs is not None and (pscs[0].get("items") or []):
             await one(_filing_history_path(number), _filing_history_key(number), True)
@@ -610,7 +630,7 @@ class CompaniesHouseAdapter(SourceAdapter):
                 raise
 
         exemptions = await self._exemptions(number, pscs, depth=depth, stats=stats)
-        filing_history = await self._filing_history(number, pscs, stats)
+        filing_history = await self._filing_history(number, pscs, stats, subject=depth == 0)
 
         for psc in pscs.get("items") or []:
             if psc.get("ceased_on"):
@@ -676,10 +696,16 @@ class CompaniesHouseAdapter(SourceAdapter):
         }
 
     async def _filing_history(
-        self, number: str, pscs: dict[str, Any], stats: _WalkStats | None
+        self,
+        number: str,
+        pscs: dict[str, Any],
+        stats: _WalkStats | None,
+        *,
+        subject: bool = False,
     ) -> dict[str, Any] | None:
-        """The company's PSC, incorporation and confirmation-statement filings,
-        for matching each PSC to the filing that notified it (the
+        """The company's PSC, incorporation and confirmation-statement filings
+        (and, for the subject, its accounts), for matching each PSC to the
+        filing that notified it (the
         declarant-and-filing-provenance ticket; ``bods/ch_filings.py``).
 
         Read only for a company with PSCs on file — a company with none has
@@ -687,14 +713,19 @@ class CompaniesHouseAdapter(SourceAdapter):
         bundle carries ``opencheck_unavailable`` and the PSC edges simply
         carry no filing (Stephen, 3 Nov 2026). Never cached when it fails.
         """
-        if not (pscs.get("items") or []):
+        if subject:
+            # The subject's history is read whether or not it has PSCs, and
+            # with its accounts too: the card links the register's own
+            # documents from it (the "Link to registers' own documents"
+            # ticket, ``ch_filings.documents``). PSC matching reads the same
+            # answer — the three PSC categories are in it.
+            path, key = _documents_history_path(number), _documents_history_key(number)
+        elif not (pscs.get("items") or []):
             return None
+        else:
+            path, key = _filing_history_path(number), _filing_history_key(number)
         try:
-            return await self._get_list(
-                _filing_history_path(number),
-                cache_key=_filing_history_key(number),
-                stats=stats,
-            )
+            return await self._get_list(path, cache_key=key, stats=stats)
         except httpx.HTTPError as exc:
             log.warning("companies_house: filing history for %s not read: %s", number, exc)
             reason = (

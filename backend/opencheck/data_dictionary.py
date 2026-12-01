@@ -915,6 +915,12 @@ API_MODELS: tuple[tuple[str, tuple[str, ...], str, str], ...] = (
         "Every source that answered contributes one `SourceHit` to `hits[]`; `SourceInfo` is the static metadata `/sources` lists per adapter.",
     ),
     (
+        "sources.documents",
+        ("RegisterDocument",),
+        "`hits[].documents[]`",
+        "A link to one of the register's own documents about the subject — filed accounts, a gazette's act, a filing. Built from what the source already read; OpenCheck never fetches or stores the document.",
+    ),
+    (
         "routers.lookup",
         ("DeepenResponse", "LookupSourceResponse"),
         "`GET /deepen` and `GET /lookup-source`",
@@ -1004,6 +1010,7 @@ STRICT_MODELS: frozenset[str] = frozenset({
     "RegisterLookupResponse",
     "SourceHit",
     "SourceInfo",
+    "RegisterDocument",
     "DeepenResponse",
     "LookupSourceResponse",
     "SearchResponse",

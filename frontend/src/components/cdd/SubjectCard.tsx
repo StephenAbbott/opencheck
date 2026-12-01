@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { ExportMenu } from "../export/ExportMenu";
 import { WatchButton } from "./WatchButton";
+import { NO_LEI_SENTENCE, parseRegisterSubject, registerSubjectLabel } from "../../lib/registerSubject";
 import { trackEvent } from "../../lib/analytics";
 import { BASE_URL, type PrimaryListing } from "../../lib/api";
 import { LISTING_EXPLANATION, LISTING_LABEL, listingView } from "../../lib/listing";
@@ -131,6 +132,11 @@ export function SubjectCard({
   const [copied, setCopied] = useState(false);
   const shareUrl = savedShare?.url ?? `${BASE_URL || "https://api.opencheck.world"}/share/${lei}`;
   const cc = (jurisdiction || "").trim().toLowerCase().split("-")[0];
+  // A company with no LEI, checked by its register number: the identity line
+  // names the number, and the live share card (keyed on an LEI) is not offered.
+  const register = parseRegisterSubject(lei);
+  const identity = register ? registerSubjectLabel(register) : `LEI ${lei}`;
+  const canShare = !register || Boolean(savedShare);
   const listed = listingView(listing);
 
   return (
@@ -145,7 +151,7 @@ export function SubjectCard({
               right-hand column — that overflow is what made the identifier
               badge appear to cover the name on phones. */}
           <h2 className="font-head font-bold text-oo-ink mt-2 leading-tight break-words text-[clamp(1.25rem,2.5vw,1.6rem)]">
-            {legalName || `LEI ${lei}`}
+            {legalName || identity}
           </h2>
           {/* Identity line — small and muted so the card stays airy on mobile. */}
           <p className="mt-1.5 flex items-center gap-2 flex-wrap text-oo-meta text-oo-muted">
@@ -164,7 +170,8 @@ export function SubjectCard({
               </span>
             )}
             {cc && <span aria-hidden>·</span>}
-            <span className="font-mono break-all">LEI {lei}</span>
+            <span className="font-mono break-all">{identity}</span>
+            {register && <span>· no LEI</span>}
             {/* Links straight to this entity's raw JSON — the same
                 /lookup?lei= the app itself calls. Scoped to the LEI it sits
                 beside, so it lives in the identity row rather than the
@@ -243,12 +250,16 @@ export function SubjectCard({
           <ExportMenu
             label="Share and export"
             variant="primary"
-            onShare={() => {
-              navigator.clipboard?.writeText(shareUrl);
-              trackEvent("share_link");
-              setCopied(true);
-              window.setTimeout(() => setCopied(false), 1500);
-            }}
+            onShare={
+              canShare
+                ? () => {
+                    navigator.clipboard?.writeText(shareUrl);
+                    trackEvent("share_link");
+                    setCopied(true);
+                    window.setTimeout(() => setCopied(false), 1500);
+                  }
+                : undefined
+            }
             shareCopied={copied}
             pdfBusy={pdfBusy}
             mdBusy={mdBusy}
@@ -261,11 +272,15 @@ export function SubjectCard({
             save={save}
             note={note}
           />
-          {onOpenWatchlist && (
+          {onOpenWatchlist && !register && (
             <WatchButton lei={lei} onOpenWatchlist={onOpenWatchlist} onboardingReportId={onboardingReportId} />
           )}
         </div>
       </div>
+
+      {register && (
+        <p className="mt-3 text-oo-small text-oo-muted max-w-prose">{NO_LEI_SENTENCE}</p>
+      )}
 
       {/* Phase 215 shipped a sentence here saying what Watch commits to;
           Stephen removed it the same day — too much text in the subject

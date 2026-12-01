@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 657** — The Sources page gained a "By country" view showing which source supplies which field for each country and US state OpenCheck reads.
+**Latest: Phase 661** — The search panel now lists companies the national registers hold with no LEI, under GLEIF's results, and opens a report anchored on the register number with QuickCheck, FullCheck, BackgroundCheck, the exports and saved reports.
 
 → [Full development history](docs/status.md)
 

@@ -1,8 +1,9 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { searchByNationalId, type GleifSearchResult } from "../lib/gleifNationalId";
 import { searchGleifByName, type NameSearchResult, type SearchCursor } from "../lib/gleifNameSearch";
-import { fetchLegalForms } from "../lib/api";
+import { BASE_URL, fetchLegalForms } from "../lib/api";
+import { streamRegisterSearch, type RegisterSearchState } from "../lib/registerSearch";
 import type { EntityFilters, LegalFormList } from "../lib/searchFilters";
 import { validateNationalId } from "../lib/raCodes";
 
@@ -80,9 +81,33 @@ export function useSearchForm() {
     },
   });
 
+  // ── The national registers, for companies with no LEI ────────────────────
+  // Asked beside GLEIF on every name search; its rows with no LEI are shown
+  // in their own section under GLEIF's results (lib/registerSearch).
+  const [registerSearch, setRegisterSearch] = useState<RegisterSearchState | null>(null);
+  const closeRegisterSearch = useRef<(() => void) | null>(null);
+  function stopRegisterSearch() {
+    closeRegisterSearch.current?.();
+    closeRegisterSearch.current = null;
+  }
+  useEffect(() => stopRegisterSearch, []);
+
   /** Run a company-name search with the filters as they stand. */
   function runNameSearch(q: string) {
     nameSearchMutation.mutate({ q, filters });
+    stopRegisterSearch();
+    const query = q.trim();
+    if (!query) {
+      setRegisterSearch(null);
+      return;
+    }
+    closeRegisterSearch.current = streamRegisterSearch(BASE_URL, query, setRegisterSearch);
+  }
+
+  /** Clear the register rows (a pick, or a new tab). */
+  function clearRegisterSearch() {
+    stopRegisterSearch();
+    setRegisterSearch(null);
   }
 
   /** "Show the next 10" / "Keep looking": continue the search on screen. */
@@ -158,6 +183,7 @@ export function useSearchForm() {
   function reset() {
     nameSearchMutation.reset();
     nationalIdSearchMutation.reset();
+    clearRegisterSearch();
     setLeiInput("");
     setNameQuery("");
     setNationalIdQuery("");
@@ -192,6 +218,8 @@ export function useSearchForm() {
     nationalIdSearchMutation,
     runNameSearch,
     loadMoreNames,
+    registerSearch,
+    clearRegisterSearch,
     filters,
     setFilters,
     filtersOpen,

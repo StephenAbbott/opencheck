@@ -36,6 +36,11 @@ from ..findings import (
 from ..provenance import Provenance
 from ..ui_dates import ui_date
 from ..sources import REGISTRY, SearchKind, SourceHit
+from ..bods.ch_filings import documents as ch_documents
+from ..sources.borme import documents as borme_documents
+from ..sources.brreg_accounts import documents as brreg_documents
+from ..sources.documents import RegisterDocument
+from ..sources.documents import cut as cut_documents
 
 
 @dataclass
@@ -88,7 +93,9 @@ def _hit(
     raw: dict[str, Any],
     is_stub: bool = False,
     finding: str | None = None,
+    documents: list[RegisterDocument] | None = None,
 ) -> SourceHit:
+    kept, total = cut_documents(documents or [])
     return SourceHit(
         source_id=source_id,
         hit_id=hit_id,
@@ -99,6 +106,8 @@ def _hit(
         identifiers=identifiers,
         raw=raw,
         is_stub=is_stub,
+        documents=kept,
+        documents_total=total,
     )
 
 
@@ -128,6 +137,7 @@ def _bh_companies_house(r: dict, local_id: str, ctx: _LookupCtx) -> SourceHit:
         # not just the profile that becomes ``raw``.
         finding=finding_companies_house(r),
         identifiers={"gb_coh": local_id}, raw=p,
+        documents=ch_documents(r.get("company_number") or local_id, r.get("filing_history")),
     )
 
 
@@ -290,6 +300,7 @@ def _bh_brreg(r: dict, local_id: str, ctx: _LookupCtx) -> SourceHit:
         summary=f"NO-ORGNR {local_id}",
         identifiers={"no_orgnr": local_id}, raw=e,
         finding=finding_brreg(r),
+        documents=brreg_documents(r.get("accounts")),
     )
 
 
@@ -1144,6 +1155,7 @@ def _bh_borme(r: dict, local_id: str, ctx: _LookupCtx) -> SourceHit:
         summary=" · ".join(segments),
         finding=finding_borme(r),
         identifiers={"es_hoja": sheet}, raw=r,
+        documents=borme_documents(r),
     )
 
 

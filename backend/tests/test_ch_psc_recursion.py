@@ -16,6 +16,8 @@ record every corporate PSC that was *not* followed with a reason.
 
 from __future__ import annotations
 
+import re
+
 import logging
 from typing import Any
 
@@ -198,19 +200,26 @@ def _mock_company(httpx_mock: HTTPXMock, number: str, pscs: list[dict[str, Any]]
         status_code=404,
         json={"errors": [{"error": "not-found"}]},
     )
-    if pscs:
-        # A company with PSCs on file is also asked for its PSC filings
-        # (the declarant-and-filing-provenance ticket, ``bods/ch_filings.py``).
-        _mock_filing_history(httpx_mock, number)
+    # A company with PSCs on file is also asked for its PSC filings (the
+    # declarant-and-filing-provenance ticket, ``bods/ch_filings.py``); the
+    # subject is asked for its filing history whatever it holds, with its
+    # accounts (the register-documents ticket), so the mock is optional for a
+    # company with none.
+    _mock_filing_history(httpx_mock, number, optional=not pscs)
 
 
-def _mock_filing_history(httpx_mock: HTTPXMock, number: str) -> None:
+def _mock_filing_history(httpx_mock: HTTPXMock, number: str, *, optional: bool = False) -> None:
+    """The company's filing history, asked for either way: the PSC categories
+    (a company up the chain) or with its accounts too (the subject)."""
     httpx_mock.add_response(
-        url=(
-            f"{_API}/company/{number}/filing-history?category={FILING_CATEGORIES}"
-            "&items_per_page=100&start_index=0"
+        url=re.compile(
+            re.escape(f"{_API}/company/{number}/filing-history?category=")
+            + r"(accounts,)?"
+            + re.escape(f"{FILING_CATEGORIES}&items_per_page=100&start_index=0")
+            + "$"
         ),
         json={"filing_history_status": "filing-history-available", "total_count": 0, "items": []},
+        is_optional=optional,
     )
 
 

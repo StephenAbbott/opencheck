@@ -1,4 +1,5 @@
 import { useCallback, useMemo } from "react";
+import { isRegisterSubject } from "../../lib/registerSubject";
 import type {
   BodsBreakdown,
   CrossSourceLink,
@@ -132,7 +133,9 @@ export default function QuickCheckPanel({
   savedReport: SavedReport | null;
   savedNarrative: ReportExportPayload | null;
   onExportPayload: (payload: ReportExportPayload) => void;
-  onRetrySource: (sourceId: string) => void;
+  /** Absent for a company checked by its register number: /lookup-source is
+   *  keyed on an LEI. */
+  onRetrySource?: (sourceId: string) => void;
   retryingSources: Set<string>;
   onPanelError: (e: PanelError) => void;
   onPanelRecovered: (panel: PanelId) => void;
@@ -256,7 +259,9 @@ export default function QuickCheckPanel({
           a reader arriving on a shared link has no other way to find out
           which of the four they are looking at. */}
       <ModeBlurb mode="quick" />
-      {(
+      {/* The AI summary is keyed on an LEI: a company checked by its
+          register number has none (lib/registerSubject.ts). */}
+      {!isRegisterSubject(lei) && (
         <NarrativePanel
           lei={lei}
           onExportPayload={onExportPayload}
@@ -531,7 +536,7 @@ export default function QuickCheckPanel({
                   subjectSignals={riskSignals}
                   bodsCountMap={bodsCountMap}
                   bodsBreakdownMap={bodsBreakdownMap}
-                  onRetry={b.error && !savedReport ? () => onRetrySource(b.sourceId) : undefined}
+                  onRetry={b.error && !savedReport && onRetrySource ? () => onRetrySource(b.sourceId) : undefined}
                   retrying={retryingSources.has(b.sourceId)}
                   liveness={sourceLiveness[b.sourceId]}
                   disclosure={disclosureStatus?.sources[b.sourceId]}
@@ -586,7 +591,7 @@ export default function QuickCheckPanel({
         </PanelSection>
       )}
 
-      {lei && !savedReport && (
+      {lei && !savedReport && !isRegisterSubject(lei) && (
         <SecuritiesSection
           lei={lei}
           onError={onPanelError}

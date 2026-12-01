@@ -587,3 +587,10 @@ def test_a_record_only_source_beside_a_people_source_is_not_named_for_officers()
     assert names["anaf_romania"].reads_people is False
     if "officers and registered holdings" in st.sentence:
         assert names["anaf_romania"].name not in st.sentence
+
+
+def test_no_published_threshold_is_marked_unconfirmed() -> None:
+    """The sync leaves out a threshold the Notion table marks "legal wording
+    to confirm" (read off a comparison chart, not the law)."""
+    for code, j in JURISDICTIONS.items():
+        assert "to confirm" not in (j.bo_register.threshold_wording or "").lower(), code
