@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 655** — Name search runs every local register index off the event loop, gives each source a time budget and counts how long each one takes.
+**Latest: Phase 656** — Search statistics now name any source whose search runs on the event loop long enough to hold up other requests.
 
 → [Full development history](docs/status.md)
 
