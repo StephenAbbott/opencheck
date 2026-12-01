@@ -826,3 +826,41 @@ def test_an_index_row_built_before_the_tail_rule_is_read_right():
     assert row["name"].endswith("керівник")  # the input is not mutated
     clean = {"edrpou": "x", "seq": 1, "name": "ОЛІЙНИК ОКСАНА ВІКТОРІВНА", "role": "x - представник"}
     assert strip_role_tail(clean) is clean
+
+
+# --- the name index (the search-speed ticket, 1 Dec 2026) -----------------
+
+
+@pytest.fixture
+def fts_adapter(tmp_path: Path):
+    """The fixture index with the builder's ``entity_fts`` added."""
+    from scripts.build_edr_ukraine_index import NAME_FTS
+
+    path = tmp_path / "edr_ukraine.sqlite"
+    conn = _make_db(path)
+    conn.executescript(NAME_FTS)
+    conn.close()
+    _point_at(path)
+    yield EdrUkraineAdapter()
+    _point_at(None)
+
+
+@pytest.mark.asyncio
+async def test_search_reads_the_name_index_when_the_build_has_one(fts_adapter):
+    """Whole words, case-folded, Cyrillic included — not a scan of every
+    name, which is what ``name LIKE '%…%'`` was."""
+    conn = edr_ukraine._shared_conn()
+    assert conn is not None and edr_ukraine._has_name_fts(conn) is True
+    for query in ("КИЇВ-АРТ", "київ-арт", "Київ Арт"):
+        hits = await fts_adapter.search(query, SearchKind.ENTITY)
+        assert [h.hit_id for h in hits] == ["35265987"], query
+    assert await fts_adapter.search('"OR*', SearchKind.ENTITY) == []
+    assert await fts_adapter.search("Bolt Operations", SearchKind.ENTITY) == []
+
+
+@pytest.mark.asyncio
+async def test_an_index_built_before_the_name_index_still_answers(live_adapter):
+    conn = edr_ukraine._shared_conn()
+    assert conn is not None and edr_ukraine._has_name_fts(conn) is False
+    hits = await live_adapter.search("КИЇВ-АРТ", SearchKind.ENTITY)
+    assert [h.hit_id for h in hits] == ["35265987"]

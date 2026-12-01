@@ -40,8 +40,8 @@ build of it and must not outlive it (the Phase 325 rule).
 from __future__ import annotations
 
 import asyncio
-import logging
 import json
+import logging
 import re
 import sqlite3
 import uuid
@@ -53,7 +53,8 @@ import httpx
 
 from .. import degradation, provenance
 from ..config import get_settings
-from .base import LookupDeriver, SearchKind, SourceAdapter, SourceHit, SourceInfo
+from .base import LookupDeriver, SearchKind, SourceAdapter, SourceHit, SourceInfo, run_index_read
+from .index_conn import PerThreadConnections
 from .schemas import validate_raw
 from .schemas.ariregister import AriregisterBundle
 
@@ -567,7 +568,8 @@ def db_path() -> Path:
     return Path(configured) if configured else data_root() / "ariregister.sqlite"
 
 
-_SHARED: dict[str, sqlite3.Connection | None] = {}
+#: Per thread: an index search runs in a worker thread (``index_conn``).
+_SHARED: PerThreadConnections = PerThreadConnections()
 _VOCAB: dict[str, dict[tuple[str, str], str]] = {}
 
 
@@ -687,8 +689,10 @@ def warm_index() -> dict[str, Any]:
         ASSET_STAMP_KEY,
         asset_check,
         download_db,
-        read_meta as read_file_meta,
         record_asset_stamp,
+    )
+    from ..entity_pages import (
+        read_meta as read_file_meta,
     )
 
     settings = get_settings()
@@ -1269,7 +1273,8 @@ class AriregisterAdapter(SourceAdapter):
         if kind != SearchKind.ENTITY or not (query or "").strip():
             return []
         if index_available():
-            rows = search_index(query)
+            # Off the event loop: see ``base.index_search``.
+            rows = await run_index_read(search_index, query)
             if not rows:
                 return []
             declare_snapshot()

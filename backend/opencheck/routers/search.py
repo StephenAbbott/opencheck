@@ -10,11 +10,12 @@ from fastapi import APIRouter, HTTPException, Query, Request, Response
 from pydantic import BaseModel
 from sse_starlette.sse import EventSourceResponse
 
+from .. import search_filters as sf
+from .. import searchstats
 from ..ra_codes import ch_ra_code
 from ..ratelimit import default_tier, limiter, lookup_tier
 from ..reconcile import reconcile
 from ..risk import assess_hits
-from .. import search_filters as sf
 from ..search_rank import rank_hits
 from ..secret_scrub import describe_exception, scrub
 from ..sources import REGISTRY, SearchKind, SourceHit
@@ -115,6 +116,52 @@ async def _search_one(
         return await adapter.search(q, kind)
 
 
+#: The budget for an adapter (or test double) that declares none.
+DEFAULT_SEARCH_TIMEOUT_S = 10.0
+
+
+class SearchTimeoutError(Exception):
+    """A source's search ran past its ``search_timeout_s`` and was cancelled."""
+
+    def __init__(self, seconds: float) -> None:
+        super().__init__(f"No answer within {seconds:g} s")
+        self.seconds = seconds
+
+
+def _search_budget(adapter: Any) -> float:
+    budget = getattr(adapter, "search_timeout_s", DEFAULT_SEARCH_TIMEOUT_S)
+    return budget if isinstance(budget, (int, float)) and budget > 0 else DEFAULT_SEARCH_TIMEOUT_S
+
+
+async def _timed_search(
+    source_id: str,
+    adapter: Any,
+    q: str,
+    kind: SearchKind,
+    filtered: bool,
+    filters: sf.SearchFilters | None,
+) -> list[SourceHit]:
+    """One source's search under its budget, counted in ``searchstats``.
+
+    A search past ``search_timeout_s`` raises :class:`SearchTimeoutError`,
+    reported like any other source failure — never as "no results".
+    """
+    budget = _search_budget(adapter)
+    started = searchstats.now()
+    try:
+        hits = await asyncio.wait_for(
+            _search_one(adapter, q, kind, filtered, filters), timeout=budget
+        )
+    except TimeoutError:
+        searchstats.record_source(source_id, searchstats.now() - started, "timeout")
+        raise SearchTimeoutError(budget) from None
+    except Exception:
+        searchstats.record_source(source_id, searchstats.now() - started, "error")
+        raise
+    searchstats.record_source(source_id, searchstats.now() - started, "answered")
+    return hits
+
+
 async def _run_adapters(
     q: str, kind: SearchKind
 ) -> tuple[dict[str, list[SourceHit]], dict[str, str]]:
@@ -127,19 +174,39 @@ async def _run_filtered_adapters(
     q: str, kind: SearchKind, filters: sf.SearchFilters | None
 ) -> tuple[dict[str, list[SourceHit]], dict[str, str], dict[str, Any] | None]:
     plan, block = _plan(kind, filters)
+    probe = searchstats.LoopLagProbe().start()
+    run_started = searchstats.now()
+    first_answer: list[float] = []
+
+    async def run_one(
+        source_id: str, adapter: Any, filtered: bool
+    ) -> list[SourceHit]:
+        try:
+            return await _timed_search(source_id, adapter, q, kind, filtered, filters)
+        finally:
+            if not first_answer:
+                first_answer.append(searchstats.now() - run_started)
+
     tasks = {
-        source_id: asyncio.create_task(_search_one(adapter, q, kind, filtered, filters))
+        source_id: asyncio.create_task(run_one(source_id, adapter, filtered))
         for source_id, adapter, filtered in plan
     }
 
     results: dict[str, list[SourceHit]] = {}
     errors: dict[str, str] = {}
-    for source_id, task in tasks.items():
-        try:
-            results[source_id] = await task
-        except Exception as exc:  # noqa: BLE001
-            errors[source_id] = _fmt_source_error(exc)
-            results[source_id] = []
+    try:
+        for source_id, task in tasks.items():
+            try:
+                results[source_id] = await task
+            except Exception as exc:  # noqa: BLE001
+                errors[source_id] = _fmt_source_error(exc)
+                results[source_id] = []
+    finally:
+        searchstats.record_run(
+            searchstats.now() - run_started,
+            first_answer[0] if first_answer else None,
+            probe.stop(),
+        )
     return results, errors, block
 
 
@@ -262,6 +329,82 @@ async def stream(
     return EventSourceResponse(_stream_events(q, kind, filters))
 
 
+def _source_events(
+    source_id: str, result: list[SourceHit] | Exception
+) -> list[dict[str, Any]]:
+    """The SSE events for one source's answer: its hits then
+    ``source_completed``, or one ``source_error`` (``error_type``
+    ``timeout`` when its search budget ran out)."""
+    if isinstance(result, Exception):
+        if isinstance(result, SearchTimeoutError):
+            error_type = "timeout"
+        elif isinstance(result, SourceSchemaError):
+            error_type = "schema_changed"
+        else:
+            error_type = "fetch_error"
+        return [
+            {
+                "event": "source_error",
+                "data": json.dumps(
+                    {
+                        "source_id": source_id,
+                        "error": _fmt_source_error(result),
+                        "error_type": error_type,
+                    }
+                ),
+            }
+        ]
+    events = [{"event": "hit", "data": hit.model_dump_json()} for hit in result]
+    events.append(
+        {
+            "event": "source_completed",
+            "data": json.dumps({"source_id": source_id, "hit_count": len(result)}),
+        }
+    )
+    return events
+
+
+async def _ch_gleif_bridge(all_hits: list[SourceHit]) -> list[SourceHit]:
+    """GLEIF records for the Companies House hits, found by company number.
+
+    The reverse lookups run together; results keep the Companies House
+    hits' order, and an LEI already among the hits (or bridged by an
+    earlier hit) is not repeated. A failed lookup bridges nothing.
+    """
+    gleif_adapter = REGISTRY.get("gleif")
+    if not (
+        gleif_adapter
+        and hasattr(gleif_adapter, "search_by_local_id")
+        and gleif_adapter.info.live_available
+    ):
+        return []
+    ch_hits = [h for h in all_hits if h.source_id == "companies_house"]
+    if not ch_hits:
+        return []
+
+    async def one(ch_hit: SourceHit) -> list[SourceHit]:
+        try:
+            return await gleif_adapter.search_by_local_id(  # type: ignore[attr-defined]
+                ch_hit.hit_id, ra_code=_ch_ra_code(ch_hit.hit_id)
+            )
+        except Exception:  # noqa: BLE001
+            return []
+
+    answers = await asyncio.gather(*(one(h) for h in ch_hits))
+    existing_leis = {h.identifiers.get("lei") for h in all_hits if h.identifiers.get("lei")}
+    bridged: list[SourceHit] = []
+    for ch_hit, bridge_hits in zip(ch_hits, answers, strict=True):
+        for bh in bridge_hits:
+            lei = bh.identifiers.get("lei", "")
+            if not lei or lei in existing_leis:
+                continue
+            existing_leis.add(lei)
+            bridged.append(
+                bh.model_copy(update={"identifiers": {**bh.identifiers, "gb_coh": ch_hit.hit_id}})
+            )
+    return bridged
+
+
 async def _stream_events(
     q: str, kind: SearchKind, filters: sf.SearchFilters | None = None
 ) -> AsyncIterator[dict[str, Any]]:
@@ -271,7 +414,9 @@ async def _stream_events(
 
     async def run_one(source_id: str, adapter: Any) -> tuple[str, list[SourceHit] | Exception]:
         try:
-            hits = await _search_one(adapter, q, kind, source_id in filtered_ids, filters)
+            hits = await _timed_search(
+                source_id, adapter, q, kind, source_id in filtered_ids, filters
+            )
             return source_id, hits
         except Exception as exc:  # noqa: BLE001
             return source_id, exc
@@ -288,68 +433,35 @@ async def _stream_events(
             ),
         }
 
+    probe = searchstats.LoopLagProbe().start()
+    run_started = searchstats.now()
+    first_answer: float | None = None
     pending = {asyncio.create_task(run_one(sid, a)) for sid, a in adapters}
     all_hits: list[SourceHit] = []
-    while pending:
-        done, pending = await asyncio.wait(pending, return_when=asyncio.FIRST_COMPLETED)
-        for task in done:
-            source_id, result = task.result()
-            if isinstance(result, Exception):
-                yield {
-                    "event": "source_error",
-                    "data": json.dumps(
-                        {
-                            "source_id": source_id,
-                            "error": _fmt_source_error(result),
-                            "error_type": "schema_changed" if isinstance(result, SourceSchemaError) else "fetch_error",
-                        }
-                    ),
-                }
-                continue
-            for hit in result:
-                yield {
-                    "event": "hit",
-                    "data": hit.model_dump_json(),
-                }
-                all_hits.append(hit)
-            yield {
-                "event": "source_completed",
-                "data": json.dumps(
-                    {"source_id": source_id, "hit_count": len(result)}
-                ),
-            }
+    try:
+        while pending:
+            done, pending = await asyncio.wait(pending, return_when=asyncio.FIRST_COMPLETED)
+            if first_answer is None:
+                first_answer = searchstats.now() - run_started
+            for task in done:
+                source_id, result = task.result()
+                for event in _source_events(source_id, result):
+                    yield event
+                if not isinstance(result, Exception):
+                    all_hits.extend(result)
+    finally:
+        for task in pending:
+            task.cancel()
+        searchstats.record_run(searchstats.now() - run_started, first_answer, probe.stop())
 
     # GLEIF bridge (CH → LEI reverse lookup). Not under filters: the
-    # bridged GLEIF record has not been through them.
+    # bridged GLEIF record has not been through them. The reverse lookups
+    # run together (they ran one after another, up to ten, after every
+    # source had answered — the last ~20 s of a /stream on 1 Dec 2026).
     if kind == SearchKind.ENTITY and not filters:
-        gleif_adapter = REGISTRY.get("gleif")
-        if gleif_adapter and hasattr(gleif_adapter, "search_by_local_id") and gleif_adapter.info.live_available:
-            existing_leis = {
-                h.identifiers.get("lei")
-                for h in all_hits
-                if h.identifiers.get("lei")
-            }
-            ch_hits = [h for h in all_hits if h.source_id == "companies_house"]
-            for ch_hit in ch_hits:
-                ra_code = _ch_ra_code(ch_hit.hit_id)
-                try:
-                    bridge_hits = await gleif_adapter.search_by_local_id(  # type: ignore[attr-defined]
-                        ch_hit.hit_id, ra_code=ra_code
-                    )
-                    for bh in bridge_hits:
-                        lei = bh.identifiers.get("lei", "")
-                        if not lei or lei in existing_leis:
-                            continue
-                        existing_leis.add(lei)
-                        bridged = bh.model_copy(
-                            update={
-                                "identifiers": {**bh.identifiers, "gb_coh": ch_hit.hit_id}
-                            }
-                        )
-                        all_hits.append(bridged)
-                        yield {"event": "hit", "data": bridged.model_dump_json()}
-                except Exception:  # noqa: BLE001
-                    pass
+        for bridged in await _ch_gleif_bridge(all_hits):
+            all_hits.append(bridged)
+            yield {"event": "hit", "data": bridged.model_dump_json()}
 
     links = [link.to_dict() for link in reconcile(all_hits)]
     if links:

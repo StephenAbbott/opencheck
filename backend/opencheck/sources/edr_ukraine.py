@@ -71,7 +71,8 @@ from typing import Any
 
 from .. import degradation, provenance
 from ..config import get_settings
-from .base import LookupDeriver, SearchKind, SourceAdapter, SourceHit, SourceInfo
+from .base import LookupDeriver, SearchKind, SourceAdapter, SourceHit, SourceInfo, index_search
+from .index_conn import PerThreadConnections
 from .schemas import validate_raw
 from .schemas.edr_ukraine import EdrUkraineBundle
 
@@ -524,7 +525,10 @@ def db_path() -> Path:
     return Path(configured) if configured else data_root() / "edr_ukraine.sqlite"
 
 
-_SHARED: dict[str, sqlite3.Connection | None] = {}
+#: Per thread: an index search runs in a worker thread (``index_conn``).
+_SHARED: PerThreadConnections = PerThreadConnections()
+#: ``id(connection)`` → whether it has ``entity_fts``.
+_HAS_FTS: dict[int, bool] = {}
 
 
 def _connect() -> sqlite3.Connection | None:
@@ -557,8 +561,25 @@ def _shared_conn() -> sqlite3.Connection | None:
     return _SHARED.get("conn")
 
 
+def _has_name_fts(conn: sqlite3.Connection) -> bool:
+    """Whether this build carries ``entity_fts`` (read once per connection)."""
+    known = _HAS_FTS.get(id(conn))
+    if known is not None:
+        return known
+    try:
+        has = conn.execute(
+            "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'entity_fts'"
+        ).fetchone() is not None
+    except sqlite3.Error:
+        has = False
+    _HAS_FTS.clear()
+    _HAS_FTS[id(conn)] = has
+    return has
+
+
 def reset_connection() -> None:
     """Forget the cached connection (after a download, or in tests)."""
+    _HAS_FTS.clear()
     conn = _SHARED.pop("conn", None)
     if conn is not None:
         try:
@@ -617,8 +638,10 @@ def warm_index() -> dict[str, Any]:
         ASSET_STAMP_KEY,
         asset_check,
         download_db,
-        read_meta as read_file_meta,
         record_asset_stamp,
+    )
+    from ..entity_pages import (
+        read_meta as read_file_meta,
     )
 
     settings = get_settings()
@@ -721,17 +744,34 @@ class EdrUkraineAdapter(SourceAdapter):
         return index_available()
 
     # -- SourceAdapter ----------------------------------------------------
-    async def search(self, query: str, kind: SearchKind) -> list[SourceHit]:
+    @index_search
+    def search(self, query: str, kind: SearchKind) -> list[SourceHit]:
         if kind != SearchKind.ENTITY or not (query or "").strip():
             return []
         conn = _shared_conn()
         if conn is None:
             return []
+        text = " ".join(query.split())
         try:
-            rows = conn.execute(
-                "SELECT edrpou, name, stan FROM entity WHERE name LIKE ? LIMIT 10",
-                (f"%{query.strip()}%",),
-            ).fetchall()
+            if _has_name_fts(conn):
+                # Quoted, so punctuation and FTS operators are literal; a
+                # phrase of whole words, case-folded (Cyrillic included).
+                # Contentless, keyed on ``entity``'s rowid (the builder's
+                # ``NAME_FTS``).
+                rows = conn.execute(
+                    "SELECT e.edrpou, e.name, e.stan FROM entity e WHERE e.rowid IN ("
+                    " SELECT rowid FROM entity_fts WHERE entity_fts MATCH ?"
+                    " ORDER BY rank LIMIT 10)",
+                    ('"' + text.replace('"', '""') + '"',),
+                ).fetchall()
+            else:
+                # An index built before ``entity_fts``: a scan of every
+                # name, off the event loop (``index_search``) until the next
+                # rebuild.
+                rows = conn.execute(
+                    "SELECT edrpou, name, stan FROM entity WHERE name LIKE ? LIMIT 10",
+                    (f"%{text}%",),
+                ).fetchall()
         except sqlite3.Error:
             return []
         if not rows:

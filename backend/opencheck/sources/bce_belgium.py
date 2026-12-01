@@ -42,7 +42,8 @@ from typing import Any
 
 from .. import degradation, provenance
 from ..config import get_settings
-from .base import LookupDeriver, SearchKind, SourceAdapter, SourceHit, SourceInfo
+from .base import LookupDeriver, SearchKind, SourceAdapter, SourceHit, SourceInfo, index_search
+from .index_conn import PerThreadConnections
 from .schemas import validate_raw
 from .schemas.bce_belgium import BCEBundle
 
@@ -142,7 +143,8 @@ def db_path() -> Path:
     return Path(configured) if configured else data_root() / "bce_belgium.sqlite"
 
 
-_SHARED: dict[str, sqlite3.Connection | None] = {}
+#: Per thread: an index search runs in a worker thread (``index_conn``).
+_SHARED: PerThreadConnections = PerThreadConnections()
 
 
 def _connect() -> sqlite3.Connection | None:
@@ -357,7 +359,8 @@ class BceBelgiumAdapter(SourceAdapter):
     # Search — legal persons only (the FTS index is built over them)
     # ------------------------------------------------------------------
 
-    async def search(self, query: str, kind: SearchKind) -> list[SourceHit]:
+    @index_search
+    def search(self, query: str, kind: SearchKind) -> list[SourceHit]:
         text = " ".join((query or "").split())
         if kind != SearchKind.ENTITY or not text:
             return []

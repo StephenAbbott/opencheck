@@ -446,6 +446,43 @@ Saderat PLC, ASDA Stores, Regulatory DataCorp, Persia International Bank, two cl
   (strategy cascade). Budgets are capped sanity-tested in
   `tests/test_lookup_pipeline.py` (must be ≤ 120 s).
 
+### Name search never holds the event loop (the search-speed ticket, 1 Dec 2026)
+
+`sources/base.py` (`index_search`, `run_index_read`, `search_timeout_s`),
+`sources/index_conn.py`, `opencheck/searchstats.py`, `routers/search.py`.
+`/search`, `/stream` and the MCP `opencheck_search` start every adapter's
+search together, and each runs to its first `await` before the loop can do
+anything else — so twenty index adapters' synchronous SQLite reads were added
+end to end (production, 1 Dec 2026: the first source answered at ~18 s on a
+cold disk, ~2 s warm). Things that will be re-derived otherwise:
+
+- **An index search is a plain `def search` under `@index_search`** (or an
+  `await run_index_read(fn, …)` inside an async one). `test_search_off_loop.py`
+  fails on an `async def search` / `search_filtered` that calls
+  `_shared_conn()`, `.execute()`, `search_index()` or a fetch.
+- **One SQLite connection per thread.** Python's `sqlite3` is not safe on one
+  connection from two threads at once (three concurrent `LIMIT 10` queries
+  returned 13 rows and an `InterfaceError`), whatever `check_same_thread`
+  says. Each index module's `_SHARED` is an `index_conn.PerThreadConnections`:
+  the loop thread keeps its connection, a search's worker thread opens its own
+  and closes it when the search ends (`ephemeral_connections`), and `pop`
+  (`reset_connection`) retires every thread's. A new index module uses it too.
+- **Every search has a budget**, `search_timeout_s` (10 s by default): past it
+  the search is cancelled and reported as a `SearchTimeoutError` (stream
+  `error_type: "timeout"`), never as "no results".
+- **The Companies House → GLEIF bridge** on `/stream` asks GLEIF for every
+  company together (`_ch_gleif_bridge`); it ran one lookup after another.
+- **`/signalstats` → `search`**: per source p50/p90/max in ms and
+  `answered`/`timeout`/`error`; per run the first answer and `loop_lag` (how
+  late a 50 ms timer woke). Loop lag above ~100 ms means something blocks the
+  loop again; a slow source shows as its own figure. Source ids only.
+- **Ukraine** has a contentless `entity_fts` name index (`NAME_FTS` in
+  `build_edr_ukraine_index.py`, +~40 MB, built after the `VACUUM` because it is
+  keyed on `entity`'s rowid). An index built before it still answers by
+  `LIKE` scan, off the loop. Ten other index searches still scan with
+  `LIKE '%…%'` (`jar_lithuania`, `onrc_romania`, `cyprus_drcor`, …); off the
+  loop they cost wall time, not the loop — fix each with its next rebuild.
+
 ### OpenAleph: FtM /match step, percolation + mentions enrichment
 
 - The OpenAleph strategy cascade is: leiCode → OC URL → registration

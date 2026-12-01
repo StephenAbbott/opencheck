@@ -130,7 +130,8 @@ from typing import Any
 
 from .. import provenance
 from ..config import get_settings
-from .base import SearchKind, SourceAdapter, SourceHit, SourceInfo
+from .base import SearchKind, SourceAdapter, SourceHit, SourceInfo, index_search
+from .index_conn import PerThreadConnections
 from .schemas import validate_raw
 from .schemas.onrc_romania import OnrcRomaniaBundle
 
@@ -422,7 +423,8 @@ def _connect() -> sqlite3.Connection | None:
     return conn
 
 
-_SHARED: dict[str, sqlite3.Connection | None] = {}
+#: Per thread: an index search runs in a worker thread (``index_conn``).
+_SHARED: PerThreadConnections = PerThreadConnections()
 
 
 def _shared_conn() -> sqlite3.Connection | None:
@@ -793,7 +795,8 @@ class OnrcRomaniaAdapter(SourceAdapter):
         """
         return index_available()
 
-    async def search(self, query: str, kind: SearchKind) -> list[SourceHit]:
+    @index_search
+    def search(self, query: str, kind: SearchKind) -> list[SourceHit]:
         if kind != SearchKind.ENTITY:
             return []
         conn = _shared_conn()

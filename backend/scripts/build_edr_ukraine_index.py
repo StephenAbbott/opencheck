@@ -117,6 +117,22 @@ CREATE INDEX ix_exec ON executive_power(edrpou);
 CREATE INDEX ix_entity_name ON entity(name);
 """
 
+#: The name search (the search-speed ticket, 1 Dec 2026). Until it existed
+#: ``search`` ran ``name LIKE '%…%'``, which no index can serve: every search
+#: read all ~800,000 names. Optional to the reader (an index built before it
+#: still answers, by scan, in a worker thread), so no schema bump.
+#: Contentless, keyed on ``entity``'s rowid (+~40 MB rather than +~160 MB for
+#: a second copy of every name), so it is built after the last ``VACUUM`` —
+#: which may renumber the rowids of a table with no INTEGER PRIMARY KEY.
+NAME_FTS = """
+CREATE VIRTUAL TABLE entity_fts USING fts5(
+  name, short_name, content='', tokenize='unicode61 remove_diacritics 2'
+);
+INSERT INTO entity_fts(rowid, name, short_name)
+  SELECT rowid, COALESCE(name, ''), COALESCE(short_name, '') FROM entity;
+INSERT INTO entity_fts(entity_fts) VALUES ('optimize');
+"""
+
 
 def _text(elem, tag: str) -> str:
     return (elem.findtext(tag) or "").strip()
@@ -372,6 +388,9 @@ def build(
     )
     con.commit()
     con.execute("VACUUM")
+    # After the VACUUM, never before it: see ``NAME_FTS``.
+    con.executescript(NAME_FTS)
+    con.commit()
     con.close()
 
     stats["seconds"] = int(time.time() - t0)

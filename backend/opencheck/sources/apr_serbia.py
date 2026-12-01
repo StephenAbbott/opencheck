@@ -108,7 +108,8 @@ from typing import IO, Any
 
 from .. import degradation, provenance
 from ..config import get_settings
-from .base import LookupDeriver, SearchKind, SourceAdapter, SourceHit, SourceInfo
+from .base import LookupDeriver, SearchKind, SourceAdapter, SourceHit, SourceInfo, index_search
+from .index_conn import PerThreadConnections
 from .schemas import validate_raw
 from .schemas.apr_serbia import AprSerbiaBundle
 
@@ -571,7 +572,8 @@ def sync_enabled() -> bool:
     return bool(settings.allow_live and getattr(settings, "apr_serbia_sync", True))
 
 
-_SHARED: dict[str, sqlite3.Connection | None] = {}
+#: Per thread: an index search runs in a worker thread (``index_conn``).
+_SHARED: PerThreadConnections = PerThreadConnections()
 _STATE: dict[str, Any] = {"last_check": None, "last_outcome": None, "thread": None}
 _BUILD_LOCK = threading.Lock()
 
@@ -801,7 +803,8 @@ class AprSerbiaAdapter(SourceAdapter):
             country="RS",
         )
 
-    async def search(self, query: str, kind: SearchKind) -> list[SourceHit]:
+    @index_search
+    def search(self, query: str, kind: SearchKind) -> list[SourceHit]:
         """Name search over the index. Empty when no index is present."""
         if kind != SearchKind.ENTITY:
             return []

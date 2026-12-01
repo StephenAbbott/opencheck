@@ -455,6 +455,10 @@ def stats() -> dict[str, Any]:
         # Phase 238: the lookup gate — who starts runs, how often one is
         # queued or refused, queue waits and run times (pipelinestats.py).
         "pipelines": _pipeline_stats(),
+        # The search-speed ticket (1 Dec 2026): per source, how long its name
+        # search took and how it ended; per run, the first answer and how
+        # late the event loop woke (searchstats.py).
+        "search": _search_stats(),
         # Phase 258: where the shared GLEIF budget goes, by route and GLEIF
         # endpoint, the throttle's refusals by reason, how /securities was
         # served, and the ISIN table's state (gleifstats.py).
@@ -542,6 +546,16 @@ def _pipeline_stats() -> dict[str, Any]:
         return pipelinestats.stats()
     except Exception as exc:  # noqa: BLE001 — never fail /signalstats
         log.debug("pipelinestats.stats failed, ignoring: %s", exc)
+        return {}
+
+
+def _search_stats() -> dict[str, Any]:
+    try:
+        from . import searchstats
+
+        return searchstats.stats()
+    except Exception as exc:  # noqa: BLE001 — never fail /signalstats
+        log.debug("searchstats.stats failed, ignoring: %s", exc)
         return {}
 
 
