@@ -71,6 +71,7 @@ IDENTIFIER_LABELS: dict[str, str] = {
     "tw_ubn": "Taiwanese Unified Business Number",
     "ua_edrpou": "Ukrainian EDRPOU code",
     "us_ct_business_id": "Connecticut business ID",
+    "ca_qc_neq": "Quebec enterprise number (NEQ)",
     "us_dc_file_number": "District of Columbia file number",
     "us_fl_doc": "Florida document number",
     "us_ny_dos_id": "New York DOS ID",

@@ -630,6 +630,13 @@ from .mappers.australia import (  # noqa: F401  (re-exported; the ASIC companies
     asic_entity_details,
     map_asic_companies,
 )
+from .mappers.quebec import (  # noqa: F401  (re-exported; the Quebec REQ wiring)
+    _req_day,
+    map_req_quebec,
+    req_change_sentence,
+    req_entity_details,
+    req_related_sentence,
+)
 from .mappers.india import (  # noqa: F401  (re-exported, Phase 246)
     _MCA_LIVE_STATUSES,
     _MCA_PENDING_STATUSES,
@@ -868,6 +875,12 @@ _GLEIF_RA_TO_ORG_ID: dict[str, tuple[str, str]] = {
     # elsewhere (companies registered to do business in Connecticut, UBS AG
     # among them). The scheme follows the number, not the jurisdiction.
     "RA000600": ("US-CT", "Connecticut Secretary of the State, Business Registry"),
+    # Canada — Quebec, the Registraire des entreprises (the Quebec REQ
+    # wiring, 1 Dec 2026). ``registeredAs`` is the bare ten-digit NEQ on
+    # every one of the 3,526 ISSUED records under it, 550 of them federal
+    # (CBCA) corporations registered in Quebec. Scheme ``CA-QC`` (Stephen's
+    # decision 4), the US-CT rule; never a ``REG-CA`` alias.
+    "RA000081": ("CA-QC", "Registraire des entreprises du Québec"),
     # United States — Pennsylvania Department of State, Bureau of Corporations
     # (the Pennsylvania ticket, 12 Nov 2026). ``registeredAs`` is the filing
     # number on 2,152 of the 2,153 ISSUED records under it (one is US-CT, a

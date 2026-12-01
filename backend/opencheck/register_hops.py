@@ -81,9 +81,10 @@ class RegisterHop:
 #: ``US-CT`` (the Connecticut wiring) for the Connecticut Secretary of the State.
 #: ``GB-CHC`` (the CCEW charities wiring) and ``GB-NIC`` (the CCNI charities
 #: wiring) are charity registers, not the UK's company register: ``REG-GB``
-#: must keep meaning Companies House.
+#: must keep meaning Companies House. ``CA-QC`` (the Quebec REQ wiring) is one
+#: province's register, the ``CA-CC`` case from the other side.
 _NO_COUNTRY_ALIAS: frozenset[str] = frozenset(
-    {"US-DC", "US-NY", "US-FL", "US-PA", "US-CT", "CA-CC", "GB-CHC", "GB-NIC"}
+    {"US-DC", "US-NY", "US-FL", "US-PA", "US-CT", "CA-CC", "CA-QC", "GB-CHC", "GB-NIC"}
 )
 
 
