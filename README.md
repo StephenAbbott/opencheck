@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 647** — Swiss Zefix statements no longer label the register's internal EHRA ID with CH-COA, org-id's code for the Swiss Chart of Accounts; it is now an identifying annotation and the UID is the only identifier.
+**Latest: Phase 648** — OpenCheck reads the Register of Charities for England and Wales, with each charity's trustees, removals, asset transfers and published regulatory reports.
 
 → [Full development history](docs/status.md)
 
