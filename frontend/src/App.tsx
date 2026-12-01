@@ -1047,6 +1047,7 @@ export default function App() {
       screening={streaming}
       saved={Boolean(savedReport)}
       retriedNote={retriedSinceRunNote(stream.retriedSources, sourceNameIndex)}
+      gleifAnchor={!isRegisterSubject(streamingLei)}
     />
   );
 
@@ -1164,7 +1165,7 @@ export default function App() {
             See who owns and controls <span className="text-oo-blue">3.4 million</span> companies, starting from a single ID
           </HeroHeading>
           <p className="text-oo-body text-oo-muted mt-2">
-            With a Legal Entity Identifier (LEI), OpenCheck joins open data from 79 sources into one ownership graph and names the source behind every finding
+            With a Legal Entity Identifier (LEI), OpenCheck joins open data from 80 sources into one ownership graph and names the source behind every finding
           </p>
         </div>
         )}
@@ -1191,6 +1192,7 @@ export default function App() {
           <SearchLoadingGrid
             sources={sourcesQuery.data?.sources ?? []}
             anchored={!!streamingLei}
+            gleifAnchor={!isRegisterSubject(streamingLei)}
             applicable={applicableSources}
             started={startedSources}
             completed={completedSources}

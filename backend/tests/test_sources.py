@@ -174,6 +174,9 @@ _IDENTIFIER_KEYED = {
     # asic_companies (the ASIC companies wiring): no name search at all —
     # the index is read by number only.
     "asic_companies",
+    # req_quebec (the Quebec REQ wiring): an FTS5 search over the local
+    # index; a fresh test process has none.
+    "req_quebec",
     # ccni (the CCNI charities wiring): the same LIKE over the local index.
     "ccni",
     # ica_israel (the Israel wiring): the same LIKE over the local index.

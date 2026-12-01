@@ -742,7 +742,7 @@ Data generated 2026-12-01T13:32:15+00:00; sentences rendered as of 2026-12-01. *
 | Verification | — |
 | 6AMLD LIA / BORIS | Not applicable / Not applicable |
 | Next FATF/FSRB assessment | FATF / APG; onsite 2025-11-01; plenary 2026-06-01 |
-| OpenCheck reads | `corporations_canada` |
+| OpenCheck reads | `corporations_canada`, `req_quebec` |
 | OpenCheck source (note) | corporations_canada |
 | Notes | Corporations Canada federal register launched on 1st January 2024 |
 

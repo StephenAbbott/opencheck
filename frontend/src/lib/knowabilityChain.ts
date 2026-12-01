@@ -24,6 +24,25 @@ import { isEntityStatement, subjectLei } from "./expand";
 
 type Stmt = Record<string, unknown>;
 
+/** The FullCheck panel's words (the BO-registers wording ticket, 1 Dec 2026):
+ *  the panel is about each country's beneficial ownership register, not every
+ *  source OpenCheck reads there — that is the Sources page's "By country"
+ *  view, which it links to. Mirrored by `knowability.CHAIN_*` on the backend
+ *  (the PDF/Markdown reports and the MCP lookup); `test_knowability.py`
+ *  parses these. */
+export const CHAIN_HEADING = "Beneficial ownership registers along the path";
+export const CHAIN_NOTE = "Dated facts about each country's beneficial ownership register, not findings about this company";
+/** Said before each country's sentence, which stays the server's, verbatim. */
+export const CHAIN_ROW_LABEL = "Beneficial ownership register:";
+export const BY_COUNTRY_LEAD = "For every source OpenCheck reads in a country, see";
+export const BY_COUNTRY_LINK = "Sources → By country";
+
+/** The Sources page's "By country" view, opened on `code` when one is given. */
+export function byCountryHref(code: string | null): string {
+  const c = (code ?? "").trim().toUpperCase();
+  return /^[A-Z]{2}(-[A-Z0-9]{1,3})?$/.test(c) ? `/sources?country=${c}#by-country` : "/sources#by-country";
+}
+
 /** ISO 3166-1 alpha-2 of an entity statement, or null for a person / a
  *  statement with no jurisdiction. Reads `jurisdiction.code`, falling back to
  *  `incorporatedInJurisdiction.code` (older publishers), and folds `US-DE` to

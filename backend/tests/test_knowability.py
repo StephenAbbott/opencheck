@@ -21,6 +21,7 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
+import opencheck.knowability as know
 from opencheck.app import app
 from opencheck.bods.bo_regimes import REGIMES
 from opencheck.knowability import (
@@ -594,3 +595,41 @@ def test_no_published_threshold_is_marked_unconfirmed() -> None:
     to confirm" (read off a comparison chart, not the law)."""
     for code, j in JURISDICTIONS.items():
         assert "to confirm" not in (j.bo_register.threshold_wording or "").lower(), code
+
+
+# ----------------------------------------------------------------------
+# The path panel's words (the BO-registers wording ticket, 1 Dec 2026)
+# ----------------------------------------------------------------------
+_CHAIN_TS = Path(__file__).resolve().parents[2] / "frontend" / "src" / "lib" / "knowabilityChain.ts"
+
+
+def _ts_const(name: str) -> str:
+    import re as _re
+
+    m = _re.search(rf'export const {name} = "([^"]*)";', _CHAIN_TS.read_text(encoding="utf-8"))
+    assert m, f"{name} not found in knowabilityChain.ts"
+    return m.group(1)
+
+
+@pytest.mark.parametrize(
+    "name", ["CHAIN_HEADING", "CHAIN_NOTE", "CHAIN_ROW_LABEL", "BY_COUNTRY_LEAD", "BY_COUNTRY_LINK"]
+)
+def test_the_panel_words_match_the_frontend(name: str) -> None:
+    """The FullCheck panel, the PDF/Markdown section and the MCP block say the
+    same words: the backend constants are parsed against the TypeScript."""
+    assert getattr(know, name) == _ts_const(name)
+
+
+def test_the_panel_words_name_the_beneficial_ownership_register() -> None:
+    """The panel is about each country's BO register; nothing in its words
+    judges the company."""
+    for text in (know.CHAIN_HEADING, know.CHAIN_NOTE, know.CHAIN_ROW_LABEL):
+        assert "beneficial ownership register" in text.lower()
+        assert not any(w in text.lower().split() for w in know.BANNED_VOCABULARY)
+
+
+def test_by_country_url_opens_on_the_country_and_refuses_anything_else() -> None:
+    assert know.by_country_url("GB") == "https://opencheck.world/sources?country=GB#by-country"
+    assert know.by_country_url("us-ny") == "https://opencheck.world/sources?country=US-NY#by-country"
+    assert know.by_country_url(None) == know.BY_COUNTRY_URL
+    assert know.by_country_url("<script>") == know.BY_COUNTRY_URL

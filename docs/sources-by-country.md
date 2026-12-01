@@ -108,11 +108,25 @@ A field with no OpenCheck source says so. A country not listed has no source pla
 
 ### Canada (CA)
 
+State registers have their own tables: CA-QC.
+
 | Field | Sources |
 |---|---|
 | Name, number, legal form and address | Corporations Canada — ISED federal register (`corporations_canada`; read from an index OpenCheck builds, then read live; OGL-Canada-2.0) |
 | Register status | Corporations Canada — ISED federal register (`corporations_canada`; read from an index OpenCheck builds, then read live; OGL-Canada-2.0) |
 | Officers and directors | Corporations Canada — ISED federal register (`corporations_canada`; read from an index OpenCheck builds, then read live; OGL-Canada-2.0) |
+| Shareholders and registered holders | — no OpenCheck source |
+| Beneficial owners | — no OpenCheck source |
+| Parent company (accounting consolidation) | — no OpenCheck source |
+| Changes over time | — no OpenCheck source |
+
+### Quebec, Canada (CA-QC)
+
+| Field | Sources |
+|---|---|
+| Name, number, legal form and address | Registre des entreprises du Québec (`req_quebec`; read from an index OpenCheck builds; CC-BY-NC-SA-4.0; non-commercial, share-alike) |
+| Register status | Registre des entreprises du Québec (`req_quebec`; read from an index OpenCheck builds; CC-BY-NC-SA-4.0; non-commercial, share-alike) |
+| Officers and directors | — no OpenCheck source |
 | Shareholders and registered holders | — no OpenCheck source |
 | Beneficial owners | — no OpenCheck source |
 | Parent company (accounting consolidation) | — no OpenCheck source |

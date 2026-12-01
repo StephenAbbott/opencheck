@@ -522,6 +522,7 @@ export default function QuickCheckPanel({
                   screening: true,
                   pending: settled.pending,
                   failed: settled.failed,
+                  anchorAnswered: !isRegisterSubject(lei),
                 }).aside}
               </span>
             ) : undefined

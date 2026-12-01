@@ -149,13 +149,33 @@ def coverage_sentence(cov: Mapping[str, Any]) -> str:
     return sentence
 
 
+def is_gleif_anchored(
+    *, lei: Any, scheme: Any, legal_name: Any, hits: Iterable[Any]
+) -> bool:
+    """Whether GLEIF anchored the run, and so counts as a source that answered.
+
+    False for a register-anchored run (``scheme`` set, no ``lei``): GLEIF was
+    never asked, and counting it made a three-source register check read
+    "4 of 4 sources answered" (found in the no-LEI search ticket's
+    post-deploy check, 1 Dec 2026).
+    """
+    if scheme and not lei:
+        return False
+    return bool(legal_name) or any(_field(h, "source_id") == ANCHOR for h in hits or [])
+
+
 def report_coverage(report: Mapping[str, Any]) -> dict[str, Any]:
     """``source_coverage`` for a report payload (a ``LookupResponse`` dump,
     live or read back from a saved report). Anchored when GLEIF resolved the
-    LEI — there is a legal name, or a GLEIF hit."""
+    LEI — there is a legal name, or a GLEIF hit. A register-anchored report
+    (the no-LEI search ticket: ``scheme`` + ``id``, no ``lei``) never asked
+    GLEIF; its anchor is the register, already among the applicable sources."""
     hits = list(report.get("hits") or [])
-    anchored = bool(report.get("legal_name")) or any(
-        _field(h, "source_id") == ANCHOR for h in hits
+    anchored = is_gleif_anchored(
+        lei=report.get("lei"),
+        scheme=report.get("scheme"),
+        legal_name=report.get("legal_name"),
+        hits=hits,
     )
     return source_coverage(
         hits,

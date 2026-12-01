@@ -477,6 +477,22 @@ async def _warm_caches_background() -> None:
             "until present): %s",
             exc,
         )
+    # The Quebec REQ wiring: the Registre des entreprises index, rebuilt
+    # twice a month by a GitHub workflow and downloaded here when absent or
+    # changed. Until it lands ``req_quebec`` is not announced.
+    try:
+        from .sources.req_quebec import warm_index as warm_req_quebec_index
+
+        stats = await asyncio.to_thread(warm_req_quebec_index)
+        log.info("Registre des entreprises index warm-up: %s", stats)
+    except asyncio.CancelledError:
+        raise
+    except Exception as exc:  # noqa: BLE001
+        log.warning(
+            "Registre des entreprises index warm-up failed (the source is not announced "
+            "until present): %s",
+            exc,
+        )
     # ESTMA payments to governments: Statistics Canada's weekly file, rebuilt
     # into an index by a GitHub workflow and downloaded here when absent or
     # changed. Until it lands ``estma`` is not announced.

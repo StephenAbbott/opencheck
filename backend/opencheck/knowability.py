@@ -743,6 +743,31 @@ def chain_for_lei(lei: str, bods: list[dict[str, Any]], today: date | None = Non
 # ----------------------------------------------------------------------
 # Reading the frozen payloads back (exports, MCP) — Phase 226
 # ----------------------------------------------------------------------
+#: The words for the path panel and its report section (the BO-registers
+#: wording ticket, 1 Dec 2026): it is about each country's beneficial
+#: ownership register, not every source OpenCheck reads there — that is the
+#: Sources page's "By country" view. Mirrored by `CHAIN_*` / `BY_COUNTRY_*` in
+#: `frontend/src/lib/knowabilityChain.ts`; `test_knowability.py` parses them.
+CHAIN_HEADING = "Beneficial ownership registers along the path"
+CHAIN_NOTE = (
+    "Dated facts about each country's beneficial ownership register, not findings about this company"
+)
+#: Said before each country's sentence; the sentence itself stays verbatim.
+CHAIN_ROW_LABEL = "Beneficial ownership register:"
+BY_COUNTRY_LEAD = "For every source OpenCheck reads in a country, see"
+BY_COUNTRY_LINK = "Sources → By country"
+BY_COUNTRY_URL = "https://opencheck.world/sources#by-country"
+
+
+def by_country_url(code: str | None) -> str:
+    """The Sources page's "By country" view, opened on ``code`` when it is a
+    country or subdivision code — the frontend's ``byCountryHref``, absolute."""
+    c = (code or "").strip().upper()
+    if re.fullmatch(r"[A-Z]{2}(-[A-Z0-9]{1,3})?", c):
+        return f"https://opencheck.world/sources?country={c}#by-country"
+    return BY_COUNTRY_URL
+
+
 def report_statements(report: dict[str, Any]) -> dict[str, Any]:
     """The statements a report carries, read from its **frozen** fields only.
 

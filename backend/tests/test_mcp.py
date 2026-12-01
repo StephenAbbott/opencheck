@@ -416,15 +416,17 @@ def test_shape_lookup_carries_knowability_from_the_frozen_fields() -> None:
     assert [c["code"] for c in k["chain"]] == ["BM"]
     assert k["chain"][0]["opencheck_reads"] == ["x"]
     assert k["as_of"] == "2026-09-16"
-    assert shaped["summary"].endswith("What can be known (KY): Cayman frozen.")
+    assert shaped["summary"].endswith("Beneficial ownership register (KY): Cayman frozen.")
     assert "hint" in k
+    assert k["heading"] == "Beneficial ownership registers along the path"
+    assert k["by_country_url"] == "https://opencheck.world/sources?country=KY#by-country"
 
 
 def test_shape_lookup_knowability_is_null_for_an_older_payload() -> None:
     payload = _fake_lookup_payload()
     shaped = shaping.shape_lookup(payload)
     assert shaped["knowability"] is None
-    assert "What can be known" not in shaped["summary"]
+    assert "Beneficial ownership register" not in shaped["summary"]
 
 
 

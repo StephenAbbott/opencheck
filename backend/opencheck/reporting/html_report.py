@@ -22,7 +22,15 @@ from typing import Any
 
 from ..bods.refs import statement_index
 from ..identifier_labels import identifier_label
-from ..knowability import report_statements
+from ..knowability import (
+    BY_COUNTRY_LEAD,
+    BY_COUNTRY_LINK,
+    CHAIN_HEADING,
+    CHAIN_NOTE,
+    CHAIN_ROW_LABEL,
+    by_country_url,
+    report_statements,
+)
 from ..coverage import coverage_sentence, report_coverage
 from ..lei_registration import report_value as lei_registration_value
 from ..lei_successor import report_value as lei_successor_value
@@ -760,16 +768,19 @@ def _knowability(report: dict[str, Any]) -> str:
         )
         paras.append(
             f'<p><strong>{escape(st.get("name") or st.get("code") or "")}</strong> '
-            f'<span class="lic ok">{badge}</span><br/>{escape(st.get("sentence") or "")}</p>'
+            f'<span class="lic ok">{badge}</span><br/><strong>{escape(CHAIN_ROW_LABEL)}</strong> '
+            f'{escape(st.get("sentence") or "")}</p>'
         )
+    code = (subject or {}).get("code") or (chain[0].get("code") if chain else None)
+    url = by_country_url(code)
     note = (
-        "These sentences describe each register, not this company, and are dated: they are the "
-        "facts OpenCheck held"
+        f"{escape(CHAIN_NOTE)}. They are the facts OpenCheck held"
         + (f" as of {escape(ui_date(ks['as_of']))}" if ks.get("as_of") else "")
-        + ". An owner absent from this report is read against them."
+        + ". An owner absent from this report is read against them. "
+        + f'{escape(BY_COUNTRY_LEAD)} <a href="{escape(url)}">{escape(BY_COUNTRY_LINK)}</a>.'
     )
     return (
-        '<section aria-labelledby="know"><h2 id="know">What can be known</h2>'
+        f'<section aria-labelledby="know"><h2 id="know">{escape(CHAIN_HEADING)}</h2>'
         + "".join(paras)
         + f'<p style="font-size:8pt;color:#595959">{note}</p></section>'
     )
