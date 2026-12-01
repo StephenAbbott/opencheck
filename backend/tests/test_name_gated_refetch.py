@@ -168,11 +168,14 @@ async def test_a_source_that_takes_no_name_is_given_none(monkeypatch) -> None:
 # ---------------------------------------------------------------------------
 
 
-def test_only_the_us_state_registers_record_foreign_entities() -> None:
+def test_only_the_subdivision_registers_record_foreign_entities() -> None:
     from opencheck.register_hops import hop_schemes
 
     foreign = {s for s in hop_schemes() if L._registers_foreign_entities(s)}
-    assert foreign == {"US-CT", "US-DC", "US-FL", "US-NY", "US-PA"}
+    # Quebec's register (the Quebec REQ wiring, 1 Dec 2026) records federal
+    # and other provinces' companies registered in Quebec too; its mapper
+    # names the jurisdiction from the legal regime, or none.
+    assert foreign == {"CA-QC", "US-CT", "US-DC", "US-FL", "US-NY", "US-PA"}
 
 
 def test_a_foreign_registration_gets_no_country_from_the_scheme() -> None:

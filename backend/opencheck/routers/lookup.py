@@ -3212,9 +3212,9 @@ def _subject_statements_for(subject: str, bods: list[dict[str, Any]]) -> list[di
 
 
 def _registers_foreign_entities(scheme: str) -> bool:
-    """A US state register (``US-PA``, ``US-NY`` …): its scheme is an ISO
-    3166-2 subdivision, and it records foreign businesses authorised in the
-    state beside its own. Its country says nothing about where one of those
+    """A US state register (``US-PA``, ``US-NY`` …) or Quebec's (``CA-QC``):
+    its scheme is an ISO 3166-2 subdivision, and it records foreign
+    businesses authorised in the state beside its own. Its country says nothing about where one of those
     was formed — UBS AG is on Connecticut's register."""
     import pycountry
 
