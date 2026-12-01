@@ -154,6 +154,9 @@ async def test_a_blocking_index_search_does_not_hold_the_others(registry):
     assert stats["loop_lag"]["max_ms"] < 300
     assert stats["sources"]["fast_live"]["answered"] == 1
     assert stats["sources"]["blocking_index"]["p50_ms"] >= 550
+    # Run in a thread, the 0.6 s read never held the loop.
+    assert stats["sources"]["blocking_index"]["held_loop_max_ms"] < 100
+    assert stats["sources_holding_the_loop"] == []
 
 
 @pytest.mark.asyncio
@@ -182,6 +185,52 @@ async def test_the_stream_names_a_timeout(registry):
     ]
     assert events[-1]["event"] == "done"
     assert searchstats.stats()["runs"] == 1
+
+
+class _OnTheLoop(_Blocking):
+    """A search that reads synchronously on the loop, between two awaits."""
+
+    id = "on_the_loop"
+
+    async def search(self, query, kind):  # type: ignore[override]
+        await asyncio.sleep(0)
+        time.sleep(0.2)
+        await asyncio.sleep(0)
+        return []
+
+
+@pytest.mark.asyncio
+async def test_a_search_that_holds_the_loop_is_named(registry):
+    registry(_OnTheLoop(), _Fast())
+    await search_router._run_filtered_adapters("x", SearchKind.ENTITY, None)
+    stats = searchstats.stats()
+    held = stats["sources"]["on_the_loop"]["held_loop_max_ms"]
+    assert 190 <= held < 400
+    assert stats["sources"]["fast_live"]["held_loop_max_ms"] < 50
+    assert [row["source_id"] for row in stats["sources_holding_the_loop"]] == ["on_the_loop"]
+
+
+@pytest.mark.asyncio
+async def test_the_held_loop_timer_passes_values_exceptions_and_cancellation():
+    async def answer():
+        await asyncio.sleep(0)
+        return 42
+
+    async def fails():
+        await asyncio.sleep(0)
+        raise ValueError("boom")
+
+    async def forever():
+        try:
+            await asyncio.sleep(10)
+        except asyncio.CancelledError:
+            raise
+
+    assert await searchstats.HeldLoopTimer(answer()) == 42
+    with pytest.raises(ValueError):
+        await searchstats.HeldLoopTimer(fails())
+    with pytest.raises(TimeoutError):
+        await asyncio.wait_for(searchstats.HeldLoopTimer(forever()), timeout=0.05)
 
 
 def test_every_registered_search_budget_is_sane():

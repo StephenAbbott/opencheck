@@ -476,6 +476,10 @@ cold disk, ~2 s warm). Things that will be re-derived otherwise:
   `answered`/`timeout`/`error`; per run the first answer and `loop_lag` (how
   late a 50 ms timer woke). Loop lag above ~100 ms means something blocks the
   loop again; a slow source shows as its own figure. Source ids only.
+  Per source `held_loop_p90_ms` / `held_loop_max_ms` is the longest step its
+  search ran on the loop without yielding (`HeldLoopTimer`), and
+  `sources_holding_the_loop` names any past 50 ms — read it before guessing
+  what causes `loop_lag`, which also counts other requests and threads.
 - **Ukraine** has a contentless `entity_fts` name index (`NAME_FTS` in
   `build_edr_ukraine_index.py`, +~40 MB, built after the `VACUUM` because it is
   keyed on `entity`'s rowid). An index built before it still answers by

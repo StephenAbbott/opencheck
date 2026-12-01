@@ -148,16 +148,17 @@ async def _timed_search(
     """
     budget = _search_budget(adapter)
     started = searchstats.now()
+    timer = searchstats.HeldLoopTimer(_search_one(adapter, q, kind, filtered, filters))
     try:
-        hits = await asyncio.wait_for(
-            _search_one(adapter, q, kind, filtered, filters), timeout=budget
-        )
+        hits = await asyncio.wait_for(timer, timeout=budget)
     except TimeoutError:
         searchstats.record_source(source_id, searchstats.now() - started, "timeout")
         raise SearchTimeoutError(budget) from None
     except Exception:
         searchstats.record_source(source_id, searchstats.now() - started, "error")
         raise
+    finally:
+        searchstats.record_held(source_id, timer.max_step_s)
     searchstats.record_source(source_id, searchstats.now() - started, "answered")
     return hits
 
