@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 663** — The FullCheck panel on the jurisdictions along an ownership path now says it describes each country's beneficial ownership register, and links to the Sources page's By country view for everything else OpenCheck reads there.
+**Latest: Phase 664** — A company with no LEI is now tested from the name search to its report, and is in the weekly findings regression, and its report no longer counts GLEIF among the sources it asked.
 
 → [Full development history](docs/status.md)
 
