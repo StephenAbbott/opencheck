@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 654** — OpenCheck publishes, per country, which source supplies a company's identity, status, officers, shareholders, beneficial owners, parent and history, derived from the code and checked against what each source's mapper draws.
+**Latest: Phase 655** — Name search runs every local register index off the event loop, gives each source a time budget and counts how long each one takes.
 
 → [Full development history](docs/status.md)
 
