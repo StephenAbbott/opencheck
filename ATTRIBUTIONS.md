@@ -95,6 +95,15 @@ OpenCheck's own source code is MIT-licensed (see [`LICENSE`](LICENSE)).
 - **Attribution:** "Contains information from the Registro Nacional de Sociedades and the Inspección General de Justicia, published by the Ministerio de Justicia de la Nación on datos.jus.gob.ar under a Creative Commons Attribution 4.0 licence."
 - **Entry point:** `ar_cuit` (11-digit CUIT with its check digit) derived from GLEIF RA codes `RA000009` (ARCA), `RA000010` (RNS) and `RA000800` (CNV); an IGJ entry number filed under `RA000010` is read too, and used only when the IGJ's name agrees with GLEIF's.
 
+## BORME — Boletín Oficial del Registro Mercantil (Spain)
+
+- **Data:** Section A acts (*actos inscritos*) published since 1 January 2020: the register sheet, company name and renames, formation, registered office, appointments and removals of administrators, board members and liquidators, the sole shareholder of a single-member company, dissolution and extinction. Attorneys (*apoderados*), auditors, "Otros conceptos" and other free text are not read, and every DNI/NIE-shaped number is removed before anything is stored.
+- **Portal:** <https://www.boe.es/diario_borme/> · open-data API <https://www.boe.es/datosabiertos/api/api.php> (no key)
+- **Access:** `scripts/build_borme_index.py` reads each day's summary and province files from the BOE API into a SQLite index, extended on weekdays on GitHub Actions (`refresh-borme-index.yml`), shipped as the `borme-index` release asset and downloaded by the backend at boot.
+- **License:** the BOE's reuse conditions — Resolución de 27 de junio de 2024 (BOE-A-2024-13134), <https://www.boe.es/buscar/doc.php?id=BOE-A-2024-13134>: reuse for any purpose, commercial included, citing the source and not altering the meaning; only the signed PDF in BORME is official.
+- **Attribution:** "Basado en datos de la Agencia Estatal Boletín Oficial del Estado." OpenCheck's reading of the acts; the BOE does not sponsor this reuse.
+- **Entry point:** GLEIF's registration under `RA000533`, `RA000780` or `RA000535` (never `RA000534`); the company is found by GLEIF's legal name, because BORME prints no number GLEIF files. A name two register sheets carry at the same time is refused.
+
 ## DRCOR — Department of Registrar of Companies and Intellectual Property (Cyprus)
 
 - **Data:** organisations, registered office addresses, and officials (directors/secretaries) from the *Register of Registered Companies, Commercial Names and Cooperatives in Cyprus*. No shareholder/ownership data is published.

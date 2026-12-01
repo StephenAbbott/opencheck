@@ -57,6 +57,7 @@ from .edr_ukraine import EdrUkraineAdapter
 from .bg_tr import BgTrAdapter
 from .jar_lithuania import JarLithuaniaAdapter
 from .cyprus_drcor import CyprusDrcorAdapter
+from .borme import BormeAdapter
 from .ccew import CcewAdapter
 from .ica_israel import IcaIsraelAdapter
 from .si_prs import SiPrsAdapter
@@ -131,6 +132,7 @@ REGISTRY: dict[str, SourceAdapter] = {
     "edr_ukraine": EdrUkraineAdapter(),
     "bg_tr": BgTrAdapter(),
     "cyprus_drcor": CyprusDrcorAdapter(),
+    "borme": BormeAdapter(),
     "ccew": CcewAdapter(),
     "ica_israel": IcaIsraelAdapter(),
     "si_prs": SiPrsAdapter(),

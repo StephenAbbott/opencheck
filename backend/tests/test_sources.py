@@ -163,6 +163,9 @@ _IDENTIFIER_KEYED = {
     # cyprus_drcor (the Cyprus wiring): the same LIKE over the local index;
     # a fresh test process has none.
     "cyprus_drcor",
+    # borme (the BORME ticket): an FTS5 search over the local index; a
+    # fresh test process has none.
+    "borme",
     # ccew (the CCEW charities wiring): a LIKE over the local index.
     "ccew",
     # ica_israel (the Israel wiring): the same LIKE over the local index.

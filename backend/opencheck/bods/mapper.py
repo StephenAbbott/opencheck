@@ -547,6 +547,16 @@ from .mappers.cyprus import (  # noqa: F401  (re-exported, Phase 246)
     _cy_official_is_org,
     map_cyprus_drcor,
 )
+from .mappers.spain import (  # noqa: F401  (re-exported; the BORME wiring)
+    _ES_ENTRY_FIELD,
+    _ES_REGISTER,
+    ES_SHEET_SCHEME,
+    ES_SHEET_SCHEME_NAME,
+    _ES_ROLE_INTERESTS,
+    _officer_interest,
+    _sole_interest,
+    map_borme,
+)
 from .mappers.ccew import (  # noqa: F401  (re-exported; the CCEW charities wiring)
     CCEW_SCHEME,
     CCEW_SCHEME_NAME,
@@ -1069,10 +1079,20 @@ _JP_RA_CODES: frozenset[str] = frozenset({"RA000412"})
 JP_JCN_SCHEME = "JP-JCN"
 JP_JCN_SCHEME_NAME = "National Tax Agency Corporate Number Publication Site (Japan)"
 
+#: Spanish registration authorities (the BORME wiring, 30 Nov 2026): the
+#: Registro Mercantil (RA000533) files the Registradores' 13-digit id, the
+#: Registro Mercantil Central (RA000780) and the Agencia Tributaria
+#: (RA000535) the NIF. BORME publishes neither — it keys a company on its
+#: register sheet and name — so the ``borme`` adapter joins on the name and
+#: no scheme here may alias to it. Each keeps its RA code as the scheme
+#: (the fallback below); listed here, absent from ``_GLEIF_RA_TO_ORG_ID``, so
+#: no FullCheck register hop is built from them.
+_ES_RA_CODES: frozenset[str] = frozenset({"RA000533", "RA000780", "RA000535"})
+
 #: RA codes whose scheme is decided by the value, not the code (Phase 280) —
 #: so they are absent from ``_GLEIF_RA_TO_ORG_ID`` on purpose.
 _GLEIF_VALUE_SCHEMED_RA: frozenset[str] = (
-    _CL_RA_CODES | _CO_RA_CODES | _AR_RA_CODES | _PE_RA_CODES | _JP_RA_CODES
+    _CL_RA_CODES | _CO_RA_CODES | _AR_RA_CODES | _PE_RA_CODES | _JP_RA_CODES | _ES_RA_CODES
 )
 
 

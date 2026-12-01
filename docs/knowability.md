@@ -3101,7 +3101,7 @@ Data generated 2026-11-26T20:18:05+00:00; sentences rendered as of 2026-11-26. *
 
 ### Spain (ES) — verified 2026-09-18
 
-> Registro de Titularidades Reales (RETIR) is accessible to authorities and obliged entities. A legitimate-interest route is provided for in law but is not yet open. OpenCheck reads no Spain register, so an owner absent from this report says nothing about what Spain holds.
+> Registro de Titularidades Reales (RETIR) is accessible to authorities and obliged entities. A legitimate-interest route is provided for in law but is not yet open. OpenCheck reads BORME — Boletín Oficial del Registro Mercantil (Spain) for officers and registered holdings, not beneficial owners.
 
 | Field | Value |
 |---|---|
@@ -3117,7 +3117,7 @@ Data generated 2026-11-26T20:18:05+00:00; sentences rendered as of 2026-11-26. *
 | 6AMLD LIA / BORIS | No / Yes |
 | 6AMLD details | Real Decreto 813/2026, de 7 de octubre (BOE núm. 250, 8 Oct 2026; in force 28 Oct 2026) partially transposes Directive (EU) 2024/1640 (disposición final segunda) by amending the AML Regulation (Real Decreto 304/2014) and other financial-sector decrees. Its changes cover supervision, the FIU (Servicio Ejecutivo), the national risk analysis and statistics; it does not change who may see the Registro Central de Titularidades Reales. New art. 66 bis(j) of the Regulation requires annual statistics on access requests to the register by persons with a legitimate interest under apartado 3 of disposición adicional cuarta of Ley 10/2010. Notified to the Commission on 29 Oct 2026 against the 10 Jul 2027 deadline, not the 2026 access articles. |
 | Next FATF/FSRB assessment | FATF; onsite 2027-02-01; plenary 2027-10-01 |
-| OpenCheck reads | *no adapter for this jurisdiction* |
+| OpenCheck reads | `borme` |
 | Sources | https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-20915 · https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=NIM:202608061 · https://eur-lex.europa.eu/legal-content/ES/TXT/PDF/?uri=CELEX:72024L1640ESP_202608061 |
 
 ### Sri Lanka (LK) — **unverified draft**

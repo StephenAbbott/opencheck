@@ -1,0 +1,99 @@
+name: Refresh BORME index
+
+# Extends the index of BORME Section A acts (Spain's Official Gazette of the
+# Commercial Register) from the BOE open-data API and replaces the
+# `borme-index` release asset the backend downloads at boot (BORME_DB_URL).
+# The BORME ticket, 30 Nov 2026.
+#
+# Incremental: the previous asset is downloaded first and the builder starts
+# the day after its `meta.last_day`. It stops at the first day it cannot read
+# whole and records the last whole day, so a failed run leaves a consistent
+# index the next run continues. The first backfill (1 January 2020 onwards,
+# ~1,700 days, ~53,000 requests) is spread over runs by --max-days; run the
+# workflow by hand a few times to finish it, then the weekday schedule keeps
+# it current (one or two days per run).
+#
+# Why a workflow: the BOE API answers a datacentre address with no key
+# (verified from the cloud on 30 Nov 2026). The parser is the backend's own
+# (opencheck.sources.borme), so the index holds labelled facts only, with
+# every DNI/NIE-shaped number removed (decision D); the build refuses an act
+# where one survives.
+#
+# The release is created on the first run if it does not exist.
+on:
+  schedule:
+    - cron: "41 6 * * 2-6" # 06:41 UTC Tue–Sat — the day's BORME is out by early morning
+  workflow_dispatch:
+    inputs:
+      max_days:
+        description: "Most days to read in this run (backfill in slices)"
+        required: false
+        default: "500"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: refresh-borme-index
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    permissions:
+      contents: write # required to create/upload the release asset
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false # uploads use GH_TOKEN; nothing pushes
+
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+
+      - name: Download the previous index, if there is one
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release download borme-index --pattern borme.sqlite.gz \
+              --dir "$RUNNER_TEMP" --repo "${{ github.repository }}"; then
+            gunzip -f "$RUNNER_TEMP/borme.sqlite.gz"
+            echo "Continuing from the published index."
+          else
+            echo "No published index: starting on 1 January 2020."
+          fi
+
+      - name: Read the next days and rebuild the company tables
+        working-directory: backend
+        env:
+          MAX_DAYS: ${{ inputs.max_days || '500' }}
+        run: |
+          uv sync
+          uv run python scripts/build_borme_index.py \
+            --db "$RUNNER_TEMP/borme.sqlite" --max-days "$MAX_DAYS" --gzip
+
+      - name: Sanity-check the output (guard against a broken or partial build)
+        run: |
+          python3 - <<'PY'
+          import os, sqlite3, sys
+          path = os.path.join(os.environ["RUNNER_TEMP"], "borme.sqlite")
+          conn = sqlite3.connect(path)
+          meta = dict(conn.execute("SELECT key, value FROM meta"))
+          acts = conn.execute("SELECT COUNT(*) FROM act").fetchone()[0]
+          companies = conn.execute("SELECT COUNT(*) FROM company").fetchone()[0]
+          print(f"{acts} acts, {companies} companies, last day {meta.get('last_day')}, "
+                f"cut {meta.get('cut')}, stopped: {meta.get('stopped') or 'no'}")
+          if acts < 1_000 or companies < 500:
+              sys.exit("Refusing to publish: too few acts — likely an API or format change.")
+          PY
+
+      - name: Replace the `borme-index` release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: |
+          gh release view borme-index >/dev/null 2>&1 || gh release create borme-index \
+            --title "BORME index" \
+            --notes "Built by refresh-borme-index.yml from the BOE open-data API: BORME Section A acts since 1 January 2020, labelled facts only. Basado en datos de la Agencia Estatal Boletín Oficial del Estado, reused under the BOE's conditions of 27 June 2024 (BOE-A-2024-13134). Only the signed PDF in BORME is official. Downloaded by the backend at boot (BORME_DB_URL)."
+          bash backend/scripts/replace_release_asset.sh borme-index \
+            "$RUNNER_TEMP/borme.sqlite.gz" borme.sqlite.gz \
+            "Extended automatically by refresh-borme-index on $(date -u +%Y-%m-%d)."

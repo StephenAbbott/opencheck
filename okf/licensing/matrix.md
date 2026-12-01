@@ -24,6 +24,7 @@ Generated from the live registry. The OpenCheck `/license-matrix` API endpoint a
 | Belgian Crossroads Bank for Enterprises (BCE/KBO) (`bce_belgium`) | `Custom-KBO-Reuse` | conditional | yes | no |
 | Commercial Register — Bulgaria (Registry Agency) (`bg_tr`) | `CC0-1.0` | yes | no | no |
 | Bolagsverket — Swedish Companies Registration Office (`bolagsverket`) | `SE-PSI` | yes | yes | no |
+| BORME — Boletín Oficial del Registro Mercantil (Spain) (`borme`) | `BOE-Reuse-2024` | yes | yes | no |
 | Brønnøysundregistrene — Norwegian Register Centre (`brreg`) | `NLOD-2.0` | yes | yes | no |
 | Nigeria CAC — Persons with Significant Control register (`cac_nigeria`) | `Public register (bor.cac.gov.ng)` | conditional | yes | no |
 | Charity Commission for England and Wales — Register of Charities (`ccew`) | `OGL-3.0` | yes | yes | no |

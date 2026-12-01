@@ -748,6 +748,22 @@ class Settings(BaseSettings):
         alias="CYPRUS_DRCOR_DB_URL",
     )
 
+    # --- Spain: BORME Section A acts (BOE open-data API) ---
+    # No API key. An index of every act published since 1 January 2020,
+    # extended each weekday by refresh-borme-index.yml into the
+    # ``borme-index`` release asset. Unset: the data-root default
+    # (``borme.sqlite``) — deliberately not the persistent disk, which is
+    # short of room (Stephen, 30 Nov 2026); the file is re-downloaded at boot.
+    borme_db_file: str | None = Field(default=None, alias="BORME_DB_FILE")
+    # Empty string disables the download.
+    borme_db_url: str = Field(
+        default=(
+            "https://github.com/StephenAbbott/opencheck/releases/download/"
+            "borme-index/borme.sqlite.gz"
+        ),
+        alias="BORME_DB_URL",
+    )
+
     # --- Charity Commission for England and Wales (Register of Charities) ---
     # No API key: the register's daily extract (OGL v3.0) is built into a
     # SQLite index by scripts/build_ccew_index.py — daily on GitHub Actions
