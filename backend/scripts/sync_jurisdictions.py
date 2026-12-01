@@ -116,6 +116,9 @@ _COLUMNS: dict[str, tuple[str, str]] = {
     "Last verified": ("last_verified", "date"),
 }
 
+#: The marker the table puts on a threshold read off a comparison chart.
+_UNCONFIRMED = "legal wording to confirm"
+
 _URL_RE = re.compile(r"https?://[^\s|,;]+")
 
 
@@ -281,6 +284,10 @@ def transform(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
         if not j.get("code") or not j.get("name"):
             continue  # a blank row Notion adds at the bottom of a table
         j["code"] = j["code"].strip().upper()
+        # A threshold the table itself marks as unconfirmed is a working note,
+        # not a quotation of the law: it stays in Notion until it is confirmed.
+        if _UNCONFIRMED in (j["bo_register"].get("threshold_wording") or "").lower():
+            j["bo_register"]["threshold_wording"] = None
         sources_text = j.pop("_sources_text", None) or ""
         j["sources"] = [{"url": u} for u in _URL_RE.findall(sources_text)]
         # ``access_url`` = where to learn how to apply — the first source URL,
