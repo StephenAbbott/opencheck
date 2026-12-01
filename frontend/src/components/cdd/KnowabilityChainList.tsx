@@ -1,6 +1,8 @@
 /**
- * KnowabilityChainList — what can be known along the ownership path
- * (Phase 226, Phase C of the knowability ticket).
+ * KnowabilityChainList — the beneficial ownership registers along the
+ * ownership path (Phase 226, Phase C of the knowability ticket; worded for
+ * the BO registers alone since 1 Dec 2026 — every other source a country
+ * has is the Sources page's "By country" view, linked from the intro).
  *
  * One line per jurisdiction the mapped chain runs through — the subject's
  * first, then each rank of owners — so a chain through KY and BM says what
@@ -22,7 +24,14 @@ import { useEffect, useMemo, useState } from "react";
 
 import { fetchKnowability, type KnowabilityChain, type KnowabilityStatement } from "../../lib/api";
 import { knowabilityView } from "../../lib/knowability";
-import { chainSummary, mergeChain } from "../../lib/knowabilityChain";
+import {
+  BY_COUNTRY_LEAD,
+  BY_COUNTRY_LINK,
+  byCountryHref,
+  CHAIN_ROW_LABEL,
+  chainSummary,
+  mergeChain,
+} from "../../lib/knowabilityChain";
 import { Chip, SectionLabel } from "../ui";
 import { Explain } from "../ui/Explain";
 
@@ -80,7 +89,12 @@ export function KnowabilityChainList({
       <p className="text-oo-small text-oo-muted leading-[1.6] max-w-[82ch]">
         {chainSummary(merged.codes, subject, expanding)}
         {merged.pending.length > 0 && !fetchError && !readOnly && " Reading the register notes…"}
-        {fetchError && ` The register notes for ${merged.pending.join(", ")} could not be loaded (${fetchError}).`}
+        {fetchError && ` The register notes for ${merged.pending.join(", ")} could not be loaded (${fetchError}).`}{" "}
+        {BY_COUNTRY_LEAD}{" "}
+        <a href={byCountryHref(subject)} className="text-oo-blue underline underline-offset-2 hover:no-underline">
+          {BY_COUNTRY_LINK}
+        </a>
+        .
       </p>
       <ul className="flex flex-col gap-2.5">
         {merged.statements.map((st) => {
@@ -97,7 +111,7 @@ export function KnowabilityChainList({
                 </Chip>
               </div>
               <div className="text-oo-small text-oo-ink max-w-[76ch]">
-                {v.sentence}
+                <span className="font-semibold">{CHAIN_ROW_LABEL}</span> {v.sentence}
                 {(v.rows.length > 0 || v.sources.length > 0) && (
                   <>
                     {" "}

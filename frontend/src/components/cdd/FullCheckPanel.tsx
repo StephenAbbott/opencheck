@@ -38,7 +38,7 @@ import {
 import { todayIso } from "../../lib/relationshipStatus";
 import { IntegratedOwnershipList } from "./IntegratedOwnershipList";
 import { sanctionsOwnershipBandNote } from "../../lib/sanctionsOwnership";
-import { chainCodes } from "../../lib/knowabilityChain";
+import { CHAIN_HEADING, CHAIN_NOTE, chainCodes } from "../../lib/knowabilityChain";
 import { subsidiaryHref } from "../../lib/subsidiariesMode";
 import BodsGraphExplorer from "../BodsGraphExplorer";
 import { KnowabilityChainList } from "./KnowabilityChainList";
@@ -204,8 +204,8 @@ export default function FullCheckPanel({
 
       {(knowabilityChain || graphCodes.length > 0) && (
         <PanelSection
-          title="What can be known along the path"
-          aside="Dated facts about each register, not findings about this company"
+          title={CHAIN_HEADING}
+          aside={CHAIN_NOTE}
         >
           <KnowabilityChainList
             frozen={knowabilityChain}

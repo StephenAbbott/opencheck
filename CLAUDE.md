@@ -4284,7 +4284,7 @@ otherwise:
   as_of}` field all read the two frozen payloads through
   `knowability.report_statements()` — **never `statement_for` at render
   time** — so a saved report says what was true on the day of the run. The
-  FullCheck panel's "What can be known along the path" list
+  FullCheck panel's "Beneficial ownership registers along the path" list (worded for BO registers alone, linking to Sources → By country, since 1 Dec 2026)
   (`KnowabilityChainList`) starts from the frozen chain and, as the network
   expands (`BodsGraphExplorer.onNetworkChange` → `lib/knowabilityChain.ts
   chainCodes`), fetches statements for new codes through `GET /knowability`

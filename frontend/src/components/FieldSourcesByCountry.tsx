@@ -10,12 +10,13 @@
  */
 
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 
 import { fetchFieldSources, type FieldRow } from "../lib/api";
 import {
   DEFAULT_PLACE,
   hasLicenceCondition,
+  initialPlace,
   NO_SOURCE,
   placeOptions,
   sourceNotes,
@@ -23,7 +24,14 @@ import {
 import { Chip, SectionLabel } from "./ui";
 
 export function FieldSourcesByCountry() {
-  const [code, setCode] = useState(DEFAULT_PLACE);
+  const [code, setCode] = useState(() => {
+    try {
+      return initialPlace(window.location.search);
+    } catch {
+      return DEFAULT_PLACE;
+    }
+  });
+  const sectionRef = useRef<HTMLElement>(null);
   const selectId = useId();
   const query = useQuery({
     queryKey: ["field-sources", code],
@@ -35,8 +43,23 @@ export function FieldSourcesByCountry() {
   const table = data?.jurisdictions[0];
   const options = data ? placeOptions(data.covered_codes, data.place_names) : [];
 
+  // A link may name a place the table does not cover: open on the default.
+  useEffect(() => {
+    if (data && !data.covered_codes.includes(code) && code !== DEFAULT_PLACE) setCode(DEFAULT_PLACE);
+  }, [data, code]);
+
+  // `#by-country` from another page: the browser's own fragment scroll can run
+  // before this lazy page has drawn (the /features rule), so scroll once here.
+  useEffect(() => {
+    try {
+      if (window.location.hash === "#by-country") sectionRef.current?.scrollIntoView();
+    } catch {
+      /* no window in a test renderer */
+    }
+  }, []);
+
   return (
-    <section aria-labelledby="by-country-heading" className="mb-10">
+    <section id="by-country" ref={sectionRef} aria-labelledby="by-country-heading" className="mb-10 scroll-mt-4">
       <h3 id="by-country-heading" className="font-head font-bold text-oo-title text-oo-ink mb-2">
         By country
       </h3>
