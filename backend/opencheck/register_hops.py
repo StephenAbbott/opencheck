@@ -128,6 +128,16 @@ def hop_schemes() -> dict[str, RegisterHop]:
                 REGISTRY["sirene"].lookup_pass_legal_name, derived_key="siren",
             ),
         )
+    # AU-ACN (the ASIC companies wiring, decision 3): ASIC's own register
+    # first, from the local index; ABR when the open extract holds no record
+    # (it keeps deregistered companies for one year only).
+    if "asic_companies" in REGISTRY and "AU-ACN" in hops:
+        from .sources.asic_companies import normalise_acn as _asic_acn
+
+        hops["AU-ACN"] = RegisterHop(
+            "AU-ACN", "asic_companies", _asic_acn, True, derived_key="au_acn",
+            fallback=hops["AU-ACN"],
+        )
     if "companies_house" in REGISTRY:
         hops["GB-COH"] = RegisterHop(
             "GB-COH", "companies_house", _ch_normalise, False, derived_key="gb_coh"

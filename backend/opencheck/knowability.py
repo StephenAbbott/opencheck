@@ -267,6 +267,7 @@ class SourceRead(BaseModel):
 RECORD_ONLY_SOURCES: frozenset[str] = frozenset(
     {
         "abr_australia",
+        "asic_companies",
         "acra_singapore",
         "anaf_romania",
         "apr_serbia",

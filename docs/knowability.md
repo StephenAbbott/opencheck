@@ -143,7 +143,7 @@ Data generated 2026-11-26T20:18:05+00:00; sentences rendered as of 2026-11-26. *
 
 ### Australia (AU) — **unverified draft**
 
-> Australia keeps no central register of beneficial owners. OpenCheck reads Australian Business Register (ABN Lookup) for the register record only, not officers or owners.
+> Australia keeps no central register of beneficial owners. OpenCheck reads Australian Business Register (ABN Lookup), ASIC company register for the register record only, not officers or owners.
 
 | Field | Value |
 |---|---|
@@ -158,7 +158,7 @@ Data generated 2026-11-26T20:18:05+00:00; sentences rendered as of 2026-11-26. *
 | Verification | — |
 | 6AMLD LIA / BORIS | Not applicable / Not applicable |
 | Next FATF/FSRB assessment | FATF / APG; onsite 2026-11-01; plenary 2027-06-01 |
-| OpenCheck reads | `abr_australia` (API key) |
+| OpenCheck reads | `abr_australia` (API key), `asic_companies` |
 | OpenCheck source (note) | abr_australia |
 | Notes | No central BO register; ABR/ASIC publish officers only. |
 
