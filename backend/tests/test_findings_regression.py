@@ -117,10 +117,10 @@ def _checks(findings: list[fr.Finding]) -> list[str]:
 
 def test_every_golden_file_validates() -> None:
     exps = fr.load_expectations()
-    assert len(exps) == 15  # Phase 342: persia-international-bank
+    assert len(exps) == 16  # the no-LEI follow-ups: metastar-invest-llp
     roles = {e["role"] for e in exps}
     assert roles == {"curated", "anchor", "control"}
-    assert sum(1 for e in exps if e["role"] == "control") == 2
+    assert sum(1 for e in exps if e["role"] == "control") == 3
     for e in exps:
         assert e["_file"].endswith(".json")
 
