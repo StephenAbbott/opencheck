@@ -1416,7 +1416,7 @@ Data generated 2026-12-01T13:32:15+00:00; sentences rendered as of 2026-12-01. *
 | 6AMLD LIA / BORIS | Yes / Yes |
 | 6AMLD details | INPI acces_BE procedure. |
 | Next FATF/FSRB assessment | FATF; onsite 2029-06-01; plenary 2030-02-01 |
-| OpenCheck reads | `inpi` (API key), `sirene` (API key) |
+| OpenCheck reads | `hatvp_lobbying`, `inpi` (API key), `sirene` (API key) |
 | OpenCheck source (note) | inpi |
 | Sources | https://data.inpi.fr/content/editorial/acces_BE |
 

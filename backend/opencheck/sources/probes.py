@@ -972,6 +972,26 @@ PROBES: dict[str, SourceProbe] = {
             "owners: the open data carries none."
         ),
     ),
+    "hatvp_lobbying": _p(
+        tier="index",
+        subject="TOTALENERGIES SE (SIREN 542051180)",
+        args=("542051180",),
+        kwargs={"legal_name": "TOTALENERGIES SE"},
+        expect_fields=("siren", "registrant", "client_of"),
+        # SKIP without an index (the jar_lithuania shape), never allow_empty.
+        # warm_bulk_stores.py downloads the asset first.
+        requires_files=("hatvp_lobbying.sqlite",),
+        expect_liveness=frozenset({"snapshot"}),
+        snapshot_max_age_days=10,
+        anchor_lei="529900S21EQ1BO4ESM68",
+        bods_mapper="map_hatvp_lobbying",
+        notes=(
+            "The HATVP lobbying wiring (1 Dec 2026): an index of France's "
+            "register of interest representatives — the company as a "
+            "registrant and how many registrants name it as a client. "
+            "Context only; no people are named."
+        ),
+    ),
     "sunbiz_florida": _p(
         tier="index",
         subject="ALTA NEW RIVER LLC (US-FL L22000385605)",

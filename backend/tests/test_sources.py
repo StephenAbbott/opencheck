@@ -173,6 +173,8 @@ _IDENTIFIER_KEYED = {
     "asic_companies",
     # ccni (the CCNI charities wiring): the same LIKE over the local index.
     "ccni",
+    # hatvp_lobbying (the HATVP lobbying wiring): a LIKE over the local index.
+    "hatvp_lobbying",
     # ica_israel (the Israel wiring): the same LIKE over the local index.
     "ica_israel",
     # si_prs (the Slovenia wiring): a LIKE over the local index, legal

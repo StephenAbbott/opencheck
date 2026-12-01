@@ -56,6 +56,7 @@ Generated from the live registry. The OpenCheck `/license-matrix` API endpoint a
 | Taiwan company register (MOEA GCIS) (`gcis_taiwan`) | `OGDL-Taiwan-1.0` | yes | yes | no |
 | ΓΕΜΗ — Greek General Commercial Registry (`gemi_greece`) | `ODC-BY-1.0` | yes | yes | no |
 | GLEIF (`gleif`) | `CC0-1.0` | yes | no | no |
+| HATVP — Register of interest representatives (France) (`hatvp_lobbying`) | `Licence Ouverte / Open Licence 2.0` | yes | yes | no |
 | Israel Corporations Authority — Registrar of Companies and Partnerships (`ica_israel`) | `data.gov.il open data (free use with attribution; partnerships CC BY)` | yes | yes | no |
 | INPI — Registre National des Entreprises (`inpi`) | `Licence Ouverte / Open Licence 2.0` | yes | yes | no |
 | JAR — Lithuanian Register of Legal Entities (`jar_lithuania`) | `CC-BY-4.0` | yes | yes | no |

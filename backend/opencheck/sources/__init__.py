@@ -61,6 +61,7 @@ from .borme import BormeAdapter
 from .ccew import CcewAdapter
 from .asic_companies import AsicCompaniesAdapter
 from .ccni import CcniAdapter
+from .hatvp_lobbying import HatvpLobbyingAdapter
 from .ica_israel import IcaIsraelAdapter
 from .si_prs import SiPrsAdapter
 from .nta_japan import NtaJapanAdapter
@@ -138,6 +139,7 @@ REGISTRY: dict[str, SourceAdapter] = {
     "asic_companies": AsicCompaniesAdapter(),
     "ccew": CcewAdapter(),
     "ccni": CcniAdapter(),
+    "hatvp_lobbying": HatvpLobbyingAdapter(),
     "ica_israel": IcaIsraelAdapter(),
     "si_prs": SiPrsAdapter(),
     "nta_japan": NtaJapanAdapter(),

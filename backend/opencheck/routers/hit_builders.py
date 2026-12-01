@@ -1200,6 +1200,36 @@ def _bh_ccew(r: dict, local_id: str, ctx: _LookupCtx) -> SourceHit:
     )
 
 
+def _bh_hatvp_lobbying(r: dict, local_id: str, ctx: _LookupCtx) -> SourceHit:
+    """Hit builder for the HATVP's register of interest representatives (the
+    HATVP lobbying wiring, 1 Dec 2026).
+
+    * **A registrant** asserts the SIREN it filed with the register.
+    * **Named only as a client** asserts nothing: the SIREN was written by
+      the registrants that name it, not filed by the company.
+
+    Dispatched on the SIREN INPI's deriver builds; gated on the index file.
+    A SIREN on no list is a stub, which reads "answered with no record".
+    """
+    from ..findings import finding_hatvp_lobbying
+
+    registrant = r.get("registrant") or None
+    segments = [f"FR-SIREN {local_id}"]
+    if registrant:
+        segments.append("left the lobbying register" if registrant.get("ceased_on") else "registered lobbyist")
+    clients = int(r.get("client_of") or 0)
+    if clients:
+        segments.append(f"client of {clients}")
+    return _hit(
+        "hatvp_lobbying", local_id,
+        name=r.get("name") or ctx.legal_name or "",
+        summary=" · ".join(segments),
+        finding=finding_hatvp_lobbying(r),
+        identifiers={"siren": str(r.get("siren") or local_id)} if registrant else {},
+        raw={k: v for k, v in r.items() if k != "source_id"},
+    )
+
+
 def _bh_ccni(r: dict, local_id: str, ctx: _LookupCtx) -> SourceHit:
     """Hit builder for the Charity Commission for Northern Ireland's
     register, from the index and the charity's page (the CCNI charities
