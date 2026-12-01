@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 661** — The search panel now lists companies the national registers hold with no LEI, under GLEIF's results, and opens a report anchored on the register number with QuickCheck, FullCheck, BackgroundCheck, the exports and saved reports.
+**Latest: Phase 662** — Quebec's Registre des entreprises is now a source, read from an index of the register's open data rebuilt twice a month.
 
 → [Full development history](docs/status.md)
 
