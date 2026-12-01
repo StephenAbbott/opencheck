@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 652** — The Spanish BORME index now rides out a dropped connection to the BOE's API rather than stopping its backfill.
+**Latest: Phase 653** — Australian companies are now read from ASIC's own company register, with former names, deregistration dates and banned-organisation entries, beside ABN Lookup.
 
 → [Full development history](docs/status.md)
 
