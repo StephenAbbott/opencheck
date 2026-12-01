@@ -15,6 +15,8 @@ import {
   type LegalForm,
 } from "../lib/searchFilters";
 import { MoreFilters } from "./MoreFilters";
+import { RegisterResults } from "./RegisterResults";
+import { registerCheckRef } from "../lib/registerSubject";
 import { Button, Chip, FilterChip, Icon, buttonClasses, sectionLabelClasses } from "./ui";
 
 /** "LEI issued" — the LEI record's status, worded as such (Phase 242: it is
@@ -126,6 +128,8 @@ export function SearchPanel({
     nationalIdSearchMutation,
     runNameSearch,
     loadMoreNames,
+    registerSearch,
+    clearRegisterSearch,
     filters,
     setFilters,
     filtersOpen,
@@ -430,6 +434,20 @@ export function SearchPanel({
                 )}
               </div>
             )}
+
+            {registerSearch && (
+              <RegisterResults
+                state={registerSearch}
+                jurisdiction={filters.jurisdiction}
+                onOpen={(ref) => {
+                  nameSearchMutation.reset();
+                  clearRegisterSearch();
+                  setNameQuery("");
+                  onLookup(ref);
+                  onPicked();
+                }}
+              />
+            )}
           </div>
         )}
 
@@ -558,6 +576,27 @@ export function SearchPanel({
                   >
                     Try searching by company name instead →
                   </button>
+                  {(() => {
+                    const entry = RA_CODES[selectedCountry];
+                    const ref = registerCheckRef(selectedCountry, nationalIdQuery);
+                    if (!entry || !ref) return null;
+                    return (
+                      <div className="mt-3">
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          onClick={() => {
+                            nationalIdSearchMutation.reset();
+                            setNationalIdQuery("");
+                            onLookup(ref);
+                            onPicked();
+                          }}
+                        >
+                          Check it on the {entry.countryName} register, without an LEI
+                        </Button>
+                      </div>
+                    );
+                  })()}
                 </div>
               )}
             </div>

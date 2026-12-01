@@ -21,6 +21,7 @@ import type {
 } from "../lib/api";
 import { answeredCount, settledCount } from "../lib/lookupProgress";
 import { runCompletedAtFrom } from "../lib/savedReport";
+import { registerSubjectRef } from "../lib/registerSubject";
 import type { RegisterRecord } from "../lib/registerLinks";
 
 /*
@@ -223,6 +224,19 @@ export function useLookupStream() {
         setRegisterRecord(e.register_record ?? null);
         setStreaming(true);
         cb.onAnchor({ lei: e.lei, legal_name: e.legal_name });
+      },
+      // A company with no LEI (the no-LEI search ticket): the register is
+      // the anchor, and the run's subject is `SCHEME:id` wherever an LEI
+      // run carries the LEI (lib/registerSubject.ts).
+      onRegisterDone: (e) => {
+        anchored = true;
+        const ref = registerSubjectRef(e.scheme, e.id);
+        setStreamingLei(ref);
+        setLegalName(e.legal_name);
+        setSubjectJurisdiction(e.jurisdiction);
+        setRegisterRecord(e.register_record ?? null);
+        setStreaming(true);
+        cb.onAnchor({ lei: ref, legal_name: e.legal_name });
       },
       onSourcesApplicable: (e) => setApplicableSources(e.source_ids),
       onSourceStarted: (e) =>

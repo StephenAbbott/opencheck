@@ -382,11 +382,14 @@ def render_share_card(
         draw.text((70 * s, y), line, font=f_name, fill=_INK)
         y += int(f_name.size * 1.18)
 
-    if display_name != f"LEI {lei}":  # don't print the LEI twice
+    # A saved report of a company with no LEI names it ``SCHEME:id`` (the
+    # no-LEI search ticket): the card prints the register number, never "LEI".
+    ident = f"{lei.replace(':', ' ', 1)} · no LEI" if ":" in lei else f"LEI {lei}"
+    if display_name != ident:  # don't print the LEI twice
         # A romanised name is flagged here rather than left implicit: the card
         # would otherwise show a different name from the one on the register,
         # which for a due-diligence tool is a claim we have not earned.
-        lei_line = f"LEI {lei}" + (" · name shown romanised" if romanised else "")
+        lei_line = ident + (" · name shown romanised" if romanised else "")
         draw.text((70 * s, y + 20 * s), lei_line, font=f_lei, fill=_MUTED)
 
     cta_y = (H - 44 - 32) * s

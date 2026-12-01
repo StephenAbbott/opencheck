@@ -127,6 +127,15 @@ HELD_RUN_GONE = (
 )
 
 
+def _payload_subject(payload: Any) -> str:
+    """The subject a folded run names: its LEI, else ``SCHEME-id`` for a
+    register-anchored run (the no-LEI search ticket)."""
+    if getattr(payload, "lei", None):
+        return str(payload.lei)
+    scheme, ident = getattr(payload, "scheme", None), getattr(payload, "id", None)
+    return f"{scheme}-{ident}" if scheme and ident else ""
+
+
 def _require_held_run(lei: str, deepen_top: int, run: str) -> None:
     """A ``run`` export answers only from the held run it names (the MCP
     export-by-link). Anything else is a 409: a link must never start a check
@@ -148,6 +157,20 @@ async def export(
             "ISO 17442 LEI. When provided the export uses the same "
             "LEI-anchored synthesis as /lookup; ``q`` is ignored."
         ),
+    ),
+    scheme: str | None = Query(
+        None,
+        max_length=40,
+        description=(
+            "Register scheme (GB-COH, LT-JAR …) for a company with no LEI, "
+            "with ``id``: the export uses the register-anchored run of "
+            "/lookup-register. Ignored when ``lei`` is given."
+        ),
+    ),
+    id: str | None = Query(
+        None,
+        max_length=80,
+        description="The company's number on that register, with ``scheme``.",
     ),
     q: str | None = Query(
         None,
@@ -226,10 +249,11 @@ async def export(
     """Download a BODS v0.4 bundle for a subject."""
     if format not in _EXPORT_FORMATS:
         raise HTTPException(status_code=400, detail=f"Unknown format {format!r}")
-    if saved_report_id is None and lei is None and (q is None or not q.strip()):
+    register = lei is None and bool(scheme and id)
+    if saved_report_id is None and lei is None and not register and (q is None or not q.strip()):
         raise HTTPException(
             status_code=400,
-            detail="Provide either ?lei=<LEI> or ?q=<free-text query>.",
+            detail="Provide ?lei=<LEI>, ?scheme=<scheme>&id=<number>, or ?q=<free-text query>.",
         )
 
     if run is not None:
@@ -252,8 +276,8 @@ async def export(
             )
         saved = await open_for_export(saved_report_id, lei)
         payload = saved.response
-        slug = _filename_slug(payload.lei or "export")
-        export_query = payload.lei
+        slug = _filename_slug(_payload_subject(payload) or "export")
+        export_query = _payload_subject(payload)
         kind = SearchKind.ENTITY
     elif lei is not None:
         payload = await _lookup_impl(
@@ -263,6 +287,20 @@ async def export(
         export_query = payload.lei
         if subsidiaries:
             payload, sub_count = await _merge_subsidiaries(payload)
+    elif register:
+        if subsidiaries:
+            raise HTTPException(
+                status_code=400,
+                detail="The subsidiary network is GLEIF's, so it needs an LEI; this company has none.",
+            )
+        from .lookup import _register_lookup_impl
+
+        assert scheme is not None and id is not None
+        payload = await _register_lookup_impl(
+            scheme, id, deepen_top=LEI_EXPORT_DEEPEN_TOP if deepen_top is None else deepen_top
+        )
+        slug = _filename_slug(_payload_subject(payload) or "export")
+        export_query = _payload_subject(payload)
     else:
         assert q is not None
         payload = await _build_report(
@@ -809,7 +847,11 @@ class PdfExportRequest(BaseModel):
     are uploaded.
     """
 
-    lei: str = Field(..., description="ISO 17442 Legal Entity Identifier.")
+    lei: str | None = Field(default=None, description="ISO 17442 Legal Entity Identifier.")
+    scheme: str | None = Field(
+        default=None, max_length=40, description="Register scheme, e.g. GB-COH, for a subject with no LEI."
+    )
+    id: str | None = Field(default=None, max_length=80, description="The number on that register.")
     deepen_top: int = Field(5, ge=0, le=10)
     # Phase 218: render a saved report instead of running the check. Its own
     # narrative and frozen disposition sheet are used; posting either with it
@@ -840,7 +882,7 @@ async def _resolve_dispositions(
     return stored.model_dump(mode="json") if stored is not None else None
 
 
-async def _saved_for_report(req: PdfExportRequest, norm_lei: str) -> SavedForExport | None:
+async def _saved_for_report(req: PdfExportRequest, norm_lei: str | None) -> SavedForExport | None:
     if req.saved_report_id is None:
         return None
     if req.narrative is not None or req.dispositions is not None:
@@ -854,6 +896,39 @@ async def _saved_for_report(req: PdfExportRequest, norm_lei: str) -> SavedForExp
     return await open_for_export(req.saved_report_id, norm_lei)
 
 
+async def _report_payload(req: PdfExportRequest) -> tuple[Any, dict[str, Any], SavedForExport | None]:
+    """The folded run a PDF or Markdown report is built from, its builder
+    keyword arguments, and the saved report when one is named. The subject is
+    an LEI, or a register number as ``scheme`` + ``id`` (the no-LEI search
+    ticket) — a register-anchored run has no AI summary, so it takes none."""
+    if req.lei:
+        norm_lei = req.lei.strip().upper()
+        saved = await _saved_for_report(req, norm_lei)
+        if saved is not None:
+            return saved.response, _saved_kwargs(saved), saved
+        payload = await _lookup_impl(lei=norm_lei, deepen_top=req.deepen_top)  # raises 400/404 on bad LEI
+        return payload, {"narrative": req.narrative, "dispositions": await _resolve_dispositions(req, norm_lei)}, None
+    if req.saved_report_id is not None:
+        saved = await _saved_for_report(req, None)
+        assert saved is not None
+        return saved.response, _saved_kwargs(saved), saved
+    if req.scheme and req.id:
+        if req.narrative is not None or req.dispositions is not None:
+            raise HTTPException(
+                status_code=400,
+                detail="A check of a company with no LEI has no summary, so it takes no narrative or dispositions.",
+            )
+        from .lookup import _register_lookup_impl
+
+        payload = await _register_lookup_impl(req.scheme, req.id, deepen_top=req.deepen_top)
+        return payload, {"narrative": None, "dispositions": None}, None
+    raise HTTPException(status_code=400, detail="Give an LEI, a register scheme and id, or a saved_report_id.")
+
+
+def _saved_kwargs(saved: SavedForExport) -> dict[str, Any]:
+    return {"narrative": saved.narrative, "dispositions": saved.dispositions, "saved": saved.saved}
+
+
 @router.post("/export/pdf")
 @limiter.limit(heavy_tier)
 async def export_pdf(request: Request, req: PdfExportRequest) -> Response:
@@ -863,15 +938,8 @@ async def export_pdf(request: Request, req: PdfExportRequest) -> Response:
     diverge from the page), renders the report off the event loop, and streams
     it back. Returns 503 when the PDF toolchain (WeasyPrint) is unavailable.
     """
-    norm_lei = req.lei.strip().upper()
-    saved = await _saved_for_report(req, norm_lei)
-    kwargs: dict[str, Any]
-    if saved is not None:
-        payload = saved.response
-        kwargs = {"narrative": saved.narrative, "dispositions": saved.dispositions, "saved": saved.saved}
-    else:
-        payload = await _lookup_impl(lei=norm_lei, deepen_top=req.deepen_top)  # raises 400/404 on bad LEI
-        kwargs = {"narrative": req.narrative, "dispositions": await _resolve_dispositions(req, norm_lei)}
+    payload, kwargs, saved = await _report_payload(req)
+    norm_lei = _payload_subject(payload) or ""
     report = payload.model_dump()
 
     try:
@@ -900,15 +968,8 @@ async def export_markdown(request: Request, req: PdfExportRequest) -> Response:
     Markdown with no WeasyPrint dependency, so this route is always available
     (including on deployments where ``/export/pdf`` returns 503).
     """
-    norm_lei = req.lei.strip().upper()
-    saved = await _saved_for_report(req, norm_lei)
-    kwargs: dict[str, Any]
-    if saved is not None:
-        payload = saved.response
-        kwargs = {"narrative": saved.narrative, "dispositions": saved.dispositions, "saved": saved.saved}
-    else:
-        payload = await _lookup_impl(lei=norm_lei, deepen_top=req.deepen_top)  # raises 400/404 on bad LEI
-        kwargs = {"narrative": req.narrative, "dispositions": await _resolve_dispositions(req, norm_lei)}
+    payload, kwargs, saved = await _report_payload(req)
+    norm_lei = _payload_subject(payload) or ""
     report = payload.model_dump()
 
     markdown = await asyncio.to_thread(build_report_markdown, report, **kwargs)
