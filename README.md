@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 650** — The OpenSanctions subject screen again shows the company's own record when it carries no risk topic, and says when the bulk files have no record of it.
+**Latest: Phase 651** — OpenCheck now reads the Charity Commission for Northern Ireland's Register of Charities, with trustees from each charity's register page.
 
 → [Full development history](docs/status.md)
 
