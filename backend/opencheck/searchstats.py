@@ -36,6 +36,9 @@ _WINDOW = 500
 _MAX_SOURCES = 200
 #: How many sources ``slowest_sources`` names.
 _SLOWEST = 8
+#: A search step this long on the event loop names its source under
+#: ``sources_holding_the_loop``.
+_HOLDING_MS = 50
 #: How often the loop-lag probe wakes during a search run.
 LAG_TICK_S = 0.05
 
@@ -63,6 +66,7 @@ class _State:
         self.lock = threading.Lock()
         self.source_seconds: dict[str, deque[float]] = {}
         self.outcomes: dict[str, Counter[str]] = {}
+        self.source_held: dict[str, deque[float]] = {}
         self.sources_truncated = False
         self.runs = 0
         self.run_seconds: deque[float] = deque(maxlen=_WINDOW)
@@ -96,6 +100,66 @@ def record_source(source_id: Any, seconds: float, outcome: str) -> None:
             _state.outcomes[source_id][outcome] += 1
     except Exception as exc:  # noqa: BLE001
         log.debug("searchstats.record_source failed, ignoring: %s", exc)
+
+
+def record_held(source_id: Any, seconds: float) -> None:
+    """The longest single stretch one source's search ran on the event loop
+    without yielding — the time it held every other request."""
+    try:
+        if not isinstance(source_id, str) or not source_id:
+            return
+        with _state.lock:
+            window = _state.source_held.get(source_id)
+            if window is None:
+                if len(_state.source_held) >= _MAX_SOURCES:
+                    return
+                window = _state.source_held[source_id] = deque(maxlen=_WINDOW)
+            window.append(max(0.0, seconds))
+    except Exception as exc:  # noqa: BLE001
+        log.debug("searchstats.record_held failed, ignoring: %s", exc)
+
+
+class HeldLoopTimer:
+    """Await a coroutine and keep the longest step it ran without yielding.
+
+    A coroutine runs on the event loop from one ``await`` that suspends to the
+    next; each such step is time no other request is served. Driving the
+    coroutine here, step by step, measures exactly that — per source — so a
+    source that blocks the loop is named rather than inferred from
+    ``loop_lag``. Cancellation and exceptions pass through unchanged.
+    """
+
+    def __init__(self, coro: Any) -> None:
+        self._coro = coro
+        self.max_step_s = 0.0
+
+    def _note(self, seconds: float) -> None:
+        if seconds > self.max_step_s:
+            self.max_step_s = seconds
+
+    def __await__(self) -> Any:
+        coro = self._coro
+        value: Any = None
+        error: BaseException | None = None
+        while True:
+            started = time.perf_counter()
+            try:
+                if error is not None:
+                    pending, error = error, None
+                    future = coro.throw(pending)
+                else:
+                    future = coro.send(value)
+            except StopIteration as stop:
+                self._note(time.perf_counter() - started)
+                return stop.value
+            except BaseException:
+                self._note(time.perf_counter() - started)
+                raise
+            self._note(time.perf_counter() - started)
+            try:
+                value = yield future
+            except BaseException as exc:  # noqa: BLE001 - handed to the coroutine
+                error, value = exc, None
 
 
 def record_run(seconds: float, first_answer_s: float | None, loop_lag_s: float) -> None:
@@ -152,6 +216,10 @@ def stats() -> dict[str, Any]:
             }
             for sid, window in _state.source_seconds.items()
         }
+        for sid, row in sources.items():
+            held = _percentiles_ms(_state.source_held.get(sid, []))
+            row["held_loop_p90_ms"] = held["p90_ms"]
+            row["held_loop_max_ms"] = held["max_ms"]
         out: dict[str, Any] = {
             "runs": _state.runs,
             "run": _percentiles_ms(_state.run_seconds),
@@ -165,6 +233,16 @@ def stats() -> dict[str, Any]:
         reverse=True,
     )[:_SLOWEST]
     out["slowest_sources"] = [{"source_id": sid, **row} for sid, row in slowest]
+    holding = sorted(
+        (item for item in sources.items() if (item[1]["held_loop_max_ms"] or 0) >= _HOLDING_MS),
+        key=lambda item: item[1]["held_loop_max_ms"],
+        reverse=True,
+    )[:_SLOWEST]
+    out["sources_holding_the_loop"] = [
+        {"source_id": sid, "held_loop_p90_ms": row["held_loop_p90_ms"],
+         "held_loop_max_ms": row["held_loop_max_ms"]}
+        for sid, row in holding
+    ]
     out["sources"] = sources
     return out
 
