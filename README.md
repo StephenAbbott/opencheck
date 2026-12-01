@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 662** — Quebec's Registre des entreprises is now a source, read from an index of the register's open data rebuilt twice a month.
+**Latest: Phase 663** — The FullCheck panel on the jurisdictions along an ownership path now says it describes each country's beneficial ownership register, and links to the Sources page's By country view for everything else OpenCheck reads there.
 
 → [Full development history](docs/status.md)
 
