@@ -50,6 +50,14 @@ import { useSavedReport } from "./savedReportContext";
 import { NOT_DEEPENED_IN_SAVED, RAW_NOT_SAVED } from "../../lib/savedReport";
 import { hitRegisterUrl, registerRecordUrl } from "../../lib/registerLinks";
 import { declaredLine, filingOf, type DeclaredLine } from "../../lib/filingProvenance";
+import {
+  DOCUMENTS_NOTE,
+  DOCUMENTS_SHOWN,
+  documentLabel,
+  documentMeta,
+  documentsCutNote,
+  documentsOf,
+} from "../../lib/registerDocuments";
 import { BO_ACCESS_HEADING, boAccessLinkText, boAccessSentence } from "../../lib/boAccess";
 
 // BodsGraphExplorer pulls in Cytoscape + cytoscape-dagre (~the bulk of the
@@ -1790,7 +1798,9 @@ function HitFinding({ hit }: { hit: SourceHit }) {
 export function BrregAccountsFacts({ hit }: { hit: SourceHit }) {
   const accounts = brregAccountsOf(hit);
   const facts = brregAccountsFacts(accounts);
-  const pdf = brregAccountsPdf(accounts);
+  // The PDF is listed with the register's documents (RegisterDocuments);
+  // a hit recorded before that list keeps its link here.
+  const pdf = documentsOf(hit).length ? null : brregAccountsPdf(accounts);
   if (!facts.length && !pdf) return null;
   return (
     <div className="mt-1.5 text-oo-meta text-oo-muted leading-[1.5]">
@@ -1814,6 +1824,44 @@ export function BrregAccountsFacts({ hit }: { hit: SourceHit }) {
       </p>
       <p className="mt-0.5">{ACCOUNTS_SOURCE_NOTE}</p>
     </div>
+  );
+}
+
+/**
+ * The register's own documents about the subject: links only, never fetched
+ * (lib/registerDocuments.ts). The newest few show; the rest open on request.
+ */
+export function RegisterDocuments({ hit }: { hit: SourceHit }) {
+  const docs = documentsOf(hit);
+  const [expanded, setExpanded] = useState(false);
+  const listId = useId();
+  if (!docs.length) return null;
+  const shown = expanded ? docs : docs.slice(0, DOCUMENTS_SHOWN);
+  const cutNote = documentsCutNote(hit);
+  return (
+    <RowList
+      controls={listId}
+      total={docs.length}
+      expanded={expanded}
+      onToggle={() => setExpanded((v) => !v)}
+      moreLabel="document"
+      items={shown.map((doc) => ({
+        key: doc.url,
+        title: (
+          <a
+            href={doc.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="underline decoration-dotted underline-offset-2"
+          >
+            {documentLabel(doc)}
+            <span className="sr-only"> (opens in new tab)</span>
+          </a>
+        ),
+        meta: documentMeta(doc),
+      }))}
+      footnote={`${DOCUMENTS_NOTE}${cutNote ? ` ${cutNote}` : ""}`}
+    />
   );
 }
 
@@ -1968,6 +2016,7 @@ function HitRow({
           at a time without any row looking broken. */}
       <HitFinding hit={hit} />
       <BrregAccountsFacts hit={hit} />
+      <RegisterDocuments hit={hit} />
       {/* What the collapsed rows were. Said in the row's own voice rather
           than as a count beside the title: the number is about the source's
           holdings, and the drawer below shows one of them. */}

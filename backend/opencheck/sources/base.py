@@ -30,6 +30,7 @@ from typing import Any, Callable, ClassVar, Literal
 from pydantic import BaseModel, Field, field_serializer
 
 from ..bo_access import BoAccessNotice
+from .documents import RegisterDocument
 
 # Source ids whose **raw** source payload must not be redistributed via
 # OpenCheck (licence terms permit derived/BODS output but not bulk re-publication
@@ -197,6 +198,24 @@ class SourceHit(BaseModel):
             "None when nothing was fetched (stub and curated data). Feeds BODS "
             "``source.retrievedAt``, which the dates guidance requires a "
             "republisher to state."
+        ),
+    )
+
+    documents: list[RegisterDocument] = Field(
+        default_factory=list,
+        description=(
+            "Links to the register's own documents about the subject (filed "
+            "accounts, a gazette's act, a filing), newest first, at most "
+            "ten. Built from what the adapter already read; OpenCheck never "
+            "fetches or stores them. Empty for a source that links none. See "
+            "``opencheck.sources.documents``."
+        ),
+    )
+    documents_total: int = Field(
+        default=0,
+        description=(
+            "How many documents the source listed before the cut to ten, so "
+            "a shortened list says so."
         ),
     )
 

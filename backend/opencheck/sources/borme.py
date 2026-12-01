@@ -1151,3 +1151,27 @@ class BormeAdapter(SourceAdapter):
         }
         validate_raw("borme", BormeBundle, bundle)
         return bundle
+
+
+def documents(bundle: dict[str, Any]) -> list[Any]:
+    """Each act's signed PDF as a register document, newest first (the "Link
+    to registers' own documents" ticket). One BORME PDF holds a province's
+    acts for one day, so two acts in one issue share a link; the act number
+    says which entry is the company's."""
+    from .documents import make_document
+
+    out = []
+    for event in reversed(bundle.get("events") or []):
+        doc, published = event.get("doc"), event.get("published")
+        if not doc or not published:
+            continue
+        kinds = [KIND_WORDS.get(k, k) for k in event.get("kinds") or [] if k != "other"]
+        number = f" {event['act']}" if event.get("act") else ""
+        title = f"BORME act{number}" + (": " + "; ".join(kinds) if kinds else "")
+        out.append(
+            make_document(
+                "borme", title=title, kind="gazette_notice", date=published,
+                url=pdf_url(doc, published), format="pdf",
+            )
+        )
+    return out

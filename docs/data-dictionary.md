@@ -94,6 +94,8 @@ A single search result from a source.
 | `is_stub` | `bool` | `True` | True when this hit is a placeholder: no live source was contacted. |
 | `liveness` | `str` | `'stub'` | How current this payload is: 'live' (fetched now), 'cached' (OpenCheck response cache), 'snapshot' (bulk dataset), 'curated' (committed fixture) or 'stub' (placeholder). Defaults to 'stub' so a source that declares nothing under-claims rather than over-claims. |
 | `retrieved_at` | `datetime \| None` | `None` | When OpenCheck actually obtained this payload from the source, or None when nothing was fetched (stub and curated data). Feeds BODS `source.retrievedAt`, which the dates guidance requires a republisher to state. |
+| `documents` | `list[RegisterDocument]` | `list()` | Links to the register's own documents about the subject (filed accounts, a gazette's act, a filing), newest first, at most ten. Built from what the adapter already read; OpenCheck never fetches or stores them. Empty for a source that links none. See `opencheck.sources.documents`. |
+| `documents_total` | `int` | `0` | How many documents the source listed before the cut to ten, so a shortened list says so. |
 
 #### `SourceInfo`
 
@@ -115,6 +117,23 @@ Static metadata about a source — surfaced on the /sources endpoint.
 | `country` | `str \| None` | `None` | ISO 3166-1 alpha-2 country code for national registers (e.g. 'FR', 'DK'). Used to join per-country notices such as the EU beneficial ownership access status. None for cross-border / global sources. |
 | `bo_access` | `'BoAccessNotice \| None'` | `None` | Computed EU/EEA beneficial-ownership access notice for this register's country, or None. Populated by the /sources endpoint; adapters do not set it (see opencheck.bo_access). |
 | `derived_from` | `list[str]` | `list()` | Source ids this source republishes (e.g. OpenCorporates mirrors the national registers). Agreement between a source and one it derives from is one observation, not corroboration. Empty for original data. Populated by the /sources endpoint from the adapter's declaration (see opencheck.sources.lineage). |
+
+### `hits[].documents[]`
+
+A link to one of the register's own documents about the subject — filed accounts, a gazette's act, a filing. Built from what the source already read; OpenCheck never fetches or stores the document.
+
+#### `RegisterDocument`
+
+One document a register publishes about the subject.
+
+| Field | Type | Default | Meaning |
+|---|---|---|---|
+| `title` | `str` | `required` | The document as the register names it, in its words where it gives any. |
+| `kind` | `DocumentKind` | `required` | What sort of document it is: accounts, annual_return, incorporation, articles, extract, gazette_notice, ownership_filing or filing. |
+| `date` | `str \| None` | `None` | The day the register filed or published it (ISO 8601), where it says. |
+| `url` | `str` | `required` | The register's own URL for the document. OpenCheck never fetches it. |
+| `access` | `Access` | `'open'` | open: anyone can read it. login and paid are reserved for registers that ask for either. |
+| `format` | `str \| None` | `None` | pdf, html or xml, where the register's URL says so. |
 
 ### `GET /deepen` and `GET /lookup-source`
 

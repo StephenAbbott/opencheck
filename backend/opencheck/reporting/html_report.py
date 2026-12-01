@@ -711,11 +711,24 @@ def _sources_found(report: dict[str, Any]) -> str:
         for h in hits:
             summary = h.get("summary") or h.get("name") or ""
             bullets.append(f"<li>{escape(summary)}</li>")
+        docs = [d for h in hits for d in h.get("documents") or [] if str(d.get("url") or "").startswith("https://")]
+        doc_html = ""
+        if docs:
+            items = "".join(
+                f'<li><a href="{escape(d["url"])}">{escape(d.get("title") or "Document")}</a>'
+                + (f" — {escape(ui_date(d['date']))}" if d.get("date") else "")
+                + "</li>"
+                for d in docs
+            )
+            doc_html = (
+                "<p>The register’s own documents (linked, not read by OpenCheck):</p>"
+                f"<ul>{items}</ul>"
+            )
         blocks.append(
             '<div class="source"><div class="head">'
             f'<span class="name">{escape(info.name)}</span>'
             f'<span class="lic {lic_cls}">{escape(lic)}</span></div>'
-            f"<ul>{''.join(bullets)}</ul></div>"
+            f"<ul>{''.join(bullets)}</ul>{doc_html}</div>"
         )
     return (
         '<section aria-labelledby="src"><h2 id="src">What each source found</h2>'

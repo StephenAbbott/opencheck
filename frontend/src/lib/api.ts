@@ -85,6 +85,12 @@ export interface SourceHit {
   /** When OpenCheck actually obtained the payload; null when nothing was
    *  fetched (stub and curated data). */
   retrieved_at?: string | null;
+  /** Links to the register's own documents (filed accounts, a gazette's act,
+   *  a filing), newest first, at most ten. Never fetched by OpenCheck
+   *  (`lib/registerDocuments.ts`). Absent on payloads recorded before. */
+  documents?: import("./registerDocuments").RegisterDocument[];
+  /** How many documents the source listed before the cut to ten. */
+  documents_total?: number;
 }
 
 export interface CrossSourceLink {
