@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 651** — OpenCheck now reads the Charity Commission for Northern Ireland's Register of Charities, with trustees from each charity's register page.
+**Latest: Phase 652** — The Spanish BORME index now rides out a dropped connection to the BOE's API rather than stopping its backfill.
 
 → [Full development history](docs/status.md)
 
