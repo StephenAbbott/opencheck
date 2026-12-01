@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 648** — OpenCheck reads the Register of Charities for England and Wales, with each charity's trustees, removals, asset transfers and published regulatory reports.
+**Latest: Phase 649** — Spanish companies now show the officers and sole shareholder that BORME's published acts since 2020 leave on record, found by name from GLEIF.
 
 → [Full development history](docs/status.md)
 
