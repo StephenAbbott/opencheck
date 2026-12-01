@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 665** — OpenCheck now reads Slovakia's Register of Financial Statements (RÚZ), saying when a company last filed its accounts and linking the filed documents.
+**Latest: Phase 666** — OpenCheck now reads France's lobbying register (the HATVP's register of interest representatives), as context on a French company.
 
 → [Full development history](docs/status.md)
 
