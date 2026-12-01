@@ -315,17 +315,28 @@ class OpenSanctionsAdapter(SourceAdapter):
         (``daily_changes.os_leis``), so when that table is current the screen
         is a local read, and each record it names is read with ``fetch`` —
         the read the deepen pass makes anyway, cached and expired by the
-        deltas. The topic filter is ``_RISK_TOPICS``, the scope ``/search``
-        was asked for. When the table cannot answer (no store, a baseline
-        never taken, or not brought up to date within
+        deltas. Every record carrying the LEI is read, whatever its topics:
+        ``/search`` on an LEI returns the subject's own record even with no
+        risk topic (Shell plc's, tagged only ``corp.public``, on 1 Dec 2026),
+        and the findings regression expects that record. Risk-topic records
+        come first. Whether a record raises a signal is the risk engine's
+        decision, from its topics, as before. When the table cannot answer
+        (no store, a baseline never taken, or not brought up to date within
         ``opensanctions_local_screen_max_lag_hours``) the screen is the
         ``/search`` it always was.
+
+        A table that names no record is a dated answer: it records the bulk
+        files' dates as a snapshot, so the card reads "Snapshot" rather than
+        "Stub" for a company OpenSanctions does not hold.
         """
         with os_stats.purpose("subject_screen"):
             local = self._local_lei_ids(lei)
             if local is None:
                 return await self.search(lei, SearchKind.ENTITY)
             os_stats.record("search_default", "local")
+            if not local:
+                self._record_table_dates()
+                return []
             hits: list[SourceHit] = []
             for entity_id in local[:10]:
                 bundle = await self.fetch(entity_id)
@@ -336,8 +347,8 @@ class OpenSanctionsAdapter(SourceAdapter):
             return hits
 
     def _local_lei_ids(self, lei: str) -> list[str] | None:
-        """The ids of the risk-topic records carrying ``lei`` in the bulk
-        table, or ``None`` when the table cannot answer."""
+        """The ids of the records carrying ``lei`` in the bulk table, risk-topic
+        records first, or ``None`` when the table cannot answer."""
         from .. import daily_changes
 
         settings = get_settings()
@@ -358,7 +369,37 @@ class OpenSanctionsAdapter(SourceAdapter):
         except Exception:  # noqa: BLE001 — the API is the fallback
             return None
         wanted = set(_RISK_TOPICS)
-        return [eid for eid, state in records.items() if wanted & set(state.get("topics") or [])]
+        return sorted(
+            records,
+            key=lambda eid: (not (wanted & set(records[eid].get("topics") or [])), eid),
+        )
+
+    @staticmethod
+    def _record_table_dates() -> None:
+        """Declare the bulk table's two clocks (Phase 314): when OpenCheck last
+        brought it up to date, and the OpenSanctions version it holds."""
+        from .. import daily_changes, provenance
+
+        try:
+            store = daily_changes.get_store()
+            if store is None:
+                return
+            current = store.get_meta(daily_changes.OS_CURRENT_META)
+            version = str(store.get_meta("opensanctions_version") or "")
+        except Exception:  # noqa: BLE001 — a missing date is not a failure
+            return
+        as_of = None
+        stamp = version.split("-", 1)[0]
+        if len(stamp) >= 8 and stamp[:8].isdigit():
+            iso = f"{stamp[0:4]}-{stamp[4:6]}-{stamp[6:8]}"
+            if len(stamp) >= 14 and stamp[:14].isdigit():
+                iso += f"T{stamp[8:10]}:{stamp[10:12]}:{stamp[12:14]}Z"
+            as_of = provenance.parse_moment(iso)
+        provenance.record_snapshot(
+            retrieved_at=provenance.parse_moment(current),
+            source_as_of=as_of,
+            detail="OpenSanctions bulk files: no record carries this LEI",
+        )
 
     # The advanced-search-filters ticket: OpenSanctions person records carry
     # ``birthDate`` and ``nationality`` / ``citizenship`` / ``country``, so the

@@ -319,9 +319,13 @@ will be re-derived otherwise:
   (`restart_watch`); a tick that read every version marks the watch current
   (`mark_current`, 12 h). No FtM schema is used — the `ftm` extra is optional.
 - **The LEI subject screen** (`routers.lookup._os_subject_screen`) reads
-  `os_leis` → `os_entities` projections, keeps the records with a topic in
-  `_RISK_TOPICS`, and builds each hit from the cached `/entities` read
-  (`flatten_entity`: nested records become ids, the `/search` shape). It is
+  `os_leis` → `os_entities` projections, keeps **every** record carrying the
+  LEI (risk-topic records first — `/search` on an LEI returns the subject's
+  own record whatever its topics: Shell's is only `corp.public`, and the
+  findings regression expects it; a topic filter here failed six golden
+  subjects on 1 Dec 2026), and builds each hit from the cached `/entities` read
+  (`flatten_entity`: nested records become ids, the `/search` shape). A table
+  naming no record records its two clocks as a snapshot, never a stub. It is
   the `/search` it was when the store is off, has no baseline, or was not
   current within `OPENCHECK_OPENSANCTIONS_LOCAL_SCREEN_MAX_LAG_HOURS`
   (`daily_changes.OS_CURRENT_META`). Related-party name screens stay on the
