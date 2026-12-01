@@ -83,6 +83,7 @@ Generated from the live registry. The OpenCheck `/license-matrix` API endpoint a
 | RPO Slovakia (`rpo_slovakia`) | `CC-BY-4.0` | yes | yes | no |
 | RPVS Slovakia (`rpvs_slovakia`) | `CC-BY-4.0` | yes | yes | no |
 | Colombia RUES — chambers of commerce (Confecámaras) (`rues_colombia`) | `CC-BY-SA-4.0` | yes | yes | yes |
+| RÚZ Slovakia (`ruz_slovakia`) | `CC0-1.0` | yes | no | no |
 | SEC EDGAR (Schedule 13D/13G) (`sec_edgar`) | `Public Domain` | yes | no | no |
 | AJPES — Slovenian Business Register (PRS) (`si_prs`) | `CC-BY-4.0` | yes | yes | no |
 | Sirene — INSEE register of legal units (France), with the RNA (`sirene`) | `Licence Ouverte / Open Licence 2.0` | yes | yes | no |

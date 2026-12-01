@@ -1133,6 +1133,15 @@ PROBES: dict[str, SourceProbe] = {
         bods_mapper="map_rpvs_slovakia",
         notes="Shares sk_ico dispatch with rpo_slovakia; a nil result is legitimate (not every IČO is an RPVS partner).",
     ),
+    "ruz_slovakia": _p(
+        tier="live",
+        subject="SLOVNAFT, a.s.",
+        args=("31322832",),
+        expect_fields=("unit", "accounts", "filings"),
+        anchor_lei="213800SQ8HA3IZPO1G03",
+        bods_mapper="map_ruz_slovakia",
+        notes="Shares sk_ico dispatch with rpo_slovakia; filing facts only, never a figure.",
+    ),
     "sudreg_croatia": _p(
         tier="live",
         subject="INA-Industrija nafte d.d.",

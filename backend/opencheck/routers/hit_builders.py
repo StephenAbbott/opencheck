@@ -1645,6 +1645,40 @@ def _bh_rpvs_slovakia(r: dict, local_id: str, ctx: _LookupCtx) -> SourceHit:
     )
 
 
+def _bh_ruz_slovakia(r: dict, local_id: str, ctx: _LookupCtx) -> SourceHit:
+    """The Register of Financial Statements: the accounting unit and the facts
+    about its filings, never a figure (the RÚZ ticket, 1 Dec 2026).
+
+    * **Found.** Asserts the IČO the register published for the unit
+      (``sk_ico``), links the filed documents.
+    * **A note card** — RÚZ holds no unit under the IČO. No identifier: the
+      register did not confirm the number.
+    """
+    from ..findings import finding_ruz_slovakia
+    from ..sources.ruz_slovakia import documents as ruz_documents
+
+    if r.get("not_found"):
+        return _hit(
+            "ruz_slovakia", local_id,
+            name=ctx.legal_name or "",
+            summary=f"SK-IČO {local_id} · not in the register",
+            finding=finding_ruz_slovakia(r),
+            identifiers={},
+            raw={"coverage_note": r.get("coverage_note"), "not_found": True},
+        )
+    unit = r.get("unit") or {}
+    ico = str(unit.get("ico") or r.get("ico") or local_id)
+    return _hit(
+        "ruz_slovakia", ico,
+        name=(unit.get("nazovUJ") or "").strip() or ctx.legal_name or "",
+        summary=f"SK-IČO {ico}",
+        finding=finding_ruz_slovakia(r),
+        identifiers={"sk_ico": ico},
+        raw=r,
+        documents=ruz_documents(r),
+    )
+
+
 def _bh_bce_belgium(r: dict, local_id: str, ctx: _LookupCtx) -> SourceHit:
     """Hit builder for Belgium's Crossroads Bank for Enterprises, from the
     monthly index (the Belgium wiring, 29 Oct 2026).

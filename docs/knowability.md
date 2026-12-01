@@ -3534,7 +3534,7 @@ Data generated 2026-12-01T13:32:15+00:00; sentences rendered as of 2026-12-01. *
 | 6AMLD details | 6AMLD LIA introduced from 2026-07-10 https://eur-lex.europa.eu/legal-content/SK/TXT/PDF/?uri=CELEX:72018L0843SVK_202604009 |
 | Company register | —; public: No; publishes: — |
 | Next FATF/FSRB assessment | MONEYVAL; onsite 2028-10-01; plenary 2029-05-01 |
-| OpenCheck reads | `rpo_slovakia`, `rpvs_slovakia` (BO) |
+| OpenCheck reads | `rpo_slovakia`, `rpvs_slovakia` (BO), `ruz_slovakia` |
 | OpenCheck source (note) | rpo_slovakia, rpvs_slovakia |
 
 ### Slovenia (SI) — verified 2026-09-18

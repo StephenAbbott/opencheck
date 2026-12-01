@@ -156,6 +156,7 @@ from .hit_builders import (  # noqa: F401
     _bh_prh,
     _bh_rpo_slovakia,
     _bh_rpvs_slovakia,
+    _bh_ruz_slovakia,
     _bh_sudreg_croatia,
     _bh_ted_eu,
     _bh_ur_latvia,

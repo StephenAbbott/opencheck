@@ -534,8 +534,8 @@ CVR — Det Centrale Virksomhedsregister also names fully liable partners (fuldt
 
 | Field | Sources |
 |---|---|
-| Name, number, legal form and address | RPO Slovakia (`rpo_slovakia`; read live; CC-BY-4.0)<br>RPVS Slovakia (`rpvs_slovakia`; read live; CC-BY-4.0) |
-| Register status | RPO Slovakia (`rpo_slovakia`; read live; CC-BY-4.0) |
+| Name, number, legal form and address | RPO Slovakia (`rpo_slovakia`; read live; CC-BY-4.0)<br>RPVS Slovakia (`rpvs_slovakia`; read live; CC-BY-4.0)<br>RÚZ Slovakia (`ruz_slovakia`; read live; CC0-1.0) |
+| Register status | RPO Slovakia (`rpo_slovakia`; read live; CC-BY-4.0)<br>RÚZ Slovakia (`ruz_slovakia`; read live; CC0-1.0) |
 | Officers and directors | — no OpenCheck source |
 | Shareholders and registered holders | — no OpenCheck source |
 | Beneficial owners | RPVS Slovakia (`rpvs_slovakia`; read live; CC-BY-4.0) |
