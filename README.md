@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 658** — A new register name search finds companies on the national registers by name, with the register number a register-anchored check takes and the LEI GLEIF holds for that number where it holds one.
+**Latest: Phase 659** — The beneficial ownership access table now covers 214 jurisdictions, adding twenty in the Caribbean and Latin America and ten in Europe.
 
 → [Full development history](docs/status.md)
 
