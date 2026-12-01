@@ -1324,6 +1324,49 @@ def _bh_asic_companies(r: dict, local_id: str, ctx: _LookupCtx) -> SourceHit:
     )
 
 
+def _bh_req_quebec(r: dict, local_id: str, ctx: _LookupCtx) -> SourceHit:
+    """Hit builder for the Registre des entreprises du Québec, from the index
+    (the Quebec REQ wiring, 1 Dec 2026).
+
+    * **An enterprise.** Asserts the NEQ the register published
+      (``ca_qc_neq``).
+    * **A note card** — not in the index, or a name that disagrees with
+      GLEIF's: the row sentence says which, no identifier is asserted and
+      nothing is degraded.
+
+    Dispatched on the NEQ GLEIF files under RA000081; gated on the index file.
+    """
+    from ..findings import finding_req_quebec
+    from ..sources.req_quebec import STATUS_WORDS
+
+    if r.get("is_stub") or r.get("not_found") or r.get("name_mismatch"):
+        reason = "another enterprise's number" if r.get("name_mismatch") else "not in the open data"
+        return _hit(
+            "req_quebec", local_id,
+            name=ctx.legal_name or "",
+            summary=f"CA-QC {local_id} · {reason}",
+            finding=finding_req_quebec(r),
+            identifiers={},
+            raw={
+                "coverage_note": r.get("coverage_note"),
+                "not_found": bool(r.get("not_found")),
+                "name_mismatch": bool(r.get("name_mismatch")),
+                "registered_name": r.get("registered_name"),
+            },
+        )
+    summary = f"CA-QC {local_id}"
+    status = str(r.get("status") or "").upper()
+    if status and status != "IM":
+        summary += f" · {STATUS_WORDS.get(status, status).lower()}"
+    return _hit(
+        "req_quebec", local_id,
+        name=r.get("name") or ctx.legal_name or "",
+        summary=summary,
+        finding=finding_req_quebec(r),
+        identifiers={"ca_qc_neq": local_id}, raw=r,
+    )
+
+
 def _bh_ica_israel(r: dict, local_id: str, ctx: _LookupCtx) -> SourceHit:
     """Hit builder for the Israel Corporations Authority, from the index
     (the Israel wiring, 10 Nov 2026).

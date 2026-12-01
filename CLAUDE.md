@@ -406,7 +406,9 @@ regression asserts what the engine *finds*. `.github/workflows/findings-regressi
 against the **deployed** API — `/lookup?refresh=true`, then the MCP
 `opencheck_lookup` replay of the same run — for the golden set in
 `backend/findings_golden/` (four curated examples, BP, Equinor, Eli Lilly, Shell, Maersk, Bank
-Saderat PLC, ASDA Stores, Regulatory DataCorp, Persia International Bank, two clean controls). Rules that keep it honest:
+Saderat PLC, ASDA Stores, Regulatory DataCorp, Persia International Bank, two clean controls, and
+METASTAR INVEST LLP — a company with no LEI, whose file's `lei` is `GB-COH:OC346224` and which is
+read from `/lookup-register` and `opencheck_register_lookup`). Rules that keep it honest:
 
 - **Golden files are lower bounds and shapes, never snapshots.** A genuine
   upstream change is fixed by editing the subject's file in a reviewed PR.
@@ -4284,7 +4286,7 @@ otherwise:
   as_of}` field all read the two frozen payloads through
   `knowability.report_statements()` — **never `statement_for` at render
   time** — so a saved report says what was true on the day of the run. The
-  FullCheck panel's "What can be known along the path" list
+  FullCheck panel's "Beneficial ownership registers along the path" list (worded for BO registers alone, linking to Sources → By country, since 1 Dec 2026)
   (`KnowabilityChainList`) starts from the frozen chain and, as the network
   expands (`BodsGraphExplorer.onNetworkChange` → `lib/knowabilityChain.ts
   chainCodes`), fetches statements for new codes through `GET /knowability`

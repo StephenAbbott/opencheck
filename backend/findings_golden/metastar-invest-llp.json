@@ -1,0 +1,34 @@
+{
+  "lei": "GB-COH:OC346224",
+  "name": "METASTAR INVEST LLP",
+  "role": "control",
+  "why": "The register-anchored control (the no-LEI search ticket, 1 Dec 2026): a UK LLP with no LEI, checked on its Companies House number, dissolved on 19 January 2016. With no LEI-keyed record to read, OpenCheck screens the company itself by name, and nothing names it in a risk finding. Pins that a register run opens with the register's own status, reads no GLEIF registration status, counts no GLEIF anchor, and says Companies House holds no PSC filing.",
+  "example_card": false,
+  "no_risk": true,
+  "risk": {},
+  "context": [],
+  "absent": [],
+  "verdict": {
+    "matches": [
+      "^Dissolved on 19 January 2016, according to UK Companies House\\.",
+      "No risk signals surfaced"
+    ],
+    "not_matches": []
+  },
+  "sources_found": [
+    "companies_house"
+  ],
+  "liveness": {
+    "companies_house": [
+      "live",
+      "cached"
+    ]
+  },
+  "lei_confirmed_min": 0,
+  "intermediate_layers_min": null,
+  "disclosure": {
+    "companies_house": [
+      "none_filed"
+    ]
+  }
+}

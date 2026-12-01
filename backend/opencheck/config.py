@@ -818,6 +818,26 @@ class Settings(BaseSettings):
         alias="ASIC_COMPANIES_DB_URL",
     )
 
+    # --- Registre des entreprises du Québec (Données Québec open data) ---
+    # No API key: the Registraire des entreprises' open data (CC BY-NC-SA
+    # 4.0, twice a month) is built into a SQLite index by
+    # scripts/build_req_quebec_index.py — on GitHub Actions
+    # (.github/workflows/refresh-req-quebec-index.yml) — and shipped as the
+    # ``req-quebec-index`` release asset. Unset: the data-root default
+    # (``req_quebec.sqlite``), re-downloaded at boot (Stephen's decision 5,
+    # 1 Dec 2026); set it under /var/data to keep it on the persistent disk.
+    # Source: https://www.donneesquebec.ca/recherche/dataset/registre-des-entreprises
+    req_quebec_db_file: str | None = Field(default=None, alias="REQ_QUEBEC_DB_FILE")
+    # Downloaded at boot when absent and replaced when the asset changed.
+    # Empty string disables the download.
+    req_quebec_db_url: str = Field(
+        default=(
+            "https://github.com/StephenAbbott/opencheck/releases/download/"
+            "req-quebec-index/req_quebec.sqlite.gz"
+        ),
+        alias="REQ_QUEBEC_DB_URL",
+    )
+
     # --- HATVP register of interest representatives (France, lobbying) ---
     # No API key: the HATVP's daily open data file (Licence Ouverte 2.0) is
     # built into a SQLite index by scripts/build_hatvp_lobbying_index.py —

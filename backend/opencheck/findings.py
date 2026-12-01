@@ -2803,6 +2803,66 @@ def finding_asic_companies(bundle: dict[str, Any]) -> str | None:
     return clauses_to_sentence([lead, ban_clause, kind, former_clause])
 
 
+def finding_req_quebec(bundle: dict[str, Any]) -> str | None:
+    """What the Registre des entreprises' open data says: the registration
+    status (dated), the legal form, a bankruptcy flag, a unanimous
+    shareholder agreement and the latest amalgamation (the Quebec REQ
+    wiring, 1 Dec 2026).
+
+    * **Not in the index** says so — the file holds struck-off records too,
+      so the number is probably not a NEQ.
+    * **A name that disagrees** names the enterprise the number belongs to.
+    * A **strike-off** is said in the register's words, never as a
+      dissolution: it can be revoked.
+    * A **sole proprietorship** says the register publishes no name for it.
+    * Never that there are no directors or owners: the open data carries
+      none for any enterprise.
+    """
+    from .sources.req_quebec import FORM_WORDS, RELATION_WORDS, STATUS_WORDS
+
+    if not bundle or bundle.get("is_stub"):
+        return None
+    if bundle.get("not_found"):
+        return (
+            "Not in the Registre des entreprises open data, which holds "
+            "struck-off enterprises too."
+        )
+    if bundle.get("name_mismatch"):
+        registered_name = bundle.get("registered_name") or "another enterprise"
+        return clauses_to_sentence([
+            f"The Registre des entreprises files this NEQ for {registered_name}, "
+            "a name that does not match the LEI record",
+        ])
+    status = str(bundle.get("status") or "").strip().upper()
+    words = STATUS_WORDS.get(status, status) or None
+    if status == "IM":
+        registered = human_date(bundle.get("registered_on")) or bundle.get("registered_on")
+        lead = "Registered in Quebec" + (f" since {registered}" if registered else "")
+    elif words:
+        since = human_date(bundle.get("status_on")) or bundle.get("status_on")
+        lead = words + (f" on {since}" if since else "")
+    else:
+        lead = None
+    form = FORM_WORDS.get(str(bundle.get("form") or ""))
+    bankrupt = "marked bankrupt" if bundle.get("bankrupt") else None
+    agreement = None
+    if bundle.get("shareholder_agreement"):
+        agreement = (
+            "a unanimous shareholder agreement withdraws the board's powers"
+            if bundle.get("board_powers_withdrawn")
+            else "a unanimous shareholder agreement is recorded"
+        )
+    withheld = "no name published for a sole proprietorship" if bundle.get("name_withheld") else None
+    merger = None
+    components = [r for r in bundle.get("related") or [] if r.get("direction") == "component"]
+    if components:
+        latest = components[-1]
+        kind = RELATION_WORDS.get(str(latest.get("code") or "").upper(), "merger")
+        when = human_date(latest.get("effective_on")) or latest.get("effective_on")
+        merger = f"{kind} {when}".strip() if kind in ("amalgamation", "short-form amalgamation") else None
+    return clauses_to_sentence([lead, bankrupt, agreement, form, withheld, merger])
+
+
 def finding_si_prs(bundle: dict[str, Any]) -> str | None:
     """What the Slovenian Business Register's open file says: the legal form,
     the registering authority and the settlement (the Slovenia wiring,

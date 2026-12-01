@@ -14,6 +14,16 @@ import type { FieldSource } from "./api";
 /** The code the view opens on. */
 export const DEFAULT_PLACE = "GB";
 
+/** The place the view opens on: `?country=` when a link names one (the
+ *  FullCheck "Beneficial ownership registers along the path" panel links here
+ *  with the subject's country), else `DEFAULT_PLACE`. Whether the table holds
+ *  the code is checked once the list of covered codes has loaded. */
+export function initialPlace(search: string): string {
+  const raw = new URLSearchParams(search).get("country");
+  const code = (raw ?? "").trim().toUpperCase();
+  return /^[A-Z]{2}(-[A-Z0-9]{1,3})?$/.test(code) ? code : DEFAULT_PLACE;
+}
+
 /** What an empty cell says: absence in the same voice as presence. */
 export const NO_SOURCE = "No OpenCheck source";
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { KnowabilityChain, KnowabilityStatement } from "./api";
-import { chainCodes, chainSummary, mergeChain, statementJurisdiction } from "./knowabilityChain";
+import { byCountryHref, chainCodes, chainSummary, mergeChain, statementJurisdiction } from "./knowabilityChain";
 
 const LEI = "213800LH1BZH3DI6G760";
 
@@ -111,5 +111,13 @@ describe("chainSummary", () => {
     );
     expect(chainSummary([], "GB", true)).toBe("Reading the ownership path.");
     expect(chainSummary([], "GB", false)).toBe("No ownership path mapped yet.");
+  });
+});
+
+describe("byCountryHref", () => {
+  it("opens the Sources page's By country view on the subject's country", () => {
+    expect(byCountryHref("gb")).toBe("/sources?country=GB#by-country");
+    expect(byCountryHref(null)).toBe("/sources#by-country");
+    expect(byCountryHref("not a code")).toBe("/sources#by-country");
   });
 });

@@ -505,6 +505,16 @@ OpenCheck's own source code is MIT-licensed (see [`LICENSE`](LICENSE)).
 - **Key registration:** `CORPORATIONS_CANADA_API_KEY` (public-plan API key from <https://api.ised-isde.canada.ca/corporations/api>) is needed for directors only; the index and the legacy record need none
 - **Note:** The V1 API always returns HTTP 200 even for unknown corporations; OpenCheck detects not-found responses by checking whether the first element of the response array is a dict (found) or a string (error message). Directors are mapped to BODS v0.4 `seniorManagingOfficial` relationship statements.
 
+## Registre des entreprises du Québec (Quebec, Canada)
+
+- **Data:** every enterprise registered in Quebec, struck-off ones included: NEQ, current and former names (and the version in another language), legal form, legal regime, constitution date and place, head-office address, registration status and its date, the bankruptcy flag, a unanimous shareholder agreement, and the merger, split and continuation partners the register names. No directors, shareholders or beneficial owners are in the open data (they are on the online register only, which is not licensed for reuse and is never read).
+- **Portal:** <https://www.donneesquebec.ca/recherche/dataset/registre-des-entreprises>
+- **Access:** one keyless zip, refreshed about twice a month, built into a SQLite index by `scripts/build_req_quebec_index.py` twice a month on GitHub Actions (`refresh-req-quebec-index.yml`), shipped as the `req-quebec-index` release asset and downloaded by the backend at boot.
+- **License:** [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) — **non-commercial, share-alike**.
+- **Attribution:** "Contains data from the Registre des entreprises open data of the Registraire des entreprises du Québec (Données Québec), used under CC BY-NC-SA 4.0. The open data may lag the official register at Québec.ca; the Registraire des entreprises does not endorse OpenCheck or this use."
+- **Entry point:** `ca_qc_neq` (10-digit NEQ) from GLEIF RA code `RA000081`.
+- **Note:** No name of a sole proprietorship is kept: the register publishes none, only the trade names they use, which often carry the person's own name; GLEIF's name is used with a note. Establishments and the object clause are not read. A strike-off is said in the register's words and never as a dissolution.
+
 ## CVR — Det Centrale Virksomhedsregister (Danish Central Business Register)
 
 - **Data:** company profiles (legal name, address, legal form, sector code, entity status, start date) for all businesses registered in Denmark. CVR is the authoritative statutory register maintained by Erhvervsstyrelsen (the Danish Business Authority). It covers approximately 900,000 active entities.

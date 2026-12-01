@@ -14,7 +14,7 @@ from typing import Any
 
 from .. import lei_registration as _lei_reg
 from .. import lei_successor as _lei_succ
-from ..coverage import coverage_sentence, source_coverage
+from ..coverage import coverage_sentence, is_gleif_anchored, source_coverage
 from ..sources import REGISTRY
 
 
@@ -307,7 +307,7 @@ def _knowability(payload: Any) -> dict[str, Any] | None:
     ``knowability`` / ``knowability_chain`` fields, or None for an older
     payload. ``chain`` is every other jurisdiction on the upward ownership
     path, in path order — the run's own depth."""
-    from ..knowability import report_statements
+    from ..knowability import CHAIN_HEADING, CHAIN_NOTE, by_country_url, report_statements
 
     report = {
         "knowability": getattr(payload, "knowability", None),
@@ -320,10 +320,15 @@ def _knowability(payload: Any) -> dict[str, Any] | None:
         "subject": _compact_statement(ks["subject"]) if ks["subject"] else None,
         "chain": [_compact_statement(st) for st in ks["chain"]],
         "as_of": ks["as_of"],
+        "heading": CHAIN_HEADING,
+        "by_country_url": by_country_url(
+            (ks["subject"] or {}).get("code") or (ks["chain"][0].get("code") if ks["chain"] else None)
+        ),
         "hint": (
-            "Dated facts about each register — who may see beneficial owners there and "
-            "what OpenCheck reads of it. Describes, never judges: an absent owner is read "
-            "against these, and none of them is a risk signal."
+            f"{CHAIN_NOTE}: who may see beneficial owners there and what OpenCheck reads "
+            "of it. Describes, never judges: an absent owner is read against these, and none "
+            "of them is a risk signal. Every other source OpenCheck reads in a country is at "
+            "by_country_url."
         ),
     }
 
@@ -421,8 +426,12 @@ def _coverage(payload: Any) -> dict[str, Any]:
         payload.hits,
         payload.errors,
         getattr(payload, "sources_applicable", None) or [],
-        anchored=bool(payload.legal_name)
-        or any(getattr(h, "source_id", None) == "gleif" for h in payload.hits or []),
+        anchored=is_gleif_anchored(
+            lei=getattr(payload, "lei", None),
+            scheme=getattr(payload, "scheme", None),
+            legal_name=payload.legal_name,
+            hits=payload.hits or [],
+        ),
     )
 
 
@@ -489,7 +498,7 @@ def shape_lookup(payload: Any) -> dict[str, Any]:
     # frozen fields, never re-rendered.
     knowability = _knowability(payload)
     knowability_note = (
-        f" What can be known ({knowability['subject']['code']}): {knowability['subject']['sentence']}"
+        f" Beneficial ownership register ({knowability['subject']['code']}): {knowability['subject']['sentence']}"
         if knowability and knowability.get("subject")
         else ""
     )

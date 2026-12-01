@@ -21,7 +21,15 @@ from typing import Any
 
 from ..bods.refs import statement_index
 from ..identifier_labels import identifier_label
-from ..knowability import report_statements
+from ..knowability import (
+    BY_COUNTRY_LEAD,
+    BY_COUNTRY_LINK,
+    CHAIN_HEADING,
+    CHAIN_NOTE,
+    CHAIN_ROW_LABEL,
+    by_country_url,
+    report_statements,
+)
 from ..coverage import coverage_sentence, report_coverage
 from ..lei_registration import report_value as lei_registration_value
 from ..lei_successor import report_value as lei_successor_value
@@ -416,17 +424,23 @@ def _knowability(report: dict[str, Any]) -> list[str]:
     subject, chain = ks["subject"], ks["chain"]
     if subject is None and not chain:
         return []
-    lines = ["## What can be known", ""]
+    lines = [f"## {CHAIN_HEADING}", ""]
     for st in ([subject] if subject else []) + chain:
         badge = (
             f"checked {ui_date(st['last_verified'])}" if st.get("last_verified")
             else ("no register notes held" if st.get("stated_absence") else "unverified draft")
         )
-        lines += [f"**{st.get('name') or st.get('code') or ''}** ({badge}) — {st.get('sentence') or ''}", ""]
+        lines += [
+            f"**{st.get('name') or st.get('code') or ''}** ({badge}) — "
+            f"{CHAIN_ROW_LABEL} {st.get('sentence') or ''}",
+            "",
+        ]
     as_of = f" as of {ui_date(ks['as_of'])}" if ks.get("as_of") else ""
+    code = (subject or {}).get("code") or (chain[0].get("code") if chain else None)
     lines += [
-        "_These sentences describe each register, not this company, and are dated: they are the "
-        f"facts OpenCheck held{as_of}. An owner absent from this report is read against them._",
+        f"_{CHAIN_NOTE}. They are the facts OpenCheck held{as_of}. An owner absent from this "
+        f"report is read against them. {BY_COUNTRY_LEAD} "
+        f"[{BY_COUNTRY_LINK}]({by_country_url(code)})._",
         "",
     ]
     return lines

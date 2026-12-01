@@ -972,6 +972,29 @@ PROBES: dict[str, SourceProbe] = {
             "owners: the open data carries none."
         ),
     ),
+    "req_quebec": _p(
+        tier="index",
+        subject="ALIMENTATION COUCHE-TARD INC. (CA-QC 1140710543)",
+        args=("1140710543",),
+        kwargs={"legal_name": "ALIMENTATION COUCHE-TARD INC."},
+        expect_fields=("name", "status", "form", "regime"),
+        # SKIP without an index (the jar_lithuania shape), never allow_empty.
+        # warm_bulk_stores.py downloads the asset first.
+        requires_files=("req_quebec.sqlite",),
+        expect_liveness=frozenset({"snapshot"}),
+        # The REQ publishes twice a month and the workflow rebuilds on the
+        # 3rd and 18th; read at the next restart (no redeploy): 21 days.
+        snapshot_max_age_days=21,
+        anchor_lei="549300OSW32RVX8CCZ87",
+        bods_mapper="map_req_quebec",
+        notes=(
+            "The Quebec REQ wiring (1 Dec 2026): an index of the Registre des "
+            "entreprises open data — every enterprise, struck-off records "
+            "included, with names, regime, status, and merger and "
+            "continuation records. No directors or owners: the open data "
+            "carries none. CC BY-NC-SA 4.0."
+        ),
+    ),
     "hatvp_lobbying": _p(
         tier="index",
         subject="TOTALENERGIES SE (SIREN 542051180)",

@@ -79,6 +79,7 @@ Generated from the live registry. The OpenCheck `/license-matrix` API endpoint a
 | PRH — Finnish Patent and Registration Office (`prh`) | `CC-BY-4.0` | yes | yes | no |
 | Prozorro — Ukrainian public procurement (`prozorro_ukraine`) | `CC-BY-4.0` | yes | yes | no |
 | Argentina — Registro Nacional de Sociedades and IGJ (`registro_sociedades_argentina`) | `CC-BY-4.0` | yes | yes | no |
+| Registre des entreprises du Québec (`req_quebec`) | `CC-BY-NC-SA-4.0` | no | yes | yes |
 | RPO Slovakia (`rpo_slovakia`) | `CC-BY-4.0` | yes | yes | no |
 | RPVS Slovakia (`rpvs_slovakia`) | `CC-BY-4.0` | yes | yes | no |
 | Colombia RUES — chambers of commerce (Confecámaras) (`rues_colombia`) | `CC-BY-SA-4.0` | yes | yes | yes |

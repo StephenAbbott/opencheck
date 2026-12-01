@@ -15,7 +15,9 @@ deployed API, then the MCP ``opencheck_lookup`` tool, which replays the same
 run from the server's cache at no cost. The point is to test what a reader
 sees, deploy state included.
 
-The golden set is ``backend/findings_golden/*.json``, one file per LEI: the
+The golden set is ``backend/findings_golden/*.json``, one file per subject (an
+LEI, or ``SCHEME:id`` for a company with no LEI, read from ``/lookup-register``
+and the MCP ``opencheck_register_lookup``): the
 six curated homepage examples, Shell, BP (a card until Phase 312), three
 anchors that Phases 272/273 verified in production (Maersk, Bank Saderat PLC,
 ASDA Stores), Phase 282's Regulatory DataCorp (a person false positive that must stay gone) and two
@@ -174,6 +176,21 @@ _OPTIONAL: dict[str, type | tuple[type, ...]] = {
     "disclosure": dict,
 }
 _LEI = re.compile(r"^[0-9A-Z]{18}[0-9]{2}$")
+#: A company with no LEI (the no-LEI search ticket) is a golden subject by its
+#: register number, ``SCHEME:id`` — the subject reference the register-anchored
+#: lookup keys on (Phase 290). Its file's ``lei`` holds that reference.
+_REGISTER_REF = re.compile(r"^[A-Z]{2}-[A-Z0-9_-]+:[^\s:]+$")
+
+
+def is_register_subject(ref: str) -> bool:
+    """Whether a golden subject is a register number rather than an LEI."""
+    return bool(_REGISTER_REF.match(ref or ""))
+
+
+def register_parts(ref: str) -> tuple[str, str]:
+    """``("GB-COH", "OC346224")`` from ``"GB-COH:OC346224"``."""
+    scheme, _, number = ref.partition(":")
+    return scheme, number
 
 
 def validate_expectation(data: Mapping[str, Any], name: str = "<expectation>") -> None:
@@ -192,8 +209,14 @@ def validate_expectation(data: Mapping[str, Any], name: str = "<expectation>") -
     extra = set(data) - set(_REQUIRED) - set(_OPTIONAL)
     if extra:
         raise ValueError(f"{name}: unknown field(s) {sorted(extra)}")
-    if not _LEI.match(data["lei"]):
-        raise ValueError(f"{name}: {data['lei']!r} is not an LEI")
+    if is_register_subject(data["lei"]):
+        # No LEI: nothing can confirm one, and no homepage card is keyed on it.
+        if data["lei_confirmed_min"] != 0:
+            raise ValueError(f"{name}: a register subject has no LEI to confirm")
+        if data["example_card"]:
+            raise ValueError(f"{name}: a register subject cannot be a homepage card")
+    elif not _LEI.match(data["lei"]):
+        raise ValueError(f"{name}: {data['lei']!r} is not an LEI or a SCHEME:id register number")
     if data["role"] not in ROLES:
         raise ValueError(f"{name}: role must be one of {ROLES}")
     for code, conf in data["risk"].items():
@@ -557,7 +580,14 @@ def evaluate(
                 "layers",
                 f"graph_shape.intermediate_layers is {layers!r}, expected ≥ {floor_layers}",
             )
-    if not summary["lei_registration"]:
+    if is_register_subject(lei):
+        # GLEIF was never asked; a status here would be borrowed from elsewhere.
+        if summary["lei_registration"]:
+            fail(
+                "lei_registration",
+                f"a register subject carries an LEI registration status ({summary['lei_registration']})",
+            )
+    elif not summary["lei_registration"]:
         fail("lei_registration", "subject_profile carries no LEI registration status (Phase 242)")
 
     # card_drift
@@ -591,7 +621,7 @@ def evaluate(
                 Finding("mcp_mismatch", f"MCP opencheck_lookup failed: {mcp['error']}", WARN)
             )
         else:
-            findings.extend(_compare_mcp(payload, mcp))
+            findings.extend(_compare_mcp(payload, mcp, gleif_anchor=not is_register_subject(lei)))
 
     return findings, summary
 
@@ -631,7 +661,9 @@ def _codes_by_kind(signals: Iterable[Mapping[str, Any]]) -> dict[str, set[str]]:
     return out
 
 
-def _compare_mcp(payload: Mapping[str, Any], mcp: Mapping[str, Any]) -> list[Finding]:
+def _compare_mcp(
+    payload: Mapping[str, Any], mcp: Mapping[str, Any], *, gleif_anchor: bool = True
+) -> list[Finding]:
     out: list[Finding] = []
     rest = _codes_by_kind(payload.get("risk_signals") or [])
     tool = _codes_by_kind(mcp.get("risk_signals") or [])
@@ -663,7 +695,10 @@ def _compare_mcp(payload: Mapping[str, Any], mcp: Mapping[str, Any]) -> list[Fin
                 f"MCP counts.risk_signals {counts.get('risk_signals')} ≠ its {risk_rows} risk rows",
             )
         )
-    applicable = len(set(payload.get("sources_applicable") or []) | {"gleif"})
+    # GLEIF anchors an LEI run and is counted; a register run never asks it.
+    applicable = len(
+        set(payload.get("sources_applicable") or []) | ({"gleif"} if gleif_anchor else set())
+    )
     if counts.get("sources_applicable") not in (None, applicable):
         out.append(
             Finding(
@@ -783,15 +818,23 @@ def fetch_lookup(
 ) -> Fetched:
     """``GET /lookup?refresh=true``, honouring ``Retry-After`` on 429 and 503.
 
+    A register subject (``SCHEME:id``) is looked up with
+    ``GET /lookup-register?scheme=&id=&refresh=true`` instead.
     ``client`` is an ``httpx.Client`` (or anything with the same ``get``).
     """
     result = Fetched()
-    url = f"{base_url.rstrip('/')}/lookup"
+    if is_register_subject(lei):
+        scheme, number = register_parts(lei)
+        url = f"{base_url.rstrip('/')}/lookup-register"
+        params = {"scheme": scheme, "id": number, "refresh": "true"}
+    else:
+        url = f"{base_url.rstrip('/')}/lookup"
+        params = {"lei": lei, "refresh": "true"}
     started = time.monotonic()
     for attempt in range(retries + 1):
         result.attempts = attempt + 1
         try:
-            resp = client.get(url, params={"lei": lei, "refresh": "true"})
+            resp = client.get(url, params=params)
         except Exception as exc:  # transport errors: report, do not crash the run
             result.error = f"{type(exc).__name__}"
             if attempt < retries:

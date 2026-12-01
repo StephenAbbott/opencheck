@@ -117,10 +117,10 @@ def _checks(findings: list[fr.Finding]) -> list[str]:
 
 def test_every_golden_file_validates() -> None:
     exps = fr.load_expectations()
-    assert len(exps) == 15  # Phase 342: persia-international-bank
+    assert len(exps) == 16  # the no-LEI follow-ups: metastar-invest-llp
     roles = {e["role"] for e in exps}
     assert roles == {"curated", "anchor", "control"}
-    assert sum(1 for e in exps if e["role"] == "control") == 2
+    assert sum(1 for e in exps if e["role"] == "control") == 3
     for e in exps:
         assert e["_file"].endswith(".json")
 
@@ -759,3 +759,73 @@ def test_a_disclosure_expectation_is_validated() -> None:
         fr.validate_expectation({**_exp(), "disclosure": {"gleif": ["hidden"]}})
     with pytest.raises(ValueError, match="non-empty list"):
         fr.validate_expectation({**_exp(), "disclosure": {"gleif": []}})
+
+
+# --- a register subject (the no-LEI search ticket) ------------------------------
+
+REG = "GB-COH:OC346224"
+
+
+def _reg_exp(**over: Any) -> dict[str, Any]:
+    base: dict[str, Any] = {
+        "lei": REG,
+        "risk": {},
+        "context": [],
+        "sources_found": ["companies_house"],
+        "liveness": {"companies_house": ["live", "cached"]},
+        "lei_confirmed_min": 0,
+        "verdict": {"matches": [r"^Dissolved"], "not_matches": []},
+    }
+    base.update(over)
+    return _exp(**base)
+
+
+def _reg_payload(**over: Any) -> dict[str, Any]:
+    base = _payload(
+        lei=None,
+        scheme="GB-COH",
+        id="OC346224",
+        verdict="Dissolved on 19 January 2016, according to UK Companies House.",
+        risk_signals=[],
+        hits=[{"source_id": "companies_house", "is_stub": False}],
+        source_liveness={"companies_house": {"liveness": "cached"}},
+        cross_source_links=[],
+        subject_profile={"lei_registration": None},
+        sources_applicable=["companies_house"],
+        disclosure_status={"sources": {"companies_house": {"values": ["none_filed"]}}},
+    )
+    base.update(over)
+    return base
+
+
+def test_a_register_subject_validates_and_must_not_claim_an_lei() -> None:
+    fr.validate_expectation(_reg_exp())
+    assert fr.is_register_subject(REG) and not fr.is_register_subject(LEI)
+    assert fr.register_parts(REG) == ("GB-COH", "OC346224")
+    with pytest.raises(ValueError, match="no LEI to confirm"):
+        fr.validate_expectation(_reg_exp(lei_confirmed_min=1))
+    with pytest.raises(ValueError, match="homepage card"):
+        fr.validate_expectation(_reg_exp(example_card=True))
+
+
+def test_a_register_subject_is_looked_up_on_the_register_route() -> None:
+    calls: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        calls.append(request)
+        return httpx.Response(200, json=_reg_payload())
+
+    got = fr.fetch_lookup(_client(handler), "https://api.example", REG, sleep=lambda s: None)
+    assert got.payload is not None
+    assert calls[0].url.path == "/lookup-register"
+    assert dict(calls[0].url.params) == {"scheme": "GB-COH", "id": "OC346224", "refresh": "true"}
+
+
+def test_a_register_subject_carries_no_lei_registration_and_no_gleif_count() -> None:
+    mcp = {"risk_signals": [], "verdict": _reg_payload()["verdict"], "degraded_sources": [],
+           "counts": {"sources_applicable": 1, "risk_signals": 0}}
+    findings, _ = fr.evaluate(_reg_exp(), _reg_payload(), rules=RULES, mcp=mcp)
+    assert findings == []
+    borrowed = _reg_payload(subject_profile={"lei_registration": {"status": "ISSUED"}})
+    findings, _ = fr.evaluate(_reg_exp(), borrowed, rules=RULES)
+    assert _checks(findings) == ["lei_registration"]

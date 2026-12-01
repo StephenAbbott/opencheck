@@ -1,0 +1,81 @@
+name: Refresh Quebec REQ index
+
+# Rebuilds the index of the Registre des entreprises du Québec from the
+# register's open data (one keyless zip, the whole register, struck-off
+# enterprises included) and replaces the `req-quebec-index` release asset
+# the backend downloads at boot (REQ_QUEBEC_DB_URL). The Quebec REQ
+# ticket, 1 Dec 2026.
+#
+# The Registraire's download answers a datacentre address (checked from the
+# cloud, 1 Dec 2026). The open data is refreshed about twice a month; the
+# builder checks every file's header, the row counts and the NEQs, and
+# refuses anything that is not the register. ~3.0M enterprises: ~720 MB,
+# ~215 MB gzipped. No name of a sole proprietorship is kept (decision 3 on
+# the ticket). Licence: CC BY-NC-SA 4.0.
+#
+# No Render redeploy: the backend compares the asset's Last-Modified at boot,
+# so a new index lands at the next restart.
+#
+# The release is created on the first run if it does not exist.
+on:
+  schedule:
+    - cron: "41 5 3,18 * *" # 05:41 UTC on the 3rd and 18th
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: refresh-req-quebec-index
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: write # required to create/upload the release asset
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false # uploads use GH_TOKEN; nothing pushes
+
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+
+      - name: Download the open data and build the index
+        working-directory: backend
+        run: |
+          uv sync
+          uv run python scripts/build_req_quebec_index.py --download \
+            --work "$RUNNER_TEMP/req" \
+            --out "$RUNNER_TEMP/req_quebec.sqlite" --gzip
+
+      - name: Sanity-check the output (guard against a broken or partial export)
+        run: |
+          python3 - <<'PY'
+          import os, sqlite3, sys
+          path = os.path.join(os.environ["RUNNER_TEMP"], "req_quebec.sqlite")
+          conn = sqlite3.connect(path)
+          meta = dict(conn.execute("SELECT key, value FROM meta"))
+          n = conn.execute("SELECT COUNT(*) FROM company WHERE status = 'IM'").fetchone()[0]
+          t = conn.execute("SELECT COUNT(*) FROM company").fetchone()[0]
+          s = conn.execute("SELECT COUNT(*) FROM name n JOIN company c ON c.neq = n.neq"
+                           " WHERE c.form = 'IND'").fetchone()[0]
+          print(f"{n} registered of {t} enterprises, cut {meta.get('cut')}, schema {meta.get('schema_version')}")
+          if n < 900_000 or t < 2_500_000:
+              sys.exit(f"Refusing to publish: {n} registered / {t} enterprises — likely a source/format change.")
+          if s:
+              sys.exit(f"Refusing to publish: {s} names of sole proprietorships in the index.")
+          PY
+
+      - name: Replace the `req-quebec-index` release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: |
+          gh release view req-quebec-index >/dev/null 2>&1 || gh release create req-quebec-index \
+            --title "Quebec REQ index" \
+            --notes "Built twice a month by refresh-req-quebec-index.yml from the Registraire des entreprises du Québec's open data (CC BY-NC-SA 4.0; non-commercial). Downloaded by the backend at boot (REQ_QUEBEC_DB_URL)."
+          bash backend/scripts/replace_release_asset.sh req-quebec-index \
+            "$RUNNER_TEMP/req_quebec.sqlite.gz" req_quebec.sqlite.gz \
+            "Rebuilt automatically by refresh-req-quebec-index on $(date -u +%Y-%m-%d)."
