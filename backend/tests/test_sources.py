@@ -168,6 +168,9 @@ _IDENTIFIER_KEYED = {
     "borme",
     # ccew (the CCEW charities wiring): a LIKE over the local index.
     "ccew",
+    # asic_companies (the ASIC companies wiring): no name search at all —
+    # the index is read by number only.
+    "asic_companies",
     # ica_israel (the Israel wiring): the same LIKE over the local index.
     "ica_israel",
     # si_prs (the Slovenia wiring): a LIKE over the local index, legal

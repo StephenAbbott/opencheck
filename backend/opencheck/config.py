@@ -781,6 +781,26 @@ class Settings(BaseSettings):
         alias="CCEW_DB_URL",
     )
 
+    # --- ASIC company register (Australia; data.gov.au open data) ---
+    # No API key: ASIC's weekly company extract and its banned and
+    # disqualified organisations register (CC BY 3.0 AU) are built into a
+    # SQLite index by scripts/build_asic_companies_index.py — weekly on
+    # GitHub Actions (.github/workflows/refresh-asic-companies-index.yml) —
+    # and shipped as the ``asic-companies-index`` release asset. Unset: the
+    # data-root default (``asic_companies.sqlite``, ~480 MB), re-downloaded
+    # at boot; set it under /var/data to keep it on the persistent disk.
+    # Source: https://data.gov.au/data/dataset/asic-companies
+    asic_companies_db_file: str | None = Field(default=None, alias="ASIC_COMPANIES_DB_FILE")
+    # Downloaded at boot when absent and replaced when the asset changed.
+    # Empty string disables the download.
+    asic_companies_db_url: str = Field(
+        default=(
+            "https://github.com/StephenAbbott/opencheck/releases/download/"
+            "asic-companies-index/asic_companies.sqlite.gz"
+        ),
+        alias="ASIC_COMPANIES_DB_URL",
+    )
+
     # --- Slovenian Business Register (AJPES PRS; podatki.gov.si open data) ---
     # No API key. podatki.gov.si answers 407 to every non-browser client, so
     # the CSV is saved from a browser and built by

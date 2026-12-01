@@ -1188,6 +1188,64 @@ def _bh_ccew(r: dict, local_id: str, ctx: _LookupCtx) -> SourceHit:
     )
 
 
+def _bh_asic_companies(r: dict, local_id: str, ctx: _LookupCtx) -> SourceHit:
+    """Hit builder for ASIC's company register, from the index (the ASIC
+    companies wiring, 1 Dec 2026).
+
+    * **A company.** Asserts the ACN the register published (``au_acn``; an
+      ARBN for a foreign company, in the same column) and the ABN it files
+      (``au_abn``).
+    * **A note card** — not in the index, a name that disagrees with
+      GLEIF's, or a trust GLEIF filed under its trustee company's ACN: the
+      row sentence says which, no identifier is asserted and nothing is
+      degraded.
+
+    Dispatched on the ACN GLEIF files under RA000014 (the ``au_acn`` key
+    abr_australia derives); gated on the index file.
+    """
+    from ..findings import finding_asic_companies
+    from ..sources.asic_companies import STATUS_WORDS, display_acn
+
+    note = (
+        r.get("is_stub") or r.get("not_found")
+        or r.get("name_mismatch") or r.get("trustee_mismatch")
+    )
+    if note:
+        reason = "not in the open extract"
+        if r.get("trustee_mismatch"):
+            reason = "a trustee company's number"
+        elif r.get("name_mismatch"):
+            reason = "another company's number"
+        return _hit(
+            "asic_companies", local_id,
+            name=ctx.legal_name or "",
+            summary=f"AU-ACN {display_acn(local_id)} · {reason}",
+            finding=finding_asic_companies(r),
+            identifiers={},
+            raw={
+                "coverage_note": r.get("coverage_note"),
+                "not_found": bool(r.get("not_found")),
+                "name_mismatch": bool(r.get("name_mismatch")),
+                "trustee_mismatch": bool(r.get("trustee_mismatch")),
+                "registered_name": r.get("registered_name"),
+            },
+        )
+    summary = f"AU-{r.get('number_kind') or 'ACN'} {display_acn(local_id)}"
+    status = str(r.get("status") or "").upper()
+    if status and status != "REGD":
+        summary += f" · {STATUS_WORDS.get(status, status).lower()}"
+    identifiers = {"au_acn": local_id}
+    if r.get("abn"):
+        identifiers["au_abn"] = r["abn"]
+    return _hit(
+        "asic_companies", local_id,
+        name=r.get("name") or ctx.legal_name or "",
+        summary=summary,
+        finding=finding_asic_companies(r),
+        identifiers=identifiers, raw=r,
+    )
+
+
 def _bh_ica_israel(r: dict, local_id: str, ctx: _LookupCtx) -> SourceHit:
     """Hit builder for the Israel Corporations Authority, from the index
     (the Israel wiring, 10 Nov 2026).

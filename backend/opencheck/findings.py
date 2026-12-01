@@ -2631,6 +2631,79 @@ def finding_ccew(bundle: dict[str, Any]) -> str | None:
     )
 
 
+def finding_asic_companies(bundle: dict[str, Any]) -> str | None:
+    """What ASIC's company register says: the status (dated where it ended),
+    the kind of company, a banned-organisations entry and the latest former
+    name (the ASIC companies wiring, 1 Dec 2026).
+
+    * **Not in the index** says so, and that the open extract keeps
+      deregistered companies for one year only — never that the company
+      does not exist.
+    * **A trust filed under its trustee's ACN**, and a name that disagrees,
+      name the company the number belongs to.
+    * A **banned-organisations entry** is said as the register's fact,
+      never as a signal (Stephen's decision 4).
+    * Never that there are no officers or owners: the open data carries none
+      for any company, so the clause would read the same on every row.
+    """
+    from .sources.asic_companies import STATUS_WORDS, SUBCLASS_WORDS, TYPE_WORDS
+
+    if not bundle or bundle.get("is_stub"):
+        return None
+    if bundle.get("not_found"):
+        return (
+            "Not in ASIC's open company extract, which keeps deregistered "
+            "companies for one year only."
+        )
+    registered_name = bundle.get("registered_name") or "another company"
+    if bundle.get("trustee_mismatch"):
+        return clauses_to_sentence([
+            f"The ACN GLEIF files for this trust is {registered_name}'s, its "
+            "trustee company; ASIC registers companies, not trusts",
+        ])
+    if bundle.get("name_mismatch"):
+        return clauses_to_sentence([
+            f"ASIC files this ACN for {registered_name}, a name that does not "
+            "match the LEI record",
+        ])
+    status = str(bundle.get("status") or "").strip().upper()
+    registered = human_date(bundle.get("registered_on")) or bundle.get("registered_on")
+    lead: str | None
+    if status == "REGD":
+        lead = "Registered" + (f" since {registered}" if registered else "")
+    elif status == "DRGD":
+        ended = human_date(bundle.get("deregistered_on")) or bundle.get("deregistered_on")
+        lead = "Deregistered" + (f" on {ended}" if ended else "")
+    else:
+        lead = STATUS_WORDS.get(status, status) or None
+    kind = TYPE_WORDS.get(str(bundle.get("type") or "").upper())
+    if str(bundle.get("subclass") or "").upper() == "LIST":
+        kind = SUBCLASS_WORDS["LIST"]
+    bans = bundle.get("bans") or []
+    ban_clause = None
+    if bans:
+        # Short, so the 140-character cap never drops it; the kind and the
+        # full period are in the BODS note.
+        ban = bans[-1]
+        where = "on ASIC's banned organisations register"
+        if ban.get("permanent"):
+            ban_clause = f"permanently {where}"
+        elif ban.get("end_on"):
+            ban_clause = f"{where} until {human_date(ban['end_on']) or ban['end_on']}"
+        elif ban.get("start_on"):
+            ban_clause = f"{where} since {human_date(ban['start_on']) or ban['start_on']}"
+        else:
+            ban_clause = where
+    former = [n for n in bundle.get("former_names") or [] if n]
+    # The file does not order former names, so only a lone one is named.
+    former_clause = None
+    if len(former) == 1:
+        former_clause = f"formerly {former[0]}"
+    elif former:
+        former_clause = f"{len(former)} former names on file"
+    return clauses_to_sentence([lead, ban_clause, kind, former_clause])
+
+
 def finding_si_prs(bundle: dict[str, Any]) -> str | None:
     """What the Slovenian Business Register's open file says: the legal form,
     the registering authority and the settlement (the Slovenia wiring,

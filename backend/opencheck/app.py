@@ -430,6 +430,22 @@ async def _warm_caches_background() -> None:
             "announced until present): %s",
             exc,
         )
+    # The ASIC companies wiring: ASIC's company register index, rebuilt
+    # weekly by a GitHub workflow and downloaded here when absent or changed.
+    # Until it lands ``asic_companies`` is not announced.
+    try:
+        from .sources.asic_companies import warm_index as warm_asic_index
+
+        stats = await asyncio.to_thread(warm_asic_index)
+        log.info("ASIC company index warm-up: %s", stats)
+    except asyncio.CancelledError:
+        raise
+    except Exception as exc:  # noqa: BLE001
+        log.warning(
+            "ASIC company index warm-up failed (the source is not announced "
+            "until present): %s",
+            exc,
+        )
     # ESTMA payments to governments: Statistics Canada's weekly file, rebuilt
     # into an index by a GitHub workflow and downloaded here when absent or
     # changed. Until it lands ``estma`` is not announced.

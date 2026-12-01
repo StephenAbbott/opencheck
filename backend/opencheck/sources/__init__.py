@@ -59,6 +59,7 @@ from .jar_lithuania import JarLithuaniaAdapter
 from .cyprus_drcor import CyprusDrcorAdapter
 from .borme import BormeAdapter
 from .ccew import CcewAdapter
+from .asic_companies import AsicCompaniesAdapter
 from .ica_israel import IcaIsraelAdapter
 from .si_prs import SiPrsAdapter
 from .nta_japan import NtaJapanAdapter
@@ -134,6 +135,7 @@ REGISTRY: dict[str, SourceAdapter] = {
     "cyprus_drcor": CyprusDrcorAdapter(),
     "borme": BormeAdapter(),
     "ccew": CcewAdapter(),
+    "asic_companies": AsicCompaniesAdapter(),
     "ica_israel": IcaIsraelAdapter(),
     "si_prs": SiPrsAdapter(),
     "nta_japan": NtaJapanAdapter(),

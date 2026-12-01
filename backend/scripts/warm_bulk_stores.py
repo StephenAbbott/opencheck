@@ -104,6 +104,8 @@ from opencheck.sources.cyprus_drcor import db_path as cyprus_db_path  # noqa: E4
 from opencheck.sources.cyprus_drcor import warm_index as warm_cyprus_index  # noqa: E402
 from opencheck.sources.ccew import db_path as ccew_db_path  # noqa: E402
 from opencheck.sources.ccew import warm_index as warm_ccew_index  # noqa: E402
+from opencheck.sources.asic_companies import db_path as asic_db_path  # noqa: E402
+from opencheck.sources.asic_companies import warm_index as warm_asic_index  # noqa: E402
 from opencheck.sources.estma import db_path as estma_db_path  # noqa: E402
 from opencheck.sources.estma import warm_index as warm_estma_index  # noqa: E402
 from opencheck.sources.ica_israel import db_path as ica_israel_db_path  # noqa: E402
@@ -141,6 +143,7 @@ WARMERS = (
     ("cyprus_drcor", warm_cyprus_index, cyprus_db_path),
     ("borme", warm_borme_index, borme_db_path),
     ("ccew", warm_ccew_index, ccew_db_path),
+    ("asic_companies", warm_asic_index, asic_db_path),
     ("estma", warm_estma_index, estma_db_path),
     ("ica_israel", warm_ica_israel_index, ica_israel_db_path),
     ("si_prs", warm_si_prs_index, si_prs_db_path),

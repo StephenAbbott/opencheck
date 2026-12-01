@@ -928,6 +928,29 @@ PROBES: dict[str, SourceProbe] = {
             "owners; trustees are board members."
         ),
     ),
+    "asic_companies": _p(
+        tier="index",
+        subject="BHP GROUP LIMITED (AU-ACN 004028077)",
+        args=("004028077",),
+        kwargs={"legal_name": "BHP GROUP LIMITED"},
+        expect_fields=("name", "status", "registered_on", "abn"),
+        # SKIP without an index (the jar_lithuania shape), never allow_empty.
+        # warm_bulk_stores.py downloads the asset first.
+        requires_files=("asic_companies.sqlite",),
+        expect_liveness=frozenset({"snapshot"}),
+        # ASIC publishes weekly and the workflow rebuilds on Tuesdays; read
+        # at the next restart (no redeploy): fourteen days.
+        snapshot_max_age_days=14,
+        anchor_lei="WZE1WSENV6JSZFK0JC28",
+        bods_mapper="map_asic_companies",
+        notes=(
+            "The ASIC companies wiring (1 Dec 2026): an index of ASIC's weekly "
+            "company extract — every registered company and the past year's "
+            "deregistrations, with former names and ASIC's banned and "
+            "disqualified organisations joined on the ACN. No officers or "
+            "owners: the open data carries none."
+        ),
+    ),
     "sunbiz_florida": _p(
         tier="index",
         subject="ALTA NEW RIVER LLC (US-FL L22000385605)",
