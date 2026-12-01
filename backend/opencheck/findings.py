@@ -2631,6 +2631,57 @@ def finding_ccew(bundle: dict[str, Any]) -> str | None:
     )
 
 
+def finding_ccni(bundle: dict[str, Any]) -> str | None:
+    """What the Charity Commission for Northern Ireland's register says:
+    registered or removed, how many trustees its page names, and the state of
+    the annual return (the CCNI charities wiring, 1 Dec 2026).
+
+    * **Not in the index** says so, and that England and Wales and Scotland
+      have their own regulators.
+    * A **removal** leads, dated when the page gave the date; the register
+      publishes no reason.
+    * The annual return is **facts, never figures** (Stephen, D5).
+    * Trustees are counted only when the page was read; a page that did not
+      answer is said, never read as "no trustees". Most pages count the
+      trustees and name none: that is said too.
+    """
+    from .sources.ccni import return_words
+
+    if not bundle or bundle.get("is_stub"):
+        return None
+    if bundle.get("not_found"):
+        return (
+            "Not in the Charity Commission for Northern Ireland's register; "
+            "charities in England and Wales and in Scotland have their own "
+            "regulators."
+        )
+    status = str(bundle.get("status") or "").strip()
+    if status == "Removed":
+        removed = human_date(bundle.get("removed_on")) or bundle.get("removed_on")
+        lead = "Removed from the register" + (f" on {removed}" if removed else "")
+    else:
+        registered = human_date(bundle.get("registered_on")) or bundle.get("registered_on")
+        lead = "Registered charity" + (f" since {registered}" if registered else "")
+    trustee_clause = None
+    page = bundle.get("page_read")
+    if page == "failed":
+        trustee_clause = "trustee names not read"
+    elif page == "read" and status != "Removed":
+        named = len([t for t in bundle.get("trustees") or [] if (t.get("name") or "").strip()])
+        count = bundle.get("trustee_count")
+        if named:
+            trustee_clause = f"{named} trustee{'' if named == 1 else 's'} named"
+        elif count:
+            trustee_clause = (
+                f"{count} trustee{'' if count == 1 else 's'}, names not published"
+            )
+    accounts = return_words(bundle) if status != "Removed" else None
+    year_end = human_date(bundle.get("year_end"))
+    if accounts and year_end and "received" in accounts:
+        accounts += f" for the year to {year_end}"
+    return clauses_to_sentence([lead, trustee_clause, accounts])
+
+
 def finding_si_prs(bundle: dict[str, Any]) -> str | None:
     """What the Slovenian Business Register's open file says: the legal form,
     the registering authority and the settlement (the Slovenia wiring,

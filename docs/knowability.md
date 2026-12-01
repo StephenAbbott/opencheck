@@ -3568,7 +3568,7 @@ Data generated 2026-11-26T20:18:05+00:00; sentences rendered as of 2026-11-26. *
 | 6AMLD LIA / BORIS | Not applicable / Not applicable |
 | 6AMLD details | PSC register public (bands 25/50/75%); Register of Overseas Entities also public. ECCTA identity verification mandatory rollout from 18 Nov 2025. |
 | Next FATF/FSRB assessment | FATF; onsite 2027-06-01; plenary 2028-02-01 |
-| OpenCheck reads | `ccew`, `companies_house` (BO) (API key) |
+| OpenCheck reads | `ccew`, `ccni`, `companies_house` (BO) (API key) |
 | OpenCheck source (note) | companies_house, bods_uk_psc |
 | Sources | https://www.gov.uk/guidance/people-with-significant-control-pscs |
 
