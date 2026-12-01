@@ -81,10 +81,15 @@ export const MODE_TABS: {
 export function ModeTabs({
   mode,
   onSelect,
+  modes,
 }: {
   mode: CheckMode;
   onSelect: (next: CheckMode, opts?: { focusPanel?: boolean }) => void;
+  /** The modes this report offers; every mode when absent. A company checked
+   *  by its register number (no LEI) offers three. */
+  modes?: readonly CheckMode[];
 }) {
+  const tabs = modes ? MODE_TABS.filter((t) => modes.includes(t.id)) : MODE_TABS;
   return (
     <div
       role="tablist"
@@ -104,7 +109,7 @@ export function ModeTabs({
          `contents` on phones so the buttons are the grid cells. */
       className="grid grid-cols-2 overflow-hidden rounded-oo border border-oo-rule bg-oo-bg mb-3 sm:mb-0 sm:flex sm:items-end sm:gap-1 sm:overflow-x-auto sm:overflow-y-auto sm:rounded-none sm:border-0 sm:border-b sm:bg-transparent"
     >
-      {MODE_TABS.map((tab, i) => {
+      {tabs.map((tab, i) => {
         const active = mode === tab.id;
         // Grid lines for the phone layout: a left rule on the right-hand
         // column, a top rule on the second row. Reset at `sm`, where the
@@ -112,7 +117,7 @@ export function ModeTabs({
         // Phase 185: five tabs. An odd count leaves the last cell alone
         // on its row, so it spans both columns rather than sitting beside
         // an empty one.
-        const lastAlone = MODE_TABS.length % 2 === 1 && i === MODE_TABS.length - 1;
+        const lastAlone = tabs.length % 2 === 1 && i === tabs.length - 1;
         const cellRules = `${i % 2 === 1 ? "border-l" : ""} ${i >= 2 ? "border-t" : ""} ${lastAlone ? "col-span-2 sm:col-span-1" : ""}`.trim();
         return (
           <div
@@ -120,7 +125,7 @@ export function ModeTabs({
             className={
               // The divider marks where the depths end and the topics
               // begin: on the first topic tab only, not on every one.
-              tab.topic && !MODE_TABS[i - 1]?.topic
+              tab.topic && !tabs[i - 1]?.topic
                 ? "contents sm:flex sm:items-end sm:pl-2 sm:ml-1 md:pl-3 md:ml-2 sm:border-l sm:border-oo-rule"
                 : "contents sm:flex sm:items-end"
             }
@@ -138,7 +143,7 @@ export function ModeTabs({
                 // pattern); the roving tabIndex above keeps one stop in
                 // the sequence rather than six. Focus stays on the tab
                 // (Phase 241) so →→→ walks the whole strip.
-                const next = modeForKey(e.key, tab.id, MODE_TABS.map((t) => t.id));
+                const next = modeForKey(e.key, tab.id, tabs.map((t) => t.id));
                 if (!next) return;
                 e.preventDefault();
                 onSelect(next, { focusPanel: false });

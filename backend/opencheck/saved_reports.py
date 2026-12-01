@@ -101,6 +101,28 @@ SCHEMA = "opencheck.saved_report/1"
 REPORT_ID_RE = re.compile(r"^[A-Za-z0-9_-]{22}$")
 _LEI_RE = re.compile(r"^[A-Z0-9]{20}$")
 
+
+def subject_parts(subject: str) -> dict[str, str | None]:
+    """``{"lei", "scheme", "id"}`` for a stored subject: an LEI, or the
+    register subject reference ``SCHEME:id`` of a company with no LEI (the
+    no-LEI search ticket). The ``lei`` column holds either; the public meta
+    and the payload say which it is, so no reader takes a register number for
+    an LEI."""
+    if ":" in subject:
+        scheme, ident = subject.split(":", 1)
+        return {"lei": None, "scheme": scheme, "id": ident}
+    return {"lei": subject, "scheme": None, "id": None}
+
+
+def subject_ref(meta: dict[str, Any]) -> str:
+    """The stored subject back from public meta: the LEI, or ``SCHEME:id``."""
+    return meta.get("lei") or f"{meta.get('scheme')}:{meta.get('id')}"
+
+
+def subject_slug(meta: dict[str, Any]) -> str:
+    """The subject in a file name: the LEI, or ``SCHEME-id``."""
+    return meta.get("lei") or f"{meta.get('scheme')}-{meta.get('id')}"
+
 #: What a v1 saved report holds, and what it deliberately does not — the
 #: tabs and sections that fetch live data rather than folding the lookup.
 SCOPE: dict[str, list[str]] = {
@@ -290,10 +312,14 @@ def build_payload(
     from .routers.lookup import fold_lookup_events
 
     folded = fold_lookup_events(lei, events)
+    parts = subject_parts(lei)
     return {
         "schema": SCHEMA,
         "report_id": report_id,
-        "lei": lei,
+        "lei": parts["lei"],
+        # A company with no LEI is anchored on its register number; absent
+        # from an LEI report, so a payload saved before this reads the same.
+        **({"scheme": parts["scheme"], "id": parts["id"]} if parts["scheme"] else {}),
         "legal_name": folded.legal_name,
         "jurisdiction": folded.jurisdiction,
         "deepen_top": deepen_top,
@@ -517,7 +543,7 @@ def reset_for_tests() -> None:
 def _public_meta(meta: dict[str, Any]) -> dict[str, Any]:
     return {
         "report_id": meta["report_id"],
-        "lei": meta["lei"],
+        **subject_parts(meta["lei"]),
         "legal_name": meta.get("legal_name"),
         "content_hash": meta["content_hash"],
         "saved_at": meta["saved_at"],
@@ -531,7 +557,9 @@ def _public_meta(meta: dict[str, Any]) -> dict[str, Any]:
 def save_from_replay(
     store: SavedReportsStore,
     *,
-    lei: str,
+    lei: str | None = None,
+    scheme: str | None = None,
+    id: str | None = None,
     run_completed_at: str,
     deepen_top: int = 5,
     narrative_run_id: str | None = None,
@@ -544,9 +572,27 @@ def save_from_replay(
     from .routers.lookup import replay_entry
     from .routers.narrative import held_narrative
 
-    norm_lei = (lei or "").strip().upper()
-    if not _LEI_RE.match(norm_lei):
-        raise SavedReportError("lei must be a 20-character alphanumeric LEI")
+    if lei:
+        norm_lei = lei.strip().upper()
+        if not _LEI_RE.match(norm_lei):
+            raise SavedReportError("lei must be a 20-character alphanumeric LEI")
+    elif scheme and id:
+        # A company with no LEI: the run is held under the register subject
+        # reference the register pipeline keys it on — the scheme and number
+        # the reader's page was given, canonicalised as the pipeline did.
+        from fastapi import HTTPException
+
+        from .routers.lookup import _register_anchor, register_subject
+
+        try:
+            hop, local_id = _register_anchor(scheme, id)
+        except HTTPException as exc:
+            raise SavedReportError(str(exc.detail)) from exc
+        norm_lei = register_subject(hop.scheme, local_id)
+        if narrative_run_id:
+            raise NarrativeNotHeldError("A check of a company with no LEI has no summary to save with it.")
+    else:
+        raise SavedReportError("Name the check: an lei, or a register scheme and id.")
 
     entry = replay_entry(norm_lei, deepen_top)
     if entry is None or entry.fetched_at != (run_completed_at or "").strip():

@@ -24,6 +24,7 @@
  * not claim it and no URL could reach it. One line here says where it went.
  */
 
+import { isRegisterSubject } from "../../lib/registerSubject";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { lookup, type KnowabilityChain, type RiskSignal } from "../../lib/api";
 import type { EdgeLite } from "../../lib/expand";
@@ -215,6 +216,9 @@ export default function FullCheckPanel({
         </PanelSection>
       )}
 
+      {/* A company checked by its register number has no LEI, and the
+          Subsidiaries tab reads lists keyed on one, so it is not offered. */}
+      {!isRegisterSubject(lei) && (
       <PanelSection title="Subsidiaries">
         <p className="text-oo-small text-oo-muted leading-[1.6] max-w-[82ch]">
           FullCheck follows the chain upwards. What this company consolidates or lists as subsidiaries — GLEIF&rsquo;s
@@ -233,6 +237,7 @@ export default function FullCheckPanel({
           .
         </p>
       </PanelSection>
+      )}
     </>
   );
 }

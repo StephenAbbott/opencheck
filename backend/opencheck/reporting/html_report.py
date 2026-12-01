@@ -29,6 +29,7 @@ from ..lei_successor import report_value as lei_successor_value
 from ..listing import describe as listing_line
 from ..ui_dates import ui_date
 from .diagram import source_diagram
+from .subject import identity_line, live_query, register_anchor, subject_id
 
 LIVE_BASE = "opencheck.world"
 
@@ -157,7 +158,7 @@ def _subject_entity(bods: list[dict[str, Any]], lei: str | None) -> dict[str, An
 def _cover(report: dict[str, Any], subject: dict[str, Any] | None) -> str:
     name = report.get("legal_name") or (subject and _name(subject)) or "Unknown entity"
     jur = report.get("jurisdiction") or ""
-    meta_bits = [b for b in [jur, ("Identity confirmed by LEI" if report.get("lei") else "Name match — unconfirmed")] if b]
+    meta_bits = [b for b in [jur, identity_line(report)] if b]
     return (
         '<div class="band">'
         f'<div class="brand">{_LOGO}<span class="word">Open<span class="k">Check</span></span></div>'
@@ -182,6 +183,9 @@ def _identifiers(report: dict[str, Any], subject: dict[str, Any] | None) -> str:
     rows: list[tuple[str, str]] = []
     if report.get("lei"):
         rows.append(("Legal Entity Identifier (LEI)", report["lei"]))
+    anchor = register_anchor(report)
+    if anchor:
+        rows.append(("Register number (no LEI)", f"{anchor[0]} {anchor[1]}"))
     # Phase 242: the LEI record's own status, from the frozen profile.
     lei_reg = lei_registration_value(report)
     if lei_reg:
@@ -192,11 +196,11 @@ def _identifiers(report: dict[str, Any], subject: dict[str, Any] | None) -> str:
         rows.append(("Successor (GLEIF)", lei_succ))
     for k, v in (report.get("derived_identifiers") or {}).items():
         # The derived set carries the LEI too; it is already the first row.
-        if not v or v == report.get("lei"):
+        if not v or v == report.get("lei") or (anchor and v == anchor[1]):
             continue
         rows.append((identifier_label(k), v))
     # Any extra schemes the subject entity itself publishes.
-    seen = {v for _, v in rows}
+    seen = {v for _, v in rows} | ({anchor[1]} if anchor else set())
     for i in ((subject or {}).get("recordDetails") or {}).get("identifiers") or []:
         val = i.get("id")
         if val and val not in seen:
@@ -220,10 +224,10 @@ def _identifiers(report: dict[str, Any], subject: dict[str, Any] | None) -> str:
     )
 
 
-def _live_check(lei: str | None, saved: dict[str, Any] | None = None) -> str:
-    if not lei:
+def _live_check(query: str | None, saved: dict[str, Any] | None = None) -> str:
+    if not query:
         return ""
-    url = f"{LIVE_BASE}/?lei={lei}"
+    url = f"{LIVE_BASE}/?{query}"
     qr = _qr_svg(f"https://{url}")
     qr_block = f'<div class="qr" aria-hidden="true">{qr}</div>' if qr else ""
     heading, body = _LIVE_CHECK_SAVED if saved else _LIVE_CHECK_LIVE
@@ -1003,7 +1007,7 @@ def build_report_html(
     json_url, licensing}``.
     """
     bods = report.get("bods") or []
-    subject = _subject_entity(bods, report.get("lei"))
+    subject = _subject_entity(bods, subject_id(report))
     name = report.get("legal_name") or (subject and _name(subject)) or "Unknown entity"
     title = f"OpenCheck due-diligence report — {name}"
     if saved:
@@ -1014,7 +1018,7 @@ def build_report_html(
         + _cover(report, subject)
         + _saved_band(saved)
         + _identifiers(report, subject)
-        + _live_check(report.get("lei"), saved)
+        + _live_check(live_query(report), saved)
         + _summary(narrative, dispositions)
         + _risk(report)
         + _sources_found(report)

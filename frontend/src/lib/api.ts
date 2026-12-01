@@ -10,6 +10,7 @@ import type { DisclosureStatusPayload } from "./disclosureStatus";
 import type { IntegratedOwnershipPayload } from "./integratedOwnership";
 import type { LegalFormList } from "./searchFilters";
 import { trackEvent } from "./analytics";
+import { isRegisterSubject, subjectParams } from "./registerSubject";
 import type { Liveness, SourceLiveness } from "../components/cdd/LivenessBadge";
 import type {
   DecisionStatus,
@@ -604,7 +605,7 @@ export function exportUrl(
   format: ExportFormat,
   opts?: { subsidiaries?: boolean; savedReportId?: string | null }
 ): string {
-  const params = new URLSearchParams({ lei, format });
+  const params = new URLSearchParams({ ...subjectParams(lei), format });
   // Phase 218: a saved report's download is built from the saved events, not
   // a new check — and it holds no subsidiary network to add.
   if (opts?.savedReportId) params.set("saved_report_id", opts.savedReportId);
@@ -1541,8 +1542,11 @@ export async function personCheck(
 }
 
 export async function lookup(lei: string): Promise<LookupResponse> {
-  const params = new URLSearchParams({ lei });
-  const r = await fetch(`${BASE_URL}/lookup?${params.toString()}`);
+  // A company with no LEI is named `SCHEME:id` (lib/registerSubject.ts) and
+  // read from /lookup-register, which answers in the /lookup shape.
+  const params = new URLSearchParams(subjectParams(lei));
+  const path = isRegisterSubject(lei) ? "/lookup-register" : "/lookup";
+  const r = await fetch(`${BASE_URL}${path}?${params.toString()}`);
   if (!r.ok) {
     let detail = `${r.status} ${r.statusText}`;
     try {
@@ -1737,8 +1741,11 @@ export function reportRequestBody(
   dispositions: DispositionRecord | null,
   savedReportId: string | null,
 ): Record<string, unknown> {
-  if (savedReportId) return { lei, saved_report_id: savedReportId };
-  return { lei, narrative, dispositions };
+  const subject = subjectParams(lei);
+  if (savedReportId) return { ...subject, saved_report_id: savedReportId };
+  // A company with no LEI has no AI summary (lib/registerSubject.ts).
+  if (isRegisterSubject(lei)) return subject;
+  return { ...subject, narrative, dispositions };
 }
 
 /**
@@ -1831,7 +1838,7 @@ export async function downloadDiscrepancyNote(
   const r = await fetch(`${BASE_URL}/export/discrepancy-note`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ lei, format, saved_report_id: savedReportId ?? null }),
+    body: JSON.stringify({ ...subjectParams(lei), format, saved_report_id: savedReportId ?? null }),
   });
   if (!r.ok) {
     let detail = `${r.status} ${r.statusText}`;
@@ -2028,6 +2035,18 @@ export interface LookupGleifDoneEvent {
   register_record?: RegisterRecord | null;
 }
 
+/** The register-anchored run's anchor event (`/lookup-register-stream`,
+ *  Phase 290): `gleif_done` for a company with no LEI. `scheme` and `id` are
+ *  the register's canonical form, which the page names the subject by. */
+export interface LookupRegisterDoneEvent {
+  scheme: string;
+  id: string;
+  legal_name: string | null;
+  jurisdiction: string | null;
+  derived_identifiers: Record<string, string>;
+  register_record?: RegisterRecord | null;
+}
+
 /** Emitted right after gleif_done; lists every source_id that will be queried.
  *  Use this to render skeleton cards before any hits arrive. */
 export interface LookupSourcesApplicableEvent {
@@ -2106,6 +2125,7 @@ export type LookupStreamHandlers = {
   onReplayed?: (e: ReplayedEvent) => void;
   onQueued?: (e: QueuedEvent) => void;
   onGleifDone?: (e: LookupGleifDoneEvent) => void;
+  onRegisterDone?: (e: LookupRegisterDoneEvent) => void;
   onSourcesApplicable?: (e: LookupSourcesApplicableEvent) => void;
   onSourceStarted?: (e: SourceStartedEvent) => void;
   onHit?: (e: SourceHit) => void;
@@ -2145,6 +2165,7 @@ export const LOOKUP_EVENT_HANDLERS = {
   replayed: "onReplayed",
   queued: "onQueued",
   gleif_done: "onGleifDone",
+  register_done: "onRegisterDone",
   sources_applicable: "onSourcesApplicable",
   source_started: "onSourceStarted",
   hit: "onHit",
@@ -2215,9 +2236,12 @@ export function streamLookup(
   deepen_top = 5,
   refresh = false,
 ): () => void {
-  const params = new URLSearchParams({ lei, deepen_top: String(deepen_top) });
+  // A company with no LEI (`SCHEME:id`) streams from /lookup-register-stream:
+  // the same events, with `register_done` where an LEI run sends `gleif_done`.
+  const path = isRegisterSubject(lei) ? "/lookup-register-stream" : "/lookup-stream";
+  const params = new URLSearchParams({ ...subjectParams(lei), deepen_top: String(deepen_top) });
   if (refresh) params.set("refresh", "true");
-  const es = new EventSource(`${BASE_URL}/lookup-stream?${params.toString()}`);
+  const es = new EventSource(`${BASE_URL}${path}?${params.toString()}`);
 
   const safeParse = <T>(raw: string): T | null => {
     try {
@@ -2672,7 +2696,10 @@ export interface SavedReportEvent {
 export interface SavedReportPayload {
   schema: string;
   report_id: string;
-  lei: string;
+  lei: string | null;
+  /** A company with no LEI: the register it was checked on (absent otherwise). */
+  scheme?: string;
+  id?: string;
   legal_name: string | null;
   jurisdiction: string | null;
   deepen_top: number;
@@ -2688,7 +2715,10 @@ export interface SavedReportPayload {
 
 export interface SavedReportMeta {
   report_id: string;
-  lei: string;
+  /** Null for a company with no LEI, which `scheme` and `id` name instead. */
+  lei: string | null;
+  scheme?: string | null;
+  id?: string | null;
   legal_name: string | null;
   content_hash: string;
   saved_at: string;
@@ -2735,8 +2765,9 @@ export async function saveReport(req: {
   run_completed_at: string;
   narrative_run_id?: string | null;
 }): Promise<SavedReportMeta & { manage_token: string }> {
-  const body: Record<string, string> = { lei: req.lei, run_completed_at: req.run_completed_at };
-  if (req.narrative_run_id) body.narrative_run_id = req.narrative_run_id;
+  // `lei`, or `scheme` + `id` for a company with no LEI.
+  const body: Record<string, string> = { ...subjectParams(req.lei), run_completed_at: req.run_completed_at };
+  if (req.narrative_run_id && !isRegisterSubject(req.lei)) body.narrative_run_id = req.narrative_run_id;
   const res = await fetch(`${BASE_URL}/saved-reports`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },

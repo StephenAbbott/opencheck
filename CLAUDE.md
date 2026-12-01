@@ -512,6 +512,21 @@ registers alone. Things that will be re-derived otherwise:
   (`on_delta`). Only numbers a hop follows are stored. No file → `leis_for`
   is `None` → `lei_checked: false`, never "no LEI"; several LEIs on one
   number → `lei_candidates`, never a choice.
+- **The web page (Steps 2 and 3).** `lib/registerSearch.ts` +
+  `components/RegisterResults.tsx`: a name search streams the registers
+  beside GLEIF; rows with no LEI and no `lei_candidates` sit under GLEIF's
+  results, "On national registers (no LEI)", as links to `/?scheme=&id=`.
+  `lib/registerSubject.ts` is the one place the page tells a register subject
+  (`SCHEME:id`, carried in `streamingLei` where an LEI run carries the LEI)
+  from an LEI — never by the string's length. Offered: QuickCheck, FullCheck,
+  BackgroundCheck (`REGISTER_MODES`), exports, saved reports. Not offered,
+  said in `NO_LEI_SENTENCE`: watchlist, live share card, AI summary (also
+  securities, per-source retry, the GLEIF subsidiary network). The backend
+  takes `scheme` + `id` on `/saved-reports`, `/export`, `/export/pdf|markdown`;
+  a saved report keeps `SCHEME:id` in its `lei` column and serves `lei: null`
+  with `scheme`/`id`. Report wording reads `reporting/subject.py`. The
+  National ID tab's "check it on the register" sends `REG-<country>`;
+  `NO_REGISTER_CHECK` (CA, NL) is pinned by `test_register_reports.py`.
 
 ### OpenAleph: FtM /match step, percolation + mentions enrichment
 

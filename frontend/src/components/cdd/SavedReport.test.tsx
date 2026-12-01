@@ -20,9 +20,10 @@ import { ExportPanel } from "../export/ExportPanel";
 import { ExportMenu } from "../export/ExportMenu";
 import type { LicenseAssessment, NarrativeResponse, SavedReportMeta } from "../../lib/api";
 
+const LEI = "254900RT9QQBQZVH8O89";
 const META: SavedReportMeta = {
   report_id: "SU82_KMkQo2QbEv3Kcfm8A",
-  lei: "254900RT9QQBQZVH8O89",
+  lei: LEI,
   legal_name: "BIRTLEY INVESTMENT LIMITED",
   content_hash: "8b73a92b55d18b963f700550d467194c17721b51756dcc98005bf7220a1cca21",
   saved_at: "2026-09-16T15:18:42Z",
@@ -89,7 +90,7 @@ describe("ExportPanel on a saved report", () => {
     render(
       <QueryClientProvider client={new QueryClient()}>
         <ExportPanel
-          lei={META.lei}
+          lei={LEI}
           legalName={META.legal_name}
           contributingSourceIds={["opensanctions"]}
           saved={{ reportId: META.report_id, licensing: LICENSING }}
@@ -112,7 +113,7 @@ describe("ExportPanel on a saved report", () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("{}", { status: 503 }));
     render(
       <QueryClientProvider client={new QueryClient()}>
-        <ExportPanel lei={META.lei} legalName={META.legal_name} contributingSourceIds={[]} />
+        <ExportPanel lei={LEI} legalName={META.legal_name} contributingSourceIds={[]} />
       </QueryClientProvider>,
     );
     expect(screen.queryByText(/Reproducible/)).toBeNull();
@@ -123,7 +124,7 @@ describe("ExportPanel on a saved report", () => {
 });
 
 const NARRATIVE: NarrativeResponse = {
-  lei: META.lei,
+  lei: LEI,
   subject_name: META.legal_name ?? "",
   summary: "BIRTLEY INVESTMENT LIMITED's LEI lapsed on 15 September 2026.",
   claims: [{ id: "c1", text: "The LEI lapsed.", fact_ids: [], confidence: "high" }],
@@ -133,7 +134,7 @@ const NARRATIVE: NarrativeResponse = {
   prompt_version: "p",
   run_id: "0123456789abcdef",
   generated_at: "2026-09-16T15:18:00Z",
-  packet: { lei: META.lei, subject_name: "B", facts: [], risks: [], gaps: [] },
+  packet: { lei: LEI, subject_name: "B", facts: [], risks: [], gaps: [] },
   validation_ok: true,
   dropped_claims: [],
   validation_issues: [],
@@ -145,11 +146,11 @@ describe("NarrativePanel on a saved report", () => {
     const fetchSpy = vi.spyOn(globalThis, "fetch");
     render(
       <NarrativePanel
-        lei={META.lei}
+        lei={LEI}
         saved={{
           narrative: NARRATIVE,
           dispositions: {
-            lei: META.lei,
+            lei: LEI,
             run_id: "0123456789abcdef",
             prompt_version: "p",
             model: "m",
@@ -170,7 +171,7 @@ describe("NarrativePanel on a saved report", () => {
   });
 
   it("says when no summary was saved", () => {
-    render(<NarrativePanel lei={META.lei} saved={{ narrative: null, dispositions: null }} />);
+    render(<NarrativePanel lei={LEI} saved={{ narrative: null, dispositions: null }} />);
     expect(screen.getByText("No summary was saved with this report.")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Generate summary" })).toBeNull();
   });
