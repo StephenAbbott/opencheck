@@ -82,7 +82,8 @@ from ..cache import Cache
 from ..config import get_settings
 from ..host_throttle import HostRateLimitedError
 from ..http import build_client
-from .base import LookupDeriver, SearchKind, SourceAdapter, SourceHit, SourceInfo
+from .base import LookupDeriver, SearchKind, SourceAdapter, SourceHit, SourceInfo, index_search
+from .index_conn import PerThreadConnections
 from .schemas import validate_raw
 from .schemas.dart_korea import DartKoreaBundle
 
@@ -264,7 +265,8 @@ def db_path() -> Path:
     return Path(configured) if configured else data_root() / "dart_korea.sqlite"
 
 
-_SHARED: dict[str, sqlite3.Connection | None] = {}
+#: Per thread: an index search runs in a worker thread (``index_conn``).
+_SHARED: PerThreadConnections = PerThreadConnections()
 
 
 def _connect() -> sqlite3.Connection | None:
@@ -343,8 +345,10 @@ def warm_index() -> dict[str, Any]:
         ASSET_STAMP_KEY,
         asset_check,
         download_db,
-        read_meta as read_file_meta,
         record_asset_stamp,
+    )
+    from ..entity_pages import (
+        read_meta as read_file_meta,
     )
 
     settings = get_settings()
@@ -575,7 +579,8 @@ class DartKoreaAdapter(SourceAdapter):
         Korean lookup would announce a source that answers nothing."""
         return index_available() and bool(get_settings().opendart_api_key)
 
-    async def search(self, query: str, kind: SearchKind) -> list[SourceHit]:
+    @index_search
+    def search(self, query: str, kind: SearchKind) -> list[SourceHit]:
         """Name search over the crosswalk's filers (no API call)."""
         if kind != SearchKind.ENTITY or not (query or "").strip():
             return []

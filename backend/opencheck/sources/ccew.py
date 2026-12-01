@@ -54,7 +54,8 @@ from typing import Any
 from .. import degradation, provenance
 from ..config import get_settings
 from ..identifiers import normalise_ch_company_number
-from .base import LookupDeriver, SearchKind, SourceAdapter, SourceHit, SourceInfo
+from .base import LookupDeriver, SearchKind, SourceAdapter, SourceHit, SourceInfo, index_search
+from .index_conn import PerThreadConnections
 from .schemas import validate_raw
 from .schemas.ccew import CcewBundle
 
@@ -204,7 +205,8 @@ def db_path() -> Path:
     return Path(configured) if configured else data_root() / "ccew.sqlite"
 
 
-_SHARED: dict[str, sqlite3.Connection | None] = {}
+#: Per thread: an index search runs in a worker thread (``index_conn``).
+_SHARED: PerThreadConnections = PerThreadConnections()
 
 
 def _connect() -> sqlite3.Connection | None:
@@ -446,7 +448,8 @@ class CcewAdapter(SourceAdapter):
         """Gate dispatch on the index file, not on the LEI (the JAR gate)."""
         return index_available()
 
-    async def search(self, query: str, kind: SearchKind) -> list[SourceHit]:
+    @index_search
+    def search(self, query: str, kind: SearchKind) -> list[SourceHit]:
         if kind != SearchKind.ENTITY or not (query or "").strip():
             return []
         conn = _shared_conn()

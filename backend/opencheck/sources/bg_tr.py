@@ -63,7 +63,8 @@ from typing import Any
 from .. import degradation, provenance
 from ..config import get_settings
 from ..findings import human_date
-from .base import LookupDeriver, SearchKind, SourceAdapter, SourceHit, SourceInfo
+from .base import LookupDeriver, SearchKind, SourceAdapter, SourceHit, SourceInfo, index_search
+from .index_conn import PerThreadConnections
 from .schemas import validate_raw
 from .schemas.bg_tr import BgTrBundle
 
@@ -197,7 +198,8 @@ def db_path() -> Path:
     return Path(configured) if configured else data_root() / "bg_tr.sqlite"
 
 
-_SHARED: dict[str, sqlite3.Connection | None] = {}
+#: Per thread: an index search runs in a worker thread (``index_conn``).
+_SHARED: PerThreadConnections = PerThreadConnections()
 
 
 def _connect() -> sqlite3.Connection | None:
@@ -460,7 +462,8 @@ class BgTrAdapter(SourceAdapter):
     def covers_lei(self, lei: str) -> bool:
         return index_available()
 
-    async def search(self, query: str, kind: SearchKind) -> list[SourceHit]:
+    @index_search
+    def search(self, query: str, kind: SearchKind) -> list[SourceHit]:
         text = (query or "").strip()
         if kind != SearchKind.ENTITY or not text:
             return []

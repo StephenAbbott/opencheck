@@ -19,6 +19,8 @@ and the mapper is responsible for the translation.
 
 from __future__ import annotations
 
+import asyncio
+import functools
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from datetime import datetime, timezone
@@ -224,6 +226,46 @@ class SourceHit(BaseModel):
         return raw
 
 
+def index_search(fn: Callable[..., Any]) -> Callable[..., Any]:
+    """Run a synchronous search method in a worker thread.
+
+    A search that reads a local SQLite index (or does any other blocking
+    work) must never run on the event loop: ``/search`` starts every
+    adapter's search together, and each runs to its first ``await`` before
+    the loop can do anything else, so the blocking parts of thirty index
+    searches were added end to end — 2 s on a warm disk, 17 s on a cold
+    one, with no source able to answer before they finished (the
+    "Find companies with no LEI by name" ticket, 1 Dec 2026).
+
+    Decorate a plain ``def search(self, query, kind)`` (or
+    ``search_filtered``) and it becomes the ``async`` method the base class
+    declares, run with :func:`asyncio.to_thread`. The context is copied, so
+    ``provenance.record_snapshot`` reaches the caller's recorder. Shared
+    index connections are per thread (``index_conn.PerThreadConnections``).
+    ``tests/test_search_off_loop.py`` fails on an ``async def search`` that
+    touches an index directly.
+    """
+
+    @functools.wraps(fn)
+    async def wrapper(self: Any, *args: Any, **kwargs: Any) -> Any:
+        return await run_index_read(fn, self, *args, **kwargs)
+
+    return wrapper
+
+
+async def run_index_read(fn: Callable[..., Any], *args: Any, **kwargs: Any) -> Any:
+    """``fn(*args, **kwargs)`` in a worker thread, with index connections of
+    its own that are closed when it returns (``index_conn``): one SQLite
+    connection used by two threads at once returns wrong rows."""
+    from .index_conn import ephemeral_connections
+
+    def call() -> Any:
+        with ephemeral_connections():
+            return fn(*args, **kwargs)
+
+    return await asyncio.to_thread(call)
+
+
 class SourceAdapter(ABC):
     """Abstract base class for all source adapters."""
 
@@ -299,6 +341,13 @@ class SourceAdapter(ABC):
     #: one hung source can never stall the whole lookup. Slow-by-design
     #: adapters (Datafordeler CVR, the OpenAleph strategy cascade) override.
     lookup_timeout_s: ClassVar[float] = 30.0
+
+    #: Wall-clock budget (seconds) for this adapter's name search in
+    #: ``/search``, ``/stream`` and the MCP ``opencheck_search``. A search
+    #: past it is cancelled and reported as a timeout, so one slow register
+    #: (ΓΕΜΗ answered after 35 s on 1 Dec 2026) no longer holds the whole
+    #: answer. Index searches answer in milliseconds.
+    search_timeout_s: ClassVar[float] = 10.0
 
     @classmethod
     def lookup_keys(cls) -> tuple[str, ...]:
