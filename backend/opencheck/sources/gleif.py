@@ -250,6 +250,8 @@ def _slug(text: str) -> str:
 
 class GleifAdapter(SourceAdapter):
     id = "gleif"
+    supplies = frozenset({"identity", "status", "parent"})
+    everywhere = True
 
     def __init__(self) -> None:
         self._cache = Cache()

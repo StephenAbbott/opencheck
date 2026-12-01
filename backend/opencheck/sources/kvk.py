@@ -131,6 +131,7 @@ class KvKAdapter(SourceAdapter):
     """Source adapter for KvK — Netherlands Chamber of Commerce open data."""
 
     id = "kvk"
+    supplies = frozenset({"identity"})
 
     lookup_derivers = (
         LookupDeriver(frozenset({KVK_RA_CODE}), "kvk_number", normalise_kvk),

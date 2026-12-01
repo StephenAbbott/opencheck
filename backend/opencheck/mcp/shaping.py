@@ -880,19 +880,62 @@ def _knowability_statement(st: Any) -> dict[str, Any]:
     return row
 
 
+def _field_source_row(row: Any) -> dict[str, Any]:
+    return {
+        "field": row.field,
+        "label": row.label,
+        "sources": [
+            {
+                "source_id": s.source_id,
+                "name": s.name,
+                "tiers": list(s.tiers),
+                "licence": s.licence,
+                "commercial_use": s.commercial_use,
+            }
+            for s in row.sources
+        ],
+    }
+
+
+def shape_field_sources(tables: list[Any], everywhere: list[Any]) -> dict[str, Any]:
+    """Which source supplies which field, per code asked for (the
+    field-sources ticket): a row per field with the sources in it, an empty
+    list where no OpenCheck source supplies the field."""
+    return {
+        "by_jurisdiction": [
+            {
+                "code": t.code,
+                "rows": [_field_source_row(r) for r in t.rows],
+                "subdivisions": list(t.subdivisions),
+                "no_country_source": t.no_country_source,
+            }
+            for t in tables
+        ],
+        "everywhere": [_field_source_row(r) for r in everywhere if r.sources],
+    }
+
+
 def shape_knowability(
-    statements: list[Any], known_codes: list[str], generated_at: str | None, as_of: str
+    statements: list[Any],
+    known_codes: list[str],
+    generated_at: str | None,
+    as_of: str,
+    field_sources: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """``opencheck_knowability``'s answer: one statement per code asked for,
-    the codes the table holds, and when the table was synced."""
+    the codes the table holds, when the table was synced and, per code, which
+    OpenCheck source supplies which field."""
     return {
         "statements": [_knowability_statement(st) for st in statements],
         "known_codes": list(known_codes),
         "generated_at": generated_at,
         "as_of": as_of,
+        "field_sources": field_sources,
         "hint": (
             "Dated facts about each jurisdiction's registers — what they publish about "
-            "beneficial owners, who may see it, and which OpenCheck sources read the country. "
+            "beneficial owners, who may see it, and which OpenCheck sources read the country; "
+            "field_sources says which source supplies identity, status, officers, shareholders, "
+            "beneficial owners, parent and history there (an empty list: no OpenCheck source). "
             "Read a lookup's result against these: an owner missing where the register "
             "publishes none is the register's limit, not a finding. stated_absence means "
             "OpenCheck holds no notes for the code, which says nothing about what it "

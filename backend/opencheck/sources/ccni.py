@@ -432,6 +432,7 @@ class CcniAdapter(SourceAdapter):
     register (local index, plus the charity's own page for its trustees)."""
 
     id = "ccni"
+    supplies = frozenset({"identity", "status", "officers"})
 
     lookup_derivers = (
         LookupDeriver(frozenset({CCNI_RA_CODE}), "gb_nic", normalise_charity_number),

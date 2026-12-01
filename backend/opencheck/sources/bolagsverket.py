@@ -155,6 +155,7 @@ class BolagsverketAdapter(SourceAdapter):
     """Source adapter for Bolagsverket — Swedish Companies Registration Office."""
 
     id = "bolagsverket"
+    supplies = frozenset({"identity", "status"})
 
     lookup_derivers = (
         LookupDeriver(frozenset({BV_RA_CODE}), "se_org_number", normalise_org_number),

@@ -130,6 +130,7 @@ class SudregCroatiaAdapter(SourceAdapter):
     """Source adapter for the Croatian Court Register (Sudski registar)."""
 
     id = "sudreg_croatia"
+    supplies = frozenset({"identity"})
 
     lookup_derivers = (
         LookupDeriver(frozenset({SUDREG_RA_CODE}), "hr_mbs", normalise_mbs),

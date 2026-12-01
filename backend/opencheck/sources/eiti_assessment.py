@@ -181,6 +181,7 @@ class EitiAssessmentAdapter(SourceAdapter):
     """EITI Company Assessment adapter — ESG category."""
 
     id = "eiti_assessment"
+    supplies = frozenset({"identity"})
 
     #: LEI-keyed source, dispatched directly in routers/lookup.py alongside the
     #: other LEI-keyed offline sources (eiti_soe, eiti_bo, cac_nigeria), not via

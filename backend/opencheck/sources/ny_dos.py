@@ -563,6 +563,8 @@ class NyDosAdapter(SourceAdapter):
     """Source adapter for the New York Department of State entity database."""
 
     id = "ny_dos"
+    supplies = frozenset({"identity", "status", "officers"})
+    subdivision = "US-NY"
 
     lookup_derivers = (
         LookupDeriver(frozenset({NY_DOS_RA_CODE}), "us_ny_dos_id", normalise_dos_id),

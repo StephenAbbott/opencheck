@@ -382,6 +382,60 @@ What is knowable about beneficial owners in a jurisdiction — a dated statement
 | `generated_at` | `str \| None` | `required` | — |
 | `as_of` | `str` | `required` | — |
 
+### `GET /field-sources`
+
+Which OpenCheck source supplies which field (identity, status, officers, shareholders, beneficial owners, parent, history) in a jurisdiction, derived from the adapter registry.
+
+#### `FieldSourcesResponse`
+
+| Field | Type | Default | Meaning |
+|---|---|---|---|
+| `jurisdictions` | `list[FieldSourceTable]` | `required` | One table per code asked for, in the order asked. |
+| `everywhere` | `list[FieldRow]` | `required` | The sources that supply a field in every jurisdiction (GLEIF, OpenCorporates, OpenAleph, Wikidata, MEIP), listed once rather than in every table. |
+| `covered_codes` | `list[str]` | `required` | Every code with at least one source placed in it, so a client can tell "no OpenCheck source reads this country" from "not asked for". |
+
+### `GET /field-sources` (table shapes)
+
+One jurisdiction's table, its rows and the sources in each cell.
+
+#### `FieldSourceTable`
+
+Which source supplies which field, for one jurisdiction.
+
+| Field | Type | Default | Meaning |
+|---|---|---|---|
+| `code` | `str` | `required` | The code asked for, upper-cased (ISO 3166-1 alpha-2, or a US state as ISO 3166-2). |
+| `rows` | `list[FieldRow]` | `required` | One row per field, in `FIELDS` order. |
+| `subdivisions` | `list[str]` | `list()` | Subdivisions with their own registers (`US` → `US-NY` …), whose tables are asked for separately. |
+| `no_country_source` | `bool` | `required` | True when no OpenCheck source is placed in this jurisdiction. |
+
+#### `FieldRow`
+
+One field of the table and the sources that supply it.
+
+| Field | Type | Default | Meaning |
+|---|---|---|---|
+| `field` | `str` | `required` | Field id, one of `FIELDS`. |
+| `label` | `str` | `required` | The field in words. |
+| `note` | `str` | `required` | What the field means, one sentence. |
+| `sources` | `list[FieldSource]` | `list()` | Sources in this jurisdiction that supply the field. Empty means no OpenCheck source does, which the table says rather than hides. |
+
+#### `FieldSource`
+
+One source in one cell of the table.
+
+| Field | Type | Default | Meaning |
+|---|---|---|---|
+| `source_id` | `str` | `required` | Adapter id (`SourceInfo.id`), or a timeline reader's id. |
+| `name` | `str` | `required` | The source's name, as the Sources page shows it. |
+| `tiers` | `list[str]` | `list()` | How OpenCheck reads it, from the source's health probe: `live`, `index`, `snapshot`, `curated` or `inactive`. A source read from an index first and live for what the index lacks lists both. |
+| `tier_words` | `str` | `required` | The tiers in words ("read live", "read from an index OpenCheck builds"). |
+| `licence` | `str` | `required` | The licence identifier the source declares. |
+| `commercial_use` | `Literal['yes', 'no', 'conditional']` | `required` | Whether the licence allows commercial reuse (`licensing.classify`): `yes`, `no` or `conditional` (allowed on terms, such as a fee or an agreement). |
+| `share_alike` | `bool` | `required` | Whether the licence requires derived works to carry the same licence. |
+| `requires_api_key` | `bool` | `required` | Whether a live read needs an API key configured on the server. |
+| `derived_from` | `list[str]` | `list()` | Source ids this one republishes (OpenCorporates mirrors the registers). |
+
 ### `GET /person-check`, `/person-appointments`, `/person-positions`, `/legal-person-relations`
 
 BackgroundCheck: a person screened by name across the watchlist sources, and the other companies a register names them on.
@@ -1230,7 +1284,7 @@ What can be known about a company's owners in each jurisdiction — before a loo
 
 Arguments: `jurisdictions`.
 
-Keys: `statements`, `known_codes`, `generated_at`, `as_of`, `hint`.
+Keys: `statements`, `known_codes`, `generated_at`, `as_of`, `field_sources`, `hint`.
 
 On a refused call: `error`, `status`.
 

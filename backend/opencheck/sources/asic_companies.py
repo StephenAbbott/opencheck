@@ -423,6 +423,7 @@ class AsicCompaniesAdapter(SourceAdapter):
     """Source adapter for ASIC's company register (local index)."""
 
     id = "asic_companies"
+    supplies = frozenset({"identity", "status"})
 
     # ``au_acn`` is derived from RA000014 by abr_australia's deriver.
     lookup_dispatch_keys = ("au_acn",)

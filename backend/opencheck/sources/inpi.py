@@ -201,6 +201,7 @@ class InpiAdapter(SourceAdapter):
     """Source adapter for INPI — French national company register (RNE)."""
 
     id = "inpi"
+    supplies = frozenset({"identity", "officers"})
 
     lookup_derivers = (
         LookupDeriver(INPI_RA_CODES, "siren", normalise_siren),

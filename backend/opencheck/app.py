@@ -44,7 +44,7 @@ from .openapi_docs import build_openapi
 from .static_cache import DownloadNoStoreMiddleware, spa_cache_control
 from .ratelimit import limiter, rate_limit_exceeded_handler
 from .secret_scrub import safe_message
-from .routers import health, search, lookup, expand, national_id, export, narrative, securities, history, nz_associations, person_check, share, subsidiaries, entity_pages, batch, watch, saved_reports, knowability, leads, blog as blog_router, daily_changes as daily_changes_router
+from .routers import health, search, lookup, expand, national_id, export, narrative, securities, history, nz_associations, person_check, share, subsidiaries, entity_pages, batch, watch, saved_reports, knowability, field_sources as field_sources_router, leads, blog as blog_router, daily_changes as daily_changes_router
 from .routers.search import _ch_ra_code as _ch_ra_code  # re-exported for backward compat
 
 log = logging.getLogger(__name__)
@@ -880,6 +880,7 @@ app.include_router(batch.router)
 app.include_router(watch.router)
 app.include_router(saved_reports.router)
 app.include_router(knowability.router)
+app.include_router(field_sources_router.router)
 app.include_router(leads.router)
 app.include_router(daily_changes_router.router)
 app.include_router(blog_router.router)

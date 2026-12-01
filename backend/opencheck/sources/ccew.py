@@ -406,6 +406,7 @@ class CcewAdapter(SourceAdapter):
     """Source adapter for the Charity Commission's register (local index)."""
 
     id = "ccew"
+    supplies = frozenset({"identity", "status", "officers"})
 
     lookup_derivers = (
         LookupDeriver(frozenset({CCEW_RA_CODE}), "gb_chc", normalise_charity_number),

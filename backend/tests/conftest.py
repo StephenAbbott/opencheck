@@ -146,6 +146,7 @@ _RUN_LAST = frozenset(
     {
         "test_every_registered_source_mapper_was_checked",
         "test_record_only_sources_are_the_mappers_that_draw_no_people",
+        "test_every_source_supplies_what_its_mapper_draws",
     }
 )
 

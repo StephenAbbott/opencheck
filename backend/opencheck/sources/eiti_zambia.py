@@ -148,6 +148,7 @@ class EitiZambiaAdapter(SourceAdapter):
     """Zambia EITI data portal — ESG category."""
 
     id = "eiti_zambia"
+    supplies = frozenset({"identity"})
 
     #: LEI-keyed source, dispatched directly in routers/lookup.py beside the
     #: other LEI-keyed offline indexes (eiti_soe, eiti_bo), not by RA code.

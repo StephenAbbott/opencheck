@@ -207,6 +207,13 @@ OPERATIONS: dict[tuple[str, str], tuple[str, str, str]] = {
         "it, and which OpenCheck sources read it, as one dated sentence. Spends no lookup budget, so "
         "call it before a lookup to know what a thin answer means.",
     ),
+    ("get", "/field-sources"): (
+        "Company details", "Which source supplies which field, per country",
+        "For each jurisdiction code: which OpenCheck source supplies a company's identity, status, "
+        "officers, shareholders, beneficial owners, parent and history there, with how each is read "
+        "and its licence. An empty row means no OpenCheck source supplies that field. Derived from "
+        "the code and spends no lookup budget.",
+    ),
     ("get", "/nz-associations"): (
         "Company details", "New Zealand: directors' and shareholders' other companies",
         "For a New Zealand company, the other companies its directors and shareholders are named on, "

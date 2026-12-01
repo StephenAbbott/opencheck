@@ -227,6 +227,7 @@ class AresAdapter(SourceAdapter):
     """Source adapter for the Czech ARES business register."""
 
     id = "ares"
+    supplies = frozenset({"identity", "status", "officers", "shareholders"})
 
     lookup_derivers = (
         LookupDeriver(frozenset({CZ_RA_CODE}), "cz_ico", normalise_ico),

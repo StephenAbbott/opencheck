@@ -134,6 +134,7 @@ class EitiBoAdapter(SourceAdapter):
     """Pooled EITI national beneficial ownership registers — CDD category."""
 
     id = "eiti_bo"
+    supplies = frozenset({"identity", "beneficial_owners"})
 
     #: LEI-keyed source. Dispatched directly in routers/lookup.py alongside the
     #: other LEI-keyed sources (eiti_soe, cac_nigeria, bods_gleif), not via an

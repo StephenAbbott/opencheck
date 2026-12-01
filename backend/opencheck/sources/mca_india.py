@@ -106,6 +106,7 @@ class McaIndiaAdapter(SourceAdapter):
     """Source adapter for the MCA Company Master Data (data.gov.in)."""
 
     id = "mca_india"
+    supplies = frozenset({"identity", "status"})
 
     lookup_derivers = (
         LookupDeriver(frozenset({MCA_RA_CODE}), "in_cin", normalise_cin),

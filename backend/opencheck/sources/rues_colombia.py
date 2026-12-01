@@ -396,6 +396,7 @@ class RuesColombiaAdapter(SourceAdapter):
     """Source adapter for Colombia's RUES (Confecámaras, datos.gov.co)."""
 
     id = "rues_colombia"
+    supplies = frozenset({"identity", "status", "officers"})
 
     lookup_derivers = (
         LookupDeriver(CO_RA_CODES, "co_rues", normalise_rues_key),

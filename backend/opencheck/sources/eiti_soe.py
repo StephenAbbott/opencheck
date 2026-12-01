@@ -170,6 +170,7 @@ class EitiSoeAdapter(SourceAdapter):
     """EITI State-Owned Enterprises Database adapter — CDD category."""
 
     id = "eiti_soe"
+    supplies = frozenset({"identity"})
 
     #: LEI-keyed source. Dispatched directly in routers/lookup.py alongside the
     #: other LEI-keyed sources (opensanctions, climatetrace, bods_gleif), not via

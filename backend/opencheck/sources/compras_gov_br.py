@@ -725,6 +725,7 @@ class ComprasGovBrAdapter(SourceAdapter):
     """Compras.gov.br awards, via the CNPJ root GLEIF's filing names."""
 
     id = "compras_gov_br"
+    supplies = frozenset({"identity"})
 
     # No ``lookup_derivers``: procurement is reached the way TED, ChileCompra
     # and AusTender are, from ``_dispatch`` via ``fetch_by_identifiers``.

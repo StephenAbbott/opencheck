@@ -670,6 +670,7 @@ class FirmenbuchAdapter(SourceAdapter):
     """
 
     id = "firmenbuch"
+    supplies = frozenset({"identity", "status", "officers", "shareholders"})
 
     lookup_derivers = (
         LookupDeriver(frozenset({AT_FB_RA_CODE}), "at_fn", normalise_fn),

@@ -212,6 +212,8 @@ def _bears_name(item: dict[str, Any], wanted: str) -> bool:
 
 class OpenAlephAdapter(SourceAdapter):
     id = "openaleph"
+    supplies = frozenset({"identity"})
+    everywhere = True
 
     # The entity records OpenAleph returns for a company lookup come from its
     # register mirrors — the ``gb-coh-psc-*`` (Companies House PSC), ``lei-*``

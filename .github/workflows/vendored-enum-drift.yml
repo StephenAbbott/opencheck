@@ -58,6 +58,9 @@ jobs:
       - name: Output data dictionary generated from the code is current
         run: uv run --no-dev python scripts/generate_data_dictionary.py --check
         working-directory: backend
+      - name: Sources-by-country table generated from the registry is current
+        run: uv run --no-dev python scripts/generate_field_sources_doc.py --check
+        working-directory: backend
 
   ftm-edges:
     # The FtM check imports opencheck.bods.mapper + followthemoney, so it needs

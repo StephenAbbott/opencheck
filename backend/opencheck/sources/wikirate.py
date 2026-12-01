@@ -294,6 +294,7 @@ class WikirateAdapter(SourceAdapter):
     """Wikirate ESG metric-answers adapter — ESG category."""
 
     id = "wikirate"
+    supplies = frozenset({"identity"})
 
     def __init__(self) -> None:
         self._cache = Cache()

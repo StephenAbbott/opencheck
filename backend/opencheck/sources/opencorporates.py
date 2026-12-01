@@ -187,6 +187,8 @@ def publishes_lei(company: dict[str, Any] | None, lei: str | None) -> bool:
 
 class OpenCorporatesAdapter(SourceAdapter):
     id = "opencorporates"
+    supplies = frozenset({"identity", "status", "officers", "shareholders"})
+    everywhere = True
 
     #: The lookup hands ``fetch`` GLEIF's legal name, so a company number
     #: that names another company is refused here — in the dispatch and in

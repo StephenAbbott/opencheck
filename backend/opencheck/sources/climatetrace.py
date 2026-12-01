@@ -1026,6 +1026,7 @@ class ClimateTRACEAdapter(SourceAdapter):
     """GEM + Climate TRACE adapter — ESG category."""
 
     id = "climatetrace"
+    supplies = frozenset({"identity", "shareholders"})
 
     def __init__(self) -> None:
         self._cache = Cache()

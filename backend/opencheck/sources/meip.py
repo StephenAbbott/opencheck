@@ -75,6 +75,8 @@ class MeipAdapter(SourceAdapter):
     """OECD-UNSD MEIP — corporate group membership, as the OECD's BODS."""
 
     id = "meip"
+    supplies = frozenset({"identity"})
+    everywhere = True
 
     #: LEI-keyed source. Dispatched directly in routers/lookup.py alongside the
     #: other LEI-keyed sources (eiti_soe, cac_nigeria), not via an RA-code

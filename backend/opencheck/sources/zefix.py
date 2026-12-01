@@ -74,6 +74,7 @@ class ZefixAdapter(SourceAdapter):
     """Source adapter for Zefix — Swiss Federal Commercial Registry."""
 
     id = "zefix"
+    supplies = frozenset({"identity", "status"})
 
     lookup_derivers = (
         LookupDeriver(CH_RA_CODES, "che_uid", normalise_uid),

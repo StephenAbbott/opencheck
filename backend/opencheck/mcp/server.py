@@ -1117,6 +1117,10 @@ async def opencheck_knowability(jurisdictions: list[str]) -> dict[str, Any]:
     OpenCheck sources read the country (``opencheck_reads``, with whether each
     reads beneficial owners or only officers and shareholders). The sentence
     is rendered verbatim on the results page; ``as_of`` dates it.
+    ``field_sources`` says, per code, which OpenCheck source supplies each
+    field (identity, status, officers, shareholders, beneficial owners,
+    parent, history), with its tier and licence; ``everywhere`` lists the
+    sources that supply a field in every country.
 
     Call it with a search candidate's ``jurisdiction`` before
     opencheck_lookup / opencheck_register_lookup, to set expectations — a
@@ -1134,6 +1138,7 @@ async def opencheck_knowability(jurisdictions: list[str]) -> dict[str, Any]:
     from datetime import date
 
     from ..knowability import GENERATED_AT, JURISDICTIONS, statements_for
+    from .. import field_sources as _fs
 
     codes = [c.strip().upper() for c in jurisdictions or [] if isinstance(c, str) and c.strip()]
     if not codes:
@@ -1148,6 +1153,9 @@ async def opencheck_knowability(jurisdictions: list[str]) -> dict[str, Any]:
         sorted(JURISDICTIONS),
         GENERATED_AT,
         today.isoformat(),
+        shaping.shape_field_sources(
+            [_fs.field_sources(c) for c in dict.fromkeys(codes)], _fs.everywhere()
+        ),
     )
 
 

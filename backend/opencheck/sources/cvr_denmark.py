@@ -510,6 +510,7 @@ class CvrDenmarkAdapter(SourceAdapter):
     """Danish CVR adapter using the Datafordeler GraphQL API."""
 
     id = "cvr_denmark"
+    supplies = frozenset({"identity", "status"})
 
     lookup_derivers = (
         LookupDeriver(frozenset({DK_CVR_RA_CODE}), "dk_cvr", normalise_cvr),

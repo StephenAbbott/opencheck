@@ -417,6 +417,7 @@ class CyprusDrcorAdapter(SourceAdapter):
     """Source adapter for the Cyprus DRCOR register (local SQLite index)."""
 
     id = "cyprus_drcor"
+    supplies = frozenset({"identity", "status", "officers"})
 
     lookup_derivers = (
         LookupDeriver(frozenset({CY_DRCOR_RA_CODE}), "cy_he", normalise_he_number),

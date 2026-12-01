@@ -315,6 +315,7 @@ class NzCompaniesAdapter(SourceAdapter):
     """Source adapter for the New Zealand Companies Register (NZBN API)."""
 
     id = "nz_companies"
+    supplies = frozenset({"identity", "status", "officers", "shareholders"})
 
     lookup_derivers = (
         LookupDeriver(frozenset({NZ_RA_CODE}), "nz_company_number", normalise_nz_company_number),

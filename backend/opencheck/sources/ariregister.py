@@ -1218,6 +1218,7 @@ class AriregisterAdapter(SourceAdapter):
     """
 
     id = "ariregister"
+    supplies = frozenset({"identity", "status", "officers", "shareholders", "beneficial_owners"})
 
     lookup_derivers = (
         LookupDeriver(frozenset({EE_RA_CODE}), "ee_registry_code", normalise_registry_code),

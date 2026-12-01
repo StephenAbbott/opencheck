@@ -1331,6 +1331,7 @@ class AspMoldovaAdapter(SourceAdapter):
     """Source adapter for Moldova's State Register of Legal Entities."""
 
     id = "asp_moldova"
+    supplies = frozenset({"identity", "status", "officers", "shareholders"})
 
     lookup_derivers = (LookupDeriver(MD_RA_CODES, "md_idno", normalise_idno),)
     lookup_pass_legal_name = True

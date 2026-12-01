@@ -357,6 +357,7 @@ class KimdisGreeceAdapter(SourceAdapter):
     """ΚΗΜΔΗΣ public contracts, by the ΑΦΜ ΓΕΜΗ publishes for the company."""
 
     id = "kimdis_greece"
+    supplies = frozenset({"identity"})
     # Reached from ``_dispatch`` via ``fetch_by_identifiers`` (the AusTender
     # shape): ``gemi_greece`` owns the Greek RA codes as a register.
     lookup_timeout_s = 60.0
