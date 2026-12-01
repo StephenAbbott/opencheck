@@ -88,6 +88,21 @@ def test_the_subject_helpers_tell_an_lei_from_a_register_number() -> None:
     assert live_query(reg_report) == f"scheme={SCHEME}&id={NUMBER}"
 
 
+def test_a_register_run_does_not_count_gleif_as_a_source() -> None:
+    """GLEIF was never asked for a company with no LEI, so coverage must not
+    count it: the post-deploy check of 1 Dec 2026 read "4 of 4 sources
+    answered" for a three-source register check."""
+    from opencheck.coverage import report_coverage
+    from opencheck.mcp.shaping import _coverage
+
+    response = fold_register_lookup_events(SCHEME, NUMBER, _events())
+    cov = report_coverage(response.model_dump())
+    assert cov["applicable_ids"] == ["companies_house"]
+    assert _coverage(response)["applicable_ids"] == ["companies_house"]
+    lei_cov = report_coverage({"lei": "213800LH1BZH3DI6G760", "legal_name": "X", "hits": []})
+    assert "gleif" in lei_cov["applicable_ids"]
+
+
 def test_a_register_report_says_what_it_is_anchored_on() -> None:
     report = fold_register_lookup_events(SCHEME, NUMBER, _events()).model_dump()
     md = build_report_markdown(report)

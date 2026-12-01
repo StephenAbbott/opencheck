@@ -16,7 +16,7 @@ this phase merged, found three things nobody had reported (below).
 
 | Part | Where |
 |---|---|
-| Golden files, one per LEI | `backend/findings_golden/*.json` |
+| Golden files, one per subject (an LEI, or a register number for a company with none) | `backend/findings_golden/*.json` |
 | Assertions, diff, report | `backend/opencheck/findings_regression.py` |
 | Runner (CLI) | `backend/scripts/findings_regression.py` |
 | Weekly workflow | `.github/workflows/findings-regression.yml` (Mondays 08:30 UTC + Run workflow) |
@@ -38,6 +38,7 @@ this phase merged, found three things nobody had reported (below).
 | anchor | Persia International Bank PLC (`213800HTIY6D1KMBG757`) | Phase 342: the computed sanctions 50% rule. Companies House files Bank Mellat at more than 50% up to 75%; Bank Mellat matches its OpenSanctions record on an identifier and is on the OFAC SDN, EU and UK lists, so the low end alone meets all three tests. `SANCTIONS_OWNERSHIP_TEST` must fire at high, never the context variant. |
 | control | Birtley Investment Limited (`254900RT9QQBQZVH8O89`) | Small GB Ltd, no findings. Its only signal is the GLEIF reporting exception, which is context. Lapsed LEI. |
 | control | American Foreign Policy Council (`549300W96W2VKSMVDF81`) | Non-EU (US-DC, DLCP register), reporting exception, LEI lapsed since 2017, no findings. |
+| control | METASTAR INVEST LLP (`GB-COH:OC346224`) | The register-anchored control (the no-LEI search ticket): a UK LLP with no LEI, looked up with `/lookup-register` and the MCP `opencheck_register_lookup`. The verdict opens with the register's own status (dissolved 19 January 2016); no LEI registration status, no GLEIF counted as a source, Companies House `none_filed`. |
 
 A curated golden file and an `EXAMPLE_LEIS` card exist together or not at
 all: `test_curated_golden_files_are_exactly_the_homepage_cards` fails offline
@@ -79,6 +80,11 @@ Every field is a **lower bound or a shape**, never a snapshot:
 - `lei_confirmed_min` is the floor for the SubjectCard's "LEI confirmed by N
   sources", counted the way the badge counts it (independent origins via
   `sources.lineage`).
+- `lei` may hold a register number as `SCHEME:id` (`GB-COH:OC346224`) for a
+  company with no LEI. Such a subject is looked up on `/lookup-register` and
+  compared with the MCP `opencheck_register_lookup`; its `lei_confirmed_min`
+  must be 0, it cannot be a homepage card, and its run must carry **no** LEI
+  registration status.
 - `intermediate_layers_min` is the floor for `graph_shape.intermediate_layers`.
 - `disclosure` (optional) maps a source id to the disclosure values it must
   carry (`"gleif": ["exempt"]`) — a floor, never the whole list. See

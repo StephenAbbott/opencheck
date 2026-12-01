@@ -1047,6 +1047,7 @@ export default function App() {
       screening={streaming}
       saved={Boolean(savedReport)}
       retriedNote={retriedSinceRunNote(stream.retriedSources, sourceNameIndex)}
+      gleifAnchor={!isRegisterSubject(streamingLei)}
     />
   );
 
@@ -1191,6 +1192,7 @@ export default function App() {
           <SearchLoadingGrid
             sources={sourcesQuery.data?.sources ?? []}
             anchored={!!streamingLei}
+            gleifAnchor={!isRegisterSubject(streamingLei)}
             applicable={applicableSources}
             started={startedSources}
             completed={completedSources}

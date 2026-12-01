@@ -58,7 +58,13 @@ def _mcp_caller(mcp_url: str) -> fr.McpCall:
 
         http = httpx2.AsyncClient(headers={"User-Agent": USER_AGENT}, timeout=60)
         async with http, Client(streamable_http_client(mcp_url, http_client=http)) as client:
-            res = await client.call_tool("opencheck_lookup", {"lei": lei})
+            if fr.is_register_subject(lei):
+                scheme, number = fr.register_parts(lei)
+                res = await client.call_tool(
+                    "opencheck_register_lookup", {"scheme": scheme, "id": number}
+                )
+            else:
+                res = await client.call_tool("opencheck_lookup", {"lei": lei})
             if res.is_error:
                 text = res.content[0].text if res.content else "error"  # type: ignore[union-attr]
                 return {"error": str(text)[:200]}
