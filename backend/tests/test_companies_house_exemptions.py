@@ -5,6 +5,7 @@ adapter followed the PSC list's ``links.exemptions``."""
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 import pytest
@@ -66,6 +67,12 @@ def _company(httpx_mock: HTTPXMock, number: str, *, exemptions_link: bool) -> No
     httpx_mock.add_response(
         url=f"{_API}/company/{number}/persons-with-significant-control-statements{_PAGE}",
         status_code=404,
+    )
+    # The looked-up company reads its filing history for its documents.
+    httpx_mock.add_response(
+        url=re.compile(re.escape(f"{_API}/company/{number}/filing-history?") + ".*"),
+        json={"total_count": 0, "items": []},
+        is_optional=True,
     )
 
 

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import re
+
 import pytest
 from pytest_httpx import HTTPXMock
 
@@ -112,6 +114,12 @@ async def test_fetch_company_bundle_returns_profile_officers_pscs(
         json={"items": [{"statement": "no-individual-or-entity-with-signficant-control",
                          "notified_on": "2016-04-06", "etag": "s1"}]},
     )
+    # The looked-up company reads its filing history for its documents.
+    httpx_mock.add_response(
+        url=re.compile(re.escape(f"{_API}/company/{number}/filing-history?") + ".*"),
+        json={"total_count": 0, "items": []},
+        is_optional=True,
+    )
 
     adapter = CompaniesHouseAdapter()
     bundle = await adapter.fetch(number)
@@ -206,6 +214,12 @@ def _company_pages(httpx_mock: HTTPXMock, number: str, officer_pages: list[dict]
         url=f"{_API}/company/{number}/persons-with-significant-control-statements{_PAGE}",
         status_code=404,
         json={"errors": [{"error": "not-found"}]},
+    )
+    # The looked-up company reads its filing history for its documents.
+    httpx_mock.add_response(
+        url=re.compile(re.escape(f"{_API}/company/{number}/filing-history?") + ".*"),
+        json={"total_count": 0, "items": []},
+        is_optional=True,
     )
 
 

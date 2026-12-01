@@ -393,6 +393,14 @@ def _sources_found(report: dict[str, Any]) -> list[str]:
         info = adapter.info
         lines += [f"### {info.name} ({info.license})", ""]
         lines += [f"- {h.get('summary') or h.get('name') or ''}" for h in hits]
+        docs = [d for h in hits for d in h.get("documents") or [] if d.get("url")]
+        if docs:
+            lines += ["", "The register's own documents (linked, not read by OpenCheck):", ""]
+            lines += [
+                f"- [{d.get('title') or 'Document'}]({d['url']})"
+                + (f" — {ui_date(d['date'])}" if d.get("date") else "")
+                for d in docs
+            ]
         lines.append("")
     return lines
 

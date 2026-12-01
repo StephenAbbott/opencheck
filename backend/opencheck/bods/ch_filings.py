@@ -51,6 +51,11 @@ FILING_PROPERTY = "companiesHouseFiling"
 #: can be notified on.
 FILING_CATEGORIES = "persons-with-significant-control,incorporation,confirmation-statement"
 
+#: The subject's filing-history request also asks for its accounts, so the
+#: card can link the register's own documents (the "Link to registers' own
+#: documents" ticket). PSC matching reads the same answer.
+DOCUMENT_CATEGORIES = f"accounts,{FILING_CATEGORIES}"
+
 #: Notification and cessation forms. PSC03 is the "other registrable
 #: person" (a legal person that is not a company); a limited liability
 #: partnership files the same forms with an ``LL`` prefix (OC302604 files
@@ -405,6 +410,7 @@ def filing_of(statement: dict[str, Any], event: str = "notification") -> dict[st
 __all__ = [
     "CESSATION_FORMS",
     "DECLARANT_COMPANY",
+    "DOCUMENT_CATEGORIES",
     "FILING_CATEGORIES",
     "FILING_PROPERTY",
     "FilingHistory",
@@ -412,9 +418,78 @@ __all__ = [
     "NOTIFICATION_FORMS",
     "describe",
     "document_url",
+    "documents",
     "filing_of",
     "history_of",
     "match_cessation",
     "match_notification",
     "psc_annotations",
 ]
+
+
+#: A filing's category → the document kind it is listed as.
+_DOCUMENT_KIND = {
+    "accounts": "accounts",
+    "confirmation-statement": "annual_return",
+    "annual-return": "annual_return",
+    "incorporation": "incorporation",
+    "persons-with-significant-control": "ownership_filing",
+}
+
+_DOCUMENT_WORDS = {
+    "accounts": "Accounts",
+    "confirmation-statement": "Confirmation statement",
+    "annual-return": "Annual return",
+    "incorporation": "Incorporation",
+    "persons-with-significant-control": "PSC filing",
+}
+
+
+def _document_title(filing: dict[str, Any]) -> str:
+    """The form and what it is, in words the register's own forms use:
+    "Accounts made up to 2024-12-31 (AA)", "PSC filing (PSC02)"."""
+    category = filing.get("category") or ""
+    words = _DOCUMENT_WORDS.get(category, "Filing")
+    made_up = _values(filing).get("made_up_date")
+    if made_up and category in ("accounts", "confirmation-statement", "annual-return"):
+        words += f" made up to {made_up}"
+    form = filing.get("type")
+    return f"{words} ({form})" if form else words
+
+
+def documents(number: str, payload: Any) -> list[Any]:
+    """The subject's own filings that carry a document, as register
+    documents: the latest accounts, the latest confirmation statement (or
+    annual return), the incorporation filing and the PSC filings. Only
+    filings with a document are listed; the link is the register's own
+    document page, which Companies House serves to anyone."""
+    from ..sources.documents import make_document
+
+    history = history_of(payload)
+    if history is None:
+        return []
+    latest: dict[str, dict[str, Any]] = {}
+    psc: list[dict[str, Any]] = []
+    for filing in history.items:
+        category = filing.get("category") or ""
+        if category not in _DOCUMENT_KIND:
+            continue
+        if not (filing.get("transaction_id") and (filing.get("links") or {}).get("document_metadata")):
+            continue
+        if category == "persons-with-significant-control":
+            psc.append(filing)
+            continue
+        key = "annual_return" if category in ("confirmation-statement", "annual-return") else category
+        if key not in latest or (filing.get("date") or "") > (latest[key].get("date") or ""):
+            latest[key] = filing
+    return [
+        make_document(
+            "companies_house",
+            title=_document_title(filing),
+            kind=_DOCUMENT_KIND[filing.get("category") or ""],
+            date=filing.get("date"),
+            url=document_url(number, filing),
+            format="pdf",
+        )
+        for filing in [*latest.values(), *psc]
+    ]

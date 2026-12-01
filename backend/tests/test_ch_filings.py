@@ -274,7 +274,9 @@ def _list_url(number: str, path: str, start: int = 0) -> str:
     return f"{_API}/company/{number}{path}{sep}items_per_page=100&start_index={start}"
 
 
-_FH_PATH = f"/filing-history?category={ch_filings.FILING_CATEGORIES}"
+# The looked-up company reads its filing history once, with its accounts
+# (the register-documents ticket), whether or not it has PSCs.
+_FH_PATH = f"/filing-history?category={ch_filings.DOCUMENT_CATEGORIES}"
 
 
 def _mock_company(httpx_mock: HTTPXMock, number: str, pscs: list[dict[str, Any]]) -> None:
@@ -303,11 +305,15 @@ async def test_the_adapter_reads_the_filing_history_whole_on_total_count(httpx_m
 
 
 @pytest.mark.usefixtures("_live")
-async def test_a_company_with_no_pscs_spends_no_filing_history_call(httpx_mock: HTTPXMock) -> None:
+async def test_a_subject_with_no_pscs_reads_its_filing_history_once_for_its_documents(
+    httpx_mock: HTTPXMock,
+) -> None:
     _mock_company(httpx_mock, "04366849", [])
+    httpx_mock.add_response(url=_list_url("04366849", _FH_PATH), json={"total_count": 0, "items": []})
     bundle = await CompaniesHouseAdapter().fetch("04366849")
-    assert bundle["filing_history"] is None
-    assert not any("filing-history" in str(r.url) for r in httpx_mock.get_requests())
+    assert bundle["filing_history"] is not None
+    calls = [r for r in httpx_mock.get_requests() if "filing-history" in str(r.url)]
+    assert len(calls) == 1
 
 
 @pytest.mark.usefixtures("_live")
@@ -317,7 +323,7 @@ async def test_a_failed_filing_history_read_leaves_the_lookup_whole(httpx_mock: 
     adapter = CompaniesHouseAdapter()
     bundle = await adapter.fetch("09446231")
     assert bundle["filing_history"] == {"items": [], "opencheck_unavailable": "HTTP 503"}
-    assert not adapter._cache.has("companies_house/company/09446231/filing-history-psc")
+    assert not adapter._cache.has("companies_house/company/09446231/filing-history-docs")
     rels = _psc_relationships(bundle)
     assert ch_filings.filing_of(rels[0]) is None
 
