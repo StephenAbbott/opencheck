@@ -469,6 +469,16 @@ OpenCheck's own source code is MIT-licensed (see [`LICENSE`](LICENSE)).
 - **Historical BODS mapping:** Open Ownership mapped an earlier version of this data to BODS v0.2 via the `register-ingester-sk` + `register-transformer-sk` pipeline. OpenCheck maps directly to BODS v0.4 from the live OData API.
 - **Note on IČO uniqueness:** a single IČO may have multiple versioned partner entries (`PartneriVerejnehoSektora`) over time as the entity re-registers or updates its KUV declarations. OpenCheck resolves to the internal `CisloVlozky` (register entry number) and fetches all versioned entries, presenting only the currently active KUVs (`PlatnostDo == null`) in the BODS output.
 
+## RÚZ — Register účtovných závierok (Slovak Register of Financial Statements)
+
+- **Data:** the accounting unit's identity (name, IČO, seat, founding and cancellation dates) and the facts about its filed financial statements and annual reports (periods, filing and approval dates, template, whether an auditor's report is attached). OpenCheck reads no figure from the statements, nor the unit's size band or the Statistical Office's ownership class, and links the register's own PDFs rather than fetching them.
+- **API:** RÚZ Open API v2.5 at `https://www.registeruz.sk/cruz-public/api/` — no authentication required
+- **Documentation:** <https://www.registeruz.sk/cruz-public/home/api>
+- **Publisher:** Ministry of Finance of the Slovak Republic (Ministerstvo financií Slovenskej republiky)
+- **License:** [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) — the API page: "Všetky dáta v rámci RÚZ Open API sú zverejňované pod licenciou CC0."
+- **Attribution (given though not required):** "Contains data from the Register of Financial Statements (RÚZ), published by the Ministry of Finance of the Slovak Republic under CC0. Source: registeruz.sk."
+- **Entry point:** `sk_ico` (8-digit IČO) derived from GLEIF RA code `RA000526`, shared with the RPO and RPVS adapters. Measured on 1 Dec 2026: 463 of 465 ISSUED RA000526 LEIs resolve to one live accounting unit (deleted duplicates under the same IČO are skipped).
+
 ## BCE / KBO — Belgian Crossroads Bank for Enterprises (Banque-Carrefour des Entreprises / Kruispuntbank van Ondernemingen)
 
 - **Data:** entity name (Dutch/French/German), legal status, juridical form, start date, and registered-office address for Belgian enterprises. The BCE/KBO is the authoritative central business register for Belgium, maintained by the FPS Economy (FOD Economie / SPF Économie). It covers approximately 1.5 million enterprises.

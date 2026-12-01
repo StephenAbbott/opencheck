@@ -1,0 +1,760 @@
+{
+ "/uctovne-jednotky?zmenene-od=2000-01-01&ico=31322832": {
+  "id": [
+   449752,
+   1051838
+  ],
+  "existujeDalsieId": false
+ },
+ "/uctovna-jednotka?id=449752": {
+  "id": 449752,
+  "idVyrocnychSprav": [
+   3264196,
+   3625190,
+   3264203,
+   4889286,
+   3264204,
+   6115148,
+   1981470,
+   6583745,
+   2888157,
+   2888207,
+   5289065,
+   7119198,
+   3625204,
+   4018718,
+   4373473,
+   3264205,
+   3264202,
+   5692996,
+   2468381
+  ],
+  "idUctovnychZavierok": [
+   4373908,
+   5217442,
+   2819656,
+   6502252,
+   4018513,
+   2819668,
+   4018495,
+   5658082,
+   7039817,
+   3629650,
+   2405712,
+   4019597,
+   3629640,
+   3264201,
+   4373523,
+   2517777,
+   2194206,
+   4018680,
+   2405710,
+   1860594,
+   3264193,
+   4642777,
+   6036233
+  ],
+  "skNace": "19200",
+  "nazovUJ": "SLOVNAFT, a.s.",
+  "mesto": "Bratislava - mestská časť Ružinov",
+  "ulica": "Vlčie hrdlo 1",
+  "psc": "82107",
+  "datumPoslednejUpravy": "2026-07-03",
+  "datumZalozenia": "1992-05-01",
+  "pravnaForma": "121",
+  "velkostOrganizacie": "32",
+  "druhVlastnictva": "7",
+  "kraj": "SK010",
+  "okres": "SK0102",
+  "sidlo": "SK0102529320",
+  "zdrojDat": "SUSR",
+  "ico": "31322832",
+  "dic": "2020372640",
+  "konsolidovana": true
+ },
+ "/uctovna-zavierka?id=6036233": {
+  "id": 6036233,
+  "idUJ": 449752,
+  "idUctovnychVykazov": [
+   9241745,
+   9174861,
+   9249559,
+   9241744
+  ],
+  "datumZostaveniaK": "2023-12-31",
+  "datumPoslednejUpravy": "2024-07-11",
+  "zdrojDat": "FRSR",
+  "datumSchvalenia": "2024-07-10",
+  "datumPrilozeniaSpravyAuditora": "2024-06-28",
+  "typ": "Riadna",
+  "obdobieOd": "2023-01",
+  "obdobieDo": "2023-12",
+  "datumPodania": "2024-06-28",
+  "datumZostavenia": "2024-06-17"
+ },
+ "/uctovny-vykaz?id=9241745": {
+  "prilohy": [
+   {
+    "id": 11102054,
+    "pocetStran": 0,
+    "jazyk": "SK",
+    "mimeType": "application/pdf",
+    "digest": "55e8d1f174aa430eceed11f17b19b293d9e6418fb5cebc0d0920ebfc2a4082ef",
+    "velkostPrilohy": 543493,
+    "meno": "VÚ - POD.PDF"
+   }
+  ],
+  "id": 9241745,
+  "idUctovnejZavierky": 6036233,
+  "obsah": {},
+  "pristupnostDat": "Verejné prílohy",
+  "datumPoslednejUpravy": "2024-07-06",
+  "zdrojDat": "FRSR",
+  "idSablony": 5183,
+  "kodDanovehoUradu": "900"
+ },
+ "/uctovny-vykaz?id=9174861": {
+  "prilohy": [
+   {
+    "id": 10977633,
+    "pocetStran": 0,
+    "jazyk": "SK",
+    "mimeType": "application/pdf",
+    "digest": "d6b414d1ab95c2b393b4011ed4bfb3b4c42900e3d0ef5850170780b0d5914a92",
+    "velkostPrilohy": 5009252,
+    "meno": "IFRS účtovný výkaz.PDF"
+   }
+  ],
+  "id": 9174861,
+  "idUctovnejZavierky": 6036233,
+  "obsah": {},
+  "pristupnostDat": "Verejné prílohy",
+  "datumPoslednejUpravy": "2024-06-29",
+  "zdrojDat": "FRSR",
+  "idSablony": 709,
+  "kodDanovehoUradu": "900"
+ },
+ "/uctovny-vykaz?id=9249559": {
+  "prilohy": [
+   {
+    "id": 11111301,
+    "meno": "IFRS_OS_2020372640_IR_2023_4044189_5405303.pdf",
+    "velkostPrilohy": 131707,
+    "pocetStran": 1,
+    "jazyk": "SLK",
+    "mimeType": "application/pdf",
+    "digest": "69b2ab12234992436d7afce712094e531480c68cc89d04803544eee93132b0e3"
+   }
+  ],
+  "id": 9249559,
+  "idUctovnejZavierky": 6036233,
+  "obsah": {},
+  "pristupnostDat": "Verejné prílohy",
+  "datumPoslednejUpravy": "2024-07-11",
+  "zdrojDat": "FRSR",
+  "idSablony": 1166,
+  "kodDanovehoUradu": "900"
+ },
+ "/uctovny-vykaz?id=9241744": {
+  "prilohy": [
+   {
+    "id": 11102053,
+    "pocetStran": 0,
+    "jazyk": "SK",
+    "mimeType": "application/pdf",
+    "digest": "d6b414d1ab95c2b393b4011ed4bfb3b4c42900e3d0ef5850170780b0d5914a92",
+    "velkostPrilohy": 5009252,
+    "meno": "Správa audítora.PDF"
+   }
+  ],
+  "id": 9241744,
+  "idUctovnejZavierky": 6036233,
+  "obsah": {},
+  "pristupnostDat": "Verejné prílohy",
+  "datumPoslednejUpravy": "2024-07-06",
+  "zdrojDat": "FRSR",
+  "idSablony": 742,
+  "kodDanovehoUradu": "900"
+ },
+ "/uctovna-zavierka?id=6502252": {
+  "id": 6502252,
+  "datumZostaveniaK": "2024-12-31",
+  "idUJ": 449752,
+  "idUctovnychVykazov": [
+   9767807,
+   9721901,
+   9721899,
+   9721900
+  ],
+  "obdobieOd": "2024-01",
+  "datumPoslednejUpravy": "2025-07-10",
+  "zdrojDat": "FRSR",
+  "obdobieDo": "2024-12",
+  "datumPodania": "2025-06-27",
+  "datumZostavenia": "2025-06-26",
+  "datumSchvalenia": "2025-07-07",
+  "datumPrilozeniaSpravyAuditora": "2025-06-27",
+  "typ": "Riadna"
+ },
+ "/uctovny-vykaz?id=9767807": {
+  "prilohy": [
+   {
+    "id": 11935923,
+    "pocetStran": 1,
+    "jazyk": "SLK",
+    "mimeType": "application/pdf",
+    "digest": "b3c5e9a75f374f3b11426223ac3583bcdbac0ac3f72ab9468e07b0ec76570c13",
+    "velkostPrilohy": 131660,
+    "meno": "IFRS_OS_2020372640_IR_2024_4428553_5862099.pdf"
+   }
+  ],
+  "id": 9767807,
+  "idUctovnejZavierky": 6502252,
+  "obsah": {},
+  "pristupnostDat": "Verejné prílohy",
+  "datumPoslednejUpravy": "2025-07-10",
+  "zdrojDat": "FRSR",
+  "idSablony": 1166,
+  "kodDanovehoUradu": "900"
+ },
+ "/uctovny-vykaz?id=9721901": {
+  "prilohy": [
+   {
+    "id": 11852160,
+    "pocetStran": 0,
+    "jazyk": "SK",
+    "mimeType": "application/pdf",
+    "digest": "5a2d4f6c3f85a7c01e67b7a5780acc86e01075b10bc1dc72e35b0aa3ba8899b4",
+    "velkostPrilohy": 548195,
+    "meno": "Vybrané údaje - podnikatelia.PDF"
+   }
+  ],
+  "id": 9721901,
+  "idUctovnejZavierky": 6502252,
+  "obsah": {},
+  "pristupnostDat": "Verejné prílohy",
+  "datumPoslednejUpravy": "2025-07-02",
+  "zdrojDat": "FRSR",
+  "idSablony": 5183,
+  "kodDanovehoUradu": "900"
+ },
+ "/uctovny-vykaz?id=9721899": {
+  "prilohy": [
+   {
+    "id": 11852158,
+    "pocetStran": 0,
+    "jazyk": "SK",
+    "mimeType": "application/pdf",
+    "digest": "01947b2381b8c6ac2dfae0b1bb0ba7f9a1b344f26bffecbcd28064c917954747",
+    "velkostPrilohy": 345721,
+    "meno": "Správa audítora.PDF"
+   }
+  ],
+  "id": 9721899,
+  "idUctovnejZavierky": 6502252,
+  "obsah": {},
+  "pristupnostDat": "Verejné prílohy",
+  "datumPoslednejUpravy": "2025-07-02",
+  "zdrojDat": "FRSR",
+  "idSablony": 742,
+  "kodDanovehoUradu": "900"
+ },
+ "/uctovny-vykaz?id=9721900": {
+  "prilohy": [
+   {
+    "id": 11852159,
+    "pocetStran": 0,
+    "jazyk": "SK",
+    "mimeType": "application/pdf",
+    "digest": "0e547abbd645dff59d423f8f6c9c93d167dd65d44a810d1eaec640a4375f8397",
+    "velkostPrilohy": 1389615,
+    "meno": "Účtovná závierka IFRS.PDF"
+   }
+  ],
+  "id": 9721900,
+  "idUctovnejZavierky": 6502252,
+  "obsah": {},
+  "pristupnostDat": "Verejné prílohy",
+  "datumPoslednejUpravy": "2025-07-02",
+  "zdrojDat": "FRSR",
+  "idSablony": 709,
+  "kodDanovehoUradu": "900"
+ },
+ "/uctovna-zavierka?id=7039817": {
+  "id": 7039817,
+  "datumZostaveniaK": "2025-12-31",
+  "idUJ": 449752,
+  "idUctovnychVykazov": [
+   10343954,
+   10349052,
+   10349051
+  ],
+  "obdobieOd": "2025-01",
+  "datumPoslednejUpravy": "2026-07-05",
+  "zdrojDat": "FRSR",
+  "obdobieDo": "2025-12",
+  "datumPodania": "2026-06-30",
+  "datumZostavenia": "2026-06-11",
+  "datumSchvalenia": "2026-06-26",
+  "datumPrilozeniaSpravyAuditora": "2026-06-30",
+  "typ": "Riadna"
+ },
+ "/uctovny-vykaz?id=10343954": {
+  "prilohy": [
+   {
+    "id": 12866584,
+    "meno": "Účtovná závierka IFRS.PDF",
+    "velkostPrilohy": 2068366,
+    "pocetStran": 0,
+    "jazyk": "SK",
+    "mimeType": "application/pdf",
+    "digest": "77e4dacd8919526dbef3a201f5cb09dc4a4f9dbcbf89c0c9313f2ca348db0085"
+   }
+  ],
+  "id": 10343954,
+  "idUctovnejZavierky": 7039817,
+  "obsah": {},
+  "pristupnostDat": "Verejné prílohy",
+  "datumPoslednejUpravy": "2026-07-05",
+  "zdrojDat": "FRSR",
+  "idSablony": 709,
+  "kodDanovehoUradu": "900"
+ },
+ "/uctovny-vykaz?id=10349052": {
+  "prilohy": [
+   {
+    "id": 12876355,
+    "meno": "Správa audítora.PDF",
+    "velkostPrilohy": 2068366,
+    "pocetStran": 0,
+    "jazyk": "SK",
+    "mimeType": "application/pdf",
+    "digest": "77e4dacd8919526dbef3a201f5cb09dc4a4f9dbcbf89c0c9313f2ca348db0085"
+   }
+  ],
+  "id": 10349052,
+  "idUctovnejZavierky": 7039817,
+  "obsah": {},
+  "pristupnostDat": "Verejné prílohy",
+  "datumPoslednejUpravy": "2026-07-05",
+  "zdrojDat": "FRSR",
+  "idSablony": 742,
+  "kodDanovehoUradu": "900"
+ },
+ "/uctovny-vykaz?id=10349051": {
+  "prilohy": [
+   {
+    "id": 12876354,
+    "meno": "Vybrané údaje - podnikatelia.PDF",
+    "velkostPrilohy": 557762,
+    "pocetStran": 0,
+    "jazyk": "SK",
+    "mimeType": "application/pdf",
+    "digest": "5af86d9cd25ce4228208833492aba49783dc897ea680d7b5bb4e0191840a1ad0"
+   }
+  ],
+  "id": 10349051,
+  "idUctovnejZavierky": 7039817,
+  "obsah": {},
+  "pristupnostDat": "Verejné prílohy",
+  "datumPoslednejUpravy": "2026-07-05",
+  "zdrojDat": "FRSR",
+  "idSablony": 5183,
+  "kodDanovehoUradu": "900"
+ },
+ "/vyrocna-sprava?id=6583745": {
+  "id": 6583745,
+  "pristupnostDat": "Verejné",
+  "idUJ": 449752,
+  "datumZostaveniaK": "2024-12-31",
+  "nazovUJ": "SLOVNAFT, a.s.",
+  "datumPoslednejUpravy": "2025-09-23",
+  "zdrojDat": "FRSR",
+  "typ": "Individuálna výročná správa",
+  "prilohy": [
+   {
+    "id": 12019006,
+    "meno": "VS - Výročná správa.PDF",
+    "velkostPrilohy": 4669757,
+    "pocetStran": 0,
+    "jazyk": "SK",
+    "mimeType": "application/pdf",
+    "digest": "efa5ebc6851aba6c52d10a0029c92f41fb00037488822d0eb6ed0e635d72866e"
+   }
+  ],
+  "obdobieOd": "2024-01",
+  "obdobieDo": "2024-12",
+  "datumPodania": "2025-09-22"
+ },
+ "/vyrocna-sprava?id=7119198": {
+  "id": 7119198,
+  "datumZostaveniaK": "2025-12-31",
+  "idUJ": 449752,
+  "pristupnostDat": "Verejné",
+  "obdobieOd": "2025-01",
+  "nazovUJ": "SLOVNAFT, a.s.",
+  "datumPoslednejUpravy": "2026-09-17",
+  "zdrojDat": "FRSR",
+  "prilohy": [
+   {
+    "id": 12975431,
+    "pocetStran": 0,
+    "jazyk": "SK",
+    "mimeType": "application/pdf",
+    "digest": "e863fe30e55df4b033fa83c60ca5ced03f95170ca5050532f343d5935329b8ea",
+    "velkostPrilohy": 5194098,
+    "meno": "VS - Výročná správa.PDF"
+   }
+  ],
+  "obdobieDo": "2025-12",
+  "datumPodania": "2026-09-16",
+  "typ": "Individuálna výročná správa"
+ },
+ "/uctovna-jednotka?id=1051838": {
+  "id": 1051838,
+  "stav": "ZMAZANÉ",
+  "datumPoslednejUpravy": "2024-05-31"
+ },
+ "/uctovne-jednotky?zmenene-od=2000-01-01&ico=55369405": {
+  "id": [
+   2184260
+  ],
+  "existujeDalsieId": false
+ },
+ "/uctovna-jednotka?id=2184260": {
+  "id": 2184260,
+  "idUctovnychZavierok": [
+   6577802,
+   7188515,
+   6113848
+  ],
+  "skNace": "69200",
+  "nazovUJ": "TimeTax Group, s. r. o.",
+  "mesto": "Trenčín",
+  "ulica": "Gen. Svobodu 2754/5",
+  "psc": "91108",
+  "datumPoslednejUpravy": "2026-07-10",
+  "datumZalozenia": "2023-04-26",
+  "pravnaForma": "112",
+  "velkostOrganizacie": "03",
+  "druhVlastnictva": "2",
+  "kraj": "SK022",
+  "okres": "SK0229",
+  "sidlo": "SK0229505820",
+  "zdrojDat": "SUSR",
+  "ico": "55369405",
+  "dic": "2121976956",
+  "konsolidovana": false
+ },
+ "/uctovna-zavierka?id=6113848": {
+  "id": 6113848,
+  "idUJ": 2184260,
+  "idUctovnychVykazov": [
+   9265476
+  ],
+  "datumZostaveniaK": "2023-12-31",
+  "datumPoslednejUpravy": "2024-09-11",
+  "zdrojDat": "FRSR",
+  "datumSchvalenia": "2024-09-11",
+  "typ": "Riadna",
+  "obdobieOd": "2023-01",
+  "obdobieDo": "2023-12",
+  "datumPodania": "2024-09-11",
+  "datumZostavenia": "2023-12-31"
+ },
+ "/uctovny-vykaz?id=9265476": {
+  "prilohy": [
+   {
+    "id": 11134197,
+    "meno": "Príloha k účtovnej závierke MÚJ.PDF",
+    "velkostPrilohy": 1007898,
+    "pocetStran": 0,
+    "jazyk": "SK",
+    "mimeType": "application/pdf",
+    "digest": "1f466ba840c4b29e186c12a7cd912b4269d0a43ae34299cea802d05da70e8b9a"
+   },
+   {
+    "id": 11134198,
+    "meno": "MUJ_2121976956_IR_2023_4100984_5417286.pdf",
+    "velkostPrilohy": 174746,
+    "pocetStran": 5,
+    "jazyk": "SLK",
+    "mimeType": "application/pdf",
+    "digest": "ec334a951d1d64b5d010056aedf1e1caa093726d401dc11542c1159292e31e16"
+   }
+  ],
+  "id": 9265476,
+  "idUctovnejZavierky": 6113848,
+  "obsah": {
+   "tabulky": [
+    {
+     "nazov": {
+      "sk": "Strana aktív"
+     },
+     "data": [
+      "0"
+     ]
+    },
+    {
+     "nazov": {
+      "sk": "Strana pasív"
+     },
+     "data": [
+      "0"
+     ]
+    },
+    {
+     "nazov": {
+      "sk": "Výkaz ziskov a strát"
+     },
+     "data": [
+      "0"
+     ]
+    }
+   ],
+   "titulnaStrana": {
+    "nazovUctovnejJednotky": "TimeTax Group, s. r. o.",
+    "ico": "55369405",
+    "dic": "2121976956",
+    "adresa": {
+     "ulica": "GEN. SVOBODU",
+     "cislo": "2754/5",
+     "psc": "91108",
+     "mesto": "Trenčín"
+    },
+    "skNace": "69200",
+    "typZavierky": "Riadna",
+    "obdobieOd": "2023-01",
+    "obdobieDo": "2023-12",
+    "datumSchvalenia": "2024-09-11",
+    "datumZostavenia": "2023-12-31",
+    "oznacenieObchodnehoRegistra": "OR OS Trenčín, Oddiel: Sro,  vložka č.: 45154/R"
+   }
+  },
+  "pristupnostDat": "Verejné",
+  "datumPoslednejUpravy": "2024-09-11",
+  "zdrojDat": "FRSR",
+  "idSablony": 687,
+  "kodDanovehoUradu": "300"
+ },
+ "/uctovna-zavierka?id=6577802": {
+  "id": 6577802,
+  "datumZostaveniaK": "2024-12-31",
+  "idUJ": 2184260,
+  "idUctovnychVykazov": [
+   9807553
+  ],
+  "obdobieOd": "2024-01",
+  "datumPoslednejUpravy": "2025-08-13",
+  "zdrojDat": "FRSR",
+  "obdobieDo": "2024-12",
+  "datumPodania": "2025-08-12",
+  "datumZostavenia": "2025-08-12",
+  "datumSchvalenia": "2025-08-12",
+  "typ": "Riadna"
+ },
+ "/uctovny-vykaz?id=9807553": {
+  "prilohy": [
+   {
+    "id": 12005234,
+    "pocetStran": 0,
+    "jazyk": "SK",
+    "mimeType": "application/pdf",
+    "digest": "b52843839a5d00f837caab2c38dcd65f53d1813bb0a0abed816cdf746b6ea576",
+    "velkostPrilohy": 1007898,
+    "meno": "Účtovná závierka MÚJ.PDF"
+   },
+   {
+    "id": 12005235,
+    "pocetStran": 5,
+    "jazyk": "SLK",
+    "mimeType": "application/pdf",
+    "digest": "5e98ab2a5d08f1c75948eef19d00bce8062a3207c08d91c31d610729ed153d4f",
+    "velkostPrilohy": 179066,
+    "meno": "MUJ_2121976956_IR_2024_4494426_5871544.pdf"
+   }
+  ],
+  "id": 9807553,
+  "idUctovnejZavierky": 6577802,
+  "obsah": {
+   "tabulky": [
+    {
+     "nazov": {
+      "sk": "Strana aktív"
+     },
+     "data": [
+      "0"
+     ]
+    },
+    {
+     "nazov": {
+      "sk": "Strana pasív"
+     },
+     "data": [
+      "0"
+     ]
+    },
+    {
+     "nazov": {
+      "sk": "Výkaz ziskov a strát"
+     },
+     "data": [
+      "0"
+     ]
+    }
+   ],
+   "titulnaStrana": {
+    "nazovUctovnejJednotky": "TimeTax Group, s. r. o.",
+    "ico": "55369405",
+    "dic": "2121976956",
+    "adresa": {
+     "ulica": "GEN. SVOBODU",
+     "cislo": "2754/5",
+     "psc": "91108",
+     "mesto": "Trenčín"
+    },
+    "skNace": "69200",
+    "typZavierky": "Riadna",
+    "obdobieOd": "2024-01",
+    "obdobieDo": "2024-12",
+    "predchadzajuceObdobieOd": "2023-01",
+    "predchadzajuceObdobieDo": "2023-12",
+    "datumSchvalenia": "2025-08-12",
+    "datumZostavenia": "2025-08-12",
+    "oznacenieObchodnehoRegistra": "OR OS Trenčín, Oddiel: Sro,  vložka č.:45154/R"
+   }
+  },
+  "pristupnostDat": "Verejné",
+  "datumPoslednejUpravy": "2025-08-13",
+  "zdrojDat": "FRSR",
+  "idSablony": 687,
+  "kodDanovehoUradu": "300"
+ },
+ "/uctovna-zavierka?id=7188515": {
+  "id": 7188515,
+  "idUJ": 2184260,
+  "idUctovnychVykazov": [
+   10499919
+  ],
+  "datumZostaveniaK": "2025-12-31",
+  "datumPoslednejUpravy": "2026-11-28",
+  "zdrojDat": "FRSR",
+  "datumSchvalenia": "2026-11-21",
+  "typ": "Riadna",
+  "obdobieOd": "2025-01",
+  "obdobieDo": "2025-12",
+  "datumPodania": "2026-11-21",
+  "datumZostavenia": "2026-11-21"
+ },
+ "/uctovny-vykaz?id=10499919": {
+  "prilohy": [
+   {
+    "id": 13047800,
+    "pocetStran": 0,
+    "jazyk": "SK",
+    "mimeType": "application/pdf",
+    "digest": "2b4254fda767a1b008ab256ac773160855478228ccbe876dad00b3076547cad6",
+    "velkostPrilohy": 1007900,
+    "meno": "Účtovná závierka MÚJ.PDF"
+   },
+   {
+    "id": 13049201,
+    "pocetStran": 5,
+    "jazyk": "SLK",
+    "mimeType": "application/pdf",
+    "digest": "4ecc456c95d30f107b145fe73855ad86b92232dab067779b8d668ab5a37b5d16",
+    "velkostPrilohy": 178972,
+    "meno": "MUJ_2121976956_IR_2025_4909567_6362823.pdf"
+   }
+  ],
+  "id": 10499919,
+  "idUctovnejZavierky": 7188515,
+  "obsah": {
+   "tabulky": [
+    {
+     "nazov": {
+      "sk": "Strana aktív"
+     },
+     "data": [
+      "0"
+     ]
+    },
+    {
+     "nazov": {
+      "sk": "Strana pasív"
+     },
+     "data": [
+      "0"
+     ]
+    },
+    {
+     "nazov": {
+      "sk": "Výkaz ziskov a strát"
+     },
+     "data": [
+      "0"
+     ]
+    }
+   ],
+   "titulnaStrana": {
+    "nazovUctovnejJednotky": "TimeTax Group, s. r. o.",
+    "ico": "55369405",
+    "dic": "2121976956",
+    "adresa": {
+     "ulica": "GEN. SVOBODU",
+     "cislo": "2754/5",
+     "psc": "91108",
+     "mesto": "Trenčín"
+    },
+    "skNace": "69200",
+    "typZavierky": "Riadna",
+    "obdobieOd": "2025-01",
+    "obdobieDo": "2025-12",
+    "predchadzajuceObdobieOd": "2024-01",
+    "predchadzajuceObdobieDo": "2024-12",
+    "datumSchvalenia": "2026-11-21",
+    "datumZostavenia": "2026-11-21",
+    "oznacenieObchodnehoRegistra": "OR OS Trenčín, Oddiel: Sro, vložka č. : 45154/R"
+   }
+  },
+  "pristupnostDat": "Verejné",
+  "datumPoslednejUpravy": "2026-11-28",
+  "zdrojDat": "FRSR",
+  "idSablony": 687,
+  "kodDanovehoUradu": "300"
+ },
+ "/sablony": {
+  "sablony": [
+   {
+    "id": 5183,
+    "nazov": "Výkaz vybraných údajov VÚ POD 1-01",
+    "nariadenieMF": "2023",
+    "platneOd": "2023-01-01"
+   },
+   {
+    "id": 1166,
+    "nazov": "Oznámenie o dátume schválenia účtovnej závierky",
+    "nariadenieMF": "MF/011080/2021-74",
+    "platneOd": "2013-01-02"
+   },
+   {
+    "id": 687,
+    "nazov": "Úč MUJ",
+    "nariadenieMF": "MF/18008/2014",
+    "platneOd": "2014-01-01"
+   },
+   {
+    "id": 709,
+    "nazov": "IFRS účtovná závierka",
+    "nariadenieMF": "2014",
+    "platneOd": "2013-01-01"
+   },
+   {
+    "id": 742,
+    "nazov": "Správa audítora",
+    "nariadenieMF": "2014",
+    "platneOd": "2013-01-01"
+   }
+  ]
+ }
+}

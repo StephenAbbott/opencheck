@@ -3861,3 +3861,73 @@ def finding_brreg(bundle: dict[str, Any]) -> str | None:
         lead = "In liquidation (under avvikling)"
     clauses = [lead, *brreg_accounts_clauses(bundle.get("accounts"))]
     return clauses_to_sentence(clauses, sep="; ")
+
+
+_RUZ_MONTHS = (
+    "January", "February", "March", "April", "May", "June", "July",
+    "August", "September", "October", "November", "December",
+)
+
+
+def _ruz_period_words(period_from: str | None, period_to: str | None) -> str | None:
+    """``2025`` for a calendar year, else ``the year to June 2025``. RÚZ
+    gives periods as ``YYYY-MM``."""
+    start = str(period_from or "")
+    end = str(period_to or "")
+    if len(end) < 7 or not end[:4].isdigit() or not end[5:7].isdigit():
+        return None
+    year, month = end[:4], int(end[5:7])
+    if not 1 <= month <= 12:
+        return None
+    if start == f"{year}-01" and month == 12:
+        return year
+    return f"the year to {_RUZ_MONTHS[month - 1]} {year}"
+
+
+def finding_ruz_slovakia(bundle: dict[str, Any]) -> str | None:
+    """What the Slovak Register of Financial Statements records: whether and
+    when the latest financial statements were filed, never a figure (the RÚZ
+    ticket, decision 2). A miss is a note card; a failed read says the
+    accounts were not read, never that none were filed.
+    """
+    if not bundle or bundle.get("is_stub"):
+        return None
+    if bundle.get("not_found"):
+        return (
+            "No accounting unit under this IČO in the Register of Financial "
+            "Statements; one registered in the last few weeks may not be in it yet."
+        )
+    unit = bundle.get("unit") or {}
+    accounts = bundle.get("accounts") or {}
+    lead: str | None = None
+    dissolved = human_date(unit.get("datumZrusenia"))
+    if dissolved:
+        lead = f"Recorded as dissolved on {dissolved}"
+    elif bundle.get("non_public_unit"):
+        lead = "Held in the register's non-public part"
+    clauses: list[str | None] = [lead]
+    status = accounts.get("status")
+    if status == "none":
+        clauses.append("no financial statements filed yet")
+    elif status == "unavailable":
+        clauses.append("financial statements not read")
+    elif status == "filed":
+        period = _ruz_period_words(accounts.get("period_from"), accounts.get("period_to"))
+        words = "latest consolidated financial statements" if accounts.get("consolidated") else "latest financial statements"
+        if period:
+            words += f" for {period}"
+        filed = human_date(accounts.get("filed"))
+        if filed:
+            words += f" filed {filed}"
+        if accounts.get("not_public"):
+            words += ", not public"
+        clauses.append(words)
+        if accounts.get("ifrs"):
+            clauses.append("IFRS")
+        if accounts.get("auditor_report"):
+            clauses.append("auditor's report attached")
+        annual = accounts.get("annual_report") or {}
+        if annual:
+            annual_period = _ruz_period_words(annual.get("period_from"), annual.get("period_to"))
+            clauses.append("annual report filed" + (f" for {annual_period}" if annual_period else ""))
+    return clauses_to_sentence(clauses, sep="; ")
