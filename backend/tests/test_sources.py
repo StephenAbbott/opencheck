@@ -166,6 +166,8 @@ _IDENTIFIER_KEYED = {
     # borme (the BORME ticket): an FTS5 search over the local index; a
     # fresh test process has none.
     "borme",
+    # ccew (the CCEW charities wiring): a LIKE over the local index.
+    "ccew",
     # ica_israel (the Israel wiring): the same LIKE over the local index.
     "ica_israel",
     # si_prs (the Slovenia wiring): a LIKE over the local index, legal

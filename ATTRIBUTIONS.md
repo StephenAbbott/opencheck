@@ -114,6 +114,15 @@ OpenCheck's own source code is MIT-licensed (see [`LICENSE`](LICENSE)).
 - **Entry point:** `cy_he` (HE registration number) derived from GLEIF RA code `RA000161`
 - **Note:** The dataset refreshes monthly. The OpenSanctions-aggregated copy carries a CC BY-NC licence; this adapter draws from the original data.gov.cy distributions, which are CC BY 4.0 (commercial reuse permitted with attribution).
 
+## Charity Commission for England and Wales — Register of Charities
+
+- **Data:** the register of charities in England and Wales: name, number, type, status, registration and removal dates, company number, other names, asset transfers, published regulatory reports and current trustees (name, chair flag, appointment date). Contact details and financial figures are not carried.
+- **Portal:** <https://register-of-charities.charitycommission.gov.uk/en/register/full-register-download>
+- **Access:** the Commission's daily public extract (tab-separated text files on Azure blob storage), built into a SQLite index by `scripts/build_ccew_index.py` daily on GitHub Actions (`refresh-ccew-index.yml`), shipped as the `ccew-index` release asset and downloaded by the backend at boot.
+- **License:** [Open Government Licence v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/)
+- **Attribution:** "Contains public sector information from the Register of Charities, Charity Commission for England and Wales, licensed under the Open Government Licence v3.0."
+- **Entry point:** `gb_chc` (charity number) derived from GLEIF RA code `RA000589`, or a Companies House number crosswalked to its charity.
+
 ## PRH — Patentti- ja rekisterihallitus (Finnish Patent and Registration Office)
 
 - **Data:** entity records for all organisations registered in Finland, via the YTJ (Yritys- ja yhteisötietojärjestelmä / Business Information System) Open Data API

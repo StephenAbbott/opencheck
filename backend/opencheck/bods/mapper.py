@@ -557,6 +557,14 @@ from .mappers.spain import (  # noqa: F401  (re-exported; the BORME wiring)
     _sole_interest,
     map_borme,
 )
+from .mappers.ccew import (  # noqa: F401  (re-exported; the CCEW charities wiring)
+    CCEW_SCHEME,
+    CCEW_SCHEME_NAME,
+    CH_DIRECTORS_NOTE,
+    LINKED_NOTE,
+    _sentence_day,
+    map_ccew,
+)
 from .mappers.japan import (  # noqa: F401  (re-exported; the NTA Japan wiring)
     _JP_LEGAL_ENTITY_KINDS,
     _JP_STATE_BODY_KINDS,
@@ -975,6 +983,10 @@ _GLEIF_RA_TO_ORG_ID: dict[str, tuple[str, str]] = {
     # the bare ten-digit registration number on all 3,077 ISSUED records
     # (12 Nov 2026). org-id's SI-PRS, the scheme si_prs's mapper writes.
     "RA000529": ("SI-PRS", "Slovenian Business Register (Poslovni register Slovenije, AJPES)"),
+    # England and Wales — the Charity Commission's register; ``registeredAs``
+    # is the charity number, with a linked charity's suffix (``1089464-1``),
+    # the key the ccew mapper writes (the CCEW charities wiring).
+    "RA000589": ("GB-CHC", "Charity Commission for England and Wales"),
     # Cyprus — Department of Registrar of Companies and Intellectual Property
     "RA000161": ("CY-DRCOR", "Registrar of Companies (Cyprus)"),
     # Finland — Business Information System (PRH / YTJ); the Y-tunnus.

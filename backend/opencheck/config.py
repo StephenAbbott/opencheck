@@ -764,6 +764,23 @@ class Settings(BaseSettings):
         alias="BORME_DB_URL",
     )
 
+    # --- Charity Commission for England and Wales (Register of Charities) ---
+    # No API key: the register's daily extract (OGL v3.0) is built into a
+    # SQLite index by scripts/build_ccew_index.py — daily on GitHub Actions
+    # (.github/workflows/refresh-ccew-index.yml) — and shipped as the
+    # ``ccew-index`` release asset. Unset: the data-root default
+    # (``ccew.sqlite``). Source: https://register-of-charities.charitycommission.gov.uk/en/register/full-register-download
+    ccew_db_file: str | None = Field(default=None, alias="CCEW_DB_FILE")
+    # Downloaded at boot when absent and replaced when the asset changed.
+    # Empty string disables the download.
+    ccew_db_url: str = Field(
+        default=(
+            "https://github.com/StephenAbbott/opencheck/releases/download/"
+            "ccew-index/ccew.sqlite.gz"
+        ),
+        alias="CCEW_DB_URL",
+    )
+
     # --- Slovenian Business Register (AJPES PRS; podatki.gov.si open data) ---
     # No API key. podatki.gov.si answers 407 to every non-browser client, so
     # the CSV is saved from a browser and built by

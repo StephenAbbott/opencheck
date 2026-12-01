@@ -20,6 +20,7 @@ IDENTIFIER_LABELS: dict[str, str] = {
     "us_ein": "US Employer Identification Number (EIN)",
     "zm_tpin": "Zambian taxpayer identification number (TPIN)",
     "gb_coh": "Companies House number",
+    "gb_chc": "Charity number (England and Wales)",
     # Older payloads.
     "company_number": "Company registration number",
     "vat": "VAT number",

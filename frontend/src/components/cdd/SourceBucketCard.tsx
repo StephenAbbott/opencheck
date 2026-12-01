@@ -4,6 +4,7 @@ import { PanelBoundary } from "../ui/PanelBoundary";
 import { deepen } from "../../lib/api";
 import { estonianPersonHashOf } from "../../lib/estonianPerson";
 import { NZ_PEOPLE_NOTE } from "../../lib/nzPerson";
+import { CCEW_DIRECTORS_NOTE, ccewDirectorsNoteApplies } from "../../lib/charityCard";
 import { EstonianPersonCompanies } from "./EstonianPersonCompanies";
 import { EstonianLegalPersonRelations } from "./EstonianLegalPersonRelations";
 import { estonianRegistryCodeOf } from "../../lib/legalPersonRelations";
@@ -2197,6 +2198,9 @@ export function SourceBucketCard({
     bucket.sourceId === "nz_companies" &&
     !bucket.error &&
     bucket.hits.some((h) => !h.is_stub);
+  // Charity Commission: a charitable company's trustees are also its
+  // directors at Companies House, left as separate people (Stephen, D3).
+  const ccewDirectorsNote = !bucket.error && ccewDirectorsNoteApplies(bucket.sourceId, bucket.hits);
   // Rows past the source's limit stay folded until asked for. Every row is
   // still rendered once expanded, and the risk signals for the folded ones
   // are in the Risk signals section regardless — folding hides nothing that
@@ -2290,6 +2294,11 @@ export function SourceBucketCard({
       {nzPeopleNote && (
         <p className="px-5 pb-4 text-oo-meta text-oo-muted">
           {NZ_PEOPLE_NOTE}
+        </p>
+      )}
+      {ccewDirectorsNote && (
+        <p className="px-5 pb-4 text-oo-meta text-oo-muted">
+          {CCEW_DIRECTORS_NOTE}
         </p>
       )}
       {extra}

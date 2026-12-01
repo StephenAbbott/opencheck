@@ -43,6 +43,7 @@ WARM_UPS: dict[str, tuple[str, str]] = {
     "corporations_canada": ("opencheck.sources.corporations_canada", "warm_index"),
     "borme": ("opencheck.sources.borme", "warm_index"),
     "cyprus_drcor": ("opencheck.sources.cyprus_drcor", "warm_index"),
+    "ccew": ("opencheck.sources.ccew", "warm_index"),
     "estma": ("opencheck.sources.estma", "warm_index"),
     "ica_israel": ("opencheck.sources.ica_israel", "warm_index"),
     "si_prs": ("opencheck.sources.si_prs", "warm_index"),

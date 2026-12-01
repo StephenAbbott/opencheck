@@ -2563,6 +2563,74 @@ def finding_borme(bundle: dict[str, Any]) -> str | None:
     return clauses_to_sentence([lead, closed, officer_clause, sole_clause])
 
 
+def finding_ccew(bundle: dict[str, Any]) -> str | None:
+    """What the Charity Commission's register says: whether the charity is
+    registered or removed (and why), its type, how many trustees are on
+    file, the state of its accounts and the latest regulatory report (the
+    CCEW charities wiring, 30 Nov 2026).
+
+    * **Not in the index** says so, and that Scotland and Northern Ireland
+      have their own regulators.
+    * A **removal** leads, dated, with the register's reason.
+    * The accounts are **facts, never figures** (Stephen, D5): received, late
+      or overdue, and the period's end.
+    * A **regulatory report** is said in words (Stephen, D6), never a signal.
+    * Never that the charity has no owners: no charity does, so the clause
+      would read the same on every row.
+    """
+    from .sources.ccew import REPORTING_WORDS, pending_reasons, report_label
+
+    if not bundle or bundle.get("is_stub"):
+        return None
+    if bundle.get("not_found"):
+        return (
+            "Not in the Charity Commission's register extract; charities in "
+            "Scotland and Northern Ireland have their own regulators."
+        )
+    status = str(bundle.get("status") or "").strip()
+    registered = human_date(bundle.get("registered_on")) or bundle.get("registered_on")
+    if status == "Removed":
+        removed = human_date(bundle.get("removed_on")) or bundle.get("removed_on")
+        lead = "Removed from the register" + (f" on {removed}" if removed else "")
+        reason = str(bundle.get("removal_reason") or "").strip()
+        if reason:
+            lead += f" ({reason.lower()})"
+    else:
+        lead = "Registered charity" + (f" since {registered}" if registered else "")
+    pending = pending_reasons(bundle) if status == "Registered" else []
+    kind = str(bundle.get("charity_type") or "").strip()
+    form = None
+    if kind == "Charitable company":
+        form = "charitable company"
+    elif kind == "CIO":
+        form = "charitable incorporated organisation"
+    elif kind == "Trust":
+        form = "trust"
+    if bundle.get("suffix"):
+        form = f"linked charity of {bundle.get('reg_no')}" + (f", {form}" if form else "")
+    trustees = [t for t in bundle.get("trustees") or [] if (t.get("name") or "").strip()]
+    trustee_clause = None
+    if status == "Registered":
+        n = len(trustees)
+        trustee_clause = f"{n} trustee{'' if n == 1 else 's'} on file"
+    accounts = REPORTING_WORDS.get(str(bundle.get("reporting_status") or "").strip())
+    acc_end = human_date(bundle.get("acc_end"))
+    if accounts and acc_end and "received" in accounts:
+        accounts += f" for the year to {acc_end}"
+    reports = bundle.get("reports") or []
+    report_clause = None
+    if reports:
+        latest = reports[-1]
+        day = human_date(latest.get("day")) or latest.get("day")
+        report_clause = (
+            f"{report_label(latest.get('name')).lower()} published"
+            + (f" {day}" if day else "")
+        )
+    return clauses_to_sentence(
+        [lead, *pending, report_clause, form, trustee_clause, accounts]
+    )
+
+
 def finding_si_prs(bundle: dict[str, Any]) -> str | None:
     """What the Slovenian Business Register's open file says: the legal form,
     the registering authority and the settlement (the Slovenia wiring,
