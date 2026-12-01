@@ -43,7 +43,7 @@ beforeEach(() => {
 describe("KnowabilityChainList", () => {
   it("lists the frozen chain, subject first, and fetches nothing when the graph adds no code", () => {
     render(<KnowabilityChainList frozen={FROZEN} graphCodes={["GB", "KY"]} />);
-    expect(screen.getByText("The mapped ownership path runs through 1 other jurisdiction.")).toBeInTheDocument();
+    expect(screen.getByText(/The mapped ownership path runs through 1 other jurisdiction\./)).toBeInTheDocument();
     const items = screen.getAllByRole("listitem");
     expect(items).toHaveLength(2);
     expect(items[0]).toHaveTextContent("United Kingdom");
@@ -51,6 +51,15 @@ describe("KnowabilityChainList", () => {
     expect(items[0]).toHaveTextContent("Frozen GB sentence.");
     expect(items[1]).toHaveTextContent("Frozen KY sentence.");
     expect(fetchKnowability).not.toHaveBeenCalled();
+  });
+
+  it("says each row is the country's beneficial ownership register and links to Sources → By country", () => {
+    render(<KnowabilityChainList frozen={FROZEN} graphCodes={["GB", "KY"]} />);
+    const items = screen.getAllByRole("listitem");
+    expect(items[0]).toHaveTextContent("Beneficial ownership register: Frozen GB sentence.");
+    expect(items[1]).toHaveTextContent("Beneficial ownership register: Frozen KY sentence.");
+    const link = screen.getByRole("link", { name: "Sources → By country" });
+    expect(link).toHaveAttribute("href", "/sources?country=GB#by-country");
   });
 
   it("fetches only the codes the expanded graph added, and keeps the frozen sentences", async () => {
@@ -67,7 +76,7 @@ describe("KnowabilityChainList", () => {
     // The frozen KY sentence stands even though the fetch returned a newer one.
     expect(screen.getByText("Frozen KY sentence.")).toBeInTheDocument();
     expect(screen.queryByText("A NEWER KY sentence.")).toBeNull();
-    expect(screen.getByText("The mapped ownership path runs through 2 other jurisdictions.")).toBeInTheDocument();
+    expect(screen.getByText(/The mapped ownership path runs through 2 other jurisdictions\./)).toBeInTheDocument();
   });
 
   it("on a saved report shows the frozen chain only and never calls the server", () => {

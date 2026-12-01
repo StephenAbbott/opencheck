@@ -223,7 +223,7 @@ export default function BodsGraphExplorer({
     [recon, allStatements, model]
   );
 
-  // Phase 226: tell the panel what is drawn, so the "What can be known along
+  // Phase 226: tell the panel what is drawn, so the "Beneficial ownership registers along
   // the path" list follows every expansion.
   const busy = expanding || running;
   useEffect(() => {

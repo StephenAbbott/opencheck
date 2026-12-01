@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { FieldSource } from "./api";
-import { hasLicenceCondition, placeOptions, sourceNotes } from "./fieldSources";
+import { DEFAULT_PLACE, hasLicenceCondition, initialPlace, placeOptions, sourceNotes } from "./fieldSources";
 
 const source = (over: Partial<FieldSource> = {}): FieldSource => ({
   source_id: "brreg",
@@ -59,5 +59,14 @@ describe("sourceNotes", () => {
     expect(sourceNotes(source({ commercial_use: "conditional" }))).toEqual([
       "commercial use on conditions",
     ]);
+  });
+});
+
+describe("initialPlace", () => {
+  it("opens on the country a link names, and on the default otherwise", () => {
+    expect(initialPlace("?country=gb")).toBe("GB");
+    expect(initialPlace("?country=US-NY")).toBe("US-NY");
+    expect(initialPlace("")).toBe(DEFAULT_PLACE);
+    expect(initialPlace("?country=<b>")).toBe(DEFAULT_PLACE);
   });
 });
