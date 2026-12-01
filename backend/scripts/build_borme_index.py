@@ -29,6 +29,7 @@ from __future__ import annotations
 
 import argparse
 import gzip
+import http.client
 import json
 import shutil
 import sqlite3
@@ -77,8 +78,14 @@ CREATE INDEX IF NOT EXISTS act_sheet ON act(sheet);
 Fetch = Callable[[str], bytes | None]
 
 
-def http_get(url: str, *, tries: int = 4) -> bytes | None:
-    """The body, or None for a 404 (no issue that day). Raises after retries."""
+def http_get(url: str, *, tries: int = 6) -> bytes | None:
+    """The body, or None for a 404 (no issue that day). Raises after retries.
+
+    Any transport failure is retried: a TLS error or a connection cut while
+    the body is read (``ssl.SSLError``, ``http.client.IncompleteRead``) is not
+    a ``URLError``, and one such error on 7 Dec 2021 stopped a 2,100-day
+    backfill after 142 days (1 Dec 2026).
+    """
     delay = 2.0
     for attempt in range(tries):
         request = urllib.request.Request(
@@ -92,7 +99,7 @@ def http_get(url: str, *, tries: int = 4) -> bytes | None:
                 return None
             if attempt == tries - 1:
                 raise
-        except (urllib.error.URLError, TimeoutError, ConnectionError):
+        except (OSError, http.client.HTTPException):  # URLError, SSLError, timeouts, resets
             if attempt == tries - 1:
                 raise
         time.sleep(delay)
