@@ -163,6 +163,8 @@ _IDENTIFIER_KEYED = {
     # cyprus_drcor (the Cyprus wiring): the same LIKE over the local index;
     # a fresh test process has none.
     "cyprus_drcor",
+    # ccew (the CCEW charities wiring): a LIKE over the local index.
+    "ccew",
     # ica_israel (the Israel wiring): the same LIKE over the local index.
     "ica_israel",
     # si_prs (the Slovenia wiring): a LIKE over the local index, legal

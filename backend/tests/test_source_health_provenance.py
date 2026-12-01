@@ -252,6 +252,7 @@ def test_the_warm_up_script_writes_where_requires_files_looks() -> None:
         "edr_ukraine": PROBES["edr_ukraine"].requires_files,
         "bg_tr": PROBES["bg_tr"].requires_files,
         "cyprus_drcor": PROBES["cyprus_drcor"].requires_files,
+        "ccew": PROBES["ccew"].requires_files,
         "sunbiz_florida": PROBES["sunbiz_florida"].requires_files,
         "dart_korea": PROBES["dart_korea"].requires_files,
         "ica_israel": PROBES["ica_israel"].requires_files,

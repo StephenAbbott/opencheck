@@ -25,6 +25,8 @@ from .. import consistency, consistencystats, signalstats
 from ..provenance import Provenance
 from ..bods import unique_statements, validate_shape
 from ..sources.base import LookupDeriver, raw_redaction_notice
+from ..sources.ccew import CCEW_RA_CODE as _CCEW_RA_CODE
+from ..sources.ccew import charity_for_company as _ccew_charity_for_company
 from .. import bods_data
 from ..config import get_settings
 from ..secret_scrub import describe_exception, scrub
@@ -897,7 +899,13 @@ def _build_derived(ctx: _LookupCtx, registered_at_id: str) -> None:
     """Populate ctx.derived from the GLEIF anchor record."""
     ctx.registered_at = (registered_at_id or "").strip().upper()
     ctx.derived["lei"] = ctx.lei
-    if ctx.jurisdiction.upper() == "GB" and ctx.registered_as:
+    # A GB record's registeredAs is a Companies House number, except under
+    # the Charity Commission (RA000589), where it is a charity number.
+    if (
+        ctx.jurisdiction.upper() == "GB"
+        and ctx.registered_as
+        and ctx.registered_at != _CCEW_RA_CODE
+    ):
         ctx.derived["gb_coh"] = ctx.registered_as
     # US federal EIN. Not on the GLEIF record -- GLEIF publishes a US
     # registeredAs as the *state* file number -- so it comes from the
@@ -930,6 +938,14 @@ def _build_derived(ctx: _LookupCtx, registered_at_id: str) -> None:
                 except ValueError:
                     pass  # malformed local ID on the LEI record — skip source
                 break
+    # A charitable company files its Companies House number with GLEIF; the
+    # charity register maps it back to its charity (the CCEW charities
+    # wiring), so the charity's record is read as well. The GLEIF hit does
+    # not assert the charity number it did not file (``_build_gleif_hit``).
+    if "gb_chc" not in ctx.derived and ctx.derived.get("gb_coh"):
+        charity = _ccew_charity_for_company(ctx.derived["gb_coh"])
+        if charity:
+            ctx.derived["gb_chc"] = charity
 
 
 def _edgar_hit(cik: str, legal_name: str) -> SourceHit:
@@ -955,6 +971,10 @@ def _build_gleif_hit(ctx: _LookupCtx, gleif_bundle: dict[str, Any]) -> SourceHit
     # dispatch key ``BN<9 digits>`` — not a corporation number, and not a
     # spelling GLEIF publishes. The Corporations Canada hit asserts the
     # corporation it resolves to; GLEIF asserts nothing here.
+    # A charity number reached through a charitable company's Companies
+    # House number is the register's, not GLEIF's.
+    if "gb_chc" in identifiers and ctx.registered_at != _CCEW_RA_CODE:
+        del identifiers["gb_chc"]
     if str(identifiers.get("ca_corp_id") or "").startswith("BN"):
         del identifiers["ca_corp_id"]
     # The same for an IGJ number GLEIF filed under RA000010 (the Argentina

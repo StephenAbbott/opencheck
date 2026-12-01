@@ -1,0 +1,78 @@
+name: Refresh Charity Commission index
+
+# Rebuilds the index of the Charity Commission for England and Wales's
+# Register of Charities from its daily full-register extract (five of the
+# zipped tab-separated tables: charities, trustees, event history, other
+# names, published reports) and replaces the `ccew-index` release asset the
+# backend downloads at boot (CCEW_DB_URL). The CCEW charities wiring,
+# 30 Nov 2026.
+#
+# The extract is keyless Azure blob storage and answers a datacentre
+# address (checked from the cloud, 30 Nov 2026). It is regenerated each night
+# at about 01:07 UTC (the files' Last-Modified); the builder checks every
+# file's columns, row count and extract date, and refuses anything that is
+# not the register. ~400k charities and ~920k trustees: ~165 MB, ~61 MB
+# gzipped. Licence: Open Government Licence v3.0.
+#
+# No Render redeploy: the backend compares the asset's Last-Modified at boot
+# (the Estonia arrangement), so a new day's index lands at the next restart.
+#
+# The release is created on the first run if it does not exist.
+on:
+  schedule:
+    - cron: "41 3 * * *" # 03:41 UTC daily — the extract is written about 01:07 UTC
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: refresh-ccew-index
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write # required to create/upload the release asset
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false # uploads use GH_TOKEN; nothing pushes
+
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+
+      - name: Download today's extract and build the index
+        working-directory: backend
+        run: |
+          uv sync
+          uv run python scripts/build_ccew_index.py --download \
+            --work "$RUNNER_TEMP/ccew" \
+            --out "$RUNNER_TEMP/ccew.sqlite" --gzip
+
+      - name: Sanity-check the output (guard against a broken or partial export)
+        run: |
+          python3 - <<'PY'
+          import os, sqlite3, sys
+          path = os.path.join(os.environ["RUNNER_TEMP"], "ccew.sqlite")
+          conn = sqlite3.connect(path)
+          meta = dict(conn.execute("SELECT key, value FROM meta"))
+          n = conn.execute("SELECT COUNT(*) FROM charity WHERE status = 'Registered'").fetchone()[0]
+          t = conn.execute("SELECT COUNT(*) FROM trustee").fetchone()[0]
+          print(f"{n} registered charities, {t} trustees, cut {meta.get('cut')}, schema {meta.get('schema_version')}")
+          if n < 150_000 or t < 700_000:
+              sys.exit(f"Refusing to publish: {n} charities / {t} trustees — likely a source/format change.")
+          PY
+
+      - name: Replace the `ccew-index` release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: |
+          gh release view ccew-index >/dev/null 2>&1 || gh release create ccew-index \
+            --title "Charity Commission index" \
+            --notes "Built daily by refresh-ccew-index.yml from the Charity Commission for England and Wales's full register extract (Open Government Licence v3.0). Downloaded by the backend at boot (CCEW_DB_URL)."
+          bash backend/scripts/replace_release_asset.sh ccew-index \
+            "$RUNNER_TEMP/ccew.sqlite.gz" ccew.sqlite.gz \
+            "Rebuilt automatically by refresh-ccew-index on $(date -u +%Y-%m-%d)."

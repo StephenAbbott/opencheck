@@ -882,6 +882,29 @@ PROBES: dict[str, SourceProbe] = {
             "shareholders and no beneficial owners."
         ),
     ),
+    "ccew": _p(
+        tier="index",
+        subject="THE NATIONAL TRUST FOR PLACES OF HISTORIC INTEREST OR NATURAL BEAUTY (GB-CHC 205846)",
+        args=("205846",),
+        kwargs={"legal_name": "THE NATIONAL TRUST FOR PLACES OF HISTORIC INTEREST OR NATURAL BEAUTY"},
+        expect_fields=("name", "status", "registered_on", "trustees"),
+        # SKIP without an index (the jar_lithuania shape), never allow_empty.
+        # warm_bulk_stores.py downloads the asset first.
+        requires_files=("ccew.sqlite",),
+        expect_liveness=frozenset({"snapshot"}),
+        # Rebuilt daily by refresh-ccew-index.yml and read at the next
+        # restart (no redeploy, the Estonia rule): ten days, as Estonia.
+        snapshot_max_age_days=10,
+        anchor_lei="5493001547UHQZO6QX67",
+        bods_mapper="map_ccew",
+        notes=(
+            "The CCEW charities wiring (30 Nov 2026): an index of the Charity "
+            "Commission's daily register extract — every charity, removed "
+            "ones included, linked charities as their own records, and the "
+            "current trustees of a registered charity. Charities have no "
+            "owners; trustees are board members."
+        ),
+    ),
     "sunbiz_florida": _p(
         tier="index",
         subject="ALTA NEW RIVER LLC (US-FL L22000385605)",
