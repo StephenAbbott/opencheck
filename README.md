@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 670** — The History tab now shows a Japanese company's name, address and closure history since 2015, read from the National Tax Agency's Web-API when the tab opens.
+**Latest: Phase 671** — The jurisdictions table now records Argentina's new rules for beneficial owner declarations to the IGJ, in force from 4 December 2026.
 
 → [Full development history](docs/status.md)
 
