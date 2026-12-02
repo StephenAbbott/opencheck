@@ -3554,7 +3554,7 @@ Data generated 2026-12-02T08:40:00+00:00; sentences rendered as of 2026-12-02. *
 | Verification | — |
 | 6AMLD LIA / BORIS | Yes / Yes |
 | 6AMLD details | From 9 August 2025 access to the RDL (Register dejanskih lastnikov) requires a legal interest, under ZPPDFT-2C (Uradni list RS 56/2025). ZPPDFT-2D, which transposes Articles 11, 12, 13 and 15 of Directive (EU) 2024/1640 (AMLD6), was adopted by the National Assembly on 15 July 2026, published in the Official Gazette (Uradni list RS) on 23 July 2026 and entered into force on 7 August 2026 (gov.si). Access for other users remains conditional on demonstrating a legal interest, checked through a single standardised procedure with outer deadlines for decisions; the legal interest of journalists, academics and civil society organisations is presumed from their function or profession; legal interests already confirmed in another Member State are mutually recognised. EPPO, Europol, OLAF, Eurojust and AMLA have immediate, unfiltered, direct and free access; access for Slovenian authorities and obliged entities is unchanged and is extended to obliged entities in other Member States. Access can be restricted where disclosure would create a disproportionate risk of fraud, kidnapping, extortion, violence or similar dangers. |
-| Next FATF/FSRB assessment | MONEYVAL; onsite 2025-09-29; plenary 2026-05-01 |
+| Next FATF/FSRB assessment | MONEYVAL; onsite —; plenary 2026-05-01 |
 | OpenCheck reads | `si_prs` |
 | Sources | https://www.uradni-list.si/glasilo-uradni-list-rs/vsebina/2025-01-2269 · https://www.gov.si/novice/2026-08-07-pricetek-veljavnosti-novele-zakona-o-preprecevanju-pranja-denarja-in-financiranja-terorizma/ · https://pisrs.si/pregledPredpisa?sop=2026-01-1929 |
 
