@@ -357,7 +357,9 @@ const HOW_IT_WORKS_STEPS = [
         >
           cross-references
         </a>{" "}
-        — so you skip the manual lookups.
+        — so you skip the manual lookups. No LEI? A name search also finds
+        companies on the national registers, and the check starts from the
+        register instead.
       </>
     ),
     badges: null,

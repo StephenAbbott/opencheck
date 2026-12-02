@@ -6,9 +6,10 @@
  * of App and touched by nobody else.
  */
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { BASE_URL, EXPORT_FORMATS } from "../lib/api";
+import { apiSectionFromHash } from "../lib/apiSections";
 import {
   DATA_DICTIONARY_URL,
   DATASETS_URL,
@@ -111,6 +112,25 @@ function ApiEndpoint({
 export function ApiPage() {
   const base = BASE_URL || "https://api.opencheck.world";
   const mono = "font-mono text-oo-meta bg-oo-bg px-1 rounded";
+
+  // Land on the section an `/api#…` address names. The page is a lazy chunk,
+  // so the browser's own fragment scroll runs before it is drawn (the
+  // /features fix, Phase 345). `scroll-mt-6` on each section keeps the
+  // heading clear.
+  useEffect(() => {
+    const id = apiSectionFromHash(window.location.hash);
+    if (!id) return;
+    const raf =
+      window.requestAnimationFrame?.bind(window) ??
+      ((cb: FrameRequestCallback) => window.setTimeout(() => cb(performance.now()), 0));
+    const cancel =
+      window.cancelAnimationFrame?.bind(window) ?? ((h: number) => window.clearTimeout(h));
+    const frame = raf(() => {
+      document.getElementById(id)?.scrollIntoView({ block: "start", behavior: "auto" });
+    });
+    return () => cancel(frame);
+  }, []);
+
   return (
     <section aria-labelledby="api-heading">
       <h2

@@ -42,6 +42,19 @@ export interface NewFeature {
 
 export const NEW_FEATURES: readonly NewFeature[] = [
   {
+    id: "daily-changes",
+    title: "Daily changes",
+    description:
+      "Each day's GLEIF and OpenSanctions changes to companies with an LEI, ownership and sanctions first, with a BODS file to download.",
+    eyebrow: "Monitoring",
+    href: "/changes",
+    cta: "See the latest changes",
+    image: "/new-features/daily-changes.svg",
+    imageAlt:
+      "Illustration: a day's list of changes, with a GLEIF parent change, an OpenSanctions listing and a company now inactive, beside a BODS file download.",
+    tone: "soft",
+  },
+  {
     id: "sanctions-50-test",
     title: "Sanctions 50% test",
     description:
@@ -60,32 +73,19 @@ export const NEW_FEATURES: readonly NewFeature[] = [
     description:
       "Ask your AI assistant who owns a company and get the structure back as a drawn map, with the table behind it.",
     eyebrow: "API & MCP",
-    href: "/api",
+    href: "/api#mcp",
     cta: "Connect over MCP",
     image: "/new-features/ownership-map-mcp.svg",
     imageAlt:
       "Illustration: the opencheck_ownership_map tool, called from an AI assistant, returning a drawn ownership map.",
     tone: "ownership",
   },
-  {
-    id: "watchlist",
-    title: "Watchlist",
-    description:
-      "Re-run only when GLEIF, OpenSanctions or a followed register records a change; see whether it matters; keep your decisions on record.",
-    eyebrow: "Monitoring",
-    href: "/features#watchlist",
-    cta: "How the watchlist works",
-    image: "/new-features/watchlist.svg",
-    imageAlt:
-      "Illustration: a watchlist feed with a GLEIF name change, an OpenSanctions listing and a re-run that found no difference.",
-    tone: "soft",
-  },
 ];
 
 /**
  * Panel and eyebrow classes per tone. Every value is an `oo-*` token: the
  * rose is the risk tier the sanctions-control chip already wears, the blue is
- * the ownership-edge tint, and the watchlist takes the soft "active" pair.
+ * the ownership-edge tint, and daily changes take the soft "active" pair.
  */
 export const NEW_FEATURE_TONES: Record<NewFeatureTone, { panel: string; eyebrow: string }> = {
   risk: {
