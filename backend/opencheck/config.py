@@ -891,6 +891,10 @@ class Settings(BaseSettings):
     # application. Optional: with it, a number the index lacks is read live.
     # The field name ends in "key" so secret_scrub redacts it.
     nta_japan_api_key: str | None = Field(default=None, alias="NTA_JAPAN_APP_ID")
+    # Web-API calls a process may send in a UTC day (the lookup's fallback
+    # and the History tab together). The terms forbid bulk volume; the
+    # counter restarts on deploy, so this is a soft cap with headroom.
+    nta_japan_daily_budget: int = Field(default=5000, alias="NTA_JAPAN_DAILY_BUDGET")
 
     # --- Israel Corporations Authority (data.gov.il open data) ---
     # No API key. The registers of companies and partnerships are harvested

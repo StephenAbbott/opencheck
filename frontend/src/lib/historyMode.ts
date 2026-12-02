@@ -43,6 +43,7 @@ export const HISTORY_SOURCES = [
   "cvr_denmark",
   "ny_dos",
   "ct_sots",
+  "nta_japan",
   "ur_latvia",
   "ica_israel",
   "sirene",
@@ -67,6 +68,7 @@ export const HISTORY_SOURCE_LABEL: Record<string, string> = {
   cvr_denmark: "CVR (DK)",
   ny_dos: "Dept. of State (NY)",
   ct_sots: "Secretary of the State (CT)",
+  nta_japan: "National Tax Agency (Japan)",
   ur_latvia: "Register of Enterprises (LV)",
   ica_israel: "Corporations Authority (IL)",
   sirene: "Sirene (FR)",
@@ -138,6 +140,12 @@ export function recordUrl(
     const id = registryNumbers.ct_sots;
     return id && /^\d{7}$/.test(id) ? connecticutRecordUrl(id) : null;
   }
+  // The NTA's page for the number shows its change history (変更履歴), the
+  // same history the Web-API serves. Mirrors `nta_japan.record_url`.
+  if (sourceId === "nta_japan") {
+    const number = registryNumbers.nta_japan;
+    return number && /^\d{13}$/.test(number) ? ntaJapanRecordUrl(number) : null;
+  }
   // Phase 296: every register's address comes from the one register-link table
   // (lib/registerLinks.ts). The History tab reads its `history` entry where
   // there is one — Companies House's filing history; New York's open-data
@@ -147,6 +155,16 @@ export function recordUrl(
   // the register's `/search?q=` page, which renders an empty form.
   return registerHistoryUrl(sourceId, registryNumbers[sourceId]);
 }
+
+/** The corporate number's history page on the NTA's publication site. */
+export function ntaJapanRecordUrl(number: string): string {
+  return `https://www.houjin-bangou.nta.go.jp/henkorireki-johoto.html?selHouzinNo=${encodeURIComponent(number)}`;
+}
+
+/** The notice the NTA's Web-API terms (article 6) require wherever the
+ *  Web-API's data is shown. Mirrors `nta_japan.API_NOTICE` in the backend. */
+export const NTA_API_NOTICE =
+  "このサービスは、国税庁法人番号システムWeb-API機能を利用して取得した情報をもとに作成しているが、サービスの内容は国税庁によって保証されたものではない。";
 
 /** DILA's search of every BODACC notice naming a SIREN. */
 export function connecticutRecordUrl(businessId: string): string {
@@ -262,6 +280,8 @@ export const REGISTER_READ_NOTES: Record<string, string> = {
     "From the Journal officiel des associations et fondations d'entreprise: what the association declared to its prefecture — its creation, a change of name, seat, purpose or statutes, its dissolution — and every deposit of annual accounts. Associations' notices are reached through the RNA, so notices before 2009 are not; a fondation d'entreprise or fonds de dotation is reached through its accounts only. A seat transfer is shown by commune and postcode, never the street, and a change of purpose as filed, never its text. A corrected notice replaces the one it corrects.",
   ct_sots:
     "From the Connecticut Secretary of the State's open data: every filing the business made — formations, amendments, agent and address changes, dissolutions, withdrawals, reinstatements, mergers — and its recorded name changes. Annual reports are counted on one row. A merger certificate does not name the other business, and a filing's organizer is never shown. For a business formed elsewhere, a dissolution or withdrawal ends only its registration in Connecticut.",
+  nta_japan:
+    `From the National Tax Agency's Corporate Number Web-API: every change to the record it publishes — the name, the head office's address in Japan or abroad, a closed registration record with its cause and, after a merger, the company that took it over — and the day the corporate number was assigned. The history begins on 5 October 2015, when corporate numbers began, so an earlier change is not in it, and most companies existing then show that day as their number's assignment. For a registered company the date is the day the change was registered; the day it took effect is not published. The register names no officers or owners. ${NTA_API_NOTICE} (This service is built on information obtained through the National Tax Agency's Corporate Number System Web-API, but its content is not guaranteed by the National Tax Agency.)`,
   ica_israel:
     "From the Israel Corporations Authority's change log, which publishes one year of requests and names only the kind of request and the day its status was last updated — never who or what changed, and not the day it was filed. A share transfer is shown as recorded, with its parties not published; a winding-up or a change of name as a request recorded, not as the status or name it led to. OpenCheck keeps the rows from build to build, so this history grows past the register's year; before the earliest day it holds, an empty timeline is a log that was not kept, not a quiet company.",
   ur_latvia:
@@ -294,6 +314,10 @@ export function registerReadNotes(data: HistoryResponse): string[] {
 const UNAVAILABLE_WORDS: Record<string, string> = {
   timeout: "did not answer in time",
   rate_limited: "is limiting requests",
+  // The NTA's 404: the application ID was not accepted (never "no record").
+  id_refused: "did not accept OpenCheck's application ID",
+  // OpenCheck's own daily cap on Web-API calls (the terms forbid bulk use).
+  refused_budget: "was not asked, because OpenCheck's daily allowance of calls is spent",
 };
 
 /**
@@ -433,6 +457,9 @@ export function basisLabel(basis: string, sources: readonly string[] = []): stri
     // day it entered the row (the Estonia–Latvia emitters phase): a
     // `recorded` row no GLEIF source contributed to is the register's entry
     // date, and must not be credited to GLEIF.
+    // Japan: for a registered company the NTA dates a change by the day it
+    // was registered (decision B on the Japan History ticket).
+    if (sources.length > 0 && sources.every((s) => s === "nta_japan")) return "as registered";
     if (sources.length > 0 && !sources.includes("gleif")) return "as entered by the register";
     return "as recorded by GLEIF";
   }
