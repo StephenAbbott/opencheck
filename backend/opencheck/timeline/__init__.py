@@ -13,6 +13,7 @@ from .ct_sots import ct_sots_change_events
 from .cvr_denmark import cvr_change_events
 from .gleif import classify_gleif_modification, relationship_interest_dates
 from .ny_dos import ny_dos_change_events
+from .nta_japan import nta_japan_change_events
 from .nz_companies import nz_change_events
 from .sirene import sirene_change_events
 from .ur_latvia import ur_latvia_change_events
@@ -44,6 +45,7 @@ __all__ = [
     "classify_gleif_modification",
     "ct_sots_change_events",
     "cvr_change_events",
+    "nta_japan_change_events",
     "ny_dos_change_events",
     "nz_change_events",
     "relationship_interest_dates",

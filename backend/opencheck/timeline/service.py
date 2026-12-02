@@ -32,6 +32,12 @@ docstring claimed until Phase 190:
   phase): events reconstructed from UR's dated open data — the lookup's
   tables plus six event tables read on this path only. Additions only for
   people: UR publishes no end dates.
+- **Japan's National Tax Agency** (needs ``NTA_JAPAN_APP_ID``, the Japan
+  History ticket): every change the Corporate Number Web-API holds for the
+  number (``history=1``), read here only, never in a lookup, and cached a day
+  (:func:`..sources.nta_japan.history_records`). Keyed on the corporate number
+  GLEIF files under RA000412 or RA001075. A failure — a refused application
+  ID included — lands in ``registers_unavailable``.
 
 Every one of them lands in the same ``ChangeEvent`` model and is merged onto one
 axis by :mod:`.assemble` — a national register that publishes history is not a
@@ -79,6 +85,7 @@ from .cvr_denmark import cvr_change_events
 from .ica_israel import ica_israel_change_events
 from .joafe import joafe_change_events
 from .ct_sots import ct_sots_change_events
+from .nta_japan import nta_japan_change_events
 from .ny_dos import ny_dos_change_events
 from .sirene import sirene_change_events
 from .nz_companies import nz_change_events
@@ -102,6 +109,10 @@ _CT_RA_CODE = "RA000600"   # Connecticut Secretary of the State (keyed on RA, no
 #: The French authorities whose records file a SIREN — the INPI / Sirene
 #: deriver's set (RA000189 Sirene, RA000192 Infogreffe, RA001129 the RNE).
 _FR_RA_CODES = frozenset({"RA000189", "RA000192", "RA001129"})
+#: The Japanese authorities filing a corporate number (RA001075) or the
+#: registration number it is built from (RA000412) — the nta_japan deriver's
+#: set. RA000413 files fund codes and is never read.
+_JP_RA_CODES = frozenset({"RA000412", "RA001075"})
 
 #: The GLEIF adapter's own on-disk record for this LEI — the only local copy
 #: of ``registeredAs``/``registeredAt`` there is. Read with no age bound: a
@@ -137,11 +148,12 @@ _Numbers = tuple[
     str | None,
     str | None,
     str | None,
+    str | None,
 ]
 
 #: Positions in :data:`_Numbers`. A registration read older than a register
 #: (a test double, a cached tuple) is shorter; :func:`_unpack` pads it.
-_NUMBERS_LEN = 10
+_NUMBERS_LEN = 11
 
 
 def _unpack(numbers: tuple) -> _Numbers:
@@ -151,7 +163,7 @@ def _unpack(numbers: tuple) -> _Numbers:
 
 
 async def _gleif_registration(client: httpx.AsyncClient, lei: str) -> _Numbers:
-    """Return ``(ch, nz, ee, dk, ny, lv, il, legal_name, fr_siren, ct)`` from GLEIF."""
+    """Return ``(ch, nz, ee, dk, ny, lv, il, legal_name, fr_siren, ct, jp)`` from GLEIF."""
     resp = await client.get(_GLEIF_RECORD_URL.format(lei=quote(lei)))
     if resp.status_code == 404:
         return _unpack(())
@@ -170,14 +182,16 @@ def _cached_registration(lei: str) -> _Numbers | None:
     if hit is None:
         return None
     numbers = _registration_numbers(hit[0])
-    return numbers if any(numbers[:7]) or numbers[8] or numbers[9] else None
+    return numbers if any(numbers[:7]) or any(numbers[8:]) else None
 
 
 def _registration_numbers(payload: dict | None) -> _Numbers:
-    """``(ch, nz, ee, dk, ny, lv, il, legal_name, fr_siren, ct)`` from a GLEIF Level-1 record payload.
+    """``(ch, nz, ee, dk, ny, lv, il, legal_name, fr_siren, ct, jp)`` from a GLEIF Level-1 record payload.
 
-    The French SIREN and the Connecticut business ID come last so the
-    positions before them keep their meaning.
+    The French SIREN, the Connecticut business ID and the Japanese corporate
+    number come last so the positions before them keep their meaning. ``jp``
+    is the 13-digit corporate number: RA001075 files it as is, RA000412 files
+    the 12-digit 会社法人等番号 it is built from (check digit prefixed).
 
     The legal name rides along for New York: the DOS emitter is name-gated,
     because six ISSUED LEIs file a DOS ID that belongs to another entity, and
@@ -216,7 +230,12 @@ def _registration_numbers(payload: dict | None) -> _Numbers:
             ct = normalise_business_id(registered_as)
         except ValueError:
             ct = None
-    return ch, nz, ee, dk, ny, lv, il, legal_name, fr, ct
+    jp: str | None = None
+    if registered_as and registered_at in _JP_RA_CODES:
+        from ..identifiers import japanese_corporate_number
+
+        jp = japanese_corporate_number(registered_as)
+    return ch, nz, ee, dk, ny, lv, il, legal_name, fr, ct, jp
 
 
 async def _gleif_modifications(
@@ -350,6 +369,7 @@ async def fetch_timeline(lei: str) -> Timeline:
     il_number: str | None = None
     fr_siren: str | None = None
     ct_business_id: str | None = None
+    jp_number: str | None = None
     legal_name: str | None = None
     lei_mods: list[dict] = []
     rr_mods: list[dict] = []
@@ -370,7 +390,7 @@ async def fetch_timeline(lei: str) -> Timeline:
         )
         reg_res, mods_res = results
         if not isinstance(reg_res, BaseException):
-            company_number, nz_number, ee_code, dk_cvr, ny_dos_id, lv_regcode, il_number, legal_name, fr_siren, ct_business_id = _unpack(reg_res)
+            company_number, nz_number, ee_code, dk_cvr, ny_dos_id, lv_regcode, il_number, legal_name, fr_siren, ct_business_id, jp_number = _unpack(reg_res)
             company_number_basis = "live"
         else:
             # A 429 handed back by the Phase 143 transport, the throttle
@@ -380,7 +400,7 @@ async def fetch_timeline(lei: str) -> Timeline:
             gleif_record_available = False
             cached = _cached_registration(lei)
             if cached is not None:
-                company_number, nz_number, ee_code, dk_cvr, ny_dos_id, lv_regcode, il_number, legal_name, fr_siren, ct_business_id = _unpack(cached)
+                company_number, nz_number, ee_code, dk_cvr, ny_dos_id, lv_regcode, il_number, legal_name, fr_siren, ct_business_id, jp_number = _unpack(cached)
                 company_number_basis = "cached"
         if not isinstance(mods_res, BaseException):
             lei_mods, rr_mods = mods_res
@@ -518,6 +538,26 @@ async def fetch_timeline(lei: str) -> Timeline:
             ct_unavailable = ct_bundle.get("filings_unavailable") or None
             ct_events = ct_sots_change_events(ct_bundle)
 
+    # Japan — the NTA Web-API's change history (``history=1``), read here
+    # only, never in a lookup (decision E). Needs the application ID; without
+    # it nothing is asked and nothing is said. A failure is said on the tab
+    # (``registers_unavailable``), never read as "no changes".
+    jp_events = []
+    jp_unavailable: str | None = None
+    if jp_number:
+        from ..sources import nta_japan as _nta
+
+        if _nta.api_configured():
+            try:
+                jp_rows = await _nta.history_records(jp_number)
+            except _nta.NtaApiUnavailable as exc:
+                log.warning("timeline: NTA Web-API history unavailable for %s: %s", jp_number, exc.detail)
+                jp_rows, jp_unavailable = [], exc.cause or exc.reason
+            except Exception:  # noqa: BLE001
+                log.warning("timeline: NTA Web-API history failed for %s", jp_number, exc_info=True)
+                jp_rows, jp_unavailable = [], "upstream_error"
+            jp_events = nta_japan_change_events(jp_number, jp_rows)
+
     # Latvia — reconstruct events from UR's dated open data (no key; the
     # lookup's cached read plus six event tables read here only). Additions
     # only for people: the register publishes no end dates, and the tab says
@@ -650,6 +690,7 @@ async def fetch_timeline(lei: str) -> Timeline:
             + dk_events
             + ny_events
             + ct_events
+            + jp_events
             + lv_events
             + il_events
             + fr_events
@@ -674,6 +715,7 @@ async def fetch_timeline(lei: str) -> Timeline:
             ("cvr_denmark", dk_cvr),
             ("ny_dos", ny_dos_id),
             ("ct_sots", ct_business_id),
+            ("nta_japan", jp_number),
             ("ur_latvia", lv_regcode),
             ("ica_israel", il_number),
             ("sirene", fr_siren),
@@ -691,6 +733,7 @@ async def fetch_timeline(lei: str) -> Timeline:
             ("joafe", joafe_unavailable),
             ("ur_latvia", lv_unavailable),
             ("ct_sots", ct_unavailable),
+            ("nta_japan", jp_unavailable),
         )
         if reason
     }
@@ -714,6 +757,7 @@ async def fetch_timeline(lei: str) -> Timeline:
     )
     timeline.company_number_basis = company_number_basis
     await _name_gleif_parents(timeline)
+    await _name_japanese_successors(timeline)
     return timeline
 
 
@@ -743,6 +787,26 @@ async def _name_gleif_parents(timeline: Timeline) -> None:
         row = rows.get(e.counterparty or "")
         if row is not None and row.name and "gleif" in e.sources:
             e.counterparty_name = row.name
+
+
+async def _name_japanese_successors(timeline: Timeline) -> None:
+    """Name a merger's successor by its corporate number, from the NTA index
+    — a local read. Without the index, or for a number it lacks, the row
+    shows the number alone."""
+    numbers = {
+        e.counterparty
+        for e in timeline.notable
+        if e.counterparty and "nta_japan" in e.sources
+    }
+    if not numbers:
+        return
+    from ..sources import nta_japan as _nta
+
+    # A primary-key read per successor, on the loop: a merger names one.
+    names = {n: name for n in sorted(numbers) if (name := _nta._name_in_index(n))}
+    for e in timeline.notable:
+        if "nta_japan" in e.sources and e.counterparty in names:
+            e.counterparty_name = names[e.counterparty]
 
 
 __all__ = ["fetch_timeline"]

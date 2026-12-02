@@ -489,6 +489,9 @@ class NtaApiUnavailable(Exception):
         super().__init__(detail)
         self.reason = reason
         self.detail = detail
+        #: Finer than ``reason`` where the NTA said why: ``id_refused`` (404),
+        #: ``rate_limited`` (403), ``refused_budget`` (OpenCheck's own cap).
+        self.cause: str | None = None
 
 
 def api_configured() -> bool:
@@ -497,51 +500,199 @@ def api_configured() -> bool:
     return bool((settings.nta_japan_api_key or "").strip()) and bool(settings.allow_live)
 
 
-def parse_api_csv(text: str) -> list[dict[str, Any]]:
+def history_row_from_csv(fields: list[str]) -> dict[str, Any] | None:
+    """One row of a ``history=1`` answer: :func:`row_from_csv` plus the three
+    columns only a history needs — the row's sequence number, whether it is a
+    correction of the row before, and whether it is the latest."""
+    row = row_from_csv(fields)
+    if row is None:
+        return None
+    raw = dict(zip(COLUMNS, (f.strip() for f in fields), strict=False))
+    sequence = (raw.get("sequenceNumber") or "").strip()
+    row["sequence"] = int(sequence) if sequence.isdigit() else None
+    row["correct"] = (raw.get("correct") or "").strip() == "1"
+    row["latest"] = (raw.get("latest") or "").strip() == "1"
+    return row
+
+
+def parse_api_csv(text: str, *, history: bool = False) -> list[dict[str, Any]]:
     """The rows of a Web-API ``type=02`` (CSV, Unicode) answer.
 
     The first line is the answer's header — last update day, count, divide
     number, divide size — and every following line one record in the
     nationwide file's columns. A count of 0 is a definitive "no record".
+    ``history=True`` keeps each row's sequence, correction and latest flags.
     """
-    reader = csv.reader(io.StringIO(text.lstrip("﻿")))
+    reader = csv.reader(io.StringIO(text.lstrip("\ufeff")))
     header = next(reader, None)
     if not header or len(header) < 2 or not header[1].strip().isdigit():
         raise NtaApiUnavailable("upstream_error", "The Web-API answer had no header line.")
-    rows = [r for r in (row_from_csv(f) for f in reader if f) if r is not None]
+    parse = history_row_from_csv if history else row_from_csv
+    rows = [r for r in (parse(f) for f in reader if f) if r is not None]
     if int(header[1]) and not rows:
         raise NtaApiUnavailable("upstream_error", "The Web-API answer named records but held none.")
     return rows
 
 
-async def api_records(number: str, *, history: bool = False) -> list[dict[str, Any]]:
+# ---------------------------------------------------------------------------
+# Counting the Web-API's calls (its terms forbid bulk volume)
+# ---------------------------------------------------------------------------
+
+#: What a call was for: the lookup's fallback for a number the index lacks,
+#: or the History tab's read of one company's changes.
+API_SERVICES = frozenset({"num", "history"})
+#: How a call ended. ``id_refused`` is the NTA's 404: the application ID was
+#: not accepted — never "no record" (the RIK lesson).
+API_OUTCOMES = frozenset(
+    {"answered", "id_refused", "rate_limited", "upstream_error", "timeout", "refused_budget"}
+)
+
+_api_counts: dict[str, int] = {}
+_api_day: str | None = None
+_api_sent_today = 0
+
+
+def _today() -> str:
+    return datetime.now(UTC).date().isoformat()
+
+
+def _daily_budget() -> int:
+    return max(0, int(get_settings().nta_japan_daily_budget))
+
+
+def _count(service: str, outcome: str) -> None:
+    if service not in API_SERVICES or outcome not in API_OUTCOMES:
+        return
+    key = f"{service}|{outcome}"
+    _api_counts[key] = _api_counts.get(key, 0) + 1
+
+
+def _charge() -> bool:
+    """Take one call from today's budget; False when it is spent."""
+    global _api_day, _api_sent_today
+    today = _today()
+    if _api_day != today:
+        _api_day, _api_sent_today = today, 0
+    if _api_sent_today >= _daily_budget():
+        return False
+    _api_sent_today += 1
+    return True
+
+
+def api_stats() -> dict[str, Any]:
+    """The Web-API's counters for ``/signalstats`` — closed keys only, never
+    a number or a name. In memory, so a deploy restarts them."""
+    today = _today()
+    sent = _api_sent_today if _api_day == today else 0
+    return {
+        "configured": api_configured(),
+        "day": today,
+        "sent_today": sent,
+        "daily_budget": _daily_budget(),
+        "remaining_today": max(0, _daily_budget() - sent),
+        "outcomes": dict(sorted(_api_counts.items())),
+    }
+
+
+def reset_api_stats() -> None:
+    """Tests only."""
+    global _api_day, _api_sent_today
+    _api_counts.clear()
+    _api_day, _api_sent_today = None, 0
+
+
+#: Said when the NTA answers 404, which means the application ID is not
+#: registered or not valid (spec v4, the error table).
+ID_REFUSED_DETAIL = (
+    "The National Tax Agency's Web-API did not accept OpenCheck's application ID."
+)
+
+
+async def api_records(
+    number: str, *, history: bool = False, service: str | None = None
+) -> list[dict[str, Any]]:
     """The Web-API's records for one corporate number.
 
     ``history=False`` (the lookup's fallback) asks for the latest record
     only; ``history=True`` asks for every change the NTA holds, oldest first —
-    the call the History tab will make. Raises ``NtaApiUnavailable`` for
-    anything but an answer; an empty list is the NTA saying it holds nothing.
-    Caches nothing (the caller caches a success).
+    the History tab's call. Raises ``NtaApiUnavailable`` for anything but an
+    answer; an empty list is the NTA saying it holds nothing. Caches nothing
+    (the caller caches a success).
+
+    A 404 is the ID refused (``cause == "id_refused"``, reason
+    ``upstream_error``), a 403 the ID rate-limited. Every call is counted
+    (:func:`api_stats`) and charged to a per-process daily budget.
     """
+    service = service or ("history" if history else "num")
     settings = get_settings()
     app_id = (settings.nta_japan_api_key or "").strip()
     if not app_id:
         raise NtaApiUnavailable("not_configured", "No Web-API application ID is set.")
+    if not _charge():
+        _count(service, "refused_budget")
+        exc = NtaApiUnavailable(
+            "rate_limited", "OpenCheck's daily allowance of Web-API calls is spent."
+        )
+        exc.cause = "refused_budget"
+        raise exc
     params = {"id": app_id, "number": number, "type": "02", "history": "1" if history else "0"}
     try:
         async with build_client() as client:
             response = await client.get(f"{API_BASE}/num", params=params)
     except Exception as exc:  # noqa: BLE001
+        reason = degradation.reason_for_failure(type(exc).__name__)
+        _count(service, "timeout" if reason == "timeout" else "upstream_error")
         raise NtaApiUnavailable(
-            degradation.reason_for_failure(type(exc).__name__),
-            f"The Web-API did not answer ({describe_exception(exc)}).",
+            reason, f"The Web-API did not answer ({describe_exception(exc)})."
         ) from None
-    if response.status_code != 200:
-        raise NtaApiUnavailable(
-            degradation.reason_for_failure(f"HTTP {response.status_code}"),
-            f"The Web-API answered HTTP {response.status_code}.",
+    code = response.status_code
+    if code == 404:
+        _count(service, "id_refused")
+        refused = NtaApiUnavailable("upstream_error", ID_REFUSED_DETAIL)
+        refused.cause = "id_refused"
+        raise refused
+    if code in (403, 429):
+        _count(service, "rate_limited")
+        limited = NtaApiUnavailable(
+            "rate_limited", f"The Web-API is limiting OpenCheck's calls (HTTP {code})."
         )
-    return parse_api_csv(response.text)
+        limited.cause = "rate_limited"
+        raise limited
+    if code != 200:
+        _count(service, "upstream_error")
+        raise NtaApiUnavailable(
+            degradation.reason_for_failure(f"HTTP {code}"),
+            f"The Web-API answered HTTP {code}.",
+        )
+    try:
+        rows = parse_api_csv(response.text, history=history)
+    except NtaApiUnavailable:
+        _count(service, "upstream_error")
+        raise
+    _count(service, "answered")
+    return rows
+
+
+#: The History tab's cache of a successful ``history=1`` read.
+_HISTORY_CACHE_NS = "nta_japan/history-v1"
+_HISTORY_CACHE_DAYS = 1.0
+
+
+async def history_records(number: str) -> list[dict[str, Any]]:
+    """Every change the NTA holds for one corporate number, oldest first —
+    the History tab's read, never the lookup's.
+
+    A success is cached a day under ``nta_japan/history-v1/<number>``; a
+    failure raises ``NtaApiUnavailable`` and is never cached.
+    """
+    cache = Cache()
+    key = f"{_HISTORY_CACHE_NS}/{number}"
+    hit = cache.get_payload(key, max_age_days=_HISTORY_CACHE_DAYS)
+    if hit is not None and isinstance(hit[0], dict):
+        return list(hit[0].get("rows") or [])
+    rows = await api_records(number, history=True)
+    cache.put(key, {"rows": rows})
+    return rows
 
 
 # ---------------------------------------------------------------------------

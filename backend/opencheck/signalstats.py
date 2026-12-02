@@ -471,6 +471,11 @@ def stats() -> dict[str, Any]:
         # by service and outcome, refusals and the one-query queue
         # (sources/ariregister_rest.py).
         "ariregister_rik": _ariregister_rik_stats(),
+        # The NTA Corporate Number Web-API (Japan): calls by service (the
+        # lookup's ``num`` fallback, the History tab's ``history``) and
+        # outcome, and today's soft cap — never a number or a name
+        # (sources/nta_japan.py ``api_stats``).
+        "nta_japan_api": _nta_japan_api_stats(),
         # The daily changes list (shadow): days held and counts by band and
         # counter key — never an LEI or a name (daily_changes.stats()).
         "daily_changes": _daily_changes_stats(),
@@ -517,6 +522,15 @@ def _ariregister_rik_stats() -> dict[str, Any]:
         from .sources import ariregister_rest
 
         return ariregister_rest.stats()
+    except Exception as exc:  # noqa: BLE001 — never fail /signalstats
+        return {"available": False, "error": type(exc).__name__}
+
+
+def _nta_japan_api_stats() -> dict[str, Any]:
+    try:
+        from .sources import nta_japan
+
+        return nta_japan.api_stats()
     except Exception as exc:  # noqa: BLE001 — never fail /signalstats
         return {"available": False, "error": type(exc).__name__}
 

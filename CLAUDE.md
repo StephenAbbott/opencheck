@@ -2244,13 +2244,39 @@ otherwise:
   `foundingDate` (5 Oct 2015 for every body existing then).
 - **A successor is named, never related** (the ClimateTRACE rule): an entity
   statement with no jurisdiction and notes on both sides.
-- **The Web-API is ready, not live.** With `NTA_JAPAN_APP_ID` set, a number
-  the index lacks is read from `/4/num` (`type=02`); a success is cached a day
-  (`nta_japan/num-v1/<number>`), a definitive none is `put_absent`, a failure
-  is a degradation (`source_read` beside an index, else `source_fetch`) and
-  never cached. The NTA's notice (`API_NOTICE`, in Japanese as the terms
-  require) rides on the attribution when the API answered. Nothing on the
-  index path touches the response `Cache` (the Phase 325 rule).
+- **The Web-API is live** (application ID issued 2 Dec 2026, in
+  `NTA_JAPAN_APP_ID` on Render and in `backend/.env` only — the terms forbid
+  sharing it). A number the index lacks is read from `/4/num` (`type=02`); a
+  success is cached a day (`nta_japan/num-v1/<number>`), a definitive none is
+  `put_absent`, a failure is a degradation (`source_read` beside an index,
+  else `source_fetch`) and never cached. The NTA's notice (`API_NOTICE`, in
+  Japanese as the terms require) rides on the attribution when the API
+  answered. Nothing on the index path touches the response `Cache` (the
+  Phase 325 rule).
+- **A Web-API 404 is the application ID refused, never "no record"**
+  (`cause == "id_refused"`, `ID_REFUSED_DETAIL`); a 403 is the ID
+  rate-limited. A count of 0 in a 200 answer is "no record". Every call is
+  counted by service (`num`, `history`) and outcome (`API_SERVICES` /
+  `API_OUTCOMES`, `/signalstats` → `nta_japan_api`) and charged to a daily
+  soft cap (`NTA_JAPAN_DAILY_BUDGET`, 5,000; in memory, so a deploy restarts
+  it) — the terms forbid bulk volume.
+- **History tab** (the Japan History ticket, decisions A–E, 2 Dec 2026):
+  `history_records(number)` reads `/4/num?history=1` **when the tab opens,
+  never in a lookup** (E), cached a day under `nta_japan/history-v1/<number>`;
+  a failure is `registers_unavailable["nta_japan"]` (`id_refused`,
+  `rate_limited`, `refused_budget`, …). No ID → nothing asked, nothing said.
+  `timeline/nta_japan.py` compares each row with the one before: 11 a rename,
+  12/13 the head office's full address as filed (A), 21 closed (a merger with
+  a successor is `SUCCESSION`, the successor named from the index, never
+  related), 22/71/72/81 status rows in English with the register's term, 01
+  a Tier 3 "Corporate number assigned" (C, never a founding date), 99
+  withdrawn (dated by `updateDate`). A corrected row repeating the row
+  before's process and date is no event. A registered company's
+  `changeDate` is the day the change was registered: basis `RECORDED`,
+  worded "as registered" (B). History begins 5 Oct 2015. The frontend
+  shows `NTA_API_NOTICE` (pinned to `API_NOTICE` by
+  `test_nta_japan_history.py`) in the register note. The watchlist from
+  `/4/diff` is a later ticket (D).
 - Licence `PDL-1.0` (the Digital Agency's Public Data License, CC BY 4.0
   compatible). After merge, run `refresh-nta-japan-index` once by hand:
   until the asset exists `covers_lei` is False and the source is never

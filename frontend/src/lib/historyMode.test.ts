@@ -31,6 +31,7 @@ import {
   historySentence,
   registerReadNotes,
   historySourceLabel,
+  NTA_API_NOTICE,
   sireneYearOnly,
   filingsTruncatedNotice,
   noiseEventsOf,
@@ -802,5 +803,44 @@ describe("GLEIF consolidation rows", () => {
       "from 30 Dec 2022 to 30 June 2024",
     );
     expect(interestText({ ...consolidation, tier: 2 })).toBeNull();
+  });
+});
+
+describe("the National Tax Agency (Japan) on the History tab", () => {
+  it("links the corporate number's history page, and nothing for a malformed number", () => {
+    expect(recordUrl("nta_japan", _LEI, { nta_japan: "9080001002327" })).toBe(
+      "https://www.houjin-bangou.nta.go.jp/henkorireki-johoto.html?selHouzinNo=9080001002327",
+    );
+    expect(recordUrl("nta_japan", _LEI, { nta_japan: "080001002327" })).toBeNull();
+    expect(recordUrl("nta_japan", _LEI, {})).toBeNull();
+    expect(historySourceLabel("nta_japan")).toBe("National Tax Agency (Japan)");
+    expect(HISTORY_SOURCES).toContain("nta_japan");
+  });
+
+  it("dates a registered change as registered", () => {
+    expect(basisLabel("recorded", ["nta_japan"])).toBe("as registered");
+    expect(basisLabel("recorded", ["gleif", "nta_japan"])).toBe("as recorded by GLEIF");
+    expect(basisLabel("effective", ["nta_japan"])).toBe("as filed");
+  });
+
+  it("carries the Web-API notice in Japanese, and says the history starts in 2015", () => {
+    const [note] = registerReadNotes({ ...RESP, sources: ["nta_japan"] });
+    expect(note).toContain(NTA_API_NOTICE);
+    expect(note).toContain("5 October 2015");
+    expect(note).toContain("is not guaranteed by the National Tax Agency");
+    expect(registerReadNotes({ ...RESP, sources: ["gleif"] }).join(" ")).not.toContain(NTA_API_NOTICE);
+  });
+
+  it("says a refused application ID, never as a quiet company", () => {
+    const data = {
+      ...RESP,
+      sources: ["gleif"],
+      registry_numbers: { nta_japan: "9080001002327" },
+      registers_unavailable: { nta_japan: "id_refused" },
+    };
+    expect(silentRegisters(data)).toEqual([]);
+    expect(unavailableRegisterLines(data)[0]).toMatch(
+      /^National Tax Agency \(Japan\) did not accept OpenCheck's application ID/,
+    );
   });
 });
