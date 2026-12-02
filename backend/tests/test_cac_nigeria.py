@@ -470,3 +470,67 @@ async def test_committed_nnpc_is_wholly_held_by_two_unnamed_owners():
     )
     assert shares == [50, 50]
     cac_nigeria._reset_index_for_tests()
+
+
+def _build_module():
+    import importlib.util
+    from pathlib import Path
+
+    backend = Path(__file__).resolve().parent.parent
+    spec = importlib.util.spec_from_file_location(
+        "build_cac_nigeria_index", backend / "scripts" / "build_cac_nigeria_index.py"
+    )
+    build = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(build)
+    return build, backend
+
+
+def test_browser_snippet_copies_the_same_allowlist_as_the_harvester():
+    """The December 2026 refresh was read in a browser (the API refuses
+    non-browser clients): the snippet must keep exactly the harvester's fields."""
+    import json
+    import re
+
+    build, backend = _build_module()
+    js = (backend / "scripts" / "cac_nigeria_browser_harvest.js").read_text(encoding="utf-8")
+    psc = json.loads(re.search(r"const PSC = (\[.*?\]);", js).group(1))
+    co = json.loads(re.search(r"const CO = (\[.*?\]);", js).group(1))
+    assert tuple(psc) == build._PSC_FIELDS
+    assert tuple(co) == build._COMPANY_FIELDS
+    ids = json.loads(re.search(r"const IDS = (\{.*?\});", js).group(1))
+    raw = json.loads(
+        (backend / "opencheck" / "data" / "cac_nigeria_raw.json").read_text(encoding="utf-8")
+    )
+    assert ids == {e["rc"]: e["company"]["companyId"] for e in raw["entities"]}
+
+
+def test_import_merges_browser_files_and_drops_fields_outside_the_allowlist(tmp_path):
+    import json
+
+    build, _ = _build_module()
+    raw = {"harvested": "2026-09-16", "entities": [
+        {"rc": "1", "lei": "X", "company": {"companyId": 10, "registrationDate": "01-01-2000"},
+         "pscs": [{"id": 1, "surname": "OLD"}]},
+        {"rc": "2", "lei": "Y", "company": {"companyId": 20, "registrationDate": None},
+         "pscs": []},
+    ]}
+    raw_path = tmp_path / "raw.json"
+    raw_path.write_text(json.dumps(raw))
+    first = tmp_path / "a.json"
+    first.write_text(json.dumps({"harvested": "2026-12-01", "companies": {
+        "1": {"company": {"companyId": 10, "status": "INACTIVE", "registrationDate": None},
+              "pscs": [{"id": 2, "surname": "NEW", "email": "x@example.org"}]},
+    }}))
+    with pytest.raises(RuntimeError, match="RC 2"):
+        build.import_browser(raw_path, [str(first)], None)
+    retry = tmp_path / "b.json"
+    retry.write_text(json.dumps({"harvested": "2026-12-01", "companies": {
+        "2": {"company": {"companyId": 20}, "pscs": []},
+    }}))
+    out = build.import_browser(raw_path, [str(first), str(retry)], None)
+    one = out["entities"][0]
+    assert one["company"]["status"] == "INACTIVE"
+    assert one["company"]["registrationDate"] == "01-01-2000"
+    assert one["pscs"][0]["surname"] == "NEW"
+    assert "email" not in one["pscs"][0]
+    assert out["harvested"] == "2026-12-01"

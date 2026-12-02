@@ -37,6 +37,21 @@ The redesigned site calls ``https://borapp.cac.gov.ng/api/v1/bor/…``, no login
 The ``/api/bor-search/get_psc`` endpoints the August 2026 harvest used now
 answer 404.
 
+Since 23 Sept 2026 the API answers **403 to every non-browser client** (curl,
+Python, an honestly named OpenCheck user agent) while a browser on
+``bor.cac.gov.ng`` is served. ``harvest`` therefore fails; it is not worked
+around with a borrowed browser user agent. The December 2026 refresh was read
+in a person's own browser instead:
+
+``import``
+    Paste ``scripts/cac_nigeria_browser_harvest.js`` into the browser console
+    on ``https://bor.cac.gov.ng/``. It reads each company's ``/psc`` list one a
+    second (the company ids are this file's own), keeps the same allowlist as
+    ``harvest`` and downloads a JSON file. ``import FILE [FILE ...]`` merges
+    one or more such files into the raw harvest (a later file wins, so a retry
+    of the companies that failed goes last). ``/psc`` carries no registration
+    date, so the earlier reading is kept. Every company must be present.
+
 Personal data is excluded at the source
 ---------------------------------------
 ``/psc`` returns each owner's email, phone number, full date of birth and
@@ -56,6 +71,7 @@ stake stays visible instead of vanishing.
 Usage::
 
     python3 -m scripts.build_cac_nigeria_index harvest [--add RC=LEI ...]
+    python3 -m scripts.build_cac_nigeria_index import cac-bor-2026-12.json [retry.json ...]
     python3 -m scripts.build_cac_nigeria_index build
 """
 from __future__ import annotations
@@ -178,6 +194,7 @@ OWNERS: dict[str, tuple[str, str, str | None, str | None]] = {
         ("Narinder Kumar Ghanshadas Aswani", "person", None, None),
     "VASWANI RAJESHLAL MOHANLAL": ("Rajeshlal Mohanlal Vaswani", "person", None, None),
     "DAVID-BORHA SOLA": ("Sola David-Borha", "person", None, None),
+    "HELSMOORTEL REGIS STANISLAS M.": ("Regis Stanislas M. Helsmoortel", "person", None, None),
     "VASWANI MOHAN": ("Mohan Vaswani", "person", None, None),
     "ADNANI VISHAMKAR TIKAMDAS": ("Vishamkar Tikamdas Adnani", "person", None, None),
     "MAJIYAGBE BABATUNDE JAMES (REPRESENTING STANBIC IBTC NOMINEES LIMITED)":
@@ -398,9 +415,38 @@ def harvest(raw_path: Path, add: list[str]) -> dict:
     }
 
 
+def import_browser(raw_path: Path, files: list[str], harvested: str | None) -> dict:
+    """Merge browser-harvested ``/psc`` lists into the raw harvest (no network)."""
+    with open(raw_path, encoding="utf-8") as f:
+        raw = json.load(f)
+    companies: dict[str, dict] = {}
+    days: list[str] = []
+    for path in files:
+        with open(path, encoding="utf-8") as f:
+            got = json.load(f)
+        days.append(got.get("harvested") or "")
+        companies.update(got.get("companies") or {})
+    missing = [e["rc"] for e in raw["entities"] if e["rc"] not in companies]
+    if missing:
+        raise RuntimeError(f"No browser reading for RC {', '.join(missing)}: run the snippet for them again")
+    for e in raw["entities"]:
+        got = companies[e["rc"]]
+        company = {k: (got.get("company") or {}).get(k) for k in _COMPANY_FIELDS}
+        if not company.get("registrationDate"):
+            company["registrationDate"] = (e.get("company") or {}).get("registrationDate")
+        if company.get("companyId") != (e.get("company") or {}).get("companyId"):
+            raise RuntimeError(f"RC {e['rc']}: the browser file names another company id")
+        e["company"] = company
+        e["pscs"] = [{k: p.get(k) for k in _PSC_FIELDS} for p in got.get("pscs") or []]
+    raw["harvested"] = harvested or max(days)
+    return raw
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("command", nargs="?", default="build", choices=("build", "harvest"))
+    ap.add_argument("command", nargs="?", default="build", choices=("build", "harvest", "import"))
+    ap.add_argument("files", nargs="*", help="import: the browser snippet's JSON files, retries last")
+    ap.add_argument("--harvested", help="import: the harvest day (default: the files' own)")
     ap.add_argument("--raw", "--from-raw", dest="raw", default=str(DATA / "cac_nigeria_raw.json"))
     ap.add_argument("--out", default=str(DATA / "cac_nigeria_psc.json"))
     ap.add_argument("--add", action="append", default=[], metavar="RC=LEI",
@@ -413,6 +459,14 @@ def main() -> None:
             json.dump(raw, f, indent=2, ensure_ascii=False)
             f.write("\n")
         print(f"Wrote {args.raw}: {len(raw['entities'])} companies.")
+        return
+
+    if args.command == "import":
+        raw = import_browser(Path(args.raw), args.files, args.harvested)
+        with open(args.raw, "w", encoding="utf-8") as f:
+            json.dump(raw, f, indent=2, ensure_ascii=False)
+            f.write("\n")
+        print(f"Wrote {args.raw}: {len(raw['entities'])} companies, harvested {raw['harvested']}.")
         return
 
     with open(args.raw, encoding="utf-8") as rf:
