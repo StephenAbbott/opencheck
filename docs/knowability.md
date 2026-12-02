@@ -284,7 +284,7 @@ Data generated 2026-12-02T08:40:00+00:00; sentences rendered as of 2026-12-02. *
 
 ### Bahamas (BS) — **unverified draft**
 
-> Who may look up the beneficial owners of companies in Bahamas is not yet recorded here. OpenCheck reads no Bahamas register, so an owner absent from this report says nothing about what Bahamas holds.
+> Who may look up the beneficial owners of companies in the Bahamas is not yet recorded here. OpenCheck reads no Bahamas register, so an owner absent from this report says nothing about what the Bahamas holds.
 
 | Field | Value |
 |---|---|
@@ -748,7 +748,7 @@ Data generated 2026-12-02T08:40:00+00:00; sentences rendered as of 2026-12-02. *
 
 ### Cayman Islands (KY) — **unverified draft**
 
-> Cayman Islands General Registry is accessible to authorities and obliged entities, and to others on legitimate interest, since 1 Feb 2025. OpenCheck reads no Cayman Islands register, so an owner absent from this report says nothing about what Cayman Islands holds.
+> Cayman Islands General Registry is accessible to authorities and obliged entities, and to others on legitimate interest, since 1 Feb 2025. OpenCheck reads no Cayman Islands register, so an owner absent from this report says nothing about what the Cayman Islands holds.
 
 | Field | Value |
 |---|---|
@@ -770,7 +770,7 @@ Data generated 2026-12-02T08:40:00+00:00; sentences rendered as of 2026-12-02. *
 
 ### Central African Republic (CF) — **unverified draft**
 
-> Who may look up the beneficial owners of companies in Central African Republic is not yet recorded here. OpenCheck reads no Central African Republic register.
+> Who may look up the beneficial owners of companies in the Central African Republic is not yet recorded here. OpenCheck reads no Central African Republic register.
 
 | Field | Value |
 |---|---|
@@ -874,7 +874,7 @@ Data generated 2026-12-02T08:40:00+00:00; sentences rendered as of 2026-12-02. *
 
 ### Comoros (KM) — **unverified draft**
 
-> Who may look up the beneficial owners of companies in Comoros is not yet recorded here. OpenCheck reads no Comoros register, so an owner absent from this report says nothing about what Comoros holds.
+> Who may look up the beneficial owners of companies in the Comoros is not yet recorded here. OpenCheck reads no Comoros register, so an owner absent from this report says nothing about what the Comoros holds.
 
 | Field | Value |
 |---|---|
@@ -893,7 +893,7 @@ Data generated 2026-12-02T08:40:00+00:00; sentences rendered as of 2026-12-02. *
 
 ### Congo (CG) — **unverified draft**
 
-> Who may look up the beneficial owners of companies in Congo is not yet recorded here. OpenCheck reads no Congo register, so an owner absent from this report says nothing about what Congo holds.
+> Who may look up the beneficial owners of companies in the Congo is not yet recorded here. OpenCheck reads no Congo register, so an owner absent from this report says nothing about what the Congo holds.
 
 | Field | Value |
 |---|---|
@@ -912,7 +912,7 @@ Data generated 2026-12-02T08:40:00+00:00; sentences rendered as of 2026-12-02. *
 
 ### Cook Islands (CK) — **unverified draft**
 
-> Who may look up the beneficial owners of companies in Cook Islands is not yet recorded here. OpenCheck reads no Cook Islands register, so an owner absent from this report says nothing about what Cook Islands holds.
+> Who may look up the beneficial owners of companies in the Cook Islands is not yet recorded here. OpenCheck reads no Cook Islands register, so an owner absent from this report says nothing about what the Cook Islands holds.
 
 | Field | Value |
 |---|---|
@@ -1075,7 +1075,7 @@ Data generated 2026-12-02T08:40:00+00:00; sentences rendered as of 2026-12-02. *
 
 ### Democratic People's Republic of Korea (KP) — **unverified draft**
 
-> Who may look up the beneficial owners of companies in Democratic People's Republic of Korea is not yet recorded here. OpenCheck reads no Democratic People's Republic of Korea register.
+> Who may look up the beneficial owners of companies in the Democratic People's Republic of Korea is not yet recorded here. OpenCheck reads no Democratic People's Republic of Korea register.
 
 | Field | Value |
 |---|---|
@@ -1093,7 +1093,7 @@ Data generated 2026-12-02T08:40:00+00:00; sentences rendered as of 2026-12-02. *
 
 ### Democratic Republic of the Congo (CD) — **unverified draft**
 
-> Who may look up the beneficial owners of companies in Democratic Republic of the Congo is not yet recorded here. OpenCheck reads no Democratic Republic of the Congo register.
+> Who may look up the beneficial owners of companies in the Democratic Republic of the Congo is not yet recorded here. OpenCheck reads no Democratic Republic of the Congo register.
 
 | Field | Value |
 |---|---|
@@ -1173,7 +1173,7 @@ Data generated 2026-12-02T08:40:00+00:00; sentences rendered as of 2026-12-02. *
 
 ### Dominican Republic (DO) — **unverified draft**
 
-> Who may look up the beneficial owners of companies in Dominican Republic is not yet recorded here. OpenCheck reads no Dominican Republic register, so an owner absent from this report says nothing about what Dominican Republic holds.
+> Who may look up the beneficial owners of companies in the Dominican Republic is not yet recorded here. OpenCheck reads no Dominican Republic register, so an owner absent from this report says nothing about what the Dominican Republic holds.
 
 | Field | Value |
 |---|---|
@@ -1442,7 +1442,7 @@ Data generated 2026-12-02T08:40:00+00:00; sentences rendered as of 2026-12-02. *
 
 ### Gambia (GM) — **unverified draft**
 
-> Who may look up the beneficial owners of companies in Gambia is not yet recorded here. OpenCheck reads no Gambia register, so an owner absent from this report says nothing about what Gambia holds.
+> Who may look up the beneficial owners of companies in the Gambia is not yet recorded here. OpenCheck reads no Gambia register, so an owner absent from this report says nothing about what the Gambia holds.
 
 | Field | Value |
 |---|---|
@@ -1711,7 +1711,7 @@ Data generated 2026-12-02T08:40:00+00:00; sentences rendered as of 2026-12-02. *
 
 ### Holy See (Vatican City State) (VA) — **unverified draft**
 
-> Who may look up the beneficial owners of companies in Holy See (Vatican City State) is not yet recorded here. OpenCheck reads no Holy See (Vatican City State) register.
+> Who may look up the beneficial owners of companies in the Holy See (Vatican City State) is not yet recorded here. OpenCheck reads no Holy See (Vatican City State) register.
 
 | Field | Value |
 |---|---|
@@ -1909,7 +1909,7 @@ Data generated 2026-12-02T08:40:00+00:00; sentences rendered as of 2026-12-02. *
 
 ### Isle of Man (IM) — verified 2026-09-18
 
-> Isle of Man Database of Beneficial Ownership (IOMDBO) is open to authorities and obliged entities only, since 31 Dec 2024. OpenCheck reads no Isle of Man register, so an owner absent from this report says nothing about what Isle of Man holds.
+> Isle of Man Database of Beneficial Ownership (IOMDBO) is open to authorities and obliged entities only, since 31 Dec 2024. OpenCheck reads no Isle of Man register, so an owner absent from this report says nothing about what the Isle of Man holds.
 
 | Field | Value |
 |---|---|
@@ -2414,7 +2414,7 @@ Data generated 2026-12-02T08:40:00+00:00; sentences rendered as of 2026-12-02. *
 
 ### Maldives (MV) — **unverified draft**
 
-> Who may look up the beneficial owners of companies in Maldives is not yet recorded here. OpenCheck reads no Maldives register, so an owner absent from this report says nothing about what Maldives holds.
+> Who may look up the beneficial owners of companies in the Maldives is not yet recorded here. OpenCheck reads no Maldives register, so an owner absent from this report says nothing about what the Maldives holds.
 
 | Field | Value |
 |---|---|
@@ -2475,7 +2475,7 @@ Data generated 2026-12-02T08:40:00+00:00; sentences rendered as of 2026-12-02. *
 
 ### Marshall Islands (MH) — **unverified draft**
 
-> Who may look up the beneficial owners of companies in Marshall Islands is not yet recorded here. OpenCheck reads no Marshall Islands register, so an owner absent from this report says nothing about what Marshall Islands holds.
+> Who may look up the beneficial owners of companies in the Marshall Islands is not yet recorded here. OpenCheck reads no Marshall Islands register, so an owner absent from this report says nothing about what the Marshall Islands holds.
 
 | Field | Value |
 |---|---|
@@ -3116,7 +3116,7 @@ Data generated 2026-12-02T08:40:00+00:00; sentences rendered as of 2026-12-02. *
 
 ### Philippines (PH) — **unverified draft**
 
-> Who may look up the beneficial owners of companies in Philippines is not yet recorded here. OpenCheck reads no Philippines register, so an owner absent from this report says nothing about what Philippines holds.
+> Who may look up the beneficial owners of companies in the Philippines is not yet recorded here. OpenCheck reads no Philippines register, so an owner absent from this report says nothing about what the Philippines holds.
 
 | Field | Value |
 |---|---|
@@ -3197,7 +3197,7 @@ Data generated 2026-12-02T08:40:00+00:00; sentences rendered as of 2026-12-02. *
 
 ### Republic of Korea (KR) — verified 2026-11-10
 
-> Republic of Korea keeps no central register of beneficial owners. OpenCheck reads Open DART — Korean disclosure filings (FSS) for officers and registered holdings, not beneficial owners.
+> The Republic of Korea keeps no central register of beneficial owners. OpenCheck reads Open DART — Korean disclosure filings (FSS) for officers and registered holdings, not beneficial owners.
 
 | Field | Value |
 |---|---|
@@ -3437,7 +3437,7 @@ Data generated 2026-12-02T08:40:00+00:00; sentences rendered as of 2026-12-02. *
 
 ### Seychelles (SC) — **unverified draft**
 
-> Who may look up the beneficial owners of companies in Seychelles is not yet recorded here. OpenCheck reads no Seychelles register, so an owner absent from this report says nothing about what Seychelles holds.
+> Who may look up the beneficial owners of companies in the Seychelles is not yet recorded here. OpenCheck reads no Seychelles register, so an owner absent from this report says nothing about what the Seychelles holds.
 
 | Field | Value |
 |---|---|
@@ -3560,7 +3560,7 @@ Data generated 2026-12-02T08:40:00+00:00; sentences rendered as of 2026-12-02. *
 
 ### Solomon Islands (SB) — **unverified draft**
 
-> Who may look up the beneficial owners of companies in Solomon Islands is not yet recorded here. OpenCheck reads no Solomon Islands register, so an owner absent from this report says nothing about what Solomon Islands holds.
+> Who may look up the beneficial owners of companies in the Solomon Islands is not yet recorded here. OpenCheck reads no Solomon Islands register, so an owner absent from this report says nothing about what the Solomon Islands holds.
 
 | Field | Value |
 |---|---|
@@ -4110,7 +4110,7 @@ Data generated 2026-12-02T08:40:00+00:00; sentences rendered as of 2026-12-02. *
 
 ### United Arab Emirates (AE) — **unverified draft**
 
-> Who may look up the beneficial owners of companies in United Arab Emirates is not yet recorded here. OpenCheck reads no United Arab Emirates register, so an owner absent from this report says nothing about what United Arab Emirates holds.
+> Who may look up the beneficial owners of companies in the United Arab Emirates is not yet recorded here. OpenCheck reads no United Arab Emirates register.
 
 | Field | Value |
 |---|---|

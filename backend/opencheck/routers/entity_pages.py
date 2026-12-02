@@ -297,7 +297,7 @@ async def browse_country(request: Request, country: str, page: int = 1) -> Respo
     if total == 0 or (page > 1 and not rows):
         raise HTTPException(status_code=404, detail="No entities for this page.")
     pages = max(1, math.ceil(total / BROWSE_PAGE_SIZE))
-    name = ep.country_name(country) or country
+    name = ep.country_in_text(country) or country
     suffix = f" (page {page} of {pages:,})" if pages > 1 else ""
     canonical = f"{frontend}/browse/{country}" + (f"?page={page}" if page > 1 else "")
     etag = _etag("browse", country, str(page), str(total), ep.TEMPLATE_VERSION)
