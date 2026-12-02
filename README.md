@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 668** — The jurisdictions table now records FinCEN's Beneficial Ownership Information System for the United States, open to authorities and obliged entities since 1 January 2024.
+**Latest: Phase 669** — The knowability table now records Slovenia's ZPPDFT-2D (in force 7 August 2026) and the Polish Senate's amendments to the CRBR access bill.
 
 → [Full development history](docs/status.md)
 
