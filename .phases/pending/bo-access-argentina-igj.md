@@ -1,0 +1,5 @@
+---
+title: Argentina's register notes record IGJ General Resolution 12/2026, in force 4 December 2026.
+readme: The jurisdictions table now records Argentina's new rules for beneficial owner declarations to the IGJ, in force from 4 December 2026.
+---
+Re-synced `jurisdictions.json` and `docs/knowability.md` from the Notion table *Beneficial ownership access status* after Stephen accepted three proposals for Argentina on 2 Dec 2026. IGJ General Resolution 12/2026 (Boletín Oficial, 4 Nov 2026; in force thirty calendar days later) replaces Book XI of Annex A to IGJ General Resolution 15/24: the beneficial owner declaration to the IGJ is filed on formation or registration, updated within 30 calendar days of a change, confirmed once a year, and must name at least one natural person. Article 419 keeps the declarations reserved and out of the public file, so the access status stays `authorities_and_obliged_entities_only`. The row gains the resolution in its legal basis and notes (replacing the reference to RG IGJ 7/2015), a pending-changes entry for the 180-day period registered entities have to update, and a verified date of 2 Dec 2026. No code changed.
