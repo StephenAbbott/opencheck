@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 671** — The jurisdictions table now records Argentina's new rules for beneficial owner declarations to the IGJ, in force from 4 December 2026.
+**Latest: Phase 672** — The "What can be known" sentences and the browse pages now say "the Bahamas", "the Philippines" and "the United Kingdom" where English needs the article.
 
 → [Full development history](docs/status.md)
 
