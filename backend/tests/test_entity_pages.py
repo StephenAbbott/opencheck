@@ -345,7 +345,7 @@ def test_browse_country_page_links_entities(client: TestClient) -> None:
     r = client.get("/browse/GB")
     assert r.status_code == 200
     assert f'href="/entity/{ACME_LEI}-acme-widgets-sons-ltd"' in r.text
-    assert "<title>Entities registered in United Kingdom - OpenCheck</title>" in r.text
+    assert "<title>Entities registered in the United Kingdom - OpenCheck</title>" in r.text
     # Unknown country and out-of-range page 404.
     assert client.get("/browse/XX").status_code == 404
     assert client.get("/browse/GB?page=99").status_code == 404
@@ -588,3 +588,13 @@ def test_entity_page_etag_moves_with_the_day_and_the_table(client: TestClient, m
     second = client.get(f"/entity/{ACME_LEI}-acme-widgets-sons-ltd").headers["etag"]
     assert first != second
 
+
+
+def test_country_in_text_takes_the_article_from_the_reviewed_list() -> None:
+    from opencheck import entity_pages as ep
+
+    assert ep.country_in_text("GB") == "the United Kingdom"
+    assert ep.country_in_text("BS") == "the Bahamas"
+    assert ep.country_in_text("FR") == "France"
+    assert ep.country_name("GB") == "United Kingdom"
+    assert ep.country_in_text(None) is None

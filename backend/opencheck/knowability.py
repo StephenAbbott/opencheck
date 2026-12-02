@@ -381,8 +381,40 @@ def _fmt_date(d: date | None) -> str | None:
     return f"{d.day} {d.strftime('%b')} {d.year}"
 
 
+# Countries whose English name takes "the" in running text ("companies in
+# the Bahamas", never "in Bahamas"). Keyed on the ISO code, not the name, so
+# a re-sync that respells a name keeps its article; reviewed by hand (the
+# code-list rule: a name not clearly needing one is left bare). FM is left
+# out on purpose — "Micronesia (Federated States of)" takes no article as
+# written. The table's names stay bare: they are also labels.
+ARTICLE_CODES: frozenset[str] = frozenset(
+    {
+        "AE", "AX", "BS", "CC", "CD", "CF", "CG", "CK", "DO", "FK", "FO",
+        "GB", "GM", "IM", "KM", "KP", "KR", "KY", "MH", "MP", "MV", "NL",
+        "PH", "SB", "SC", "TC", "TF", "UM", "US", "VA", "VG", "VI",
+    }
+)
+
+
+def with_article(code: str, name: str) -> str:
+    """*name* as it reads after "in", "for" or "what" — "the Bahamas".
+
+    Only for a code in :data:`ARTICLE_CODES`, and never on a name that already
+    opens with "the" or is written inverted ("Netherlands, Kingdom of the"),
+    where an article would read worse than none. A sentence that opens with
+    the name gets its capital from ``clauses_to_sentence``. An attributive
+    use ("no Bahamas register") keeps the bare name.
+    """
+    cc = (code or "").strip().upper().split("-")[0]
+    if cc not in ARTICLE_CODES or not name or "," in name:
+        return name
+    if name.lower().startswith("the "):
+        return name
+    return f"the {name}"
+
+
 def _register_name(j: Jurisdiction) -> str:
-    return j.bo_register.name or f"{j.name}'s beneficial ownership register"
+    return j.bo_register.name or f"{with_article(j.code, j.name)}'s beneficial ownership register"
 
 
 def _access_sentences(j: Jurisdiction, today: date) -> list[str]:
@@ -402,7 +434,7 @@ def _access_sentences(j: Jurisdiction, today: date) -> list[str]:
     if r.access is None:
         return [
             clauses_to_sentence(
-                [f"who may look up the beneficial owners of companies in {j.name} is not yet recorded here"],
+                [f"who may look up the beneficial owners of companies in {with_article(j.code, j.name)} is not yet recorded here"],
                 sep="; ",
             )
         ]
@@ -448,13 +480,13 @@ def _access_sentences(j: Jurisdiction, today: date) -> list[str]:
     if r.access == "no_register":
         return [
             clauses_to_sentence(
-                [f"{j.name} keeps no central register of beneficial owners", upcoming], sep="; "
+                [f"{with_article(j.code, j.name)} keeps no central register of beneficial owners", upcoming], sep="; "
             )
         ]
     if r.access == "in_progress":
         return [
             clauses_to_sentence(
-                [f"{j.name}'s register of beneficial owners is being set up and is not yet open", upcoming],
+                [f"{with_article(j.code, j.name)}'s register of beneficial owners is being set up and is not yet open", upcoming],
                 sep="; ",
             )
         ]
@@ -530,7 +562,7 @@ def _reads_sentence(j: Jurisdiction, reads: list[SourceRead]) -> str | None:
         return clauses_to_sentence(
             [
                 f"OpenCheck reads no {j.name} register",
-                f"so an owner absent from this report says nothing about what {j.name} holds",
+                f"so an owner absent from this report says nothing about what {with_article(j.code, j.name)} holds",
             ],
             sep=", ",
         )
@@ -566,10 +598,11 @@ def statement_for(code: str | None, today: date | None = None) -> KnowabilitySta
     j = get_jurisdiction(cc)
     if j is None:
         name = _country_name(cc)
+        running = with_article(cc, name)
         sentence = clauses_to_sentence(
             [
-                f"OpenCheck holds no register notes for {name}",
-                f"an owner absent from this report says nothing about what {name} publishes",
+                f"OpenCheck holds no register notes for {running}",
+                f"an owner absent from this report says nothing about what {running} publishes",
             ],
             sep="; ",
         ) or ""

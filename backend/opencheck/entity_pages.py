@@ -91,7 +91,8 @@ log = logging.getLogger(__name__)
 # "2": Phase 227 added the per-jurisdiction "What can be known" section.
 # "3": fonts from the site's own /fonts.css, not Google Fonts.
 # "4": dates read "9 Nov 2026", not "2026-11-09" (the ISO-dates ticket).
-TEMPLATE_VERSION = "4"
+# "5": "registered in the Bahamas", not "in Bahamas" (the "the" ticket).
+TEMPLATE_VERSION = "5"
 
 #: The design-system fonts, served by this site (the "Speed up first load"
 #: ticket, 2 Nov 2026). The frontend build writes ``fonts.css`` beside
@@ -1204,6 +1205,19 @@ def country_name(code: str | None) -> str | None:
         return code
 
 
+def country_in_text(code: str | None) -> str | None:
+    """:func:`country_name` as it reads after "in" — "the United Kingdom".
+
+    The article comes from ``knowability.with_article``, the one reviewed
+    list; the bare name stays the label everywhere else."""
+    name = country_name(code)
+    if not name or not code:
+        return name
+    from .knowability import with_article
+
+    return with_article(code, name)
+
+
 def legal_form_label(code: str | None) -> str | None:
     if not code:
         return None
@@ -1538,7 +1552,7 @@ def render_entity_page(
     )
     browse_link = (
         f'<a href="/browse/{row.country}">More entities registered in '
-        f"{html.escape(country_name(row.country) or row.country)}</a>"
+        f"{html.escape(country_in_text(row.country) or row.country)}</a>"
         if row.country
         else '<a href="/browse">Browse entities by country</a>'
     )

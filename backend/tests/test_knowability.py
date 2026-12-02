@@ -141,7 +141,7 @@ def test_absence_of_an_adapter_is_stated_in_the_reads_sentence() -> None:
     st = statement_for("KY", _TODAY)
     assert st.opencheck_reads == []
     assert "OpenCheck reads no Cayman Islands register" in st.sentence
-    assert "says nothing about what Cayman Islands holds" in st.sentence
+    assert "says nothing about what the Cayman Islands holds" in st.sentence
 
 
 def test_an_adapter_that_reads_beneficial_owners_is_said_to() -> None:
@@ -633,3 +633,60 @@ def test_by_country_url_opens_on_the_country_and_refuses_anything_else() -> None
     assert know.by_country_url("us-ny") == "https://opencheck.world/sources?country=US-NY#by-country"
     assert know.by_country_url(None) == know.BY_COUNTRY_URL
     assert know.by_country_url("<script>") == know.BY_COUNTRY_URL
+
+
+# ----------------------------------------------------------------------
+# "the" before country names (the "in Bahamas" ticket, 2 Dec 2026)
+
+
+def test_names_that_take_the_read_with_it_in_every_sentence() -> None:
+    """No sentence puts a name from ``ARTICLE_CODES`` bare after "in",
+    "for" or "what", and the attributive "no Bahamas register" stays bare."""
+    today = date(2026, 12, 2)
+    checked = 0
+    for code in sorted(know.ARTICLE_CODES):
+        st = know.statement_for(code, today)
+        bare = st.name
+        if bare.lower().startswith("the ") or "," in bare:
+            continue
+        for word in ("in", "for", "what"):
+            assert f" {word} {bare}" not in st.sentence, (code, st.sentence)
+        assert f"no the {bare}" not in st.sentence
+        assert f"the the {bare}" not in st.sentence
+        checked += 1
+    assert checked >= 20
+
+
+def test_the_bahamas_sentence_reads_as_english() -> None:
+    st = know.statement_for("BS", date(2026, 12, 2))
+    if st.access is None and not st.opencheck_reads:
+        assert "companies in the Bahamas is not yet recorded" in st.sentence
+        assert "OpenCheck reads no Bahamas register" in st.sentence
+        assert "what the Bahamas holds" in st.sentence
+
+
+@pytest.mark.parametrize(
+    ("code", "name", "expected"),
+    [
+        ("BS", "Bahamas", "the Bahamas"),
+        ("PH", "Philippines", "the Philippines"),
+        ("us", "United States", "the United States"),
+        ("US-DE", "United States", "the United States"),
+        ("NL", "Netherlands, Kingdom of the", "Netherlands, Kingdom of the"),
+        ("GM", "The Gambia", "The Gambia"),
+        ("FM", "Micronesia (Federated States of)", "Micronesia (Federated States of)"),
+        ("FR", "France", "France"),
+    ],
+)
+def test_with_article(code: str, name: str, expected: str) -> None:
+    assert know.with_article(code, name) == expected
+
+
+def test_a_sentence_that_opens_with_the_name_is_capitalised() -> None:
+    j = know.get_jurisdiction("BS")
+    assert j is not None
+    rung = j.model_copy(
+        update={"bo_register": j.bo_register.model_copy(update={"access": "no_register"})}
+    )
+    (sentence,) = know._access_sentences(rung, date(2026, 12, 2))
+    assert sentence.startswith("The Bahamas keeps no central register")
