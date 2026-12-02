@@ -67,6 +67,11 @@ STATUS_WORDS: dict[str, tuple[str, str]] = {
     "99": ("Corporate number withdrawn", "削除"),
 }
 ASSIGNED_WORDS = "Corporate number assigned"
+NAME_WORDS = "Name changed (商号又は名称の変更)"
+ADDRESS_WORDS: dict[str, str] = {
+    "12": "Head office address in Japan changed (国内所在地の変更)",
+    "13": "Head office address abroad changed (国外所在地の変更)",
+}
 WITHDRAWN_DETAIL = (
     "The National Tax Agency withdrew this corporate number (assigned twice, "
     "or the body withdrew its consent to publication)."
@@ -109,6 +114,29 @@ def _closed_words(row: dict[str, Any]) -> str:
     if cause:
         return f"{english}: {cause[1]} ({japanese}: {cause[0]})"
     return f"{english} ({japanese})"
+
+
+def process_words(row: dict[str, Any]) -> tuple[str, str | None]:
+    """A row's process as the History tab words it: the label, and the value
+    the row records (the new name or address, the closing cause, the status
+    in English with the register's term). The watchlist uses the same words
+    (the Japan watchlist ticket), so the feed and the tab agree."""
+    process = _text(row.get("process"))
+    if process == "11":
+        return NAME_WORDS, _text(row.get("name")) or None
+    if process in ADDRESS_WORDS:
+        return ADDRESS_WORDS[process], full_address(row)
+    if process == "21":
+        return STATUS_WORDS["21"][0], _closed_words(row)
+    if process == "99":
+        english, japanese = STATUS_WORDS["99"]
+        return f"{english} ({japanese})", WITHDRAWN_DETAIL
+    if process in STATUS_WORDS:
+        english, japanese = STATUS_WORDS[process]
+        return english, f"{english} ({japanese})"
+    if process == "01":
+        return ASSIGNED_WORDS, _text(row.get("name")) or None
+    return f"Process {process or 'unknown'}", None
 
 
 def nta_japan_change_events(
@@ -162,7 +190,7 @@ def nta_japan_change_events(
                 events.append(
                     ChangeEvent(
                         **base,
-                        raw_change_type="Name changed (商号又は名称の変更)",
+                        raw_change_type=NAME_WORDS,
                         raw_field="name",
                         value_old=old,
                         value_new=new,
@@ -177,11 +205,7 @@ def nta_japan_change_events(
                 events.append(
                     ChangeEvent(
                         **base,
-                        raw_change_type=(
-                            "Head office address in Japan changed (国内所在地の変更)"
-                            if process == "12"
-                            else "Head office address abroad changed (国外所在地の変更)"
-                        ),
+                        raw_change_type=ADDRESS_WORDS[process],
                         raw_field="address",
                         value_old=old,
                         value_new=new,
@@ -240,4 +264,4 @@ def nta_japan_change_events(
     return events
 
 
-__all__ = ["nta_japan_change_events", "full_address", "STATUS_WORDS"]
+__all__ = ["nta_japan_change_events", "full_address", "process_words", "STATUS_WORDS"]

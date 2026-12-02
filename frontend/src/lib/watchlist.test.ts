@@ -810,3 +810,37 @@ describe("register tier entries (BODACC)", () => {
     ]);
   });
 });
+
+describe("register tier entries (Japan)", () => {
+  const entry = (trigger: Record<string, unknown>) =>
+    ({
+      id: 8, lei: "353800EXAMPLE0000001", legal_name: "アンリツ株式会社", created_at: "2026-12-02T12:00:00Z",
+      tier: "register" as const, trigger: { register: "nta_japan", ...trigger }, changes: [], checked: [], degraded: [],
+    }) as WatchEntry;
+
+  it("names the National Tax Agency, the day and the corporate number", () => {
+    const sentence = triggerSentence(entry({ code: "6020001008662", cuts: ["2026-11-30"], changes: { processes: [{}] } }));
+    expect(sentence).toContain("National Tax Agency");
+    expect(sentence).toContain("6020001008662");
+    expect(entryHeadline(entry({}))).toBe("アンリツ株式会社: Japanese register record changed");
+  });
+
+  it("words each change as the History tab does, with its date and successor", () => {
+    expect(
+      registerTriggerLines({
+        register: "nta_japan",
+        changes: {
+          processes: [
+            { process: "11", label: "Name changed (商号又は名称の変更)", value: "新名株式会社", day: "2026-11-28", basis: "registered" },
+            { process: "21", label: "Registration record closed", value: null, day: "2026-11-20", basis: "registered", successor: "8080001019620" },
+            { process: "99", label: "Corporate number withdrawn (削除)", value: null, day: "2026-12-01", basis: "recorded" },
+          ],
+        },
+      } as WatchEntry["trigger"]),
+    ).toEqual([
+      "Name changed (商号又は名称の変更): 新名株式会社, as registered on 28 Nov 2026.",
+      "Registration record closed, as registered on 20 Nov 2026; successor corporate number 8080001019620.",
+      "Corporate number withdrawn (削除), recorded by the National Tax Agency on 1 Dec 2026.",
+    ]);
+  });
+});

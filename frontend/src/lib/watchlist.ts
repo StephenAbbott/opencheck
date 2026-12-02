@@ -131,7 +131,7 @@ export interface Watch {
 
 export interface WatchRegisterTier {
   followed: boolean;
-  register: "companies_house" | "ariregister" | "ica_israel" | "bodacc" | null;
+  register: "companies_house" | "ariregister" | "ica_israel" | "bodacc" | "nta_japan" | null;
   reason: "no_register_number" | "register_not_covered" | null;
   words: string;
 }
@@ -556,6 +556,19 @@ export interface RegisterChanges {
   /** BODACC (11 Nov 2026): the new material notices, one per notice — never
    *  a person; the buyer of a business only where it is a company. */
   notices?: BodaccTriggerNotice[];
+  /** Japan (2 Dec 2026): the National Tax Agency's daily diff, its material
+   *  changes in the History tab's words — never a correction. */
+  processes?: NtaJapanTriggerProcess[];
+}
+
+export interface NtaJapanTriggerProcess {
+  process: string;
+  label: string;
+  value: string | null;
+  day: string | null;
+  basis?: string;
+  updated?: string | null;
+  successor?: string;
 }
 
 export interface BodaccTriggerNotice {
@@ -600,7 +613,7 @@ export interface WatchEntry {
     /** The register tier: which register, the company's code there, the
      *  index days read, and each list's entries before and after. A
      *  catch-up for a register gap names the register too. */
-    register?: "ariregister" | "companies_house" | "ica_israel" | "bodacc";
+    register?: "ariregister" | "companies_house" | "ica_israel" | "bodacc" | "nta_japan";
     code?: string;
     cuts?: string[];
     changes?: RegisterChanges;
@@ -678,6 +691,14 @@ export interface WatchlistTiers {
     last_day: string | null;
     last_checked_at: string | null;
     last_error: string | null;
+  };
+  /** The National Tax Agency's daily diff files, Japan (2 Dec 2026). Absent on an older server. */
+  register_jp?: {
+    available: boolean;
+    last_day: string | null;
+    last_checked_at: string | null;
+    last_error: string | null;
+    gaps: { after: string | null; before: string | null; detail?: string; detected_at: string }[];
   };
   /** The PSC tier (the Companies House stream). Absent on an older server. */
   psc?: {
@@ -1186,9 +1207,31 @@ export function bodaccChangeLines(changes: RegisterChanges | undefined): string[
   });
 }
 
+// How a date is worded beside a Japanese change, by its basis. Keep in step
+// with JP_DATE_WORDS in opencheck/watchlist.py; test_watchlist_nta_japan.py
+// parses this table.
+const JP_DATE_WORDS: Record<string, string> = {
+  registered: "as registered on",
+  effective: "on",
+  recorded: "recorded by the National Tax Agency on",
+};
+
+/** One sentence per change in a Japanese trigger — the feed's
+ *  `nta_japan_change_lines`, in the History tab's words. */
+export function ntaJapanChangeLines(changes: RegisterChanges | undefined): string[] {
+  return (changes?.processes ?? []).map((p) => {
+    let line = p.label || "Change";
+    if (p.value) line += `: ${p.value}`;
+    if (p.day) line += `, ${JP_DATE_WORDS[p.basis ?? ""] ?? "on"} ${readableDate(p.day)}`;
+    if (p.successor) line += `; successor corporate number ${p.successor}`;
+    return `${line}.`;
+  });
+}
+
 /** The change lines of a register tier trigger, in its register's words. */
 export function registerTriggerLines(trigger: WatchEntry["trigger"] | undefined): string[] {
   if (trigger?.register === "bodacc") return bodaccChangeLines(trigger.changes);
+  if (trigger?.register === "nta_japan") return ntaJapanChangeLines(trigger.changes);
   if (trigger?.register === "ica_israel") return ilChangeLines(trigger.changes);
   return registerChangeLines(trigger?.changes);
 }
@@ -1236,6 +1279,7 @@ export const REGISTER_FOLLOWED_WORDS: Record<string, string> = {
   ariregister: "e-Business Register open data, daily",
   ica_israel: "Corporations Authority open data, daily",
   bodacc: "BODACC notices, daily",
+  nta_japan: "National Tax Agency corporate number changes, daily",
 };
 const PSC_KINDS = ["individual", "corporate", "legal_person", "withheld", "statement", "unknown"] as const;
 const PSC_OUTCOMES = ["added", "changed", "ceased", "deleted"] as const;
@@ -1296,6 +1340,11 @@ export function triggerSentence(e: WatchEntry): string {
       t.code ? ` (SIREN ${t.code})` : ""
     }.`;
   }
+  if (e.tier === "register" && t.register === "nta_japan") {
+    return `Japan's National Tax Agency recorded a change to this company in ${daysWords(t.cuts)}${
+      t.code ? ` (corporate number ${t.code})` : ""
+    }.`;
+  }
   if (e.tier === "register" && t.register === "ica_israel") {
     return `The Israel Corporations Authority recorded a change to this company in ${daysWords(t.cuts)}${
       t.code ? ` (corporate number ${t.code})` : ""
@@ -1321,6 +1370,9 @@ export function triggerSentence(e: WatchEntry): string {
   if (e.tier === "catch_up") {
     if (t.reason === "register_gap" && t.register === "companies_house") {
       return `The Companies House PSC stream was rejoined live at ${t.before ?? "?"}, so filings before that were not seen; every watched UK company was re-checked.`;
+    }
+    if (t.reason === "register_gap" && t.register === "nta_japan") {
+      return `The National Tax Agency's daily changes after ${t.after ?? "?"} and before ${t.before ?? "?"} were no longer listed when the watcher came to read them, so every watched Japanese company was re-checked.`;
     }
     if (t.reason === "register_gap" && t.register === "ica_israel") {
       return `The Israel Corporations Authority's changes between ${t.after ?? "?"} and ${t.before ?? "?"} could not be read, so every watched Israeli company was re-checked.`;
@@ -1353,6 +1405,9 @@ export function entryHeadline(e: WatchEntry): string {
   const kinds = new Set(e.changes.map((c) => c.kind));
   if (!e.changes.length && e.tier === "register" && e.trigger?.register === "bodacc") {
     return `${name}: notice published in BODACC`;
+  }
+  if (!e.changes.length && e.tier === "register" && e.trigger?.register === "nta_japan") {
+    return `${name}: Japanese register record changed`;
   }
   if (!e.changes.length && e.tier === "register") {
     return `${name}: ${e.trigger?.register === "ica_israel" ? "Israeli" : "Estonian"} register record changed`;
@@ -1456,6 +1511,20 @@ export function tierSentence(t: WatchlistTiers | null): string {
       }. A collective procedure, a conciliation, a removal from the register or a dissolution is escalated; a change of name, a move of the registered office, a sale of a business or another change is re-run; accounts filed, a new establishment and a registration are not. No person is named.`,
     );
   }
+  const jp = t.register_jp;
+  if (jp?.available) {
+    parts.push(
+      `Japan: the National Tax Agency's daily file of changed corporate-number records is read every few hours${
+        jp.last_day ? ` (last read up to ${readableDate(jp.last_day)})` : ""
+      }. A record closed or a trade name struck off is escalated; a change of name or head-office address, a merger or a restored record is re-run. Corrections the NTA makes to its own copy are not.`,
+    );
+    const jpGap = jp.gaps?.length ? jp.gaps[jp.gaps.length - 1] : null;
+    if (jpGap) {
+      parts.push(
+        `On ${readableDate(jpGap.detected_at.slice(0, 10))} some days of Japanese changes were no longer listed, so every watched Japanese company was re-checked instead.`,
+      );
+    }
+  }
   const psc = t.psc;
   if (psc?.available) {
     parts.push(
@@ -1470,7 +1539,7 @@ export function tierSentence(t: WatchlistTiers | null): string {
       );
     }
   }
-  const followed = [reg?.available, il?.available, fr?.available, psc?.available].filter(Boolean).length;
+  const followed = [reg?.available, il?.available, fr?.available, jp?.available, psc?.available].filter(Boolean).length;
   parts.push(
     followed
       ? "No other national register is polled; they are re-fetched only when one of those tiers fires."

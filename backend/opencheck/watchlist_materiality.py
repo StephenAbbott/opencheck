@@ -424,6 +424,26 @@ def bodacc_notice_tier(notice: dict[str, Any]) -> str | None:
     return BODACC_KIND_TIER.get(kind, RECHECK)
 
 
+#: The National Tax Agency's processes (the Japan watchlist ticket, 2 Dec
+#: 2026). A registration record closed or a trade-name registration struck
+#: off ends the record: escalate. A name or head-office address, a record
+#: restored, a merger absorbed or annulled, and a number withdrawn (assigned
+#: twice, or consent to publication withdrawn — an act on the NTA's list, not
+#: an end of the company) are recheck. Pinned to
+#: ``nta_japan_diff.MATERIAL_PROCESSES`` by a test.
+NTA_PROCESS_TIER: dict[str, str] = {
+    "11": RECHECK,
+    "12": RECHECK,
+    "13": RECHECK,
+    "21": ESCALATE,
+    "22": RECHECK,
+    "71": RECHECK,
+    "72": RECHECK,
+    "81": ESCALATE,
+    "99": RECHECK,
+}
+
+
 def register_trigger_tier(trigger: dict[str, Any] | None) -> str:
     """The tier the register tier's own trigger carries."""
     changes = (trigger or {}).get("changes") or {}
@@ -438,6 +458,13 @@ def register_trigger_tier(trigger: dict[str, Any] | None) -> str:
         return max(tiers, key=_RANK.__getitem__, default=NOTE)
     if (trigger or {}).get("register") == "ica_israel":
         return _il_trigger_tier(changes)
+    if (trigger or {}).get("register") == "nta_japan":
+        tiers = [
+            NTA_PROCESS_TIER.get(str(item.get("process")), RECHECK)
+            for item in changes.get("processes") or []
+            if isinstance(item, dict)
+        ]
+        return max(tiers, key=_RANK.__getitem__, default=NOTE)
     tiers = [REGISTER_TRIGGER_TIER.get(k, RECHECK) for k, v in changes.items() if v]
     return max(tiers, key=_RANK.__getitem__, default=NOTE)
 

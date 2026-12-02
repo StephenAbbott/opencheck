@@ -151,6 +151,7 @@ def _tiers(
     register_gaps: list[dict[str, Any]] | None = None,
     psc_gaps: list[dict[str, Any]] | None = None,
     il_gaps: list[dict[str, Any]] | None = None,
+    jp_gaps: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     """What the tiers are doing — for the page's honesty line."""
     from .. import entity_pages as ep
@@ -218,6 +219,15 @@ def _tiers(
             "last_day": watcher.get("fr_last_day"),
             "last_checked_at": watcher.get("fr_last_checked_at"),
             "last_error": watcher.get("fr_last_error"),
+        },
+        # The Japan tier (2 Dec 2026): the National Tax Agency's daily diff
+        # files, keyless — "available" is whether it is switched on.
+        "register_jp": {
+            "available": settings.watchlist_nta_japan_interval_s > 0 and settings.allow_live,
+            "last_day": watcher.get("jp_last_day"),
+            "last_checked_at": watcher.get("jp_last_checked_at"),
+            "last_error": watcher.get("jp_last_error"),
+            "gaps": jp_gaps or [],
         },
         # pKYC stage E, Route 1: the Companies House PSC stream — whether the
         # consumer is on, connected and behind (its own counters are on
@@ -301,7 +311,7 @@ def _list_payload(store: wl.WatchlistStore, th: str, token: str, request: Reques
         "feed_url": f"{_public_api_base(request)}/watch/{token}.atom",
         "tiers": _tiers(
             wl.os_gaps(store)[-3:], wl.ariregister_gaps(store)[-3:], psc_module.psc_gaps(store)[-3:],
-            wl.ica_israel_gaps(store)[-3:],
+            wl.ica_israel_gaps(store)[-3:], wl.nta_japan_gaps(store)[-3:],
         ),
     }
 
@@ -854,6 +864,7 @@ REGISTER_NAMES: dict[str, tuple[str, str]] = {
     "ariregister": ("The Estonian e-Business Register", "registry code"),
     "ica_israel": ("The Israel Corporations Authority", "corporate number"),
     "bodacc": ("BODACC", "SIREN"),
+    "nta_japan": ("Japan's National Tax Agency", "corporate number"),
 }
 
 
@@ -874,8 +885,8 @@ def register_sentence(trig: dict[str, Any]) -> str:
             + (f" (SIREN {code})" if code else "")
             + "."
         )
-    if trig.get("register") == "ica_israel":
-        register, number_words = REGISTER_NAMES["ica_israel"]
+    if trig.get("register") in ("ica_israel", "nta_japan"):
+        register, number_words = REGISTER_NAMES[trig["register"]]
         return (
             f"{register} recorded a change to this company in {_days_words(trig.get('cuts') or [])}"
             + (f" ({number_words} {code})" if code else "")
@@ -1072,6 +1083,11 @@ def _catch_up_sentence(trig: dict[str, Any]) -> str:
             f"The Companies House PSC stream was rejoined live at {trig.get('before')}, so filings before that "
             "were not seen; every watched UK company was re-checked."
         )
+    if trig.get("reason") == "register_gap" and trig.get("register") == "nta_japan":
+        return (
+            f"The National Tax Agency's daily changes after {trig.get('after')} and before {trig.get('before')} "
+            "were no longer listed when the watcher came to read them, so every watched Japanese company was re-checked."
+        )
     if trig.get("reason") == "register_gap" and trig.get("register") == "ica_israel":
         return (
             f"The Israel Corporations Authority's changes between {trig.get('after')} and {trig.get('before')} "
@@ -1116,6 +1132,8 @@ def _entry_headline(entry: dict[str, Any]) -> str:
             return f"{name}: Israeli register record changed"
         if (entry.get("trigger") or {}).get("register") == "bodacc":
             return f"{name}: notice published in BODACC"
+        if (entry.get("trigger") or {}).get("register") == "nta_japan":
+            return f"{name}: Japanese register record changed"
         return f"{name}: Estonian register record changed"
     if not changes and entry["tier"] == wl.TIER_PSC:
         return f"{name}: Companies House PSC register changed"
