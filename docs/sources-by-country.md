@@ -336,7 +336,7 @@ CVR — Det Centrale Virksomhedsregister also names fully liable partners (fuldt
 | Shareholders and registered holders | — no OpenCheck source |
 | Beneficial owners | — no OpenCheck source |
 | Parent company (accounting consolidation) | — no OpenCheck source |
-| Changes over time | — no OpenCheck source |
+| Changes over time | National Tax Agency — Corporate Number (Japan) (`nta_japan`; read from an index OpenCheck builds; PDL-1.0) |
 
 ### South Korea (KR)
 
