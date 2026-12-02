@@ -1843,6 +1843,13 @@ class WatcherState:
     fr_queued: int = 0
     fr_unavailable: int = 0  # SIREN reads BODACC did not answer
     fr_last_error: str | None = None
+    jp_last_day: str | None = None  # the NTA diff tier's watermark (file day)
+    jp_last_checked_at: str | None = None
+    jp_days_read: int = 0
+    jp_queued: int = 0
+    jp_gaps: int = 0
+    jp_last_gap_at: str | None = None
+    jp_last_error: str | None = None
     # pKYC stage E, Route 1 — the Companies House PSC stream tier. Counts
     # only: events the hook saw, how many touched a watched company, re-runs
     # queued, filings folded into a pending re-run, stream gaps answered.
@@ -2903,6 +2910,228 @@ def bodacc_tick(client: Any | None = None, *, force: bool = False, today: str | 
     return out
 
 
+# ---------------------------------------------------------------------------
+# Tier 3 — the National Tax Agency's daily diff, Japan (2 Dec 2026)
+# ---------------------------------------------------------------------------
+#
+# The Japan watchlist ticket (split from the History tab, decision D). The NTA
+# publishes one keyless file per business day of every corporate-number
+# record updated that day; Stephen chose the files over the Web-API's
+# ``/4/diff`` (2 Dec 2026), so no application ID is used here. The watermark
+# is the last file's day; a file is read once. The page lists the last forty
+# files: a watermark older than the oldest is a gap and a catch-up.
+
+NTA_JAPAN_DAY_KEY = "nta_japan_last_day"
+NTA_JAPAN_CHECKED_KEY = "nta_japan_checked_at"
+NTA_JAPAN_GAPS_KEY = "nta_japan_gaps"
+#: GLEIF's registration authorities for Japan: RA000412 files the 12-digit
+#: 会社法人等番号 (the corporate number with its check digit prefixed),
+#: RA001075 the 13-digit corporate number itself.
+NTA_JAPAN_RA_CODES = frozenset({"RA000412", "RA001075"})
+
+
+def watch_jp_number(row: dict[str, Any]) -> str | None:
+    """A watch's 13-digit corporate number: GLEIF's ``registeredAs`` under a
+    Japanese authority, else the ``JP-JCN`` identifier the baseline lookup
+    read. None for any other company."""
+    facts = row.get("gleif_facts") or {}
+    if facts.get("registered_at") in NTA_JAPAN_RA_CODES:
+        number = identifiers.japanese_corporate_number(facts.get("registered_as"))
+        if number:
+            return number
+    identifiers_ = (row.get("snapshot") or {}).get("identifiers") or {}
+    value = identifiers_.get("JP-JCN")
+    return identifiers.japanese_corporate_number(value) if value else None
+
+
+def watched_jp_numbers(store: "WatchlistStore") -> dict[str, dict[str, str]]:
+    """``corporate number → {LEI: the day it was first watched}``."""
+    out: dict[str, dict[str, str]] = {}
+    with store._conn() as conn:
+        rows = conn.execute(
+            "SELECT lei, added_at, gleif_facts_json, snapshot_json FROM watches"
+        ).fetchall()
+    for r in rows:
+        number = watch_jp_number(
+            {
+                "gleif_facts": json.loads(r["gleif_facts_json"]) if r["gleif_facts_json"] else None,
+                "snapshot": json.loads(r["snapshot_json"]) if r["snapshot_json"] else None,
+            }
+        )
+        if not number:
+            continue
+        day = str(r["added_at"] or "")[:10]
+        leis = out.setdefault(number, {})
+        if r["lei"] not in leis or day < leis[r["lei"]]:
+            leis[r["lei"]] = day
+    return out
+
+
+#: How a date is worded beside a Japanese change, by its basis: a registered
+#: body's ``changeDate`` is the day the change was registered (the History
+#: tab's decision B).
+JP_DATE_WORDS: dict[str, str] = {
+    "registered": "as registered on",
+    "effective": "on",
+    "recorded": "recorded by the National Tax Agency on",
+}
+
+
+def nta_japan_change_lines(changes: dict[str, Any]) -> list[str]:
+    """One sentence per change in a Japanese trigger, in the History tab's
+    words."""
+    lines: list[str] = []
+    for item in changes.get("processes") or []:
+        if not isinstance(item, dict):
+            continue
+        line = str(item.get("label") or "Change")
+        if item.get("value"):
+            line += f": {item['value']}"
+        if item.get("day"):
+            line += f", {JP_DATE_WORDS.get(str(item.get('basis')), 'on')} {ui_date(item['day'])}"
+        if item.get("successor"):
+            line += f"; successor corporate number {item['successor']}"
+        lines.append(line + ".")
+    return lines
+
+
+def nta_japan_gaps(store: "WatchlistStore") -> list[dict[str, Any]]:
+    return _register_gaps(store, NTA_JAPAN_GAPS_KEY)
+
+
+def _record_nta_japan_gap(
+    store: "WatchlistStore", numbers: dict[str, dict[str, str]], after: str, before: str
+) -> int:
+    gap = {"after": after, "before": before, "detail": "no longer listed", "detected_at": _now_iso()}
+    store.set_meta(NTA_JAPAN_GAPS_KEY, json.dumps((nta_japan_gaps(store) + [gap])[-ARIREGISTER_GAPS_KEPT:]))
+    trigger = {"tier": TIER_CATCHUP, "reason": "register_gap", "register": "nta_japan",
+               "after": after, "before": before}
+    queued = 0
+    for lei in sorted({lei for leis in numbers.values() for lei in leis}):
+        if store.enqueue(lei, TIER_CATCHUP, trigger):
+            queued += 1
+    log.warning(
+        "watchlist: Japanese diff days after %s and before %s are no longer listed; queued %d catch-up re-run%s",
+        after, before, queued, "" if queued == 1 else "s",
+    )
+    _bump(jp_gaps=1, jp_last_gap_at=gap["detected_at"])
+    return queued
+
+
+def nta_japan_tick(client: Any | None = None, *, force: bool = False, today: str | None = None) -> dict[str, Any]:
+    """Read the NTA's daily diff files published since the last one read and
+    queue a re-run for each watched Japanese company with a material change.
+    Runs on a thread.
+
+    The first run marks the newest listed day and starts from the next one:
+    changes from before the tier existed are not news. Files are read oldest
+    first; the watermark moves past a day only once it was read, so a file
+    that did not download is read again next time. A row dated before a
+    company was watched is not news for that watch. A watermark older than
+    the oldest listed file is a gap: a catch-up re-run of every watched
+    Japanese company.
+    """
+    import httpx
+
+    from .config import get_settings
+    from .sources import nta_japan_diff as diff
+
+    out: dict[str, Any] = {"days": 0, "rows": 0, "queued": 0}
+    settings = get_settings()
+    interval = settings.watchlist_nta_japan_interval_s
+    if interval <= 0 or not settings.allow_live:
+        return {**out, "skipped": "disabled"}
+    store = get_store()
+    if store is None:
+        return out
+    now = datetime.now(UTC)
+    if not force:
+        last_checked = store.get_meta(NTA_JAPAN_CHECKED_KEY)
+        if last_checked is not None:
+            try:
+                then = datetime.strptime(last_checked, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=UTC)
+            except ValueError:
+                then = None
+            if then is not None and (now - then).total_seconds() < interval:
+                return {**out, "skipped": "not due"}
+    today = today or now.date().isoformat()
+    store.set_meta(NTA_JAPAN_CHECKED_KEY, _now_iso())
+    _bump(jp_last_checked_at=_now_iso())
+    last = store.get_meta(NTA_JAPAN_DAY_KEY)
+    numbers = watched_jp_numbers(store)
+    if not numbers:
+        # Nothing Japanese is watched: move on without downloading. A file
+        # dated before a watch is added is not news for it anyway.
+        mark = (date.fromisoformat(today) - timedelta(days=1)).isoformat()
+        if last is None or mark > last:
+            store.set_meta(NTA_JAPAN_DAY_KEY, mark)
+            _bump(jp_last_day=mark)
+        return out
+    own_client = client is None
+    client = client or httpx.Client(follow_redirects=True, headers={"User-Agent": diff.USER_AGENT})
+    try:
+        try:
+            _token, files = diff.fetch_listing(client)
+        except diff.NtaDiffUnavailable as exc:
+            _bump(jp_last_error=exc.detail)
+            return {**out, "error": exc.detail}
+        if last is None:
+            newest = files[-1][0]
+            store.set_meta(NTA_JAPAN_DAY_KEY, newest)
+            _bump(jp_last_day=newest, jp_last_error=None)
+            return {**out, "started": newest}
+        days = [day for day, _ in files if day > last]
+        listed = {day for day, _ in files}
+        if days and last not in listed and last < files[0][0]:
+            out["catch_up_queued"] = _record_nta_japan_gap(store, numbers, last, files[0][0])
+            out["gaps"] = 1
+        per_lei: dict[str, tuple[str, list[str], list[dict[str, Any]]]] = {}
+        read_up_to = last
+        for day in days:
+            try:
+                rows = diff.fetch_day(client, day)
+            except diff.NtaDiffUnavailable as exc:
+                _bump(jp_last_error=exc.detail)
+                out["error"] = exc.detail
+                break
+            out["days"] += 1
+            for row in rows:
+                watchers = numbers.get(str(row.get("number") or ""))
+                if not watchers or not diff.material(row):
+                    continue
+                out["rows"] += 1
+                item = diff.trigger_item(row)
+                for lei, added in watchers.items():
+                    if day < added:
+                        continue  # updated before this company was watched
+                    number, cuts, items = per_lei.setdefault(lei, (row["number"], [], []))
+                    if day not in cuts:
+                        cuts.append(day)
+                    items.append(item)
+            read_up_to = day
+        for lei, (number, cuts, items) in sorted(per_lei.items()):
+            trigger = {
+                "tier": TIER_REGISTER,
+                "register": "nta_japan",
+                "code": number,
+                "cuts": cuts,
+                "changes": {"processes": items},
+            }
+            if store.enqueue(lei, TIER_REGISTER, trigger):
+                out["queued"] += 1
+        store.set_meta(NTA_JAPAN_DAY_KEY, read_up_to)
+        _bump(jp_last_day=read_up_to, jp_days_read=out["days"], jp_queued=out["queued"])
+        if "error" not in out:
+            _bump(jp_last_error=None)
+        if out["queued"]:
+            log.info("watchlist: the National Tax Agency recorded changes to %d watched compan%s",
+                     out["queued"], "y" if out["queued"] == 1 else "ies")
+        return out
+    finally:
+        if own_client:
+            client.close()
+
+
 def register_change_lines_for(trigger: dict[str, Any]) -> list[str]:
     """The trigger's change lines, in its register's words."""
     changes = trigger.get("changes") or {}
@@ -2910,6 +3139,8 @@ def register_change_lines_for(trigger: dict[str, Any]) -> list[str]:
         return bodacc_change_lines(changes)
     if trigger.get("register") == "ica_israel":
         return il_change_lines(changes)
+    if trigger.get("register") == "nta_japan":
+        return nta_japan_change_lines(changes)
     return register_change_lines(changes)
 
 
@@ -3177,6 +3408,7 @@ async def tick() -> dict[str, Any]:
         out["register"] = await asyncio.to_thread(ariregister_tick)
         out["register_il"] = await asyncio.to_thread(ica_israel_tick)
         out["register_fr"] = await asyncio.to_thread(bodacc_tick)
+        out["register_jp"] = await asyncio.to_thread(nta_japan_tick)
         for item in await asyncio.to_thread(store.take_pending, settings.watchlist_reruns_per_tick):
             await rerun(item["lei"], item["tier"], item["trigger"])
             out["reruns"] += 1

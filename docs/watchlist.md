@@ -325,6 +325,35 @@ official bulletin, published 1 notice about this company on 2026-11-10 (SIREN
 published in BODACC 2026-11-10)." `/watchstats` carries `fr_*` counters and
 the tier line `register_fr`.
 
+**Tier 3 — Japan's National Tax Agency (the Japan watchlist ticket, 2 Dec
+2026).** The NTA publishes, keyless, one signed zip per business day of every
+corporate-number record updated that day (差分データ, about 2,100 rows; the
+last 40 files are listed on the Corporate Number Publication Site). Stephen
+chose these files over the Web-API's `/4/diff`: the same rows, with no
+application ID and no question under the Web-API's terms on bulk volume.
+`nta_japan_tick` (in the worker's tick, on a thread, every
+`OPENCHECK_WATCHLIST_NTA_JAPAN_INTERVAL_S`, six hours by default, only with
+live calls allowed, and only when a Japanese company is watched) reads the
+download page, then each file after its watermark (`meta.nta_japan_last_day`)
+oldest first, reading the page again before each file for a fresh form token
+(`sources/nta_japan_diff.py`). The first run only marks the newest listed day.
+The watermark moves past a day only once its file was read; a watermark older
+than the oldest listed file is a gap, answered by a catch-up re-run of every
+watched Japanese company. A row is reported when its process is material
+(`MATERIAL_PROCESSES`: 11 name, 12/13 address in Japan or abroad, 21 closed,
+22 restored, 71 absorbed by merger, 72 merger annulled, 81 trade-name
+registration struck off, 99 number withdrawn) and it is not a correction
+(`correct` = 1 — the History tab's rule); 01 (a number assigned) is a new
+body, never news about a watched one, and a file dated before the company was
+watched is skipped. A watch's corporate number is GLEIF's `registeredAs` under
+RA000412 (the 12-digit 会社法人等番号 with its check digit prefixed) or
+RA001075, else the baseline's `JP-JCN`. The trigger lists each change in the
+History tab's words (`{process, label, value, day, basis, updated,
+successor}`): "Name changed (商号又は名称の変更): 新名株式会社, as registered on
+28 Nov 2026." The signature is not checked on the server (no gpg in the
+image; the file comes over HTTPS from the NTA's own host). `/watchstats`
+carries `jp_*` counters and the tier line `register_jp`.
+
 **Tier 4 — the Companies House PSC stream (pKYC stage E, Route 1).** The
 UK is the one register OpenCheck consumes as a push feed: the PSC graph has
 been live-fed from Companies House's own stream since Phases 184–189, and
@@ -797,6 +826,17 @@ wins, and a kind the table does not know is recheck):
 | change of name, seat transfer, universal transfer of assets | recheck |
 | business sold, business acquired, other modification, withdrawn notice | recheck |
 | accounts filed, establishment created, registration | not queued |
+
+A Japanese trigger is graded by its processes (`NTA_PROCESS_TIER`; the
+highest wins). A withdrawn number (99) is recheck, not escalate: the NTA
+withdraws a number assigned twice, or one whose body withdrew its consent to
+publication, which says nothing about the company's standing.
+
+| NTA process | Tier |
+|---|---|
+| 21 registration record closed, 81 trade-name registration struck off | escalate |
+| 11 name, 12/13 head-office address, 22 restored, 71 merger, 72 merger annulled, 99 withdrawn | recheck |
+| 01 number assigned, any correction | not queued |
 
 ### The PSC tier's own trigger (Tier 4)
 

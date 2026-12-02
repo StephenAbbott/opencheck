@@ -166,6 +166,11 @@ class Settings(BaseSettings):
     watchlist_bodacc_interval_s: float = Field(
         default=21600.0, alias="OPENCHECK_WATCHLIST_BODACC_INTERVAL_S"
     )
+    # The Japan tier: how often the National Tax Agency's diff page is read
+    # for new daily files (one a business day). 0 disables the tier.
+    watchlist_nta_japan_interval_s: float = Field(
+        default=21600.0, alias="OPENCHECK_WATCHLIST_NTA_JAPAN_INTERVAL_S"
+    )
 
     # --- The daily changes list (shadow; opencheck/daily_changes.py) ---
     # SQLite file holding each day's graded GLEIF and OpenSanctions changes

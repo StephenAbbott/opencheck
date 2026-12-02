@@ -2275,8 +2275,23 @@ otherwise:
   `changeDate` is the day the change was registered: basis `RECORDED`,
   worded "as registered" (B). History begins 5 Oct 2015. The frontend
   shows `NTA_API_NOTICE` (pinned to `API_NOTICE` by
-  `test_nta_japan_history.py`) in the register note. The watchlist from
-  `/4/diff` is a later ticket (D).
+  `test_nta_japan_history.py`) in the register note.
+- **The watchlist reads the public daily diff files, not `/4/diff`** (the
+  Japan watchlist ticket, Stephen, 2 Dec 2026: keyless, the same rows, no
+  application ID). `sources/nta_japan_diff.py` + `nta_japan_tick` in
+  `watchlist.py`, a register-tier feed (`register: "nta_japan"`). The diff
+  page's form token belongs to one request, so the page is read again before
+  every file; the Unicode CSV list is the `id="csv-unicode"` section, dated
+  in 令和 (`reiwa_day`). Material = `MATERIAL_PROCESSES` and not `correct`;
+  01 is never news; a file dated before the watch is skipped; the watermark
+  (`meta.nta_japan_last_day`) moves only past a file read; a watermark older
+  than the 40 listed files is a `register_gap` catch-up. Nothing is
+  downloaded while no Japanese company is watched. Words are the History
+  tab's (`timeline.nta_japan.process_words`, `NAME_WORDS`, `ADDRESS_WORDS`);
+  `JP_DATE_WORDS` is copied in `lib/watchlist.ts` and parsed by
+  `test_watchlist_nta_japan.py`. Tiers `NTA_PROCESS_TIER`: 21 and 81
+  escalate, the rest recheck (99 too: a number assigned twice or published
+  without consent). No signature check (no gpg in the image).
 - Licence `PDL-1.0` (the Digital Agency's Public Data License, CC BY 4.0
   compatible). After merge, run `refresh-nta-japan-index` once by hand:
   until the asset exists `covers_lei` is False and the source is never
