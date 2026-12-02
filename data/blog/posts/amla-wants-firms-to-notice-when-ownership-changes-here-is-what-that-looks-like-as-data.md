@@ -60,10 +60,6 @@ Take the most common change AMLA’s examples describe: a company gets a new par
 
 A caveat: records from GLEIF show accounting consolidation, not shareholdings, and name no people. A new consolidating parent is a change in corporate ownership and structure, not a beneficial ownership declaration. The same statement shapes carry beneficial owners from registers that publish them.
 
-Take the most common change AMLA’s examples describe: a company gets a new parent. In BODS that is two statements, not an overwrite. The relationship to the old parent gets a closed statement, dated by the record that replaced it. The relationship to the new parent is published as new. Nothing is lost: anyone reading the series can see who the parent was on any day, and when the record changed.
-
-A caveat: records from GLEIF show accounting consolidation, not shareholdings, and name no people. A new consolidating parent is a change in corporate ownership and structure, not a beneficial ownership declaration. The same statement shapes carry beneficial owners from registers that publish them.
-
 ## What OpenCheck does with it
 
 ![](/blog/media/amla-wants-firms-to-notice-when-ownership-changes-here-is-what-that-looks-like-as-data/03.webp)
