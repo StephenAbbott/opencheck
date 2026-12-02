@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 666** — OpenCheck now reads France's lobbying register (the HATVP's register of interest representatives), as context on a French company.
+**Latest: Phase 667** — The Nigeria CAC example set now carries the register's 1 December 2026 filings, read in a browser because the register refuses scripts.
 
 → [Full development history](docs/status.md)
 
