@@ -14,8 +14,8 @@ Data generated 2026-12-02T08:40:00+00:00; sentences rendered as of 2026-12-02. *
 | `public_with_registration_or_justification` | — |
 | `legitimate_interest` | AT, BE, BM, VG, BG, KY, DK, FR, DE, IE, LT, LU, MT, NO, SK, SI, TC |
 | `restricted_no_lia_route_yet` | AI, IT, NL, PL, PT, RO, ES, SE |
-| `authorities_and_obliged_entities_only` | AR, BZ, CO, CR, HR, CY, CZ, EC, FI, GR, GG, HU, IM, IL, JE, LI, MA, NI, PA, PY, PE, SG, CH, TW, UY |
-| `no_register` | AU, BO, CL, SV, GT, HN, JP, MX, NZ, KR, US |
+| `authorities_and_obliged_entities_only` | AR, BZ, CO, CR, HR, CY, CZ, EC, FI, GR, GG, HU, IM, IL, JE, LI, MA, NI, PA, PY, PE, SG, CH, TW, US, UY |
+| `no_register` | AU, BO, CL, SV, GT, HN, JP, MX, NZ, KR |
 | `in_progress` | — |
 | *not yet recorded* | AF, AL, DZ, AD, AO, AG, AM, AW, AZ, BS, BH, BD, BB, BY, BJ, BT, BA, BR, BN, BF, BI, CV, KH, CM, CF, TD, CN, KM, CG, CK, CU, CW, CI, KP, CD, DJ, DM, DO, EG, GQ, ER, SZ, ET, FJ, GA, GM, GE, GH, GD, GN, GW, GY, HT, VA, HK, IS, IN, IR, IQ, JM, JO, KZ, KE, KI, KW, KG, LA, LB, LS, LR, LY, MO, MG, MW, MY, MV, ML, MH, MR, MU, FM, MD, MC, MN, ME, MS, MZ, MM, NA, NR, NP, NE, NU, MK, OM, PK, PW, PS, PG, PH, QA, RU, RW, KN, LC, VC, WS, SM, SA, SN, RS, SC, SL, SX, SB, SO, ZA, SS, LK, SD, SR, SY, ST, TJ, TZ, TH, TL, TG, TO, TT, TN, TM, TV, TR, UG, AE, UZ, VU, VE, VN, YE, ZM, ZW |
 
@@ -4148,26 +4148,27 @@ Data generated 2026-12-02T08:40:00+00:00; sentences rendered as of 2026-12-02. *
 | OpenCheck source (note) | companies_house, bods_uk_psc |
 | Sources | https://www.gov.uk/guidance/people-with-significant-control-pscs |
 
-### United States (US) — verified 2026-09-18
+### United States (US) — verified 2026-12-02
 
-> United States keeps no central register of beneficial owners. OpenCheck reads beneficial owners from DLCP — Department of Licensing and Consumer Protection Corporations Division (Washington, DC).
+> Beneficial Ownership Information System (BOIS) is open to authorities and obliged entities only, since 1 Jan 2024. Filings are self-declared and not checked. OpenCheck reads beneficial owners from DLCP — Department of Licensing and Consumer Protection Corporations Division (Washington, DC).
 
 | Field | Value |
 |---|---|
 | Groups | OpenCheck source |
 | BO register | Beneficial Ownership Information System (BOIS) |
-| Access | `no_register` |
-| Access since / next change | — / — |
+| Access | `authorities_and_obliged_entities_only` |
+| Access since / next change | 2024-01-01 / — |
 | Threshold wording | — |
 | Fields published | — |
 | Reporting basis | — |
 | Covers | — |
-| Verification | — |
+| Verification | self_declared |
 | 6AMLD LIA / BORIS | Not applicable / Not applicable |
 | 6AMLD details | FinCEN domestic BO reporting ended ~Aug 2026; SEC 13D 5% disclosure for listed issuers only. |
-| Next FATF/FSRB assessment | FATF / APG / CFATF; onsite 2026-02-01; plenary 2026-10-01 |
+| Next FATF/FSRB assessment | FATF / APG / CFATF; onsite —; plenary 2026-10-01 |
 | OpenCheck reads | `ct_sots`, `dlcp_dc` (BO), `ny_dos`, `pa_dos`, `sunbiz_florida` |
 | OpenCheck source (note) | sec_edgar |
+| Notes | FATF/APG/CFATF MER (Dec 2026, on-site March 2026): IO.5 Low, R.24 PC, R.25 PC. FinCEN's BOI registry under the Corporate Transparency Act covers only foreign-created companies registered to do business in a US state, which do not report US persons as beneficial owners; US-formed entities were exempted by the March 2025 interim final rule, made permanent by a final rule effective 14 August 2026. No verification. State registries collect no BO information. Authorities rely on financial institutions' CDD (25% equity plus one control person), tax records and subpoenas. |
 
 ### Uruguay (UY) — verified 2026-11-23
 

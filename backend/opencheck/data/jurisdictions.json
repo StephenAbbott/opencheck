@@ -9490,14 +9490,14 @@
       "bo_register": {
         "name": "Beneficial Ownership Information System (BOIS)",
         "url": null,
-        "access": "no_register",
-        "access_since": null,
+        "access": "authorities_and_obliged_entities_only",
+        "access_since": "2024-01-01",
         "next_change_expected": null,
         "threshold_wording": null,
         "fields_published": [],
         "reporting_basis": null,
         "covers": [],
-        "verification": null,
+        "verification": "self_declared",
         "verification_note": null,
         "amld6_lia": "Not applicable",
         "amld6_details": "FinCEN domestic BO reporting ended ~Aug 2026; SEC 13D 5% disclosure for listed issuers only.",
@@ -9517,12 +9517,12 @@
       },
       "fatf": {
         "body": "FATF / APG / CFATF",
-        "onsite": "2026-02-01",
+        "onsite": null,
         "plenary": "2026-10-01"
       },
       "opencheck_source_note": "sec_edgar",
-      "notes": null,
-      "last_verified": "2026-09-18",
+      "notes": "FATF/APG/CFATF MER (Dec 2026, on-site March 2026): IO.5 Low, R.24 PC, R.25 PC. FinCEN's BOI registry under the Corporate Transparency Act covers only foreign-created companies registered to do business in a US state, which do not report US persons as beneficial owners; US-formed entities were exempted by the March 2025 interim final rule, made permanent by a final rule effective 14 August 2026. No verification. State registries collect no BO information. Authorities rely on financial institutions' CDD (25% equity plus one control person), tax records and subpoenas.",
+      "last_verified": "2026-12-02",
       "sources": [],
       "notion_page_id": "3df7f3dc-2928-8176-a287-dd8d6b4f0130"
     },

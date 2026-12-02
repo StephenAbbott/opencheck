@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 667** — The Nigeria CAC example set now carries the register's 1 December 2026 filings, read in a browser because the register refuses scripts.
+**Latest: Phase 668** — The jurisdictions table now records FinCEN's Beneficial Ownership Information System for the United States, open to authorities and obliged entities since 1 January 2024.
 
 → [Full development history](docs/status.md)
 
