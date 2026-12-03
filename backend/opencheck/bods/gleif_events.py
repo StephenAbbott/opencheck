@@ -118,7 +118,10 @@ def event_day(value: Any) -> str | None:
     * a UTC timestamp (``Z`` / ``+00:00``) at or after 12:00 is the next day —
       local midnight east of UTC, stored as UTC (see the module docstring);
     * a timestamp with any other offset keeps its own date;
-    * anything unreadable is ``None``, never a guess.
+    * anything unreadable is ``None``, never a guess — including a day past
+      9999-12-31, which is where a UTC afternoon on GLEIF's end-of-time
+      placeholder lands (the December 2026 BODS series edition stopped on
+      one: Python cannot represent the day after).
     """
     raw = str(value or "").strip()
     if len(raw) < 10:
@@ -135,6 +138,8 @@ def event_day(value: Any) -> str | None:
         return None
     offset = stamp.utcoffset()
     if (offset is None or offset == timedelta(0)) and stamp.hour >= 12:
+        if day == date.max:
+            return None
         day = day + timedelta(days=1)
     return day.isoformat()
 
