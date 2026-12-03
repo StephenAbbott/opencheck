@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 675** — The monthly GLEIF mirror is rebuilt from the first Golden Copy publish of the month, whenever GitHub starts the job.
+**Latest: Phase 676** — GLEIF relationship dates on the 9999-12-31 placeholder are read as no date instead of crashing the monthly BODS series build.
 
 → [Full development history](docs/status.md)
 
