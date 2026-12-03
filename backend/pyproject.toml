@@ -132,6 +132,10 @@ dev = [
     # Inspect the tagged-PDF structure in test_reporting_html.py's render test
     # (Lang / MarkInfo / StructTreeRoot). WeasyPrint itself is a runtime dep.
     "pikepdf>=9",
+    # The .rete round trip in test_build_rete_file.py (the ticket "Investigate
+    # Rete for RDF"). Pinned: Rete's format may change before 1.0, and the
+    # published files name the version that wrote them.
+    "rete-graph==0.7.10",
 ]
 
 [build-system]

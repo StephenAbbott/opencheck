@@ -1,0 +1,116 @@
+name: Publish a Rete file and dataset card beside a dataset release
+
+# Builds a Rete (.rete) RDF file from a dataset release's N-Quads file and
+# adds it to that release with a small JSON manifest naming the Rete version
+# that wrote it, then writes the release's dataset-card.json from its
+# manifest.json. Run by hand, once per release (the Azerbaijani Laundromat,
+# then Estonia).
+#
+# A convenience, never the record (the ticket "Investigate Rete for RDF",
+# Stephen's decisions of 3 Dec 2026): the .nq.gz stays the RDF record and
+# the BODS JSON Lines file the record of everything; the release's licence
+# file covers the .rete unchanged; Rete is highly experimental until 1.0, and
+# a format change means rebuilding the current release only.
+# `backend/scripts/build_rete_file.py` refuses, and nothing is uploaded, when
+# `rete verify` fails, the quad count differs from the N-Quads line count, or
+# a starter query answers nothing.
+#
+# The rete CLI comes from its published image, pinned by digest (rete 0.7.10).
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag, e.g. dataset-estonia-2026-10-25"
+        required: true
+        type: string
+      source:
+        description: "The release's N-Quads asset, e.g. estonia-2026-10-25.nq.gz"
+        required: true
+        type: string
+      memory_budget_mb:
+        description: "rete build --memory-budget-mb"
+        required: false
+        default: "4096"
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-rete-file-${{ inputs.tag }}
+  cancel-in-progress: false
+
+env:
+  RETE_IMAGE: ghcr.io/caviri/rete-cli@sha256:d23bb5ac6fc2601eba471336c0498b12f7f851a272f556987e5754758af39c62
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: write # required to upload the release assets
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      GITHUB_REPOSITORY: ${{ github.repository }}
+      TAG: ${{ inputs.tag }}
+      SOURCE: ${{ inputs.source }}
+      BUDGET: ${{ inputs.memory_budget_mb }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false # uploads use GH_TOKEN; nothing pushes
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+
+      - name: Take the rete CLI from its image (pinned by digest)
+        run: |
+          docker pull "$RETE_IMAGE"
+          id=$(docker create "$RETE_IMAGE")
+          docker cp "$id:/usr/local/bin/rete" "$RUNNER_TEMP/rete"
+          docker rm "$id"
+          chmod +x "$RUNNER_TEMP/rete"
+          "$RUNNER_TEMP/rete" --version
+          echo "RETE_BIN=$RUNNER_TEMP/rete" >> "$GITHUB_ENV"
+
+      - name: Download the release's N-Quads file and manifest
+        run: |
+          case "$SOURCE" in
+            *.nq.gz) ;;
+            *) echo "::error::source must be a .nq.gz asset"; exit 2 ;;
+          esac
+          case "$BUDGET" in
+            ''|*[!0-9]*) echo "::error::memory_budget_mb must be a number"; exit 2 ;;
+          esac
+          gh release download "$TAG" -p "$SOURCE" -p manifest.json -D "$RUNNER_TEMP"
+
+      - name: Build the .rete file
+        run: |
+          base="${SOURCE%.nq.gz}"
+          echo "BASE=$base" >> "$GITHUB_ENV"
+          python backend/scripts/build_rete_file.py \
+            "$RUNNER_TEMP/$SOURCE" "$RUNNER_TEMP/$base.rete" \
+            --manifest "$RUNNER_TEMP/manifest.json" --tag "$TAG" \
+            --repo "$GH_REPO" --rete "$RETE_BIN" --memory-budget-mb "$BUDGET"
+          cat "$RUNNER_TEMP/$base.rete.json"
+
+      - name: Add the file and its manifest to the release
+        run: |
+          # The manifest goes up last, so a release never names a .rete it lacks.
+          bash backend/scripts/replace_release_asset.sh "$TAG" \
+            "$RUNNER_TEMP/$BASE.rete" "$BASE.rete"
+          bash backend/scripts/replace_release_asset.sh "$TAG" \
+            "$RUNNER_TEMP/$BASE.rete.json" "$BASE.rete.json"
+
+      - name: Write and add the dataset card
+        run: |
+          # Read the asset list after the uploads, so the card lists the .rete.
+          mapfile -t assets < <(gh api "repos/$GH_REPO/releases/tags/$TAG" --jq '.assets[].name' \
+            | grep -vx 'dataset-card.json')
+          python backend/scripts/build_dataset_card.py "$RUNNER_TEMP/manifest.json" \
+            --tag "$TAG" --repo "$GH_REPO" --assets "${assets[@]}" \
+            --out "$RUNNER_TEMP/dataset-card.json"
+          bash backend/scripts/replace_release_asset.sh "$TAG" \
+            "$RUNNER_TEMP/dataset-card.json" dataset-card.json
