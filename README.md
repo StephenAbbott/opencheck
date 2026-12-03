@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 678** — The Estonia and Azerbaijani Laundromat dataset releases gain an experimental Rete file for SPARQL with no server and a dataset card generated from each release's manifest.
+**Latest: Phase 679** — Tax and VAT numbers stay on a statement but no longer join two records, so a VAT group's shared number cannot merge unrelated companies.
 
 → [Full development history](docs/status.md)
 
