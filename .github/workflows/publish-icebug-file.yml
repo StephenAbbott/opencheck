@@ -1,0 +1,88 @@
+name: Publish an icebug-disk graph beside a dataset release
+
+# Builds an icebug-disk graph (Parquet CSR, `.icebug.zip`) from a dataset
+# release's BODS JSON Lines file and adds it to that release, with a small
+# JSON manifest naming the icebug-format and bods-neo4j versions that wrote
+# it. Run by hand, once per release (Estonia, the Azerbaijani Laundromat).
+#
+# Experimental, and a convenience, never the record (the ticket "Investigate
+# Icebug for graph analysis", decisions of 3 Dec 2026): one node per BODS
+# record with a `referent_id` column, the bods-neo4j relationship families as
+# edge tables. The BODS JSON Lines file stays canonical and the release's
+# licence file covers the export unchanged. `build_icebug_dir.py` refuses, and
+# nothing is uploaded, when an edge names a party with no node or a family's
+# count differs from the bods-neo4j CSV. icebug-format is installed here only;
+# it is never a dependency of the OpenCheck backend.
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag, e.g. dataset-estonia-2026-10-25"
+        required: true
+        type: string
+      source:
+        description: "The release's BODS JSON Lines asset, e.g. estonia-2026-10-25.jsonl.gz"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-icebug-file-${{ inputs.tag }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: write # required to upload the release assets
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      GITHUB_REPOSITORY: ${{ github.repository }}
+      DO_NOT_TRACK: "1"
+      TAG: ${{ inputs.tag }}
+      SOURCE: ${{ inputs.source }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false # uploads use GH_TOKEN; nothing pushes
+
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+
+      # The script reads the backend's own lifecycle, officer-role and
+      # referent-group rules, so it runs in the backend's environment; the two
+      # graph packages are added to that environment for this job only.
+      - name: Install the backend, icebug-format and bods-neo4j (pinned)
+        working-directory: backend
+        run: |
+          uv sync
+          uv pip install "icebug-format==1.1.0" \
+            "bods-neo4j @ git+https://github.com/StephenAbbott/bods-neo4j.git@aeb8346c64999354df05478c3bcf107784144c29"
+
+      - name: Download the release's BODS file
+        run: |
+          case "$SOURCE" in
+            *.jsonl.gz) ;;
+            *) echo "::error::source must be a .jsonl.gz asset"; exit 2 ;;
+          esac
+          gh release download "$TAG" -p "$SOURCE" -D "$RUNNER_TEMP"
+
+      - name: Build the .icebug.zip
+        working-directory: backend
+        run: |
+          base="${SOURCE%.gz}"; base="${base%.jsonl}"; base="${base%.bods}"
+          echo "BASE=$base" >> "$GITHUB_ENV"
+          PATH="$PWD/.venv/bin:$PATH" .venv/bin/python scripts/build_icebug_dir.py \
+            "$RUNNER_TEMP/$SOURCE" "$RUNNER_TEMP/$base.icebug.zip"
+          cat "$RUNNER_TEMP/$base.icebug.json"
+
+      - name: Add the file and its manifest to the release
+        run: |
+          # The manifest goes up last, so a release never names a file it lacks.
+          bash backend/scripts/replace_release_asset.sh "$TAG" \
+            "$RUNNER_TEMP/$BASE.icebug.zip" "$BASE.icebug.zip"
+          bash backend/scripts/replace_release_asset.sh "$TAG" \
+            "$RUNNER_TEMP/$BASE.icebug.json" "$BASE.icebug.json"
