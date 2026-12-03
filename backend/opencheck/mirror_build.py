@@ -220,6 +220,50 @@ def _latest_publish() -> dict:
     return resp.json()["data"][0]
 
 
+#: How many pages of ``PUBLISHES_API`` (ten publishes each, three a day) the
+#: month-start search reads before giving up: about seven weeks.
+MONTH_START_MAX_PAGES = 15
+
+
+def month_start_publish(month: str, *, get=None) -> dict:
+    """The first Golden Copy publish of ``month`` (``YYYY-MM``): the earliest
+    one dated the 1st. The monthly rebuild reads this one rather than the
+    latest, so that a schedule GitHub starts late (the 1 Dec 2026 run began on
+    2 Dec at 03:20 UTC) still builds the mirror the BODS series is dated by.
+    GLEIF keeps every publish listed, newest first, ten to a page
+    (``page[size]`` is ignored; ``page=N`` is not)."""
+    import datetime as _dt
+
+    day = _dt.date.fromisoformat(f"{month}-01").isoformat()
+    if get is None:
+        import httpx
+
+        def get(page: int) -> dict:
+            resp = httpx.get(PUBLISHES_API, params={"page": page}, timeout=60.0)
+            resp.raise_for_status()
+            return resp.json()
+
+    found: dict | None = None
+    for page in range(1, MONTH_START_MAX_PAGES + 1):
+        data = get(page).get("data") or []
+        if not data:
+            break
+        for publish in data:
+            date = str(publish.get("publish_date") or "")[:10]
+            if date == day:
+                found = publish  # newest first: the last seen is the earliest
+            elif date and date < day:
+                if found is not None:
+                    return found
+                raise SystemExit(f"GLEIF lists no Golden Copy publish dated {day}")
+    if found is not None:
+        return found
+    raise SystemExit(
+        f"no Golden Copy publish dated {day} within {MONTH_START_MAX_PAGES} pages "
+        "of GLEIF's publish list"
+    )
+
+
 def _iso_utc(value: str | None) -> str | None:
     """A CDF timestamp in the form the live API serialises it: UTC, second
     precision, ``Z`` suffix. The CSV carries the LOU's local offset

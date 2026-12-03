@@ -1,0 +1,6 @@
+---
+title: The monthly GLEIF mirror rebuild reads the month's first Golden Copy publish, so a late GitHub schedule no longer stops the BODS series edition.
+readme: The monthly GLEIF mirror is rebuilt from the first Golden Copy publish of the month, whenever GitHub starts the job.
+tests: backend +5
+---
+The December 2026 edition of the monthly BODS series (GLEIF) was refused: GitHub started the 1 December run of `refresh-entity-pages-db` on 2 December at 03:20 UTC, the build downloaded the latest publish (2 December, 00:00), and `build_bods_series.py` refuses a mirror not built from a publish of the 1st. GLEIF's storage answered the runner this time; the 403 of 18 November was not the cause. `mirror_build.month_start_publish(month)` walks GLEIF's publish list (`page=N`, ten a page; `page[size]` is ignored) to the earliest publish dated the 1st, bounded at `MONTH_START_MAX_PAGES` (15, about seven weeks), and refuses when there is none. `build_entity_pages_db.py --publish month-start [--month YYYY-MM]` uses it; the default stays `latest` for local and delta use. The workflow uses `month-start` on the schedule and by default on a manual run, with `latest` as a choice. After merge: run `refresh-entity-pages-db` by hand, then `publish-bods-series` with no inputs, to publish the December edition.

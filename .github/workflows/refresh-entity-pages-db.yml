@@ -6,9 +6,10 @@ name: Refresh entity-pages DB (GLEIF Golden Copy)
 # relationship records and the REPEX reporting exceptions) the anchor and the
 # subsidiary network fall back to, so the gate below checks all three tables.
 #
-# Monthly, this job rebuilds entity_pages.sqlite IN FULL from the latest
-# Golden Copy publish and replaces the `entity-pages-latest` release asset —
-# the stable URL the backend downloads at boot (OPENCHECK_ENTITY_PAGES_DB_URL).
+# Monthly, this job rebuilds entity_pages.sqlite IN FULL from the month's
+# first Golden Copy publish (the 1st, 00:00 UTC) and replaces the
+# `entity-pages-latest` release asset — the stable URL the backend downloads
+# at boot (OPENCHECK_ENTITY_PAGES_DB_URL).
 #
 # Why a full rebuild rather than the plan's 31-day delta: the runner is
 # stateless, so a delta run would first have to download the previous DB
@@ -17,6 +18,15 @@ name: Refresh entity-pages DB (GLEIF Golden Copy)
 # needs no prior state, and self-heals any drift. `--delta LastMonth` remains
 # available for local/manual use.
 #
+# Why the first publish of the month and not the latest: the monthly BODS
+# series (publish-bods-series.yml) is dated by the mirror's publish day and
+# refuses a mirror not built from a publish of the 1st. GitHub starts this
+# repository's schedules hours late — the 1 Dec 2026 run began on 2 Dec at
+# 03:20 UTC, read the 2 Dec publish, and the December edition was refused.
+# GLEIF keeps every publish listed, so the build asks for the 1st's by date.
+# A manual run can still choose the latest publish (input `publish`); the
+# series will then refuse it, as it should.
+#
 # Prerequisites (one-off, already in place since Phase 88 go-live):
 #   * a published Release tagged `entity-pages-latest`.
 #   * optional repo secret RENDER_DEPLOY_HOOK_URL (shared with the securities
@@ -24,8 +34,14 @@ name: Refresh entity-pages DB (GLEIF Golden Copy)
 #     otherwise it loads on the next deploy/restart.
 on:
   schedule:
-    - cron: "30 6 1 * *" # 1st of the month, 06:30 UTC — after GLEIF's 02:00 publish
-  workflow_dispatch: {}
+    - cron: "30 6 1 * *" # 1st of the month, 06:30 UTC — after GLEIF's 00:00 publish
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: "Which Golden Copy publish to build from. month-start is what the monthly BODS series reads."
+        type: choice
+        options: [month-start, latest]
+        default: month-start
 
 # Read-only by default; the one job that uploads asks for write (Phase 266).
 permissions:
@@ -51,9 +67,12 @@ jobs:
         # httpx for the Golden Copy downloads — no need for the full uv env.
         run: pip install httpx
 
-      - name: Build entity_pages.sqlite from the latest Golden Copy publish
+      - name: Build entity_pages.sqlite from the month's first Golden Copy publish
+        env:
+          PUBLISH: ${{ inputs.publish || 'month-start' }}
         run: |
           python3 backend/scripts/build_entity_pages_db.py \
+            --publish "$PUBLISH" \
             --out /tmp/entity_pages.sqlite | tee build.log
 
       - name: Sanity-check the output (guard against a broken/partial build)
