@@ -1,0 +1,2 @@
+start_key,end_key,statementId,statementDate,recordId,recordType,recordStatus,declarationSubject,publicationDate,bodsVersion,publisherName,isComponent,sourceTypes,sourceDescription,interestIndex,bodsInterestType,family,startDate
+opencheck-8a5bcc897c2beca52b9c1822,opencheck-d11c217405dff50eb95b05b8,opencheck-05d91c9a6878010864a90f13,2026-12-03,opencheck-8ad89acfb255d9ecfcf48cad,relationship,new,opencheck-d11c217405dff50eb95b05b8,2026-12-03,0.4,OpenCheck,false,"[""officialRegister""]",Estonian e-Business Register (e-Äriregister),0,seniorManagingOfficial,MANAGES,2018-01-01
