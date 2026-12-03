@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 680** — The monthly BODS series README now says that parties closed in an edition come after its relationships.
+**Latest: Phase 681** — The network-measures script now counts a central party's neighbours as ownership or control and as consolidation, so GLEIF Level 2 parents are never called owners.
 
 → [Full development history](docs/status.md)
 
