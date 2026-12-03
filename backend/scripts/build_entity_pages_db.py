@@ -76,6 +76,7 @@ from opencheck.mirror_build import (  # noqa: E402, F401
     _download,
     _iso_utc,
     _latest_publish,
+    month_start_publish,
     _open_csv,
     compress_detail_column,
     ensure_schema,
@@ -106,6 +107,20 @@ def main() -> None:
     ap.add_argument(
         "--skip-repex", action="store_true", help="Skip reporting-exception data."
     )
+    ap.add_argument(
+        "--publish",
+        choices=["latest", "month-start"],
+        default="latest",
+        help=(
+            "Which Golden Copy publish to download: the latest (default), or the "
+            "first publish of --month — what the monthly rebuild reads, so a late "
+            "start still builds the mirror the BODS series is dated by."
+        ),
+    )
+    ap.add_argument(
+        "--month",
+        help="YYYY-MM for --publish month-start (default: the current month, UTC).",
+    )
     args = ap.parse_args()
 
     out = Path(args.out)
@@ -119,9 +134,15 @@ def main() -> None:
         or (args.repex_file is None and not args.skip_repex)
     )
     if needs_download:
-        publish = _latest_publish()
-        publish_date = publish["publish_date"]
-        print(f"latest GLEIF Golden Copy publish: {publish_date}")
+        if args.publish == "month-start" and not args.delta:
+            month = args.month or datetime.now(UTC).strftime("%Y-%m")
+            publish = month_start_publish(month)
+            publish_date = publish["publish_date"]
+            print(f"first GLEIF Golden Copy publish of {month}: {publish_date}")
+        else:
+            publish = _latest_publish()
+            publish_date = publish["publish_date"]
+            print(f"latest GLEIF Golden Copy publish: {publish_date}")
 
     with tempfile.TemporaryDirectory(prefix="gleif-gc-") as tmp:
         tmp_dir = Path(tmp)
