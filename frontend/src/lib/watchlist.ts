@@ -883,7 +883,7 @@ function eventStatusWords(st: string | null | undefined): string {
  *  `dissolutionDate` uses too. GLEIF stores the filer's local midnight as
  *  UTC (`2024-10-24T22:00:00Z` is 25 Oct in Europe), so a UTC time at or
  *  after 12:00 is the next day; any other offset keeps its own date; a bare
- *  date is itself; anything unreadable is "". */
+ *  date is itself; anything unreadable (or past 9999-12-31) is "". */
 export function eventDay(value: string | null | undefined): string {
   const raw = String(value ?? "").trim();
   const m = /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::\d{2}(?:\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?)?$/.exec(raw);
@@ -893,6 +893,8 @@ export function eventDay(value: string | null | undefined): string {
   if (day.getUTCFullYear() !== Number(y) || day.getUTCMonth() !== Number(mo) - 1 || day.getUTCDate() !== Number(d)) return "";
   const utc = zone === undefined || zone === "Z" || /^[+-]00:?00$/.test(zone);
   if (hh !== undefined && utc && Number(hh) >= 12) day.setUTCDate(day.getUTCDate() + 1);
+  // Past 9999-12-31 (a UTC afternoon on GLEIF's end-of-time placeholder) is unreadable.
+  if (day.getUTCFullYear() > 9999) return "";
   return day.toISOString().slice(0, 10);
 }
 
