@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 677** — An experimental icebug-disk graph file for the dataset releases, and a script that measures the ownership network's components, chains, cycles and central parties as context.
+**Latest: Phase 678** — The Estonia and Azerbaijani Laundromat dataset releases gain an experimental Rete file for SPARQL with no server and a dataset card generated from each release's manifest.
 
 → [Full development history](docs/status.md)
 
