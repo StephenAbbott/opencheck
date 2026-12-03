@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 674** — The homepage's New features band now leads with Daily changes in place of the watchlist, and "Connect over MCP" opens the API page at its MCP section.
+**Latest: Phase 675** — The monthly GLEIF mirror is rebuilt from the first Golden Copy publish of the month, whenever GitHub starts the job.
 
 → [Full development history](docs/status.md)
 
