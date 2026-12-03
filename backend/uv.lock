@@ -1670,6 +1670,7 @@ dev = [
     { name = "pytest-bods-v04-fixtures" },
     { name = "pytest-httpx" },
     { name = "respx" },
+    { name = "rete-graph" },
     { name = "ruff" },
 ]
 
@@ -1716,6 +1717,7 @@ dev = [
     { name = "pytest-bods-v04-fixtures", specifier = ">=0.1" },
     { name = "pytest-httpx", specifier = ">=0.32" },
     { name = "respx", specifier = ">=0.21" },
+    { name = "rete-graph", specifier = "==0.7.10" },
     { name = "ruff", specifier = ">=0.7" },
 ]
 
@@ -2432,6 +2434,20 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/43/98/4e55c9c486404ec12373708d015ebce157966965a5ebe7f28ff2c784d41b/respx-0.23.1.tar.gz", hash = "sha256:242dcc6ce6b5b9bf621f5870c82a63997e8e82bc7c947f9ffe272b8f3dd5a780", size = 29243, upload-time = "2026-04-08T14:37:16.008Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/1d/4a/221da6ca167db45693d8d26c7dc79ccfc978a440251bf6721c9aaf251ac0/respx-0.23.1-py2.py3-none-any.whl", hash = "sha256:b18004b029935384bccfa6d7d9d74b4ec9af73a081cc28600fffc0447f4b8c1a", size = 25557, upload-time = "2026-04-08T14:37:14.613Z" },
+]
+
+[[package]]
+name = "rete-graph"
+version = "0.7.10"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/b5/47/6dfe1e14323e3829b0c6d489c682810f9b537499bbb64fe13229e8a13723/rete_graph-0.7.10.tar.gz", hash = "sha256:3ecfa9687eb9fc03707d1842ac52e5d1814868ec1adf91269858c782571a07c4", size = 1446140, upload-time = "2026-11-28T22:08:57.574Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/87/eb/c6afdef667f1644fe46912153bc092e4b6a21b041f1d83e2dad78f3552e7/rete_graph-0.7.10-cp39-abi3-macosx_10_12_universal2.macosx_10_12_x86_64.macosx_11_0_arm64.whl", hash = "sha256:2f651aa24a6be09dd7fde959b9ee3ef6417a4267be5dad107a4f6887640904a1", size = 9539605, upload-time = "2026-11-28T22:08:48.581Z" },
+    { url = "https://files.pythonhosted.org/packages/86/86/53eabc60fa58060374696ec2239d70ee76eeb6fc047a31e718f41274433a/rete_graph-0.7.10-cp39-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:c893d5452eeb6e072816c83895d6ef7a9fcf4b57e38f71e39459180f15f679d9", size = 5301125, upload-time = "2026-11-28T22:08:50.605Z" },
+    { url = "https://files.pythonhosted.org/packages/95/96/697fb0b568e620178acd2ce146e866eb56365800e98335816a6d13b90728/rete_graph-0.7.10-cp39-abi3-manylinux_2_28_aarch64.whl", hash = "sha256:b8a05f30a4216ab828d1fbdef5fd72a64fceb90b0529307cb78f55918261f2e2", size = 4869068, upload-time = "2026-11-28T22:08:52.339Z" },
+    { url = "https://files.pythonhosted.org/packages/a3/7c/097f3da41dcf5f357adf0b1a3c40ca2d45f4a7fe90a958fcdeaf132194b0/rete_graph-0.7.10-cp39-abi3-pyemscripten_2025_0_wasm32.whl", hash = "sha256:45ea29f0aea0a8bb8d2ac6ad8a5de19b6dbbf3b635736bb7073c0f9169ee519e", size = 1654556, upload-time = "2026-11-28T22:08:53.522Z" },
+    { url = "https://files.pythonhosted.org/packages/e3/74/ade3e6e14055629794c3ffacf7d00ef3c6a6bd5df66d13fa25a5d47f69f9/rete_graph-0.7.10-cp39-abi3-pyemscripten_2026_0_wasm32.whl", hash = "sha256:c478e20c27d11f3c7fc43d58bc7de588b4a71756d132f56844318f3285681740", size = 1589298, upload-time = "2026-11-28T22:08:54.72Z" },
+    { url = "https://files.pythonhosted.org/packages/19/e2/a4c2805bf9d855551192033de2c217de70b1a20cc1be0730757dce392cbe/rete_graph-0.7.10-cp39-abi3-win_amd64.whl", hash = "sha256:5433159517dfd969e3c0939691ad8edac3db583ff71d262db7bdb7b8b767d6a9", size = 4939198, upload-time = "2026-11-28T22:08:56.11Z" },
 ]
 
 [[package]]

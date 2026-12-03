@@ -9,14 +9,73 @@ database can use them without a live server behind them.
 
 | Release | What it is | Formats | Licence |
 |---|---|---|---|
-| [`dataset-estonia-2026-10-25`](https://github.com/StephenAbbott/opencheck/releases/tag/dataset-estonia-2026-10-25) | Every Estonian LEI holder's GLEIF record joined on the registry code to the e-Business Register's own record of it — 348,794 statements, rebuilt from bulk open data by `sweep_estonia.py` (Phase 383). Supersedes [`dataset-estonia-2026-07-04`](https://github.com/StephenAbbott/opencheck/releases/tag/dataset-estonia-2026-07-04) | BODS JSONL · NQuads (licence per statement) · Neo4j CSV with `demo_queries.cypher` · Relate `.rl.gz`; `backend/scripts/rdf_demo_queries.py` is its RDF twin | CC-BY-4.0 (register) + CC0 (GLEIF) |
+| [`dataset-estonia-2026-10-25`](https://github.com/StephenAbbott/opencheck/releases/tag/dataset-estonia-2026-10-25) | Every Estonian LEI holder's GLEIF record joined on the registry code to the e-Business Register's own record of it — 348,794 statements, rebuilt from bulk open data by `sweep_estonia.py` (Phase 383). Supersedes [`dataset-estonia-2026-07-04`](https://github.com/StephenAbbott/opencheck/releases/tag/dataset-estonia-2026-07-04) | BODS JSONL · NQuads (licence per statement) · Neo4j CSV with `demo_queries.cypher` · Relate `.rl.gz` · Rete `.rete` (experimental) · `dataset-card.json`; `backend/scripts/rdf_demo_queries.py` (SQL) and `rete_demo_queries.py` (SPARQL) are its RDF twins | CC-BY-4.0 (register) + CC0 (GLEIF) |
 | [`meip-bods-2024`](https://github.com/StephenAbbott/opencheck/releases/tag/meip-bods-2024) | The OECD-UNSD MEIP Global Register (31 Dec 2024) as the OECD's own BODS v0.4, packed as the `meip` source's SQLite (Phase 208) | SQLite | OECD terms (attribution) |
-| `dataset-azerbaijani-laundromat-<stamp>` | The companies and banks named in the OCCRP *Azerbaijani Laundromat* wire transfers, as curated in [DerwenAI/azeri_laverie](https://github.com/DerwenAI/azeri_laverie), run through OpenCheck's pipeline (Phase 288) | BODS JSONL · NQuads · FollowTheMoney · Senzing · Neo4j CSV · Relate `.rl.gz` · subjects table · signals | **Non-commercial** — the bundle carries CC-BY-NC sources (OpenSanctions, EveryPolitician); see its `LICENSES.md` |
+| `dataset-azerbaijani-laundromat-<stamp>` | The companies and banks named in the OCCRP *Azerbaijani Laundromat* wire transfers, as curated in [DerwenAI/azeri_laverie](https://github.com/DerwenAI/azeri_laverie), run through OpenCheck's pipeline (Phase 288) | BODS JSONL · NQuads · FollowTheMoney · Senzing · Neo4j CSV · Relate `.rl.gz` · Rete `.rete` (experimental) · `dataset-card.json` · subjects table · signals | **Non-commercial** — the bundle carries CC-BY-NC sources (OpenSanctions, EveryPolitician); see its `LICENSES.md` |
 
 Operational assets (`psc-graph-latest`, `entity-pages-latest`, `securities-index`,
 `chilecompra-index`, `find-tender-index`, `austender-index`, `mtender-index`, `mtender-harvest`, `prozorro-index`, `prozorro-harvest`, `compras-gov-br-index`, `source-health-latest`, `findings-regression-latest`) are
 also release assets, but they are the service's own working files, refreshed by
 workflows, not datasets for reuse.
+
+## Query the RDF with SPARQL, no server (Rete)
+
+The Estonia and Azerbaijani Laundromat releases also carry the N-Quads as a
+[Rete](https://github.com/caviri/rete) file (`….rete`, Apache-2.0): one
+immutable file that answers SPARQL in place, from disk or straight from the
+release over HTTP range requests, with no triple store, no load step and no
+server. `publish-rete-file.yml` builds it from the release's `.nq.gz` with
+`backend/scripts/build_rete_file.py` and adds it with a manifest,
+`….rete.json` (the Rete version that wrote it, its content hash, the quad,
+graph and term counts, and the SHA-256 of both files). The build refuses, and
+uploads nothing, when `rete verify` fails, when the quad count differs from
+the N-Quads line count, or when a starter query answers nothing.
+
+**A convenience, never the record.** The `.nq.gz` is the RDF record and the
+BODS JSON Lines file the record of everything; the release's licence file
+covers the `.rete` unchanged. Rete calls itself highly experimental until
+version 1.0: its format may change. When it does, only the current release is
+rebuilt; an older `.rete` keeps the version its `.rete.json` names, and the
+`.nq.gz` beside it can always be rebuilt from.
+
+```python
+# pip install rete-graph   (the CLI: the ghcr.io/caviri/rete-cli image)
+import rete_graph as rete
+
+g = rete.open("https://github.com/StephenAbbott/opencheck/releases/download/"
+              "dataset-azerbaijani-laundromat-2026-10-06/"
+              "azerbaijani-laundromat-2026-10-06.rete")   # or a local path
+print(g.card()["title"])
+q = """PREFIX bods: <https://vocab.openownership.org/terms#>
+SELECT ?licence (COUNT(*) AS ?statements)
+WHERE { GRAPH ?g { ?s bods:license ?licence } } GROUP BY ?licence"""
+for row in g.query(q):
+    print(row["licence"].value, row["statements"].value)
+print(g.stats())   # bytes and range requests read so far
+```
+
+- **Every BODS statement is its own named graph**, so a query names the graph
+  it reads (`GRAPH ?g { … }`), as above. A chain of ownership crosses
+  statements: ask Rete for its **union default graph**
+  (`g.query(q, union_default_graph=True)`, or `rete sparql
+  --union-default-graph`), under which the default graph is every named graph
+  merged. That is Rete's own option, not standard SPARQL, and a triple found in
+  two graphs counts once.
+- **Starter queries** come in the file itself (`g.card()`, `rete card`) and in
+  the release's `dataset-card.json`: a small JSON description of the release
+  (counts, licences, the date of the data, every file, and SPARQL, Cypher and
+  SQL starters), generated from its `manifest.json` by
+  `backend/scripts/build_dataset_card.py`, so the two cannot disagree.
+- `backend/scripts/rete_demo_queries.py` asks the Estonia demo questions in
+  SPARQL with the same expected numbers as the Cypher and the DuckDB SQL, and
+  prints the bytes and range requests each query read: run it on a local file
+  or on the release URL.
+- **Not in a browser.** GitHub serves release assets without CORS headers, so
+  Rete's web Playground cannot read them; Python, the CLI and R can.
+- Measured on 3 Dec 2026 with rete 0.7.10: the Estonia N-Quads (13,873,703
+  quads in 348,794 graphs, 3.1 GB unzipped) build in about two minutes to a
+  234 MB file, peaking at 3.0 GiB of RAM under a 4,096 MiB budget; the
+  Laundromat's 246,277 quads build in four seconds to 3.8 MB.
 
 ## The Azerbaijani Laundromat dataset (Phase 288)
 
@@ -105,6 +164,7 @@ The output directory holds, for stamp `YYYY-MM-DD`:
 | `….ftm.jsonl.gz`, `….senzing.jsonl.gz` | FollowTheMoney entities and Senzing JSON records (`bods/ftm.py`, `bods/senzing.py`) |
 | `….neo4j.zip` | `bods-neo4j to-csv` output — CSVs plus `import.cypher`; skipped with a warning when the CLI is not installed. Since bods-neo4j `1775533` the script needs APOC Core (list properties are parsed with `apoc.convert.fromJsonList`) |
 | `….rl.gz` + `….rl.json` | A Relate graph file of the same graph, gzipped, and its manifest (Relate and bods-neo4j versions, counts, SHA-256). Not written by this script: `publish-relate-file.yml` builds it from the release's BODS file with `build_relate_file.py` and adds it. A convenience; the BODS file is the record |
+| `….rete` + `….rete.json`, `dataset-card.json` | The N-Quads as a Rete file and its manifest, and the release's dataset card. Not written by this script: `publish-rete-file.yml` adds them (see "Query the RDF with SPARQL" above). A convenience; the BODS file is the record |
 | `….subjects.csv` | One row per seed subject: kind, identifiers, Paco's class, status (`done` / `stub` / `failed` / `missing`), legal name, jurisdiction, register status, verdict sentence, risk and context codes, statement count, subsidiary counts, which sources answered, and whether any screening check did not fully run |
 | `….signals.jsonl` | Every risk and context signal, with the subject key that raised it |
 | `manifest.json` | Counts, per-artefact SHA-256, subject status, seed provenance, BODS shape issues, the licence verdict |

@@ -12,8 +12,8 @@ https://github.com/StephenAbbott/opencheck/releases
 
 | Release | What it is | Files |
 |---|---|---|
-| `dataset-azerbaijani-laundromat-2026-10-06` | The companies and banks named in the OCCRP *Azerbaijani Laundromat* wire transfers (curated in DerwenAI/azeri_laverie), each run through OpenCheck's full pipeline: LEI subjects by lookup plus their GLEIF subsidiary network, UK companies by a Companies House register walk | `.bods.jsonl.gz` (BODS v0.4) · `.nq.gz` (RDF, licence per statement) · `.ftm.jsonl.gz` (FollowTheMoney) · `.senzing.jsonl.gz` (Senzing records) · `.neo4j.zip` (CSV + Cypher) · `.rl.gz` (Relate) · `.signals.jsonl` (risk signals per subject) · `.subjects.csv` (one row per subject, incl. degraded and partial-network flags) · `manifest.json` · `LICENSES.md` |
-| `dataset-estonia-2026-10-25` | Every Estonian LEI holder's GLEIF record joined to the e-Business Register's own record — 348,794 statements, with shareholders, beneficial owners, officers and upward ownership chains | `.jsonl.gz` (BODS) · `.nq.gz` (RDF) · `-neo4j.zip` · `.rl.gz` (Relate) · `manifest.json` · `register-missing.csv` · `LICENCES.md` |
+| `dataset-azerbaijani-laundromat-2026-10-06` | The companies and banks named in the OCCRP *Azerbaijani Laundromat* wire transfers (curated in DerwenAI/azeri_laverie), each run through OpenCheck's full pipeline: LEI subjects by lookup plus their GLEIF subsidiary network, UK companies by a Companies House register walk | `.bods.jsonl.gz` (BODS v0.4) · `.nq.gz` (RDF, licence per statement) · `.ftm.jsonl.gz` (FollowTheMoney) · `.senzing.jsonl.gz` (Senzing records) · `.neo4j.zip` (CSV + Cypher) · `.rl.gz` (Relate) · `.rete` (Rete, SPARQL in place; experimental) · `dataset-card.json` · `.signals.jsonl` (risk signals per subject) · `.subjects.csv` (one row per subject, incl. degraded and partial-network flags) · `manifest.json` · `LICENSES.md` |
+| `dataset-estonia-2026-10-25` | Every Estonian LEI holder's GLEIF record joined to the e-Business Register's own record — 348,794 statements, with shareholders, beneficial owners, officers and upward ownership chains | `.jsonl.gz` (BODS) · `.nq.gz` (RDF) · `-neo4j.zip` · `.rl.gz` (Relate) · `.rete` (Rete; experimental) · `dataset-card.json` · `manifest.json` · `register-missing.csv` · `LICENCES.md` |
 | `meip-bods-2024` | The OECD-UNSD Multinational Enterprise Information Platform Global Register (31 Dec 2024) as the OECD's own BODS v0.4, packed as SQLite | `meip.sqlite.gz` |
 
 Older dated releases of the same datasets exist; use the newest.
@@ -76,6 +76,16 @@ EOF
   `DATA_SOURCE` and its licence.
 - FollowTheMoney: `ftm` CLI / OpenAleph / followthemoney tooling.
 - RDF: any triple store; the BODS RDF vocabulary is Open Ownership's.
+- SPARQL with no server: open the `.rete` with `rete_graph.open(path_or_url)`
+  (`pip install rete-graph`); it reads the release URL over range requests.
+  Every statement is its own named graph: name it (`GRAPH ?g { … }`), or pass
+  `union_default_graph=True` to follow a chain across statements (Rete's
+  option, not standard SPARQL; a repeated triple counts once). Starter
+  queries are in `g.card()` and in `dataset-card.json`, which describes the
+  whole release in one small download. Rete is experimental before 1.0 and
+  the `.rete` is a convenience: the `.nq.gz` and the BODS file are the
+  record, and the release's licence file covers it unchanged. Not readable
+  from a browser (no CORS on release assets).
 
 ## When a live lookup is still right
 
