@@ -10,11 +10,12 @@ const SVGS = import.meta.glob("../../public/new-features/*.svg", {
 }) as Record<string, string>;
 
 describe("NEW_FEATURES", () => {
-  it("holds the three features the band was briefed with, in order", () => {
+  it("holds the three features the band shows, in order", () => {
+    // Daily changes replaced the watchlist card on 2 Dec 2026 and leads.
     expect(NEW_FEATURES.map((f) => f.title)).toEqual([
+      "Daily changes",
       "Sanctions 50% test",
       "Ownership map via MCP",
-      "Watchlist",
     ]);
   });
 

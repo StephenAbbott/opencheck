@@ -42,7 +42,7 @@ def test_what_names_the_current_deploy_is_never_kept(path: str) -> None:
     [
         "godin-logo.png",
         "fonts.css",
-        "new-features/watchlist.svg",
+        "new-features/daily-changes.svg",
         "bods-dagre-images/flags/gb.svg",
         "favicon.svg",
         "og-image.png",
