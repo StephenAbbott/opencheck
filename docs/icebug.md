@@ -45,7 +45,9 @@ company GLEIF and the register both describe is two nodes. `referent_id`
 groups the records OpenCheck reconciles as one entity (`node_id`s sharing a
 `referent_id`), so an analysis can collapse them. Only the LEI and register
 numbers join records here: a VAT number is shared by every company in an
-Estonian VAT group and would merge different companies. People are never
+Estonian VAT group and would merge different companies (the rule every
+OpenCheck merge follows since 3 December 2026 — see
+[which identifiers join two records](identifiers.md#which-identifiers-join-two-records)). People are never
 merged; a person's `referent_id` is their own `key`.
 
 ### What an edge says

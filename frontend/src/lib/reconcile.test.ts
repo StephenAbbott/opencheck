@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { reconcileBods, remapSignals, possiblySameAs, matchValue } from "./reconcile";
+import { reconcileBods, remapSignals, possiblySameAs, matchValue, givesNoMergeKey } from "./reconcile";
 import matchCases from "./identifierMatchCases.json";
 import { bodsToGraph } from "./bodsGraph";
 import type { RiskSignal } from "./api";
@@ -256,7 +256,9 @@ describe("reconcileBods", () => {
     expect(entities[0]._sources).toEqual(expect.arrayContaining(["GLEIF", "CVR"]));
   });
 
-  it("merges on a shared VAT number (scheme-scoped), no LEI needed", () => {
+  it("does not merge on a shared VAT number alone, which keeps its place in the identifiers", () => {
+    // A VAT group files one number for every member (the VAT-group ticket,
+    // 3 Dec 2026): a shared VAT number is no evidence of one company.
     const { statements } = reconcileBods([
       {
         statementId: "g", recordType: "entity",
@@ -271,7 +273,58 @@ describe("reconcileBods", () => {
         source: { description: "OpenCorporates" },
       },
     ]);
+    const entities = statements.filter((s) => s.recordType === "entity");
+    expect(entities).toHaveLength(2);
+    for (const e of entities) {
+      const ids = (e.recordDetails as { identifiers: { scheme: string }[] }).identifiers;
+      expect(ids.map((i) => i.scheme)).toContain("XI-VAT");
+    }
+  });
+
+  it("keeps the members of an Estonian VAT group apart (one KMKR number, three companies)", () => {
+    const member = (sid: string, name: string, code: string) => ({
+      statementId: sid, recordType: "entity",
+      recordDetails: { name, jurisdiction: { code: "EE" },
+        identifiers: [
+          { scheme: "EE-ARIREGISTER", id: code },
+          { scheme: "EE-KMKR", id: "EE100530247" },
+        ] },
+      source: { description: "Estonian e-Business Register" },
+    });
+    const { statements } = reconcileBods([
+      member("pank", "AS LHV Pank", "10539549"),
+      member("finance", "AS LHV Finance", "12280528"),
+      member("group", "AS LHV Group", "11098261"),
+    ]);
+    expect(statements.filter((s) => s.recordType === "entity")).toHaveLength(3);
+  });
+
+  it("still merges two records of one company that also share a VAT number", () => {
+    const { statements } = reconcileBods([
+      {
+        statementId: "a", recordType: "entity",
+        recordDetails: { name: "AS LHV Pank", jurisdiction: { code: "EE" },
+          identifiers: [{ scheme: "EE-ARIREGISTER", id: "10539549" },
+            { scheme: "EE-KMKR", id: "EE100530247" }] },
+        source: { description: "Estonian e-Business Register" },
+      },
+      {
+        statementId: "b", recordType: "entity",
+        recordDetails: { name: "AS LHV Pank", jurisdiction: { code: "EE" },
+          identifiers: [{ scheme: "RA000181", id: "10539549" }] },
+        source: { description: "GLEIF" },
+      },
+    ]);
     expect(statements.filter((s) => s.recordType === "entity")).toHaveLength(1);
+  });
+
+  it("gives no merge key to tax, VAT or industry schemes, but does to register keys", () => {
+    for (const s of ["EE-KMKR", "XI-VAT", "AT-UID", "PL-NIP", "US-EIN", "FI-TOL", "NACE2"]) {
+      expect(givesNoMergeKey(s)).toBe(true);
+    }
+    for (const s of ["PE-RUC", "CL-RUT", "RU-INN", "US-SEC-CIK", "NZ-NZBN", "BN-ROC", ""]) {
+      expect(givesNoMergeKey(s)).toBe(false);
+    }
   });
 
   it("does not merge a VAT number that collides with a company number (same jurisdiction)", () => {

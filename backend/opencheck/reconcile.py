@@ -237,6 +237,63 @@ class PossiblySame:
 _LEI_RE = identifiers.LEI_STRICT_SHAPE
 
 
+#: Scheme segments marking a NON-register identifier (tax, securities,
+#: classification). Mirror of ``NON_REGISTER_SEGMENTS`` in
+#: ``frontend/src/lib/reconcile.ts`` — a test asserts the two sets match. Such
+#: a scheme never joins the jurisdiction bridge (``JUR:<country>:<value>``):
+#: a PL-NIP or AT-UID that equals another company's register number in the
+#: same country must not merge the two. Until the VAT-group ticket
+#: (3 Dec 2026) the bridge here excluded only schemes containing "VAT".
+NON_REGISTER_SEGMENTS: frozenset[str] = frozenset(
+    {
+        "VAT", "UID", "TVA", "MOMS", "MWST", "KMKR", "DIC", "NIP", "OIB", "BN",
+        "EIN", "FEIN", "UTR", "TAX", "CIK", "ISIN", "CUSIP", "NACE", "NACE2",
+        "SIC", "TOL",
+    }
+)
+
+#: Scheme segments whose numbers give no merge key at all, not even
+#: scheme-scoped: tax and VAT numbers, and activity classification codes. A
+#: VAT group files one number for every member — AS LHV Pank and AS LHV
+#: Finance both file ``EE-KMKR`` EE100530247, and on the Estonia release the
+#: scheme-scoped key chained sixteen LHV and Everaus companies into one
+#: referent group. No source says which numbers are group numbers (Stephen,
+#: 3 Dec 2026: option 1 on the ticket "Stop shared VAT group numbers merging
+#: unrelated companies"). The identifiers stay on the statement; they only
+#: stop being merge keys. A subset of ``NON_REGISTER_SEGMENTS``: the SEC CIK,
+#: ISIN and CUSIP still merge scheme-scoped (one filer or issuer per value).
+#: Tax numbers that are also the national company register's key — ``PE-RUC``,
+#: ``CL-RUT``, ``AR-CUIT``, ``RO-CUI``, ``RU-INN`` — name no segment here and
+#: still merge. Mirror of ``NO_MERGE_SEGMENTS`` in ``reconcile.ts``.
+NO_MERGE_SEGMENTS: frozenset[str] = frozenset(
+    {
+        "VAT", "UID", "TVA", "MOMS", "MWST", "KMKR", "DIC", "NIP", "OIB", "BN",
+        "EIN", "FEIN", "UTR", "TAX", "NACE", "NACE2", "SIC", "TOL",
+    }
+)
+
+
+def _scheme_segments(scheme: str) -> list[str]:
+    """The segments of *scheme* after its jurisdiction prefix, or the whole
+    scheme when it has a single segment (a bare ``VAT`` or ``NACE2``)."""
+    segs = re.split(r"[-_]", str(scheme or "").strip().upper())
+    return segs[1:] if len(segs) > 1 else segs
+
+
+def gives_no_merge_key(scheme: str) -> bool:
+    """Whether identifiers under *scheme* give no merge key
+    (``NO_MERGE_SEGMENTS``). Mirror of ``givesNoMergeKey`` in reconcile.ts."""
+    return any(seg in NO_MERGE_SEGMENTS for seg in _scheme_segments(scheme))
+
+
+def _register_like(scheme: str) -> bool:
+    """Whether a labelled scheme may join the jurisdiction bridge: no segment
+    after its prefix marks a non-register type. Mirror of
+    ``isRegisterLikeScheme`` in reconcile.ts."""
+    segs = re.split(r"[-_]", str(scheme or "").strip().upper())[1:]
+    return not any(seg in NON_REGISTER_SEGMENTS for seg in segs)
+
+
 def _entity_jurisdiction(rd: dict) -> str:
     # GLEIF entity statements use `incorporatedInJurisdiction`; OpenSanctions
     # (and some others) use `jurisdiction`. Read both.
@@ -248,7 +305,9 @@ def _entity_jurisdiction(rd: dict) -> str:
 def _identifier_keys(stmt: dict) -> set[str]:
     """Identifier-merge keys for an entity (mirror of frontend ``identKeys``):
     LEI (scheme-agnostic) + scheme-scoped values + a jurisdiction-scoped key for
-    bare national registration numbers (VAT excluded — see frontend note). Two
+    bare national registration numbers (tax, VAT, securities and classification
+    schemes excluded — ``NON_REGISTER_SEGMENTS``); tax, VAT and classification
+    schemes give no key at all (``NO_MERGE_SEGMENTS``). Two
     statements that share any key are already linked by identifier, so they are
     NOT name-only candidates."""
     rd = stmt.get("recordDetails") or {}
@@ -268,13 +327,21 @@ def _identifier_keys(stmt: dict) -> set[str]:
         # identifier-linked rather than surfaced as a name-only "possibly same"
         # pair. Falls back to the raw value when StrictFormat yields nothing.
         scheme = str(i.get("scheme") or "?").strip().upper()
+        # A tax or VAT number, or an industry code, joins nothing
+        # (``NO_MERGE_SEGMENTS``): a VAT group shares one number.
+        if gives_no_merge_key(scheme):
+            continue
         # ``match_value``: a number some publishers zero-pad (the SEC CIK)
         # compares without its leading zeros (the MCP testing of 7 Nov 2026).
         val = identifiers.match_value(scheme, canonical_identifier(raw, min_len=0) or raw)
         keys.add(f"{scheme}:{val}")
         # A bare RA code (Phase 239) is GLEIF's registration number with its
         # authority named, where the scheme used to be blank.
-        if jur and (scheme == "" or is_ra_scheme(scheme) or scheme.startswith(f"{jur}-")) and "VAT" not in scheme and "/" not in val:
+        if (
+            jur
+            and (scheme == "" or is_ra_scheme(scheme) or (scheme.startswith(f"{jur}-") and _register_like(scheme)))
+            and "/" not in val
+        ):
             keys.add(f"JUR:{jur}:{val}")
         # ``REG-<country>`` is the mappers' fallback for a register number
         # whose register is not named (OpenAleph's ``registrationNumber``,

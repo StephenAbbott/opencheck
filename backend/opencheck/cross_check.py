@@ -57,6 +57,7 @@ from typing import Any
 from . import names, opensanctions_prefilter
 from .config import get_settings
 from .matching import is_matchable_name
+from .reconcile import gives_no_merge_key
 from .risk import (
     _DEBARMENT_TOPICS,
     _PEP_TOPICS,
@@ -1137,7 +1138,10 @@ def _statement_identifier_keys(stmt: dict[str, Any]) -> set[str]:
     rd = stmt.get("recordDetails") or {}
     out: set[str] = set()
     for ident in rd.get("identifiers") or ():
-        if isinstance(ident, dict):
+        # A tax or VAT number is never the party's own (a VAT group shares
+        # one), so it cannot tie the party to a record either (the VAT-group
+        # ticket, 3 Dec 2026; ``reconcile.NO_MERGE_SEGMENTS``).
+        if isinstance(ident, dict) and not gives_no_merge_key(str(ident.get("scheme") or "")):
             key = _identifier_key(ident.get("id"))
             if key:
                 out.add(key)

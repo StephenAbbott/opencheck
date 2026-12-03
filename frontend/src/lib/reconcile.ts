@@ -73,9 +73,9 @@ const sourceOf = (s: Stmt): string =>
  *  Canada Basketball's 0343587 arrived as both CA-CORP and CA-CC until
  *  Phase 257 renamed the Corporations Canada scheme to CA-CC — a saved
  *  report or an older export still carries CA-CORP); a whitelist silently
- *  drops those real merges. Non-register identifiers
- *  still merge scheme-scoped (`XI-VAT:value` etc.) — an identical
- *  scheme+value means the same entity. When adding an adapter that emits a
+ *  drops those real merges. Of the rest, only the SEC CIK, ISIN and CUSIP
+ *  still merge scheme-scoped — tax, VAT and classification schemes give no
+ *  key at all (NO_MERGE_SEGMENTS). When adding an adapter that emits a
  *  new tax/securities/classification scheme, extend this set.
  */
 const NON_REGISTER_SEGMENTS = new Set([
@@ -99,6 +99,7 @@ const NON_REGISTER_SEGMENTS = new Set([
   "NACE", // activity classification
   "SIC", // activity classification
   "TOL", // FI-TOL — Finnish activity classification
+  "NACE2", // Irish CRO's NACE code
 ]);
 
 /** True when a labelled scheme may join the jurisdiction bridge: none of its
@@ -108,6 +109,50 @@ function isRegisterLikeScheme(scheme: string): boolean {
     .split(/[-_]/)
     .slice(1)
     .every((seg) => !NON_REGISTER_SEGMENTS.has(seg));
+}
+
+/** Scheme segments whose numbers never join two records, not even under the
+ *  same scheme: tax and VAT numbers, and activity classification codes. A
+ *  VAT group files one number for every member — Estonian VAT groups share
+ *  one KMKR number (AS LHV Pank and AS LHV Finance both file EE100530247),
+ *  and on the Estonia release the scheme-scoped key chained sixteen LHV and
+ *  Everaus companies into one node. Grouping exists in the UK, the
+ *  Netherlands, Germany, Belgium, Sweden, Czechia and Poland too, and no
+ *  source says which numbers are group numbers (Stephen, 3 Dec 2026: option 1
+ *  on the ticket "Stop shared VAT group numbers merging unrelated
+ *  companies"). An industry code is shared by thousands of companies. The
+ *  identifiers stay on the statement and in the merged node's list; they only
+ *  stop being merge keys. A subset of NON_REGISTER_SEGMENTS: the SEC CIK,
+ *  ISIN and CUSIP still merge scheme-scoped (one filer or issuer per value).
+ *  Mirror of ``NO_MERGE_SEGMENTS`` in backend/opencheck/reconcile.py — a
+ *  backend test parses this set. */
+export const NO_MERGE_SEGMENTS = new Set([
+  "VAT",
+  "UID",
+  "TVA",
+  "MOMS",
+  "MWST",
+  "KMKR",
+  "DIC",
+  "NIP",
+  "OIB",
+  "BN",
+  "EIN",
+  "FEIN",
+  "UTR",
+  "TAX",
+  "NACE",
+  "NACE2",
+  "SIC",
+  "TOL",
+]);
+
+/** True when a scheme's numbers give no merge key at all. The jurisdiction
+ *  prefix is skipped when there is one (Brunei is ``BN``); a bare ``VAT`` or
+ *  ``NACE2`` is read whole. Mirror of ``gives_no_merge_key``. */
+export function givesNoMergeKey(scheme: string): boolean {
+  const segs = String(scheme ?? "").trim().toUpperCase().split(/[-_]/);
+  return (segs.length > 1 ? segs.slice(1) : segs).some((seg) => NO_MERGE_SEGMENTS.has(seg));
 }
 
 /** A GLEIF Registration Authority code used as an identifier scheme.
@@ -175,6 +220,9 @@ function identKeys(s: Stmt): string[] {
       continue;
     }
     const scheme = String(i.scheme ?? "?").trim().toUpperCase();
+    // A tax or VAT number, or an industry code, joins nothing (see
+    // NO_MERGE_SEGMENTS): a VAT group shares one number across companies.
+    if (givesNoMergeKey(scheme)) continue;
     const val = matchValue(scheme, raw);
     keys.push(`${scheme}:${val}`);
     // Jurisdiction+bare-value key bridges the same registration number under
@@ -184,8 +232,9 @@ function identKeys(s: Stmt): string[] {
     // classification types are barred (see NON_REGISTER_SEGMENTS), so a
     // PL-NIP, US-SEC-CIK or AT-UID that coincidentally equals a different
     // entity's company number in the same jurisdiction never merges them.
-    // Non-register identifiers still merge scheme-scoped (`XI-VAT:value`
-    // etc.), since an identical scheme+value means the same entity.
+    // Other non-register identifiers (the SEC CIK) still merge scheme-scoped,
+    // since an identical scheme+value means the same entity; tax and VAT
+    // numbers returned above (NO_MERGE_SEGMENTS).
     // A bare GLEIF Registration Authority code (`RA000473`) is GLEIF's
     // registration number with its issuing authority named — the backend
     // mapper's fallback since Phase 239, where the scheme used to be blank —

@@ -98,6 +98,7 @@ from .bods.annotations import annotate, commenting, dropped_partial_date, pointe
 from .bods.mapper import SOURCE_NAMES
 from .consistency_allowlist import READING, is_shown
 from .ra_codes import is_ra_scheme
+from .reconcile import NON_REGISTER_SEGMENTS as _NON_REGISTER_SEGMENTS
 from .reconcile import _entity_jurisdiction, _identifier_keys
 from .sources import lineage
 
@@ -182,14 +183,9 @@ def source_id_of(stmt: dict[str, Any]) -> str:
 # ---------------------------------------------------------------------
 
 #: Scheme segments marking a NON-register identifier (tax, securities,
-#: classification). Mirror of ``NON_REGISTER_SEGMENTS`` in
-#: ``frontend/src/lib/reconcile.ts`` — a test asserts the two sets match.
-NON_REGISTER_SEGMENTS: frozenset[str] = frozenset(
-    {
-        "VAT", "UID", "TVA", "MOMS", "MWST", "KMKR", "DIC", "NIP", "OIB", "BN",
-        "EIN", "FEIN", "UTR", "TAX", "CIK", "ISIN", "CUSIP", "NACE", "SIC", "TOL",
-    }
-)
+#: classification) — defined beside the merge keys in ``reconcile``, which the
+#: frontend's ``NON_REGISTER_SEGMENTS`` mirrors.
+NON_REGISTER_SEGMENTS: frozenset[str] = _NON_REGISTER_SEGMENTS
 
 #: Scheme labels whose values are per-*registration*, not per-entity — one
 #: legal person may legitimately carry several, so a difference is not a
