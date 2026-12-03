@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 673** — The watchlist now re-checks a watched Japanese company when the National Tax Agency's daily diff file records a change of name, address or standing.
+**Latest: Phase 674** — The homepage's New features band now leads with Daily changes in place of the watchlist, and "Connect over MCP" opens the API page at its MCP section.
 
 → [Full development history](docs/status.md)
 
