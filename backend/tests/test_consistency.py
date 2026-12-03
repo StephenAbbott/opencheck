@@ -217,7 +217,7 @@ def test_non_register_segments_match_the_frontend() -> None:
     tax/securities/classification, or the merge and the clash check drift."""
     text = FRONTEND_RECONCILE.read_text(encoding="utf-8")
     block = re.search(r"NON_REGISTER_SEGMENTS = new Set\(\[(.*?)\]\)", text, re.S).group(1)
-    frontend = set(re.findall(r'"([A-Z]+)"', block))
+    frontend = set(re.findall(r'"([A-Z0-9]+)"', block))
     assert frontend == set(consistency.NON_REGISTER_SEGMENTS)
 
 

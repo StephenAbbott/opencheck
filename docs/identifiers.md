@@ -143,6 +143,27 @@ annotation naming the OO statement they were drawn from.
   belongs to; it does not identify the merged company across sources. The
   merged node is the referent group the sources' identifiers join on.
 
+## Which identifiers join two records
+
+Two entity statements are read as one company (the merged node on the graph,
+the referent group behind Records compared, integrated ownership and the
+subject's identity) when they share an LEI, a register number under the same
+scheme, or a register number in the same country under two names for that
+register (`DK-CVR` and GLEIF's `RA000170`).
+
+**A tax or VAT number never joins two records**, and neither does an industry
+code. A VAT group files one number for every member: AS LHV Pank and AS LHV
+Finance both file the Estonian VAT number `EE100530247`, and on the Estonia
+release of 25 October 2026 that one number joined sixteen LHV and Everaus
+companies into one group. No source says which numbers are group numbers, so
+none of them is used. The number stays in the statement's `identifiers`; it is
+simply not read as evidence that two records are one company. The schemes are
+the ones whose name has a segment such as `VAT`, `KMKR`, `UID`, `NIP`, `DIC`,
+`OIB`, `BN`, `EIN`, `UTR` or `TAX` (`EE-KMKR`, `XI-VAT`, `PL-NIP`, `US-EIN`),
+and the industry codes `FI-TOL` and `NACE2`. A tax number that is also the
+national company register's key (`PE-RUC`, `CL-RUT`, `AR-CUIT`, `RO-CUI`,
+`RU-INN`) still joins, and so does an SEC CIK.
+
 ## Checks that hold these rules
 
 - The weekly [BODS quality sweep](bods-quality.md) fails `stale_statement_id`
