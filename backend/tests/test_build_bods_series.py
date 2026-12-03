@@ -132,6 +132,39 @@ def test_two_editions_through_the_ledger_stage(tmp_path, monkeypatch):
     assert "Updated: 1" in readme and "Closed: 1" in readme
 
 
+def test_the_parts_are_in_the_order_the_release_notes_state(tmp_path, monkeypatch):
+    """New and updated parties, then relationships, then closed parties — the
+    December 2026 edition put 6,971 closed parties after the relationships
+    while its README said every party came first."""
+    monkeypatch.setattr(series, "MIN_FULL_LEIS", 2)
+    child, parent, other = _entity("C" * 20, "Child Ltd"), _entity("P" * 20, "Parent plc"), _entity("O" * 20, "Other SA")
+    nov = _mirror(tmp_path / "nov.sqlite", "2026-11-01 08:00:00")
+    args = _args(tmp_path, nov, "nov")
+    _work(args.work_dir, [child, parent, other], [_edge(child, parent)], selected=3)
+    series.stage_ledger(args)
+
+    # December: Parent plc and its edge are gone, Child is renamed, a new edge to Other.
+    dec = _mirror(tmp_path / "dec.sqlite", "2026-12-01 08:00:00")
+    args = _args(tmp_path, dec, "dec")
+    renamed = _entity("C" * 20, "Child Holdings Ltd")
+    _work(args.work_dir, [renamed, other], [_edge(renamed, other)], selected=2)
+    manifest = series.stage_ledger(args)
+    rows = _statements(args.out_dir, manifest)
+    kinds = [
+        "rel" if r["recordType"] == "relationship"
+        else "closed_party" if r["recordStatus"] == "closed" else "party"
+        for r in rows
+    ]
+    assert "closed_party" in kinds and "party" in kinds
+    first_rel = kinds.index("rel")
+    assert all(k == "party" for k in kinds[:first_rel])
+    assert "party" not in kinds[first_rel:]
+    assert kinds.index("closed_party") > max(i for i, k in enumerate(kinds) if k == "rel")
+    readme = (args.out_dir / "README.md").read_text()
+    assert series.ORDER_SENTENCE in readme
+    assert "entity and person statements come before relationships. " not in readme
+
+
 def test_a_trial_over_part_of_the_golden_copy_closes_nothing(tmp_path):
     child, parent = _entity("C" * 20, "Child Ltd"), _entity("P" * 20, "Parent plc")
     nov = _mirror(tmp_path / "nov.sqlite", "2026-11-01 08:00:00")

@@ -24,8 +24,10 @@ Copy no longer carries, and nothing for a record that is unchanged.
 Stages (``--stage all`` runs them in order; ``map`` is resumable per shard)::
 
     map     → <work>/parties-<k>.jsonl.gz, relationships-<k>.jsonl.gz
-    ledger  → <out>/opencheck-bods-gleif-<edition>-NN.jsonl.gz (parties
-              before relationships), manifest.json, README.md; the ledger
+    ledger  → <out>/opencheck-bods-gleif-<edition>-NN.jsonl.gz (new and
+              updated parties, then relationships, then closings —
+              relationships before the parties they named), manifest.json,
+              README.md; the ledger
               file is updated in place
 
 Usage (from ``backend/``)::
@@ -380,6 +382,16 @@ def stage_ledger(args: argparse.Namespace) -> dict[str, Any]:
     return manifest
 
 
+#: How the parts are ordered, said in the release notes. A closing party
+#: follows the relationships: ``close_missing`` closes relationships first,
+#: and a party's closing date is read from the relationship closed with it.
+ORDER_SENTENCE = (
+    "Parts are numbered. New and updated entity and person statements come before "
+    "relationships; a party closed in this edition comes after the relationships, "
+    "since it is closed after the relationships that last named it."
+)
+
+
 def render_readme(manifest: dict[str, Any]) -> str:
     """The release notes: what the edition is and how to read it."""
     s = manifest["statements"]
@@ -435,8 +447,7 @@ def render_readme(manifest: dict[str, Any]) -> str:
         "- A record that returns after closing has a new `recordId`.",
         "- GLEIF Level 2 is accounting consolidation, not shareholding: no statement "
         "here states a percentage.",
-        "- Parts are numbered; entity and person statements come before relationships. "
-        "`manifest.json` lists each part's size and SHA-256.",
+        f"- {ORDER_SENTENCE} `manifest.json` lists each part's size and SHA-256.",
         "",
         "Source: GLEIF Golden Copy (CC0 1.0). Mapped by OpenCheck, https://opencheck.world. "
         "Licence of this dataset: CC0 1.0.",
