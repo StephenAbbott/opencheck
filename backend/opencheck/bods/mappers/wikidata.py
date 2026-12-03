@@ -15,7 +15,7 @@ import pycountry
 from .. import liveness as _liveness
 from ..annotations import annotate, commenting, pointer
 from ..countries import country_code
-from ..officer_roles import mark_officer
+from ..officer_roles import OFFICER_POSITION_KEY, mark_officer, officer_position
 from ..statements import (
     content_addressed,
     SOURCE_NAMES,
@@ -26,6 +26,7 @@ from ..statements import (
     make_person_statement,
     make_relationship_statement,
     record_date,
+    refresh_statement_id,
     set_beneficial_ownership,
 )
 
@@ -490,6 +491,41 @@ _OC_POSITION_TO_INTEREST_TYPE: dict[str, str] = {
     "bestuurder": "seniorManagingOfficial",
     "amministratore": "seniorManagingOfficial",
     "administrador": "seniorManagingOfficial",
+    # German, Austrian and Danish titles (the German officer titles ticket,
+    # 3 Dec 2026). OpenCorporates writes the register's own word, lowercased,
+    # and none of these reached a row or a fallback: on the Azerbaijani
+    # Laundromat release Deutsche Bank's 366 Prokuristen and 12 Vorstand
+    # members read as ``otherInfluenceOrControl``, i.e. as control. Each code
+    # is the one OpenCheck's register mappers already give the same role
+    # (``firmenbuch._AT_ROLE_MAP``, ``estonia`` PROK / JUHL), so one role reads
+    # one way whichever source names it. A title with no clear code
+    # (Handlungsbevollmächtigter, the Danish suppleant, a sustainability
+    # auditor) is left to the default, an officer-marked
+    # ``otherInfluenceOrControl`` — never approximated. Umlauts are folded
+    # (``_fold_german``) before the lookup, so the keys are written ae/oe/ue/ss.
+    "prokurist": "seniorManagingOfficial",
+    "prokuristin": "seniorManagingOfficial",
+    "vorstand": "boardMember",
+    "vorstandsmitglied": "boardMember",
+    "vorstandsvorsitzender": "boardMember",
+    "aufsichtsrat": "boardMember",
+    "aufsichtsratsvorsitzender": "boardChair",
+    "geschaeftsfuehrerin": "seniorManagingOfficial",
+    "abwickler": "seniorManagingOfficial",
+    "liquidatorin": "seniorManagingOfficial",
+    "persoenlich haftender gesellschafter": "seniorManagingOfficial",
+    "kommanditist": "rightsToProfitOrIncome",
+    "direktoer": "seniorManagingOfficial",
+    "direktør": "seniorManagingOfficial",
+    "adm. dir.": "seniorManagingOfficial",
+    "administrerende direktør": "seniorManagingOfficial",
+    "bestyrelsesmedlem": "boardMember",
+    "bestyrelsesformand": "boardChair",
+    "formand": "boardChair",
+    # A deputy chair sits on the board and does not chair it (Norway's
+    # Nestleder is ``boardMember``). Listed so the substring "formand" does
+    # not read it as the chair.
+    "næstformand": "boardMember",
     # Board membership (non-chair)
     "board member": "boardMember",
     "member of the board": "boardMember",
@@ -592,6 +628,16 @@ _OC_RELATIONSHIP_TYPE_TO_INTEREST: dict[str, str] = {
 }
 
 
+_GERMAN_FOLD = str.maketrans({"ä": "ae", "ö": "oe", "ü": "ue", "ß": "ss"})
+
+
+def _fold_german(text: str) -> str:
+    """Write German umlauts and ß as ae / oe / ue / ss, the spelling the
+    position table's keys use ("Geschäftsführer" → "geschaeftsfuehrer").
+    Danish ø and æ are left alone: they are letters of their own."""
+    return text.translate(_GERMAN_FOLD)
+
+
 def _oc_match_position(position: str) -> str:
     """Map an OC officer position string to a BODS interestType.
 
@@ -601,7 +647,7 @@ def _oc_match_position(position: str) -> str:
     """
     if not position:
         return "otherInfluenceOrControl"
-    norm = position.strip().lower()
+    norm = _fold_german(position.strip().lower())
     if norm in _OC_POSITION_TO_INTEREST_TYPE:
         return _OC_POSITION_TO_INTEREST_TYPE[norm]
     # Longest match wins. Insertion order used to decide this, which was
@@ -620,7 +666,8 @@ def _oc_match_position(position: str) -> str:
     # administrative officer of Phase 197, whatever language names them. The
     # fallbacks said otherwise until the ownership-map fixes, so "Direktör"
     # read "Controls (board)" and "Secretario" read "Director".
-    if _re.search(r"\bdirect(or|eur|ör)\b", norm):
+    # ``ö`` arrives folded to ``oe`` ("Directör" → "directoer").
+    if _re.search(r"\bdirect(or|eur|oer)\b", norm):
         return "seniorManagingOfficial"
     if _re.search(r"\bsecretar", norm):
         return "otherInfluenceOrControl"
@@ -633,6 +680,58 @@ def _oc_match_position(position: str) -> str:
     if _re.search(r"\bnominee", norm):
         return "nominee"
     return "otherInfluenceOrControl"
+
+
+_OFFICER_DETAILS_PREFIX = "Officer position: "
+
+
+def retype_oc_officer_interests(statements: list[dict[str, Any]]) -> int:
+    """Re-read the officer interests of OpenCorporates relationships mapped
+    before the position table knew their title, in place. Returns how many
+    interests changed.
+
+    For bundles cached or published before a table change (the Azerbaijani
+    Laundromat raws of 6 Oct 2026): an officer interest OpenCorporates' path
+    left at ``otherInfluenceOrControl`` keeps its position in ``details``
+    ("Officer position: prokurist"). That position is read through
+    ``_oc_match_position`` again: a title that now has a code takes it, as
+    ``map_opencorporates`` would give it today (no ``details``, no marker); one
+    that still has none keeps the type and gains the officer marker the
+    ownership-map fixes added (15 Oct 2026). The relationship's
+    ``statementId`` is recomputed; its ``recordId`` does not move, so nothing
+    that references it changes. Any other statement is left alone.
+    """
+    changed = 0
+    for stmt in statements:
+        if stmt.get("recordType") != "relationship":
+            continue
+        source = stmt.get("source") or {}
+        if source.get("opencheckSourceId") != "opencorporates" and source.get(
+            "description"
+        ) != SOURCE_NAMES.get("opencorporates"):
+            continue
+        touched = False
+        for interest in (stmt.get("recordDetails") or {}).get("interests") or []:
+            if interest.get("type") != "otherInfluenceOrControl":
+                continue
+            details = interest.get("details")
+            if not isinstance(details, str) or not details.startswith(_OFFICER_DETAILS_PREFIX):
+                continue
+            position = details[len(_OFFICER_DETAILS_PREFIX):].strip()
+            itype = _oc_match_position(position)
+            if itype != "otherInfluenceOrControl":
+                interest["type"] = itype
+                interest.pop("details", None)
+                interest.pop(OFFICER_POSITION_KEY, None)
+            elif officer_position(interest) is None:
+                mark_officer(interest, position)
+            else:
+                continue
+            touched = True
+            changed += 1
+        if touched:
+            refresh_statement_id(stmt)
+    return changed
 
 
 def _oc_parse_network_relationships(

@@ -608,3 +608,30 @@ def test_build_raw_retry_subsidiaries_refetches_only_partial_and_paces(
     b = json.loads(bld._raw_path(tmp_path, "lei:B").read_text(encoding="utf-8"))
     assert bld.subsidiaries_partial(b) == (False, None)
     assert b["subsidiaries"]["children"] == 1
+
+
+def test_assemble_retypes_opencorporates_officers_cached_before_the_table_knew_them() -> None:
+    """The German officer titles ticket (3 Dec 2026): Deutsche Bank's
+    Prokuristen in the 6 Oct raws were ``otherInfluenceOrControl`` with no
+    officer marker. A rebuild from those raws reads them as a lookup maps them
+    today."""
+    import copy
+
+    raws = copy.deepcopy(RAWS)
+    oc_rel = {
+        "statementId": "r-oc", "recordId": "opencheck-oc-rel", "recordType": "relationship",
+        "recordStatus": "new",
+        "source": {"opencheckSourceId": "opencorporates", "type": ["thirdParty"]},
+        "recordDetails": {
+            "isComponent": False, "subject": "e-danske", "interestedParty": "e-parent",
+            "interests": [{"type": "otherInfluenceOrControl", "directOrIndirect": "direct",
+                           "beneficialOwnershipOrControl": False,
+                           "details": "Officer position: prokurist"}],
+        },
+    }
+    raws[f"lei:{BANK_LEI}"]["bods"].append(oc_rel)
+    out = bld.assemble(SUBJECTS, raws)
+    assert out["officer_interests_retyped"] == 1
+    retyped = next(s for s in out["statements"] if s["recordId"] == "opencheck-oc-rel")
+    assert retyped["recordDetails"]["interests"][0]["type"] == "seniorManagingOfficial"
+    assert retyped["statementId"] != "r-oc"

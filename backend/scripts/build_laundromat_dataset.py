@@ -570,9 +570,12 @@ def assemble(subjects: list[dict[str, Any]], raws: dict[str, dict[str, Any]]) ->
         stamp_merged,
     )
 
+    from opencheck.bods.mappers.wikidata import retype_oc_officer_interests
+
     statements: list[dict[str, Any]] = []
     seen: set[str] = set()
     duplicates = 0
+    officers_retyped = 0
     # Every subject's per-source network subjects (its referent group, the
     # members ``stamp_merged`` stamps): the networks the release holds.
     networks_declared: set[str] = set()
@@ -613,6 +616,11 @@ def assemble(subjects: list[dict[str, Any]], raws: dict[str, dict[str, Any]]) ->
             f"{s['scheme']}:{s['id']}" if s.get("scheme") and s.get("id") else None
         )
         bods = list(raw.get("bods") or [])
+        # OpenCorporates officers mapped before the position table knew their
+        # title (Deutsche Bank's Prokuristen and Vorstand in the raws of
+        # 6 Oct 2026): read again as a lookup maps them today, so a rebuild
+        # from cached raws carries the fix (the German officer titles ticket).
+        officers_retyped += retype_oc_officer_interests(bods)
         if ref:
             bods = stamp_merged(bods, ref)
             networks_declared.update(network_subjects(bods, ref).values())
@@ -704,6 +712,7 @@ def assemble(subjects: list[dict[str, Any]], raws: dict[str, dict[str, Any]]) ->
         "contributing_ids": sorted(sources),
         "license_notices": list(notices.values()),
         "duplicate_statements_collapsed": duplicates,
+        "officer_interests_retyped": officers_retyped,
         "node_counts": dict(counts),
         "subject_status": dict(status_counts),
         "degraded_subjects": sum(1 for r in rows if r.get("degraded")),
@@ -893,6 +902,7 @@ def write_release(
         "bods_statement_count": len(statements),
         "node_counts": assembled["node_counts"],
         "duplicate_statements_collapsed": assembled["duplicate_statements_collapsed"],
+        "officer_interests_retyped": assembled.get("officer_interests_retyped", 0),
         "network_subjects": assembled.get("network_subjects", 0),
         "declaration_subject_problems": assembled.get("declaration_subject_problems", 0),
         "declaration_subject_problem_examples": assembled.get(
