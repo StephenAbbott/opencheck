@@ -128,6 +128,16 @@ parties by PageRank and betweenness with the sources behind each.
 - **Modes:** `record` (one node per record) and `referent` (records
   collapsed on `referent_id`). A company two sources describe splits its
   centrality in the first and not the second.
+- **Neighbours of a central party** are counted in two kinds, above and
+  below: *ownership or control* (an interest a source states) and
+  *consolidation* (an edge marked `not_ownership`: GLEIF Level 2 accounting
+  consolidation or MEIP group membership). GLEIF Level 2 says a parent
+  consolidates a company, never that it owns it, so a bank consolidating 465
+  companies is shown with 465 below it by consolidation and none by
+  ownership. A pair joined by both kinds counts as ownership or control. The
+  JSON keys are `above_ownership_or_control`, `above_consolidation`,
+  `below_ownership_or_control` and `below_consolidation`, and each result
+  carries `consolidation_only_edges`.
 
 **These measures describe the shape of the data, never anyone's conduct.** A
 central party is one many records pass through — a group holding company, a

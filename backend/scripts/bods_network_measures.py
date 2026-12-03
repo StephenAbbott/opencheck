@@ -52,6 +52,15 @@ CONTEXT_NOTE = (
     "does not use these figures as risk signals."
 )
 
+#: What the centrality tables say before their counts.
+CONSOLIDATION_NOTE = (
+    "Each central party's neighbours are counted in two kinds. Ownership or control "
+    "is a shareholding, voting right or other control interest a source states. "
+    "Consolidation is GLEIF Level 2 (a parent consolidates the company in its "
+    "accounts) or OECD-UNSD MEIP group membership: neither says the parent owns "
+    "the company. A pair joined by both kinds counts as ownership or control."
+)
+
 
 @dataclass(frozen=True)
 class Variant:
@@ -120,11 +129,13 @@ def load(directory: Path) -> tuple[dict[str, list[Any]], dict[str, dict[str, Any
     return nodes, edges
 
 
-def select(edges: dict[str, dict[str, Any]], variant: Variant) -> tuple[Any, Any]:
-    """The variant's edges as ``(src, dst)`` arrays over record node ids."""
+def select(edges: dict[str, dict[str, Any]], variant: Variant) -> tuple[Any, Any, Any]:
+    """The variant's edges as ``(src, dst, consolidation)`` arrays over record
+    node ids, ``consolidation`` true on an edge marked ``not_ownership``
+    (GLEIF Level 2 accounting consolidation, MEIP group membership)."""
     import numpy as np
 
-    srcs, dsts = [], []
+    srcs, dsts, cons = [], [], []
     for fam in variant.families:
         e = edges.get(fam)
         if e is None:
@@ -135,13 +146,47 @@ def select(edges: dict[str, dict[str, Any]], variant: Variant) -> tuple[Any, Any
             keep &= ~np.asarray([bool(x) for x in e.get("interest_ended", [False] * len(keep))])
         if not variant.include_officers:
             keep &= np.asarray([not x for x in e.get("officer_position", [None] * len(keep))])
+        not_ownership = np.asarray([bool(x) for x in e.get("not_ownership", [False] * len(keep))],
+                                   dtype=bool)
         if variant.exclude_not_ownership:
-            keep &= ~np.asarray([bool(x) for x in e.get("not_ownership", [False] * len(keep))])
+            keep &= ~not_ownership
         srcs.append(e["src"][keep])
         dsts.append(e["dst"][keep])
+        cons.append(not_ownership[keep])
     if not srcs:
-        return np.zeros(0, dtype=np.int64), np.zeros(0, dtype=np.int64)
-    return np.concatenate(srcs), np.concatenate(dsts)
+        return np.zeros(0, dtype=np.int64), np.zeros(0, dtype=np.int64), np.zeros(0, dtype=bool)
+    return np.concatenate(srcs), np.concatenate(dsts), np.concatenate(cons)
+
+
+def edge_pairs(n: int, src: Any, dst: Any, consolidation: Any) -> tuple[Any, Any, Any, int]:
+    """``(src, dst, consolidation_only, self_loops)``: the distinct
+    party → party pairs with self-loops left out, and for each pair whether
+    every edge behind it is consolidation or group membership. A pair that
+    also carries an ownership or control interest is not consolidation-only."""
+    import numpy as np
+
+    loops = int((src == dst).sum())
+    keep = src != dst
+    key = src[keep].astype(np.int64) * n + dst[keep].astype(np.int64)
+    pairs = np.unique(key)
+    owned = np.unique(key[~consolidation[keep]])
+    only = ~np.isin(pairs, owned)
+    return pairs // n, pairs % n, only, loops
+
+
+def neighbour_counts(i: int, src: Any, dst: Any, consolidation_only: Any) -> dict[str, int]:
+    """The parties directly above and below party ``i``, split by what
+    joins them. GLEIF Level 2 says a parent *consolidates* a child, never
+    that it owns it, so a consolidation pair is never counted as an owner or
+    a holding (the ticket "Network measures label GLEIF consolidation as
+    owners and holdings", 3 Dec 2026)."""
+    above, below = dst == i, src == i
+    return {
+        "above_ownership_or_control": int((above & ~consolidation_only).sum()),
+        "above_consolidation": int((above & consolidation_only).sum()),
+        "below_ownership_or_control": int((below & ~consolidation_only).sum()),
+        "below_consolidation": int((below & consolidation_only).sum()),
+    }
 
 
 def collapse(nodes: dict[str, list[Any]], mode: str) -> tuple[Any, list[int]]:
@@ -279,12 +324,8 @@ def measure(nodes: dict[str, list[Any]], edges: dict[str, dict[str, Any]],
     started = time.monotonic()
     mapping, members = collapse(nodes, mode)
     n = len(members)
-    rs, rd = select(edges, variant)
-    src, dst = mapping[rs], mapping[rd]
-    loops = int((src == dst).sum())
-    keep = src != dst
-    pairs = np.unique(np.stack([src[keep], dst[keep]], axis=1), axis=0) if keep.any() else np.zeros((0, 2), dtype=np.int64)
-    src, dst = pairs[:, 0].astype(np.int64), pairs[:, 1].astype(np.int64)
+    rs, rd, rc = select(edges, variant)
+    src, dst, cons_only, loops = edge_pairs(n, mapping[rs], mapping[rd], rc)
     touched = np.zeros(n, dtype=bool)
     touched[src] = True
     touched[dst] = True
@@ -319,7 +360,7 @@ def measure(nodes: dict[str, list[Any]], edges: dict[str, dict[str, Any]],
     def ranked(scores: Any) -> list[dict[str, Any]]:
         idx = [i for i in np.argsort(-scores, kind="stable")[: top * 3] if touched[i]][:top]
         return [{**describe(int(i)), "score": float(f"{float(scores[i]):.4g}"),
-                 "owners_in": int((dst == i).sum()), "holdings_out": int((src == i).sum())}
+                 **neighbour_counts(int(i), src, dst, cons_only)}
                 for i in idx]
 
     d = depth[touched]
@@ -329,6 +370,7 @@ def measure(nodes: dict[str, list[Any]], edges: dict[str, dict[str, Any]],
         "nodes_in_graph": int(n),
         "nodes_with_an_edge": int(touched.sum()),
         "edges": int(len(src)),
+        "consolidation_only_edges": int(cons_only.sum()),
         "self_loops_left_out": loops,
         "components": int(len(sizes)),
         "largest_component": int(sizes.max()) if len(sizes) else 0,
@@ -372,17 +414,22 @@ def markdown(rep: dict[str, Any]) -> str:
             f"{r['components']:,} | {r['largest_component']:,} | {r['longest_chain_hops']} | "
             f"{r['parties_with_3_or_more_hops_above']:,} | {r['parties_in_ownership_cycles']:,} |"
         )
+    lines += ["", f"> {CONSOLIDATION_NOTE}"]
     for r in rep["results"]:
         if r["variant"] != "headline":
             continue
         for key, title in (("top_pagerank", "PageRank"), ("top_betweenness", "betweenness")):
             lines += ["", f"## Most central by {title} (headline, {r['mode']})", "",
-                      "| Party | Records | Sources | Owners in | Holdings out | Score |",
-                      "|---|---:|---|---:|---:|---:|"]
+                      "| Party | Records | Sources | Above: ownership or control "
+                      "| Above: consolidation | Below: ownership or control "
+                      "| Below: consolidation | Score |",
+                      "|---|---:|---|---:|---:|---:|---:|---:|"]
             for t in r[key]:
                 name = (t["name"] or f"({t['label']})").replace("|", "\\|")
                 lines.append(f"| {name} | {t['records']} | {', '.join(t['sources'])} | "
-                             f"{t['owners_in']} | {t['holdings_out']} | {t['score']} |")
+                             f"{t['above_ownership_or_control']} | {t['above_consolidation']} | "
+                             f"{t['below_ownership_or_control']} | {t['below_consolidation']} | "
+                             f"{t['score']} |")
     return "\n".join(lines) + "\n"
 
 

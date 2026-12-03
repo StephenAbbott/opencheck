@@ -252,7 +252,7 @@ def _toy_edges() -> dict[str, dict[str, Any]]:
 
 def _pairs(variant_name: str) -> set[tuple[int, int]]:
     (variant,) = [v for v in bnm.VARIANTS if v.name == variant_name]
-    s, d = bnm.select(_toy_edges(), variant)
+    s, d, _ = bnm.select(_toy_edges(), variant)
     return set(zip(s.tolist(), d.tolist(), strict=True))
 
 
@@ -261,6 +261,45 @@ def test_the_headline_is_current_ownership_and_control_without_officers() -> Non
     assert _pairs("with_ended") == _pairs("headline") | {(4, 1)}
     assert _pairs("with_officers") == _pairs("headline") | {(5, 1), (5, 2)}
     assert _pairs("without_consolidation") == _pairs("headline") - {(6, 1)}
+
+
+def test_consolidation_is_never_counted_as_an_owner_or_a_holding() -> None:
+    np = pytest.importorskip("numpy")
+
+    (headline,) = [v for v in bnm.VARIANTS if v.name == "headline"]
+    s, d, c = bnm.select(_toy_edges(), headline)
+    flagged = zip(s.tolist(), d.tolist(), c.tolist(), strict=True)
+    assert {(a, b) for a, b, x in flagged if x} == {(6, 1)}
+    src, dst, only, loops = bnm.edge_pairs(7, s, d, c)
+    assert loops == 0
+    assert bnm.neighbour_counts(1, src, dst, only) == {
+        "above_ownership_or_control": 1, "above_consolidation": 1,
+        "below_ownership_or_control": 1, "below_consolidation": 0,
+    }
+    assert bnm.neighbour_counts(6, src, dst, only)["below_consolidation"] == 1
+    assert bnm.neighbour_counts(6, src, dst, only)["below_ownership_or_control"] == 0
+
+    # A pair joined by consolidation and by a stated holding is ownership.
+    src, dst, only, _ = bnm.edge_pairs(
+        3, np.array([0, 0, 1]), np.array([1, 1, 2]), np.array([True, False, True]))
+    assert list(zip(src.tolist(), dst.tolist(), only.tolist(), strict=True)) == [
+        (0, 1, False), (1, 2, True)]
+
+
+def test_the_centrality_tables_never_call_consolidation_ownership() -> None:
+    row = {"name": "HSBC HOLDINGS PLC", "label": "Entity", "records": 1, "sources": ["gleif"],
+           "score": 0.1, "above_ownership_or_control": 0, "above_consolidation": 2,
+           "below_ownership_or_control": 0, "below_consolidation": 465}
+    rep = {"graph": "g", "context": bnm.CONTEXT_NOTE, "results": [{
+        "variant": "headline", "mode": "record", "nodes_with_an_edge": 1, "edges": 1,
+        "components": 1, "largest_component": 2, "longest_chain_hops": 1,
+        "parties_with_3_or_more_hops_above": 0, "parties_in_ownership_cycles": 0,
+        "top_pagerank": [row], "top_betweenness": [row]}]}
+    text = bnm.markdown(rep)
+    assert bnm.CONSOLIDATION_NOTE in text
+    for word in ("Owners in", "Holdings out", "owners_in", "holdings_out"):
+        assert word not in text
+    assert "| 0 | 2 | 0 | 465 |" in text
 
 
 def test_chain_depth_counts_a_cycle_as_one_step() -> None:
