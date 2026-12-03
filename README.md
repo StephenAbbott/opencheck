@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 676** — GLEIF relationship dates on the 9999-12-31 placeholder are read as no date instead of crashing the monthly BODS series build.
+**Latest: Phase 677** — An experimental icebug-disk graph file for the dataset releases, and a script that measures the ownership network's components, chains, cycles and central parties as context.
 
 → [Full development history](docs/status.md)
 
