@@ -30,7 +30,7 @@ One GitHub release a month, tagged `bods-series-YYYY-MM`, on
 
 | File | What it is |
 |---|---|
-| `opencheck-bods-gleif-<edition>-NN.jsonl.gz` | The edition's statements, one JSON object a line. Entity and person statements come before relationships. |
+| `opencheck-bods-gleif-<edition>-NN.jsonl.gz` | The edition's statements, one JSON object a line. New and updated entity and person statements come before relationships; a party closed in the edition comes after them, since it is closed after the relationships that last named it. |
 | `manifest.json` | The edition's date, the Golden Copy publish it was built from, counts, and each part's size and SHA-256. |
 | `README.md` | The same in words. |
 | `ledger.sqlite.gz.part-*` | OpenCheck's publication ledger. Needed to build the next edition; not needed to read this one. |
