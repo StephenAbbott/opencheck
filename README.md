@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 679** — Tax and VAT numbers stay on a statement but no longer join two records, so a VAT group's shared number cannot merge unrelated companies.
+**Latest: Phase 680** — The monthly BODS series README now says that parties closed in an edition come after its relationships.
 
 → [Full development history](docs/status.md)
 
