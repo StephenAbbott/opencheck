@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 683** — Every page of the site now carries its text in the served HTML, a Markdown copy and schema.org data, and the MCP server publishes a server card and an MCP Registry entry.
+**Latest: Phase 684** — The home page now carries its text and schema.org data in the served HTML, like every other page.
 
 → [Full development history](docs/status.md)
 
