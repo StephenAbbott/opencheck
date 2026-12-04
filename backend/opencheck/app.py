@@ -28,6 +28,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import re
 from contextlib import AsyncExitStack, asynccontextmanager
 from typing import AsyncIterator
 
@@ -962,6 +963,26 @@ if _MCP_ASGI is not None:
 
     app.router.routes.extend(_guard_mcp_routes(_MCP_ASGI.routes))
 
+    @app.get("/mcp/server-card", include_in_schema=False)
+    async def mcp_server_card() -> JSONResponse:
+        """The MCP Server Card (SEP-2127), at the location the extension
+        reserves: ``GET <streamable-http-url>/server-card``. The AI Catalog
+        (``/.well-known/ai-catalog.json``) points at it."""
+        from . import site_markdown as _site_md
+
+        desc = _mcp_pkg.descriptor()
+        return JSONResponse(
+            _site_md.server_card(
+                get_settings().public_api_base or "https://api.opencheck.world",
+                desc["version"],
+                desc["protocolVersions"],
+            ),
+            headers={
+                "access-control-allow-origin": "*",
+                "Cache-Control": "public, max-age=3600",
+            },
+        )
+
 
 # ---------------------------------------------------------------------------
 # Optional single-service mode: serve the built SPA from this process.
@@ -992,16 +1013,56 @@ if _frontend_dist:
     else:
         _INDEX_HTML = _INDEX.read_text(encoding="utf-8")
 
-        def _shell(path: str, cache_control: str) -> Response:
-            """The SPA shell, with the page's own head for a known page
-            (site_pages.py) so a crawler does not read every view as ``/``."""
+        from . import site_markdown as _site_md
+
+        def _origins() -> tuple[str, str]:
             frontend = (get_settings().frontend_origin or "").rstrip("/")
             if not frontend.startswith("http"):
                 frontend = "https://opencheck.world"
-            page = _site_pages.render_shell(_INDEX_HTML, path, frontend)
-            if page is None:
+            api = (get_settings().public_api_base or "https://api.opencheck.world").rstrip("/")
+            return frontend, api
+
+        #: Client-routed addresses the SPA answers besides the site pages:
+        #: a saved report (``lib/savedReport.ts`` REPORT_PATH_RE).
+        _SPA_ROUTE_RE = re.compile(r"^/report/[A-Za-z0-9_-]{22}/?$")
+
+        def _shell(path: str, cache_control: str) -> Response:
+            """The SPA shell, with the page's own head and text for a known
+            page (site_pages.py, site_markdown.py) so neither a crawler nor
+            an agent that runs no JavaScript reads every view as ``/``.
+
+            Any address the SPA does not route answers **404** (with the
+            shell, so a person still gets the app and its home page). Until
+            the agent-readiness ticket every unknown path answered 200 with
+            the homepage — a soft 404 Google and agents index as a page.
+            """
+            frontend, api = _origins()
+            page = _site_pages.render_shell(_INDEX_HTML, path, frontend, api)
+            if page is not None:
+                return _HTMLResponse(
+                    page, headers={"Cache-Control": cache_control, "Vary": "Accept"}
+                )
+            norm = "/" + path.strip("/")
+            if norm == "/index.html" or _SPA_ROUTE_RE.match("/" + path.lstrip("/")):
                 return FileResponse(_INDEX, headers={"Cache-Control": cache_control})
-            return _HTMLResponse(page, headers={"Cache-Control": cache_control})
+            return _HTMLResponse(
+                _INDEX_HTML.replace(
+                    "</head>", '<meta name="robots" content="noindex" /></head>', 1
+                ),
+                status_code=404,
+                headers={"Cache-Control": "no-store"},
+            )
+
+        def _markdown(path: str) -> Response | None:
+            frontend, api = _origins()
+            md = _site_md.page_markdown(path, frontend, api)
+            if md is None:
+                return None
+            return Response(
+                md,
+                media_type="text/markdown; charset=utf-8",
+                headers={"Cache-Control": "public, max-age=3600", "Vary": "Accept"},
+            )
 
         @app.middleware("http")
         async def _spa_view_negotiation(request: Request, call_next):  # type: ignore[no-untyped-def]
@@ -1016,6 +1077,17 @@ if _frontend_dist:
             /api, /changelog) collide with nothing and just fall through to
             the catch-all below.
             """
+            if (
+                request.method in ("GET", "HEAD")
+                and "/" + request.url.path.strip("/") in _site_md.known_paths()
+                and _site_md.accepts_markdown(request.headers.get("accept", ""))
+            ):
+                # The agent-readiness ticket: a reader that asks for Markdown
+                # (Claude Code, Cursor and other coding agents send
+                # ``Accept: text/markdown``) gets the page as Markdown.
+                md = _markdown(request.url.path)
+                if md is not None:
+                    return md
             if (
                 request.method in ("GET", "HEAD")
                 and request.url.path == "/sources"

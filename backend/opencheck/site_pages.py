@@ -112,19 +112,56 @@ _HEAD_TAGS: tuple[tuple[str, str], ...] = (
 )
 
 
-def render_shell(index_html: str, path: str, frontend: str) -> str | None:
-    """The SPA shell with ``path``'s own head, or None for any other path."""
+#: The empty mount point the built shell carries; the page's own text goes
+#: inside it for readers that run no JavaScript (React's createRoot replaces it).
+ROOT_DIV = '<div id="root"></div>'
+
+#: Plain styling for that text, so the moment before the app mounts reads as a
+#: page rather than unstyled markup. Scoped to the one class.
+_STATIC_STYLE = (
+    "<style>.oc-static{max-width:48rem;margin:2rem auto;padding:0 1rem;"
+    "font-family:system-ui,sans-serif;line-height:1.55;color:#1c2333}"
+    ".oc-static table{border-collapse:collapse;font-size:.9rem}"
+    ".oc-static td,.oc-static th{border-top:1px solid #e3e6ee;padding:.25rem .5rem;text-align:left}</style>"
+)
+
+
+def render_shell(
+    index_html: str, path: str, frontend: str, api: str = "https://api.opencheck.world"
+) -> str | None:
+    """The SPA shell for a site page, or None for any other path.
+
+    A page in ``PAGES`` gets its own head (title, description, canonical,
+    Open Graph, Twitter). The homepage keeps the shell's head. Both get the
+    agent-readable parts from ``site_markdown``: a ``rel="alternate"``
+    Markdown link, the page's schema.org JSON-LD, and the page's text inside
+    ``<div id="root">``.
+    """
+    from . import site_markdown
+
+    norm = "/" + path.strip("/")
     page = page_for(path)
-    if page is None:
+    if page is None and norm != "/":
         return None
-    values = {
-        "title": html.escape(page.title, quote=True),
-        "description": html.escape(page.description, quote=True),
-        "url": html.escape(frontend.rstrip("/") + page.path, quote=True),
-    }
     out = index_html
-    for pattern, field in _HEAD_TAGS:
-        out = _sub(pattern, values[field], out)
+    if page is not None:
+        values = {
+            "title": html.escape(page.title, quote=True),
+            "description": html.escape(page.description, quote=True),
+            "url": html.escape(frontend.rstrip("/") + page.path, quote=True),
+        }
+        for pattern, field in _HEAD_TAGS:
+            out = _sub(pattern, values[field], out)
+    md_href = html.escape(frontend.rstrip("/") + site_markdown.markdown_path(norm), quote=True)
+    head_extra = (
+        f'<link rel="alternate" type="text/markdown" href="{md_href}" />'
+        + site_markdown.json_ld_script(norm, frontend, api)
+        + _STATIC_STYLE
+    )
+    out = out.replace("</head>", head_extra + "</head>", 1)
+    body = site_markdown.page_html(norm, frontend, api) or ""
+    if ROOT_DIV in out:
+        out = out.replace(ROOT_DIV, f'<div id="root"><div class="oc-static">{body}</div></div>', 1)
     return out
 
 
@@ -171,13 +208,17 @@ def llms_txt(frontend: str, api: str) -> str:
         "",
         "## For agents and developers",
         "",
-        f"- [MCP server]({api}/mcp): streamable HTTP; descriptor at {api}/.well-known/mcp.json",
+        f"- [MCP server]({api}/mcp): streamable HTTP; server card at {api}/mcp/server-card, "
+        f"descriptor at {api}/.well-known/mcp.json",
         f"- [API reference]({api}/docs): OpenAPI at {api}/openapi.json",
         f"- [Sample /lookup answer]({base}/api-samples/lookup-taqa-bratani.json): "
         "a recorded response, restricted sources' records removed; limits and errors at "
         f"{base}/api#limits",
         f"- [Company reference pages]({base}/browse): one page per LEI, from the GLEIF Golden Copy",
         "- [Source code](https://github.com/StephenAbbott/opencheck)",
+        f"- Every page above as Markdown: add `.md` to its address ({base}/about.md, "
+        f"{base}/index.md for the home page), or send `Accept: text/markdown`; "
+        f"all of them in one file at {base}/llms-full.txt",
         "",
         "## Reading results honestly",
         "",
