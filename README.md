@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 681** — The network-measures script now counts a central party's neighbours as ownership or control and as consolidation, so GLEIF Level 2 parents are never called owners.
+**Latest: Phase 682** — OpenCorporates officer titles such as Prokurist, Vorstand, Geschäftsführer and direktør now take a role code instead of reading as control, and the Laundromat build re-reads officers cached before the change.
 
 → [Full development history](docs/status.md)
 
