@@ -174,6 +174,11 @@ _EXEMPT_PATHS = {
     # a constant, crawler-facing like robots.txt.
     "/sitemap.xml",
     "/llms.txt",
+    # The agent-readiness ticket: the same crawler- and agent-facing text,
+    # rendered from code and cached in memory, never a source read.
+    "/llms-full.txt",
+    "/{name}.md",
+    "/mcp/server-card",  # static dict, like /.well-known/mcp.json
     "/{key}.txt",  # Phase 91/149: static key echo for IndexNow verification
     # Aggregate memory/traffic counters (memwatch) — a single dict dump,
     # cheap by construction, probed by the weekly /og-share scheduled check.

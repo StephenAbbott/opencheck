@@ -29,6 +29,7 @@ from fastapi.responses import HTMLResponse, PlainTextResponse, RedirectResponse
 from .. import entity_pages as ep
 from .. import identifiers
 from .. import knowability
+from .. import site_markdown
 from .. import site_pages
 from ..config import get_settings
 
@@ -403,6 +404,7 @@ async def robots_txt() -> PlainTextResponse:
         "Allow: /sitemaps/",
         "Allow: /blog",
         "Allow: /share/",
+        "Allow: /mcp/server-card",
         "",
         f"Sitemap: {frontend}/sitemap.xml",
         f"Sitemap: {frontend}/sitemaps/sitemap-index.xml",
@@ -437,6 +439,32 @@ async def llms_txt() -> PlainTextResponse:
         site_pages.llms_txt(_frontend(), _api_base()),
         media_type="text/markdown",
         headers={"Cache-Control": "public, max-age=86400"},
+    )
+
+
+@router.api_route("/llms-full.txt", methods=["GET", "HEAD"], response_class=PlainTextResponse)
+async def llms_full_txt() -> PlainTextResponse:
+    """llms.txt followed by every site page in full, as Markdown."""
+    return PlainTextResponse(
+        site_markdown.llms_full_txt(_frontend(), _api_base()),
+        media_type="text/markdown",
+        headers={"Cache-Control": "public, max-age=3600"},
+    )
+
+
+@router.api_route("/{name}.md", methods=["GET", "HEAD"])
+async def site_page_markdown(name: str) -> Response:
+    """A site page as Markdown: ``/about.md``, ``/index.md`` for the home page.
+
+    The same text the shell carries inside ``<div id="root">`` for readers
+    that run no JavaScript (site_markdown.py)."""
+    path = site_markdown.page_from_markdown_name(name)
+    if path is None:
+        raise HTTPException(status_code=404, detail="Not a page of this site.")
+    return Response(
+        content=site_markdown.page_markdown(path, _frontend(), _api_base()),
+        media_type="text/markdown; charset=utf-8",
+        headers={"Cache-Control": "public, max-age=3600"},
     )
 
 

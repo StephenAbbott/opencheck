@@ -45,6 +45,8 @@ HIDDEN_PREFIXES: tuple[str, ...] = (
     "/share/",
     "/robots.txt",
     "/llms.txt",
+    "/llms-full.txt",
+    "/{name}.md",
     "/{key}.txt",
     "/.well-known/",
 )

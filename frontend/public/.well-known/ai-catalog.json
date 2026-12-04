@@ -3,7 +3,7 @@
   "host": {
     "displayName": "OpenCheck",
     "identifier": "did:web:opencheck.world",
-    "description": "Customer due diligence driven by the Legal Entity Identifier (LEI). OpenCheck resolves a company from its LEI, fans out to GLEIF and 30+ national company registers and open datasets, maps everything to the Beneficial Ownership Data Standard (BODS v0.4), and surfaces ownership graphs and risk signals.",
+    "description": "Customer due diligence driven by the Legal Entity Identifier (LEI). OpenCheck resolves a company from its LEI, fans out to GLEIF and national company and beneficial ownership registers and open datasets, maps everything to the Beneficial Ownership Data Standard (BODS v0.4), and surfaces ownership graphs and risk signals.",
     "url": "https://opencheck.world"
   },
   "entries": [
@@ -20,7 +20,7 @@
         "RiskSignals",
         "BODSv0.4"
       ],
-      "description": "Run customer due diligence on a legal entity from its Legal Entity Identifier (LEI). Resolves the GLEIF record, fans out to 30+ national company registers and open datasets, maps results to the Beneficial Ownership Data Standard (BODS v0.4), and returns an ownership-and-control graph annotated with sanctions, PEP, debarment, offshore-leaks, FATF-jurisdiction and complex-structure risk signals. Primary endpoint: GET /lookup?lei=. Streaming variant for incremental results: GET /lookup-stream. Open data, no API key required.",
+      "description": "Run customer due diligence on a legal entity from its Legal Entity Identifier (LEI). Resolves the GLEIF record, fans out to national company and beneficial ownership registers and open datasets, maps results to the Beneficial Ownership Data Standard (BODS v0.4), and returns an ownership-and-control graph annotated with sanctions, PEP, debarment, offshore-leaks, FATF-jurisdiction and complex-structure risk signals. Primary endpoint: GET /lookup?lei=. Streaming variant for incremental results: GET /lookup-stream. Open data, no API key required.",
       "representativeQueries": [
         "run due diligence on the company with LEI 213800LH1BZH3DI6G760",
         "who are the beneficial owners and controllers of this legal entity",
@@ -83,6 +83,13 @@
         "resolve this company registration number to an LEI",
         "export this company's beneficial ownership as BODS"
       ]
+    },
+    {
+      "identifier": "urn:air:opencheck.world:mcp:opencheck",
+      "displayName": "OpenCheck MCP Server Card",
+      "type": "application/mcp-server-card+json",
+      "url": "https://api.opencheck.world/mcp/server-card",
+      "description": "MCP Server Card (SEP-2127) for the OpenCheck MCP server at https://api.opencheck.world/mcp: identity, transport and supported protocol versions."
     }
   ]
 }

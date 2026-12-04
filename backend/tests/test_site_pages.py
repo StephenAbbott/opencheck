@@ -42,8 +42,12 @@ def test_every_page_gets_its_own_head(page: site_pages.SitePage) -> None:
         assert f'<meta {tag} content="{page.title}"' in out
     # Nothing of the homepage's head is left behind.
     assert 'href="https://opencheck.world/"' not in out
-    # The app itself is untouched.
-    assert out.split("</head>")[1] == INDEX_HTML.split("</head>")[1]
+    # The app is the same; only the empty mount point gained the page's text.
+    body = out.split("</head>")[1]
+    before, after = INDEX_HTML.split("</head>")[1].split(site_pages.ROOT_DIV)
+    assert body.startswith(before + '<div id="root"><div class="oc-static">')
+    assert body.endswith("</div></div>" + after)
+    assert '<div class="oc-static">' in body
 
 
 def test_every_head_tag_pattern_matches_the_real_shell() -> None:
@@ -53,9 +57,16 @@ def test_every_head_tag_pattern_matches_the_real_shell() -> None:
         assert re.search(pattern, INDEX_HTML), pattern
 
 
-def test_the_homepage_and_reports_keep_the_shell_as_built() -> None:
-    for path in ("", "/", "/report/abc", "/entity-ish", "/features/extra"):
+def test_reports_and_unknown_paths_get_no_page_of_their_own() -> None:
+    for path in ("/report/abc", "/entity-ish", "/features/extra"):
         assert site_pages.render_shell(INDEX_HTML, path, SITE) is None
+
+
+def test_the_homepage_keeps_its_head_and_gains_its_text() -> None:
+    out = site_pages.render_shell(INDEX_HTML, "/", SITE)
+    assert out is not None
+    assert out.split("</head>")[0].startswith(INDEX_HTML.split("</head>")[0])
+    assert '<div class="oc-static"><h1>OpenCheck</h1>' in out
     assert site_pages.page_for("features") is site_pages.page_for("/features/")
 
 

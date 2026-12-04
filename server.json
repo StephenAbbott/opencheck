@@ -1,0 +1,18 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.StephenAbbott/opencheck",
+  "title": "OpenCheck",
+  "description": "Who owns and controls a company, from open registers, by LEI or register number, as BODS v0.4.",
+  "version": "0.1.0",
+  "websiteUrl": "https://opencheck.world/api#mcp",
+  "repository": {
+    "url": "https://github.com/StephenAbbott/opencheck",
+    "source": "github"
+  },
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://api.opencheck.world/mcp"
+    }
+  ]
+}
