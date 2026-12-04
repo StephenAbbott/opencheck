@@ -120,3 +120,48 @@ def test_ai_catalog_points_at_the_server_card() -> None:
 def test_server_json_version_is_the_servers() -> None:
     server = json.loads((REPO / "server.json").read_text(encoding="utf-8"))
     assert server["version"] == mcp_pkg.descriptor()["version"]
+
+
+def test_single_service_mode_serves_pages_markdown_and_404s(tmp_path: Path) -> None:
+    """The SPA fallback, run as production runs it (OPENCHECK_FRONTEND_DIST
+    set at import). The home page went out as index.html as built until
+    this was pinned: the fallback answered "" with the file itself."""
+    import os
+    import subprocess
+    import sys
+
+    dist = tmp_path / "dist"
+    dist.mkdir()
+    (dist / "index.html").write_text(
+        (REPO / "frontend" / "index.html").read_text(encoding="utf-8"), encoding="utf-8"
+    )
+    script = r'''
+from fastapi.testclient import TestClient
+from opencheck.app import app
+c = TestClient(app)
+home = c.get("/", headers={"accept": "text/html"})
+assert home.status_code == 200, home.status_code
+assert 'class="oc-static"' in home.text and "application/ld+json" in home.text
+assert c.get("/index.html").status_code == 200
+assert c.get("/about", headers={"accept": "text/html"}).status_code == 200
+md = c.get("/about", headers={"accept": "text/markdown"})
+assert md.headers["content-type"].startswith("text/markdown"), md.headers
+missing = c.get("/no-such-page", headers={"accept": "text/html"})
+assert missing.status_code == 404 and 'content="noindex"' in missing.text
+assert c.get("/report/abcdefghijklmnopqrstuv").status_code == 200
+print("ok")
+'''
+    env = {
+        **os.environ,
+        "OPENCHECK_FRONTEND_DIST": str(dist),
+        "OPENCHECK_WARM_CACHES_ON_START": "0",
+    }
+    out = subprocess.run(
+        [sys.executable, "-c", script],
+        cwd=REPO / "backend",
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=120,
+    )
+    assert out.returncode == 0 and out.stdout.strip().endswith("ok"), out.stderr[-2000:]

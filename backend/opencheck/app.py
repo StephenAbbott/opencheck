@@ -1106,7 +1106,11 @@ if _frontend_dist:
             forever; the HTML shell never caches; everything else is kept an
             hour (``static_cache.spa_cache_control``).
             """
-            candidate = (_DIST / spa_path).resolve() if spa_path else _INDEX
+            if not spa_path.strip("/"):
+                # The home page is a page of the site: its head, text and
+                # JSON-LD come from site_pages, never index.html as built.
+                return _shell("/", spa_cache_control("index.html"))
+            candidate = (_DIST / spa_path).resolve()
             inside = candidate.is_relative_to(_DIST)  # traversal guard
             if inside and candidate.is_file():
                 return FileResponse(
