@@ -104,6 +104,7 @@ from .mappers.wikidata import (  # noqa: F401  (re-exported: see the module docs
     _wikidata_jurisdiction,
     map_opencorporates,
     map_wikidata,
+    retype_oc_officer_interests,
 )
 
 from .mappers.companies_house import (  # noqa: F401  (re-exported, Phase 246)
