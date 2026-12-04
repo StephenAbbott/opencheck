@@ -4,7 +4,7 @@ title: "Connecticut Secretary of the State \u2014 Business Registry"
 description: "Connecticut business records from the Secretary of the State's registry on data.ct.gov, looked up by business ID: name, type, status, formation, recorded name changes, and the principals \u2014 officers and directors of a corporation, members or managers of an LLC, partners of an LLP \u2014 by name and role."
 resource: "https://portal.ct.gov/sots/business-services/bulk-data-and-images"
 tags: ["cdd", "national-register", "CT-Open-Data", "commercial-yes"]
-timestamp: "2026-11-20"
+timestamp: "2026-12-04"
 source_id: "ct_sots"
 license: "CT-Open-Data"
 commercial_use: "yes"
@@ -14,7 +14,7 @@ national_register: true
 
 # Overview
 
-Connecticut business records from the Secretary of the State's registry on data.ct.gov, looked up by business ID: name, type, status, formation, recorded name changes, and the principals — officers and directors of a corporation, members or managers of an LLC, partners of an LLP — by name and role. Official national company / beneficial-ownership register.
+Connecticut business records from the Secretary of the State's registry on data.ct.gov, looked up by business ID: name, type, status, formation, recorded name changes, and the principals — officers and directors of a corporation, members or managers of an LLC, partners of an LLP — by name and role. Official national company / beneficial ownership register.
 
 - **Source id:** `ct_sots`
 - **Category:** cdd (customer due diligence / compliance)

@@ -807,7 +807,7 @@ def _oc_build_interests_from_relationship(rel: dict[str, Any]) -> list[dict[str,
             rel_type.lower(), "otherInfluenceOrControl"
         )
         # OpenCorporates network relationships are structural links between
-        # registered entities, not beneficial-ownership declarations. Inferring
+        # registered entities, not beneficial ownership declarations. Inferring
         # the flag from the interest TYPE asserted beneficial ownership that no
         # register had stated — see set_beneficial_ownership.
         entry = {

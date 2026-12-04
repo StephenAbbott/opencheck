@@ -4,7 +4,7 @@ title: "ARES (Czechia)"
 description: "Czech ARES business register (Administrativn\u00ed registr ekonomick\u00fdch subjekt\u016f), aggregating data from the commercial register (Obchodn\u00ed rejst\u0159\u00edk), trade licence register, and other sub-registers.  Published by the Ministry of Finance under CC BY 4.0."
 resource: "https://ares.gov.cz/"
 tags: ["cdd", "national-register", "CC-BY-4.0", "commercial-yes"]
-timestamp: "2026-11-10"
+timestamp: "2026-12-04"
 source_id: "ares"
 license: "CC-BY-4.0"
 commercial_use: "yes"
@@ -14,7 +14,7 @@ national_register: true
 
 # Overview
 
-Czech ARES business register (Administrativní registr ekonomických subjektů), aggregating data from the commercial register (Obchodní rejstřík), trade licence register, and other sub-registers.  Published by the Ministry of Finance under CC BY 4.0. Official national company / beneficial-ownership register.
+Czech ARES business register (Administrativní registr ekonomických subjektů), aggregating data from the commercial register (Obchodní rejstřík), trade licence register, and other sub-registers.  Published by the Ministry of Finance under CC BY 4.0. Official national company / beneficial ownership register.
 
 - **Source id:** `ares`
 - **Category:** cdd (customer due diligence / compliance)

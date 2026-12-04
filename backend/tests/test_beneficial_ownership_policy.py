@@ -72,7 +72,7 @@ class TestSecReportingCapacity:
     @pytest.mark.parametrize("code", ["IA", "BD", "IC", "BK"])
     def test_custodial_codes_make_no_beneficial_claim(self, code):
         """An investment adviser voting client shares has the SEC's
-        beneficial-ownership (voting/dispositive power) without benefiting."""
+        beneficial ownership (voting/dispositive power) without benefiting."""
         assert _sec_beneficial_ownership({"type_code": code}) is None
 
     def test_natural_person_is_not_custodial(self):

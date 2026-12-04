@@ -276,11 +276,11 @@ _FTM_EDGE_SCHEMAS: dict[str, tuple[str, str, str | None]] = {
 # followthemoney-graph makes no BO claim when loading it, and neither should
 # we by default. We only assert ``beneficialOwnershipOrControl: true`` when the
 # edge (or its subject entity) carries a dataset that publishes actual
-# beneficial-ownership declarations. Conservative allow-list — extend only with
+# beneficial ownership declarations. Conservative allow-list — extend only with
 # a dataset whose ownership edges are demonstrably beneficial ownership.
 #   * ``openownership`` — the Open Ownership register republished in FtM
 #     (https://www.opensanctions.org/datasets/openownership/); its entire
-#     purpose is beneficial-ownership data.
+#     purpose is beneficial ownership data.
 _FTM_BO_ASSERTING_DATASETS: frozenset[str] = frozenset({"openownership"})
 
 

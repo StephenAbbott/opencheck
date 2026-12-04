@@ -4,7 +4,7 @@ title: "Zefix \u2014 Swiss Commercial Registry"
 description: "Swiss company data from the Federal Commercial Registry (Zefix / FCRO), sourced via the Swiss UID."
 resource: "https://www.zefix.ch/"
 tags: ["cdd", "national-register", "CC-BY-4.0", "commercial-yes"]
-timestamp: "2026-11-10"
+timestamp: "2026-12-04"
 source_id: "zefix"
 license: "CC-BY-4.0"
 commercial_use: "yes"
@@ -14,7 +14,7 @@ national_register: true
 
 # Overview
 
-Swiss company data from the Federal Commercial Registry (Zefix / FCRO), sourced via the Swiss UID. Official national company / beneficial-ownership register.
+Swiss company data from the Federal Commercial Registry (Zefix / FCRO), sourced via the Swiss UID. Official national company / beneficial ownership register.
 
 - **Source id:** `zefix`
 - **Category:** cdd (customer due diligence / compliance)

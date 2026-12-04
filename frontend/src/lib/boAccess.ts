@@ -1,4 +1,4 @@
-// The words of the beneficial-ownership access note on a national register's
+// The words of the beneficial ownership access note on a national register's
 // source card (`BoAccessFootnote` in SourceBucketCard.tsx).
 //
 // The note names the register that holds the beneficial owners, because it is

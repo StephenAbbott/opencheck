@@ -4,7 +4,7 @@ title: "Br\u00f8nn\u00f8ysundregistrene \u2014 Norwegian Register Centre"
 description: "Norwegian company data from the Enhetsregisteret (Central Coordinating Register for Legal Entities), including entity details and role-holders, and facts about the latest annual accounts filed with the Regnskapsregisteret."
 resource: "https://www.brreg.no/en/"
 tags: ["cdd", "national-register", "NLOD-2.0", "commercial-yes"]
-timestamp: "2026-11-10"
+timestamp: "2026-12-04"
 source_id: "brreg"
 license: "NLOD-2.0"
 commercial_use: "yes"
@@ -14,7 +14,7 @@ national_register: true
 
 # Overview
 
-Norwegian company data from the Enhetsregisteret (Central Coordinating Register for Legal Entities), including entity details and role-holders, and facts about the latest annual accounts filed with the Regnskapsregisteret. Official national company / beneficial-ownership register.
+Norwegian company data from the Enhetsregisteret (Central Coordinating Register for Legal Entities), including entity details and role-holders, and facts about the latest annual accounts filed with the Regnskapsregisteret. Official national company / beneficial ownership register.
 
 - **Source id:** `brreg`
 - **Category:** cdd (customer due diligence / compliance)

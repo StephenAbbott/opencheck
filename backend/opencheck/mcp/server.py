@@ -396,7 +396,7 @@ async def opencheck_export_bods(
     record_types: list[str] | None = None,
     max_statements: int = INLINE_DEFAULT_MAX,
 ) -> dict[str, Any]:
-    """Export an entity's beneficial-ownership graph as BODS v0.4 statements.
+    """Export an entity's beneficial ownership graph as BODS v0.4 statements.
 
     By default (``delivery="link"``) the answer is small: counts by record
     type, the integrated-ownership and disclosure-status blocks, the licence
@@ -650,7 +650,7 @@ async def opencheck_owners(
       as current, may have ended); ``undated_note`` then says so.
     - ``declared_beneficial_owners``: the people the registers themselves flag
       as beneficial owners of the company, with the nature of their interest.
-    - ``registered_controllers``: legal entities a beneficial-ownership
+    - ``registered_controllers``: legal entities a beneficial ownership
       register names as controlling the company where its chain stops at a
       company or public body (a UK relevant legal entity, say) — not natural
       persons, so never in the beneficial-owner list.
@@ -837,7 +837,7 @@ async def opencheck_person_positions(scheme: str, id: str, country: str | None =
     The answer has ``status`` (``ok`` / ``not_configured`` / ``unavailable``
     — an unread list is never "no companies") and ``companies[]`` with
     ``relations[]``. A role is the register's record, not a
-    beneficial-ownership finding.
+    beneficial ownership finding.
 
     Args:
         scheme: ``EE-ARIREGISTER-HASH``, ``GB-COH-OFFICER``,
@@ -1056,7 +1056,7 @@ async def opencheck_discrepancy_note(
     disputed value (GLEIF included) gets a note stating the field, its own value,
     the conflicting value and source with its licence, the dates each was stated
     and retrieved, and where that register takes discrepancy reports. It describes
-    and never alleges which record is right, and it is not a beneficial-ownership
+    and never alleges which record is right, and it is not a beneficial ownership
     discrepancy report under the AMLR or the UK PSC rules — the note says so.
 
     Args:

@@ -23,7 +23,7 @@ fact. Now each relationship statement is its own edge, ``MERGE``d on its
 ``statementId``, carrying what a query needs to follow OpenCheck's rules
 (``EDGE_PROPERTIES``): the source and its licence, the category the canvas
 draws, the interest types, the share of the holding interest, the BODS
-beneficial-ownership flag, an officer position, whether it has ended and
+beneficial ownership flag, an officer position, whether it has ended and
 when, whether no date was given, and ``notOwnership`` for the sources whose
 edges are not ownership (GLEIF Level 2 consolidation, MEIP group membership —
 ``integrated_ownership.EXCLUDED_SOURCES``). Nodes carry their source and

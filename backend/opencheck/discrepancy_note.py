@@ -26,9 +26,9 @@ none of which should be re-derived:
   its own public challenge facility (:data:`GLEIF_CHALLENGE`). A side that is
   not a register (an aggregator, a leak archive) is quoted as the conflicting
   record but never addressed.
-* **Honest framing.** Nothing compared is beneficial-ownership information,
+* **Honest framing.** Nothing compared is beneficial ownership information,
   so the note says in its own words that it is a *register record*
-  discrepancy note and not an AMLR / PSC beneficial-ownership discrepancy
+  discrepancy note and not an AMLR / PSC beneficial ownership discrepancy
   report (:data:`SCOPE_SENTENCE`). The reporting routes the jurisdictions
   table records are those duties' routes; the note points at them and lets
   the reader decide whether their duty applies.
@@ -94,11 +94,11 @@ TITLE = "Register record discrepancy note"
 
 #: The honest-framing sentence (Stephen, 3 Nov 2026). The fields compared are
 #: the company register's, not beneficial ownership; the AMLR Article 24 and
-#: UK PSC duties are about beneficial-ownership information, and the reader
+#: UK PSC duties are about beneficial ownership information, and the reader
 #: decides whether a duty applies.
 SCOPE_SENTENCE = (
     "This note describes a difference between two published records of the "
-    "same company. It is not a beneficial-ownership discrepancy report under "
+    "same company. It is not a beneficial ownership discrepancy report under "
     "the EU AMLR or the UK PSC regulations: the fields compared are the "
     "register's status and jurisdiction, not who owns or controls the company."
 )

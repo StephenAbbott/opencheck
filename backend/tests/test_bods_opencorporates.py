@@ -337,7 +337,7 @@ def test_map_opencorporates_network_subsidiary_emits_relationship() -> None:
     interests = rels[0]["recordDetails"]["interests"]
     assert interests[0]["type"] == "shareholding"
     # OpenCorporates network relationships are registered holdings between
-    # companies, not beneficial-ownership declarations. A percentage makes the
+    # companies, not beneficial ownership declarations. A percentage makes the
     # holding more precise, not more beneficial — so the flag is omitted, which
     # BODS reads as "not stated".
     assert "beneficialOwnershipOrControl" not in interests[0]

@@ -643,7 +643,7 @@ def build_report_markdown(
     sections += [
         "---",
         "",
-        "OpenCheck aggregates open corporate and beneficial-ownership data and maps it to "
+        "OpenCheck aggregates open corporate and beneficial ownership data and maps it to "
         "BODS v0.4. It is an information tool, not a substitute for regulated due diligence. "
         "Always confirm findings against the primary registers before relying on them. "
         "Not legal or financial advice — verify against primary sources.",

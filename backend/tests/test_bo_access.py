@@ -1,4 +1,4 @@
-"""Tests for the EU/EEA beneficial-ownership access notices."""
+"""Tests for the EU/EEA beneficial ownership access notices."""
 
 from __future__ import annotations
 

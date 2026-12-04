@@ -455,7 +455,7 @@ could not be compared (OpenCorporates publishes no person key)". Never a
 name, a date of birth, or a hash of either (Stephen, Q3). Each row carries
 the interest types, the share bands of its shareholding and voting-rights
 interests (BODS v0.4's `exclusiveMinimum` is the bound itself, so Companies
-House's "25-to-50" reads "over 25% to 50%"), the beneficial-ownership flag,
+House's "25-to-50" reads "over 25% to 50%"), the beneficial ownership flag,
 direct / indirect and whether every relationship for the pair has ended.
 Left out, as the Phase 339 lists do: GLEIF's reporting-exception bridges (a
 filing, not a party), MEIP (group membership, not ownership) and officer-only

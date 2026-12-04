@@ -4,7 +4,7 @@ title: "Pennsylvania Department of State \u2014 registered businesses"
 description: "Pennsylvania business registrations from the Department of State's list of active registrations on data.pa.gov, looked up by filing number: name, type of registration, creation date, registered address, and the governors and officers listed, by name and title. The list publishes no status and no owners."
 resource: "https://data.pa.gov/Licenses-Certificates/Registered-Businesses-in-PA-Current-by-County-Depa/xvd7-5r2c"
 tags: ["cdd", "national-register", "PA-Open-Data", "commercial-yes"]
-timestamp: "2026-11-12"
+timestamp: "2026-12-04"
 source_id: "pa_dos"
 license: "PA-Open-Data"
 commercial_use: "yes"
@@ -14,7 +14,7 @@ national_register: true
 
 # Overview
 
-Pennsylvania business registrations from the Department of State's list of active registrations on data.pa.gov, looked up by filing number: name, type of registration, creation date, registered address, and the governors and officers listed, by name and title. The list publishes no status and no owners. Official national company / beneficial-ownership register.
+Pennsylvania business registrations from the Department of State's list of active registrations on data.pa.gov, looked up by filing number: name, type of registration, creation date, registered address, and the governors and officers listed, by name and title. The list publishes no status and no owners. Official national company / beneficial ownership register.
 
 - **Source id:** `pa_dos`
 - **Category:** cdd (customer due diligence / compliance)

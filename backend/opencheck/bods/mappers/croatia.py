@@ -23,7 +23,7 @@ def map_sudreg_croatia(bundle: dict[str, Any]) -> Iterable[dict[str, Any]]:
     """Map a Sudski registar fetch bundle to BODS v0.4 statements.
 
     Emits one entity statement for the registered company. Officer and
-    beneficial-ownership data are not exposed by the public API, so no
+    beneficial ownership data are not exposed by the public API, so no
     person or relationship statements are emitted.
 
     Returns an empty iterable for stub bundles or missing subject data.

@@ -69,7 +69,7 @@ def _source_concept(adapter) -> str:
     terms = licensing.classify(info.license)
     kinds = [k.value for k in info.supports]
     register_kind = (
-        "Official national company / beneficial-ownership register"
+        "Official national company / beneficial ownership register"
         if info.is_national_register
         else "Aggregator, cross-border database or ESG source"
     )
@@ -150,7 +150,7 @@ def _sources_index() -> str:
         else:
             agg.append(line)
     return (
-        "# National company / beneficial-ownership registers\n\n"
+        "# National company / beneficial ownership registers\n\n"
         + "\n".join(nat)
         + "\n\n# Aggregators & cross-border databases\n\n"
         + "\n".join(agg)

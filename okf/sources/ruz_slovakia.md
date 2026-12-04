@@ -4,7 +4,7 @@ title: "R\u00daZ Slovakia"
 description: "Slovak Register of Financial Statements (Register \u00fa\u010dtovn\u00fdch z\u00e1vierok), published by the Ministry of Finance of the Slovak Republic: which financial statements and annual reports a company filed, with links to the filed documents."
 resource: "https://www.registeruz.sk/"
 tags: ["cdd", "national-register", "CC0-1.0", "commercial-yes"]
-timestamp: "2026-12-01"
+timestamp: "2026-12-04"
 source_id: "ruz_slovakia"
 license: "CC0-1.0"
 commercial_use: "yes"
@@ -14,7 +14,7 @@ national_register: true
 
 # Overview
 
-Slovak Register of Financial Statements (Register účtovných závierok), published by the Ministry of Finance of the Slovak Republic: which financial statements and annual reports a company filed, with links to the filed documents. Official national company / beneficial-ownership register.
+Slovak Register of Financial Statements (Register účtovných závierok), published by the Ministry of Finance of the Slovak Republic: which financial statements and annual reports a company filed, with links to the filed documents. Official national company / beneficial ownership register.
 
 - **Source id:** `ruz_slovakia`
 - **Category:** cdd (customer due diligence / compliance)

@@ -515,7 +515,7 @@ export interface Change {
   new?: unknown;
   /** pKYC stage E, Route 2 — an `ownership_changed` change: which source,
    *  what happened, the party's kind (never its name), its interests, the
-   *  share bands before and after, the beneficial-ownership flag, and
+   *  share bands before and after, the beneficial ownership flag, and
    *  whether a ≥25 % band was added or ended (the escalate rule). An
    *  `ownership_unchecked` change carries `source_id` and `parties`. */
   change?: "added" | "ended" | "changed";

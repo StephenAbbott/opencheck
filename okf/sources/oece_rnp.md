@@ -1,10 +1,10 @@
 ---
 type: "Data Source"
 title: "OECE \u2014 Registro Nacional de Proveedores, declared legal make-up of suppliers (Peru)"
-description: "The partners and shareholders, legal representatives and governing-body members that each supplier to the Peruvian state declares to the Registro Nacional de Proveedores, kept by OECE (formerly OSCE) and published monthly as open data. A supplier's self-declaration to a procurement regulator, not a company or beneficial-ownership register: no percentages, no supplier name or status, and no document numbers of people (OpenCheck never stores them)."
+description: "The partners and shareholders, legal representatives and governing-body members that each supplier to the Peruvian state declares to the Registro Nacional de Proveedores, kept by OECE (formerly OSCE) and published monthly as open data. A supplier's self-declaration to a procurement regulator, not a company or beneficial ownership register: no percentages, no supplier name or status, and no document numbers of people (OpenCheck never stores them)."
 resource: "https://www.gob.pe/oece"
 tags: ["cdd", "national-register", "ODC-BY-1.0", "commercial-yes"]
-timestamp: "2026-11-12"
+timestamp: "2026-12-04"
 source_id: "oece_rnp"
 license: "ODC-BY-1.0"
 commercial_use: "yes"
@@ -14,7 +14,7 @@ national_register: true
 
 # Overview
 
-The partners and shareholders, legal representatives and governing-body members that each supplier to the Peruvian state declares to the Registro Nacional de Proveedores, kept by OECE (formerly OSCE) and published monthly as open data. A supplier's self-declaration to a procurement regulator, not a company or beneficial-ownership register: no percentages, no supplier name or status, and no document numbers of people (OpenCheck never stores them). Official national company / beneficial-ownership register.
+The partners and shareholders, legal representatives and governing-body members that each supplier to the Peruvian state declares to the Registro Nacional de Proveedores, kept by OECE (formerly OSCE) and published monthly as open data. A supplier's self-declaration to a procurement regulator, not a company or beneficial ownership register: no percentages, no supplier name or status, and no document numbers of people (OpenCheck never stores them). Official national company / beneficial ownership register.
 
 - **Source id:** `oece_rnp`
 - **Category:** cdd (customer due diligence / compliance)

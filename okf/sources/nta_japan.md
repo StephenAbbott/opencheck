@@ -4,7 +4,7 @@ title: "National Tax Agency \u2014 Corporate Number (Japan)"
 description: "Japan's register of corporate numbers (\u6cd5\u4eba\u756a\u53f7), published by the National Tax Agency and read from a monthly index of its nationwide file: the name as registered, the kind of body, the head-office address, the date and cause of a closed record and a merger's successor, the latest change, and an English name where the body registered one. No officers, shareholders or beneficial owners are published."
 resource: "https://www.houjin-bangou.nta.go.jp/"
 tags: ["cdd", "national-register", "PDL-1.0", "commercial-yes"]
-timestamp: "2026-11-16"
+timestamp: "2026-12-04"
 source_id: "nta_japan"
 license: "PDL-1.0"
 commercial_use: "yes"
@@ -14,7 +14,7 @@ national_register: true
 
 # Overview
 
-Japan's register of corporate numbers (法人番号), published by the National Tax Agency and read from a monthly index of its nationwide file: the name as registered, the kind of body, the head-office address, the date and cause of a closed record and a merger's successor, the latest change, and an English name where the body registered one. No officers, shareholders or beneficial owners are published. Official national company / beneficial-ownership register.
+Japan's register of corporate numbers (法人番号), published by the National Tax Agency and read from a monthly index of its nationwide file: the name as registered, the kind of body, the head-office address, the date and cause of a closed record and a merger's successor, the latest change, and an English name where the body registered one. No officers, shareholders or beneficial owners are published. Official national company / beneficial ownership register.
 
 - **Source id:** `nta_japan`
 - **Category:** cdd (customer due diligence / compliance)

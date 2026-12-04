@@ -1636,7 +1636,7 @@ def _gleif_head_office_statements(
     GLEIF files a ``BRANCH`` record's head office as an
     ``IS_INTERNATIONAL_BRANCH_OF`` relationship, not a consolidating parent.
     The branch is part of the head office: ``otherInfluenceOrControl`` with
-    details that say so and no beneficial-ownership flag — the rule the
+    details that say so and no beneficial ownership flag — the rule the
     Estonian mapper follows for a foreign company's branch. Dated by the RR
     record like the parent edges (Phase 313).
     """

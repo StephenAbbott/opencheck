@@ -25,7 +25,7 @@ The flow with GLEIF:
 
 The API exposes **entity data only** — no directors, shareholders or
 beneficial owners — so the BODS mapping yields a single entity statement.
-The MBR's separate beneficial-ownership register is not part of this API.
+The MBR's separate beneficial ownership register is not part of this API.
 
 Authentication: none (no API key, confirmed against the OpenAPI spec —
 no security schemes; an unauthenticated request returns 200).

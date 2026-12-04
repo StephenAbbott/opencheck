@@ -4,7 +4,7 @@ title: "RPVS Slovakia"
 description: "Slovak Public Sector Partners Register (Register partnerov verejn\u00e9ho sektora), published by the Ministry of Justice of the Slovak Republic.  Lists entities supplying goods or services to public bodies above statutory thresholds, with verified ultimate beneficial owner (KUV) disclosures."
 resource: "https://rpvs.gov.sk/rpvs"
 tags: ["cdd", "national-register", "CC-BY-4.0", "commercial-yes"]
-timestamp: "2026-11-10"
+timestamp: "2026-12-04"
 source_id: "rpvs_slovakia"
 license: "CC-BY-4.0"
 commercial_use: "yes"
@@ -14,7 +14,7 @@ national_register: true
 
 # Overview
 
-Slovak Public Sector Partners Register (Register partnerov verejného sektora), published by the Ministry of Justice of the Slovak Republic.  Lists entities supplying goods or services to public bodies above statutory thresholds, with verified ultimate beneficial owner (KUV) disclosures. Official national company / beneficial-ownership register.
+Slovak Public Sector Partners Register (Register partnerov verejného sektora), published by the Ministry of Justice of the Slovak Republic.  Lists entities supplying goods or services to public bodies above statutory thresholds, with verified ultimate beneficial owner (KUV) disclosures. Official national company / beneficial ownership register.
 
 - **Source id:** `rpvs_slovakia`
 - **Category:** cdd (customer due diligence / compliance)

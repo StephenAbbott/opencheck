@@ -163,9 +163,9 @@ What it contains, and the rules behind it (the discrepancy-report ticket, 3 Nov 
   run's frozen BODS, so a saved report's note carries the dates of its own day. The
   fixed sentences pass the same banned-vocabulary guard as the "What can be known"
   statement.
-- **It is not a beneficial-ownership discrepancy report, and says so.** The fields
+- **It is not a beneficial ownership discrepancy report, and says so.** The fields
   compared are the register's status and jurisdiction, not who owns or controls the
-  company; the AMLR Article 24 and UK PSC duties are about beneficial-ownership
+  company; the AMLR Article 24 and UK PSC duties are about beneficial ownership
   information. The note points at the register's recorded reporting route and leaves
   the reader to decide whether a duty applies.
 - **Where to send it comes from the jurisdictions table** — the `Discrepancy reporting

@@ -1049,7 +1049,7 @@ def _country_code(name: str | None) -> str:
 # Collapsing "absent" into "true" is the error this policy exists to prevent.
 #
 # A shareholding is a LEGAL holding. Whether it is also a BENEFICIAL one is a
-# separate fact that only a register, or a beneficial-ownership declaration
+# separate fact that only a register, or a beneficial ownership declaration
 # regime, can supply. Equating the two is the error the nominee concept exists
 # to name — and it is the wrong direction of error for a transparency tool,
 # because over-claiming beneficial ownership is a reputational assertion about
@@ -1065,7 +1065,7 @@ def _country_code(name: str | None) -> str:
 # `kind == "person"` for New Zealand, and a hard-coded True for every SEC
 # 13D/13G filer.
 #
-# Sources that publish or validate an actual beneficial-ownership declaration,
+# Sources that publish or validate an actual beneficial ownership declaration,
 # and may therefore assert the flag. Extend only with a source whose ownership
 # records are demonstrably beneficial ownership, not merely registered holdings.
 # The per-jurisdiction legal definitions behind this list — statute, threshold,

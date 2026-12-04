@@ -4,7 +4,7 @@ title: "Sirene \u2014 INSEE register of legal units (France), with the RNA"
 description: "INSEE's Sirene register, read through API Sirene: every French legal unit with a SIREN \u2014 companies, but also associations, foundations and public bodies, which the Registre National des Entreprises does not hold. Name, legal category, status, creation date and head-office address; for an association, its record in the R\u00e9pertoire national des associations (title, purpose, declaration and dissolution dates). Sirene publishes no officers, shareholders or beneficial owners."
 resource: "https://www.sirene.fr/"
 tags: ["cdd", "national-register", "Licence Ouverte / Open Licence 2.0", "commercial-yes"]
-timestamp: "2026-11-11"
+timestamp: "2026-12-04"
 source_id: "sirene"
 license: "Licence Ouverte / Open Licence 2.0"
 commercial_use: "yes"
@@ -14,7 +14,7 @@ national_register: true
 
 # Overview
 
-INSEE's Sirene register, read through API Sirene: every French legal unit with a SIREN — companies, but also associations, foundations and public bodies, which the Registre National des Entreprises does not hold. Name, legal category, status, creation date and head-office address; for an association, its record in the Répertoire national des associations (title, purpose, declaration and dissolution dates). Sirene publishes no officers, shareholders or beneficial owners. Official national company / beneficial-ownership register.
+INSEE's Sirene register, read through API Sirene: every French legal unit with a SIREN — companies, but also associations, foundations and public bodies, which the Registre National des Entreprises does not hold. Name, legal category, status, creation date and head-office address; for an association, its record in the Répertoire national des associations (title, purpose, declaration and dissolution dates). Sirene publishes no officers, shareholders or beneficial owners. Official national company / beneficial ownership register.
 
 - **Source id:** `sirene`
 - **Category:** cdd (customer due diligence / compliance)

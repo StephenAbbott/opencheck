@@ -460,7 +460,7 @@ def _bo_register_regime(stmt: Mapping[str, Any]) -> Any | None:
 def registered_controllers(
     bods: list[dict[str, Any]], subject_ids: Iterable[str], as_of: str
 ) -> list[dict[str, Any]]:
-    """Legal entities a beneficial-ownership register names as controlling
+    """Legal entities a beneficial ownership register names as controlling
     the subject — never as its beneficial owner.
 
     A register records a legal entity where the chain stops at a company or
@@ -863,7 +863,7 @@ def _summary(name, rule, calculated, declared, both, stops, controllers=(), disc
     )
     if registered:
         bits.append(
-            "Named on a beneficial-ownership register as a controlling legal entity, "
+            "Named on a beneficial ownership register as a controlling legal entity, "
             "not a natural person: "
             + "; ".join(f"{d['name']} ({d['source']})" for d in registered[:8])
             + ("; …" if len(registered) > 8 else "") + "."

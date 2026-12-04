@@ -4,7 +4,7 @@ title: "Bolagsverket \u2014 Swedish Companies Registration Office"
 description: "Swedish company data from Bolagsverket's open data API (v\u00e4rdefulla datam\u00e4ngder), including entity details and registered address."
 resource: "https://www.bolagsverket.se/"
 tags: ["cdd", "national-register", "SE-PSI", "commercial-yes"]
-timestamp: "2026-11-10"
+timestamp: "2026-12-04"
 source_id: "bolagsverket"
 license: "SE-PSI"
 commercial_use: "yes"
@@ -14,7 +14,7 @@ national_register: true
 
 # Overview
 
-Swedish company data from Bolagsverket's open data API (värdefulla datamängder), including entity details and registered address. Official national company / beneficial-ownership register.
+Swedish company data from Bolagsverket's open data API (värdefulla datamängder), including entity details and registered address. Official national company / beneficial ownership register.
 
 - **Source id:** `bolagsverket`
 - **Category:** cdd (customer due diligence / compliance)

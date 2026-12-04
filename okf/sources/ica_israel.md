@@ -4,7 +4,7 @@ title: "Israel Corporations Authority \u2014 Registrar of Companies and Partners
 description: "Israel's registers of companies and partnerships, published daily as open data on data.gov.il by the Israel Corporations Authority and read from an index of the two files: Hebrew and English names, type, status and sub-status, incorporation date, registered address, and for a company the violating-company mark, the government-company flag and the last annual report filed. No directors, shareholders or partners are published."
 resource: "https://www.gov.il/en/departments/israeli_corporations_authority"
 tags: ["cdd", "national-register", "data.gov.il open data (free use with attribution; partnerships CC BY)", "commercial-yes"]
-timestamp: "2026-11-10"
+timestamp: "2026-12-04"
 source_id: "ica_israel"
 license: "data.gov.il open data (free use with attribution; partnerships CC BY)"
 commercial_use: "yes"
@@ -14,7 +14,7 @@ national_register: true
 
 # Overview
 
-Israel's registers of companies and partnerships, published daily as open data on data.gov.il by the Israel Corporations Authority and read from an index of the two files: Hebrew and English names, type, status and sub-status, incorporation date, registered address, and for a company the violating-company mark, the government-company flag and the last annual report filed. No directors, shareholders or partners are published. Official national company / beneficial-ownership register.
+Israel's registers of companies and partnerships, published daily as open data on data.gov.il by the Israel Corporations Authority and read from an index of the two files: Hebrew and English names, type, status and sub-status, incorporation date, registered address, and for a company the violating-company mark, the government-company flag and the last annual report filed. No directors, shareholders or partners are published. Official national company / beneficial ownership register.
 
 - **Source id:** `ica_israel`
 - **Category:** cdd (customer due diligence / compliance)

@@ -10,7 +10,7 @@ Decisions (Stephen, 30 Oct 2026 — the Florida ticket, D4/D5/D9):
   an LLC's "authorized member" and "managing member" — maps to
   ``seniorManagingOfficial`` with the filed title in ``details``; the filing
   lists who is authorised or manages, not what anyone holds, and Florida has
-  no beneficial-ownership register. No ``beneficialOwnershipOrControl`` is
+  no beneficial ownership register. No ``beneficialOwnershipOrControl`` is
   set.
 * **Name, city and state only** for an officer — never a street address; a
   corporate officer is an entity with no jurisdiction (Phase 295: the

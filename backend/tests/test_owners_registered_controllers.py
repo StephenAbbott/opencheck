@@ -101,7 +101,7 @@ def test_a_corporate_psc_is_a_registered_controller_never_a_beneficial_owner():
     assert c["name"] == "The Abu Dhabi Government"
     assert c["source"] == "UK Companies House"
     assert c["kind"] == "entity" and c["jurisdiction"] == "AE" and c["current"] is True
-    assert "Named on a beneficial-ownership register as a controlling legal entity" in out["summary"]
+    assert "Named on a beneficial ownership register as a controlling legal entity" in out["summary"]
     assert "The Abu Dhabi Government (UK Companies House)" in out["summary"]
 
 
@@ -134,7 +134,7 @@ def test_a_ceased_rle_is_listed_as_not_current():
                   rel("p", "H", "companies_house", rle, end="2020-01-31")])
     [c] = out["registered_controllers"]
     assert c["current"] is False and c["ended_on"] == "2020-01-31"
-    assert "Named on a beneficial-ownership register" not in out["summary"]
+    assert "Named on a beneficial ownership register" not in out["summary"]
 
 
 def test_a_nigerian_corporate_psc_is_listed():

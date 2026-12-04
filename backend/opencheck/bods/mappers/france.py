@@ -35,7 +35,7 @@ from ..residence import residence_address, residence_note
 # Source: https://registre-national-entreprises.inpi.fr/
 #
 # ⚠️  BO restriction (Loi Sapin II / décret 2017-1094): any pouvoir entry
-# where ``beneficiaireEffectif == true`` is a beneficial-ownership record
+# where ``beneficiaireEffectif == true`` is a beneficial ownership record
 # and MUST NOT be republished without legitimate-interest authorisation.
 # These are silently skipped.
 #

@@ -21,12 +21,12 @@ Stephen's decisions (3 Nov 2026), which the code implements:
   beneficial owner unidentified" is ``declared`` *and* ``not_provided``.
 * **Each entry says what it covers** — ``beneficial_owners``,
   ``shareholders`` or ``parent`` — so GLEIF's consolidation exceptions sit on
-  the same scale without reading as beneficial-ownership exemptions.
+  the same scale without reading as beneficial ownership exemptions.
 * **``not_covered`` is a value, not a chip**: a source whose job does not
   include owners (``DISCLOSES`` has no row for it) carries it in the API and
   is named on one line in the UI.
 * **``restricted`` only for a national register OpenCheck reads** whose
-  country's beneficial-ownership tier is closed under the knowability access
+  country's beneficial ownership tier is closed under the knowability access
   status — never inferred from a jurisdiction for any other source. Frozen
   with the run, like everything here.
 * **Two values beyond the ticket's seven** (Stephen, 3 Nov 2026):

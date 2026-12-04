@@ -4,7 +4,7 @@ title: "UK Companies House"
 description: "Legal and beneficial ownership information from the UK corporate registry."
 resource: "https://find-and-update.company-information.service.gov.uk/"
 tags: ["cdd", "national-register", "OGL-3.0", "commercial-yes"]
-timestamp: "2026-11-10"
+timestamp: "2026-12-04"
 source_id: "companies_house"
 license: "OGL-3.0"
 commercial_use: "yes"
@@ -14,7 +14,7 @@ national_register: true
 
 # Overview
 
-Legal and beneficial ownership information from the UK corporate registry. Official national company / beneficial-ownership register.
+Legal and beneficial ownership information from the UK corporate registry. Official national company / beneficial ownership register.
 
 - **Source id:** `companies_house`
 - **Category:** cdd (customer due diligence / compliance)

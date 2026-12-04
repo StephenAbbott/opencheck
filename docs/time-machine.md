@@ -170,7 +170,7 @@ Turnover, and only turnover: `OFFICER_APPOINTED` and `OFFICER_RESIGNED`.
   records that a director left and never which one, and the tab says so.
 
 **Why a fourth tier and not a promotion to Tier 2.** An appointment is not a
-beneficial-ownership change — a director is appointed to run a company, not
+beneficial ownership change — a director is appointed to run a company, not
 because they own it — and there are far more of them than there are notable
 rows: Lloyds Bank PLC has 246 appointments and resignations against 10 notable
 changes. In the notable stream they would bury what the tab leads on; in the
@@ -307,7 +307,7 @@ What the tab adds beyond a home:
   stating.
 * **The scarcity said out loud.** Five of the registers OpenCheck reads keep a
   change log; the rest answer only about *now*. FATF R.24/R.25 ask registers to
-  hold beneficial-ownership records for at least five years, and in practice
+  hold beneficial ownership records for at least five years, and in practice
   most keep changes of name, address and status far better than changes of
   ownership. A thin timeline is nearly always a record-keeping fact rather than
   a fact about the company, and the tab says so above the rail rather than

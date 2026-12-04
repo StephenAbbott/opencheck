@@ -46,7 +46,7 @@ Format traps, each measured against the real export
 * Founder holdings are **hryvnia amounts, not percentages** — see
   ``parse_founder``.
 * **The index holds the ownership graph, not the whole register** (the
-  ``graph`` tier): every live entity with a beneficial-ownership record, a
+  ``graph`` tier): every live entity with a beneficial ownership record, a
   corporate founder or a state authority, plus every entity a founder list
   points at. A live company with none of those, or a terminated one nothing
   points at, is "not in the index" — the note card says so, and says what
@@ -109,7 +109,7 @@ INDEX_SCHEMA_VERSION = "1"
 COVERAGE_NOT_IN_INDEX = (
     "This EDRPOU code is not in OpenCheck's index of the ЄДР open data. The "
     "index holds the register's ownership graph — every live entity with a "
-    "beneficial-ownership record, a corporate founder or a state authority, "
+    "beneficial ownership record, a corporate founder or a state authority, "
     "and every entity a founder list points at — so a live company with none "
     "of those, a terminated company, or a company newer than the export is "
     "not in it. This is not a statement that the register holds no record."

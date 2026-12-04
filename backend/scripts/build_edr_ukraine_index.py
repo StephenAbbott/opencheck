@@ -26,7 +26,7 @@ Lithuanian index. For a local run, point the adapter at the file:
 Tiers
 -----
 ``--tier graph`` (the default) keeps entities that take part in an ownership
-graph: those with a beneficial-ownership record (a named owner OR a filed
+graph: those with a beneficial ownership record (a named owner OR a filed
 statement that there is none), a corporate founder, or a state authority —
 plus any entity another company's founder list points at, so no edge dangles.
 ``--tier full`` keeps all 2,017,706, for offline analysis.
@@ -296,8 +296,8 @@ def build(
             ep_name = _text(ep, "NAME") if ep is not None else ""
             ep_code = normalise_edrpou(_text(ep, "CODE")) if ep is not None else ""
 
-            # An entity whose only beneficial-ownership record is a filed
-            # ABSENCE still makes a beneficial-ownership declaration — "no
+            # An entity whose only beneficial ownership record is a filed
+            # ABSENCE still makes a beneficial ownership declaration — "no
             # qualifying person exists", with a stated reason. Excluding those
             # would drop 88,247 declarations and keep only the half of the
             # register that names somebody.

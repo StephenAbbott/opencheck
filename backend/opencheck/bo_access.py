@@ -1,4 +1,4 @@
-"""Beneficial-ownership access status for EU/EEA national registers.
+"""Beneficial ownership access status for EU/EEA national registers.
 
 Under the EU's Sixth Anti-Money Laundering Directive (and the 2022 CJEU ruling
 that struck down *general* public access), member states are moving beneficial
@@ -94,7 +94,7 @@ _PUBLIC: frozenset[str] = frozenset({"public", "public_with_registration_or_just
 
 
 class BoAccessEntry(BaseModel):
-    """One country's beneficial-ownership access record, as the footnote reads it."""
+    """One country's beneficial ownership access record, as the footnote reads it."""
 
     restricted_from: date | None = Field(
         default=None,

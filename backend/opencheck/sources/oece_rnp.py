@@ -28,7 +28,7 @@ workflow needs nothing from a laptop.
 What the file is, and what it is not
 ------------------------------------
 * **A supplier's self-declaration to a procurement regulator**, not a
-  company register and not a beneficial-ownership register. Every statement
+  company register and not a beneficial ownership register. Every statement
   carries a note saying so, and no interest asserts
   ``beneficialOwnershipOrControl``.
 * **No percentages.** A partner or shareholder is a ``shareholding`` with no
@@ -499,7 +499,7 @@ class OeceRnpAdapter(SourceAdapter):
                 "state declares to the Registro Nacional de Proveedores, kept "
                 "by OECE (formerly OSCE) and published monthly as open data. "
                 "A supplier's self-declaration to a procurement regulator, not "
-                "a company or beneficial-ownership register: no percentages, "
+                "a company or beneficial ownership register: no percentages, "
                 "no supplier name or status, and no document numbers of "
                 "people (OpenCheck never stores them)."
             ),
