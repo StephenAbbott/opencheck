@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 682** — OpenCorporates officer titles such as Prokurist, Vorstand, Geschäftsführer and direktør now take a role code instead of reading as control, and the Laundromat build re-reads officers cached before the change.
+**Latest: Phase 683** — Every page of the site now carries its text in the served HTML, a Markdown copy and schema.org data, and the MCP server publishes a server card and an MCP Registry entry.
 
 → [Full development history](docs/status.md)
 
