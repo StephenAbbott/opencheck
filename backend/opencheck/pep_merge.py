@@ -258,7 +258,9 @@ def record_positions(entity: dict[str, Any]) -> list[dict[str, Any]]:
             )
             seen.add(names.normalise_name(name))
     for raw in _as_list(props.get("position")):
-        text = str(raw or "").strip()
+        # Whitespace collapsed: OpenSanctions passes a source's \r through
+        # in ``position`` from 15 Dec 2026.
+        text = " ".join(str(raw or "").split())
         # "Chief of Defence of Norway (2013-2020)" — the flat form carries the
         # span; the occupancy's name does not.
         bare = re.sub(r"\s*\([^()]*\)\s*$", "", text)
