@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 684** — The home page now carries its text and schema.org data in the served HTML, like every other page.
+**Latest: Phase 685** — OpenCheck now writes "beneficial ownership" as two words in every source description, finding, report and document, and a test fails on the hyphenated form.
 
 → [Full development history](docs/status.md)
 
