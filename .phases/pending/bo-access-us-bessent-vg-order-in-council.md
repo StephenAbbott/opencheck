@@ -1,0 +1,5 @@
+---
+title: The United States and British Virgin Islands beneficial ownership rows record the Oregon v. Bessent preservation order and the UK's Overseas Territories pressure.
+readme: The beneficial ownership access notes for the United States and the British Virgin Islands now record the December 2026 court order preserving US BOI records and the UK's stated readiness to legislate for the Overseas Territories.
+---
+Re-synced from the Notion table after three proposals were accepted on 5 Dec 2026. United States: pending changes record Oregon v. Bessent (D. Or., 6:26-cv-02359), where the scheduling order of 3 Dec 2026 (ECF 27) records Treasury's agreement not to delete BOI collected under the 2022 rule before final judgment; the docket is the row's first source. British Virgin Islands: pending changes record the UK-OT Joint Ministerial Council communiqué of 27 Nov 2026, the Commons answer of 1 Dec 2026 calling legislation a last resort, and the Telegraph's 5 Dec 2026 report of a possible Order in Council, labelled as an unconfirmed press report. Access status is unchanged for both (US authorities_and_obliged_entities_only, VG legitimate_interest).
