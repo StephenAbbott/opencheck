@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 686** — The jurisdictions table now records the Dutch draft decrees that narrow access to shielded UBO data, cut retention to five years and require exact ownership percentages.
+**Latest: Phase 687** — OpenCheck keeps OpenSanctions positions and debarment reasons on one line now that OpenSanctions passes a source's carriage returns through.
 
 → [Full development history](docs/status.md)
 
