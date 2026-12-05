@@ -4,7 +4,7 @@ title: "Charity Commission for England and Wales \u2014 Register of Charities"
 description: "The register of charities in England and Wales, read from a daily index of the Charity Commission's full register extract: name, type, registration and removal, reporting status, the company number of a charitable company, working and previous names, asset transfers, the Commission's regulatory reports, and the current trustees. Charities have no owners; trustees are listed as board members."
 resource: "https://register-of-charities.charitycommission.gov.uk/"
 tags: ["cdd", "national-register", "OGL-3.0", "commercial-yes"]
-timestamp: "2026-11-30"
+timestamp: "2026-12-04"
 source_id: "ccew"
 license: "OGL-3.0"
 commercial_use: "yes"
@@ -14,7 +14,7 @@ national_register: true
 
 # Overview
 
-The register of charities in England and Wales, read from a daily index of the Charity Commission's full register extract: name, type, registration and removal, reporting status, the company number of a charitable company, working and previous names, asset transfers, the Commission's regulatory reports, and the current trustees. Charities have no owners; trustees are listed as board members. Official national company / beneficial-ownership register.
+The register of charities in England and Wales, read from a daily index of the Charity Commission's full register extract: name, type, registration and removal, reporting status, the company number of a charitable company, working and previous names, asset transfers, the Commission's regulatory reports, and the current trustees. Charities have no owners; trustees are listed as board members. Official national company / beneficial ownership register.
 
 - **Source id:** `ccew`
 - **Category:** cdd (customer due diligence / compliance)

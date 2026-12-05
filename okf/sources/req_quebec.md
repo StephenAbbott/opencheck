@@ -4,7 +4,7 @@ title: "Registre des entreprises du Qu\u00e9bec"
 description: "Quebec's enterprise register, read from a twice-monthly index of the Registraire des entreprises' open data: the NEQ, names (current, former and in another language), legal form, registration status, legal regime, constitution date and place, the bankruptcy and unanimous-shareholder-agreement flags, economic activity, head office, and merger, split and continuation records. The open data carries no directors, shareholders or beneficial owners, and no name or address of a sole proprietorship. Licensed for non-commercial use only (CC BY-NC-SA 4.0); it may lag the official register."
 resource: "https://www.donneesquebec.ca/recherche/dataset/registre-des-entreprises"
 tags: ["cdd", "national-register", "CC-BY-NC-SA-4.0", "commercial-no"]
-timestamp: "2026-12-01"
+timestamp: "2026-12-04"
 source_id: "req_quebec"
 license: "CC-BY-NC-SA-4.0"
 commercial_use: "no"
@@ -14,7 +14,7 @@ national_register: true
 
 # Overview
 
-Quebec's enterprise register, read from a twice-monthly index of the Registraire des entreprises' open data: the NEQ, names (current, former and in another language), legal form, registration status, legal regime, constitution date and place, the bankruptcy and unanimous-shareholder-agreement flags, economic activity, head office, and merger, split and continuation records. The open data carries no directors, shareholders or beneficial owners, and no name or address of a sole proprietorship. Licensed for non-commercial use only (CC BY-NC-SA 4.0); it may lag the official register. Official national company / beneficial-ownership register.
+Quebec's enterprise register, read from a twice-monthly index of the Registraire des entreprises' open data: the NEQ, names (current, former and in another language), legal form, registration status, legal regime, constitution date and place, the bankruptcy and unanimous-shareholder-agreement flags, economic activity, head office, and merger, split and continuation records. The open data carries no directors, shareholders or beneficial owners, and no name or address of a sole proprietorship. Licensed for non-commercial use only (CC BY-NC-SA 4.0); it may lag the official register. Official national company / beneficial ownership register.
 
 - **Source id:** `req_quebec`
 - **Category:** cdd (customer due diligence / compliance)

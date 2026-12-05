@@ -253,7 +253,7 @@ export function historySentence(data: HistoryResponse, name: string): string {
  * The standing caveat under the sentence — true of every entity, so it is not
  * built from the numbers.
  *
- * FATF Recommendations 24 and 25 ask registers to keep beneficial-ownership
+ * FATF Recommendations 24 and 25 ask registers to keep beneficial ownership
  * records for at least five years after a company is struck off, and most keep
  * far better records of corporate changes than of ownership changes. The
  * asymmetry is the thing an investigator most needs to know before reading a
@@ -563,7 +563,7 @@ export function historyDegradedNotice(data: HistoryResponse): string | null {
 // Board changes — Phase 194
 //
 // Who joined and who left, as its own opt-in stream. Not `notable`: an
-// appointment is not a beneficial-ownership change, and on Lloyds Bank PLC
+// appointment is not a beneficial ownership change, and on Lloyds Bank PLC
 // there are 195 of them against 10 notable rows, so promoting them would bury
 // the thing the tab leads on.
 //

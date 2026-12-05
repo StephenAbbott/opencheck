@@ -157,7 +157,7 @@ def test_no_officer_filing_reaches_the_board_stream():
 
 
 def test_officer_appointment_still_does_not_render_by_default():
-    """A board change is not a beneficial-ownership change. It has its own
+    """A board change is not a beneficial ownership change. It has its own
     stream precisely so it cannot crowd out the rows that are."""
     assert not classify_companies_house_filing(_officer_filing("AP01")).is_notable
 
@@ -378,7 +378,7 @@ def test_the_role_rides_along_so_a_secretary_row_says_secretary():
 
 def test_board_events_do_not_render_as_notable():
     """Tier 4 is its own stream, opened deliberately. A board change is not a
-    beneficial-ownership change and must not crowd one out."""
+    beneficial ownership change and must not crowd one out."""
     assert not any(e.is_notable for e in officer_change_events({"items": [_officer()]}))
 
 

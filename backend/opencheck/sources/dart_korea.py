@@ -23,7 +23,7 @@ What a lookup reads (decision B), five calls:
 * ``exctvSttus.json`` — the **executives** (임원 현황) in that report.
 * ``majorstock.json`` — the **5% holding reports** (주식등의 대량보유상황보고서).
 
-Korea has **no public beneficial-ownership register**: beneficial owners are
+Korea has **no public beneficial ownership register**: beneficial owners are
 identified only in financial institutions' customer due diligence. So nothing
 here is ever "a beneficial owner" or "the owner", and
 ``beneficialOwnershipOrControl`` is never set.
@@ -559,7 +559,7 @@ class DartKoreaAdapter(SourceAdapter):
                 "shareholder and its related persons and the executives from "
                 "its latest periodic report, and its 5% holding reports. "
                 "Covers listed companies and other disclosure filers only. "
-                "Korea has no public beneficial-ownership register."
+                "Korea has no public beneficial ownership register."
             ),
             license="KR-Public-Data",
             attribution=(

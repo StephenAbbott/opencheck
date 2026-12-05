@@ -124,7 +124,7 @@ async def psc_graph_stats() -> JSONResponse:
 
 @router.get("/sources", response_model=SourcesResponse)
 async def sources() -> SourcesResponse:
-    # Attach the computed EU/EEA beneficial-ownership access notice per register.
+    # Attach the computed EU/EEA beneficial ownership access notice per register.
     # Adapters declare only the static `country`; the (date-dependent) notice is
     # computed here so it flips on the restriction date without a code change.
     out: list[SourceInfo] = []

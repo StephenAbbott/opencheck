@@ -1040,7 +1040,7 @@ def _ch_corporate_officer_statements(
 
 
 # CH PSC statement code → BODS unspecifiedReason. Only codes that represent
-# *missing* beneficial-ownership information are mapped; "positive" update-period
+# *missing* beneficial ownership information are mapped; "positive" update-period
 # declarations (e.g. all-beneficial-owners-identified, no-change-…) are absent
 # and produce no statement. See data-standard issue #389.
 _PSC_STATEMENT_NO_BO = "noBeneficialOwners"

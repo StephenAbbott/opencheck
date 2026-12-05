@@ -4,7 +4,7 @@ title: "CRO \u2014 Companies Registration Office Ireland"
 description: "Irish company data from the Companies Registration Office (CRO), sourced via the CRO Open Data Portal (CC BY 4.0). Provides entity details for all registered Irish companies."
 resource: "https://cro.ie/"
 tags: ["cdd", "national-register", "CC-BY-4.0", "commercial-yes"]
-timestamp: "2026-11-10"
+timestamp: "2026-12-04"
 source_id: "cro"
 license: "CC-BY-4.0"
 commercial_use: "yes"
@@ -14,7 +14,7 @@ national_register: true
 
 # Overview
 
-Irish company data from the Companies Registration Office (CRO), sourced via the CRO Open Data Portal (CC BY 4.0). Provides entity details for all registered Irish companies. Official national company / beneficial-ownership register.
+Irish company data from the Companies Registration Office (CRO), sourced via the CRO Open Data Portal (CC BY 4.0). Provides entity details for all registered Irish companies. Official national company / beneficial ownership register.
 
 - **Source id:** `cro`
 - **Category:** cdd (customer due diligence / compliance)

@@ -53,7 +53,7 @@ response triggers a single re-authentication before raising.
 
 ⚠️  French BO restriction
 French law (Loi Sapin II / décret 2017-1094) restricts public redistribution
-of beneficial-ownership data from the RNE.  This adapter therefore:
+of beneficial ownership data from the RNE.  This adapter therefore:
 
 1. Returns ``is_stub=True`` when ``diffusionINSEE == "N"`` (non-diffusable
    company — no data may be redistributed).
@@ -148,7 +148,7 @@ def siren_spellings(siren: str) -> tuple[str, ...]:
     return (plain, f"{plain[:3]} {plain[3:6]} {plain[6:]}")
 
 
-#: Keys whose whole value is beneficial-ownership data in the RNE schema. The
+#: Keys whose whole value is beneficial ownership data in the RNE schema. The
 #: flag-per-row form (``beneficiaireEffectif`` on a ``pouvoirs`` entry) is the
 #: one documented; a plural block is dropped too in case the account's scope
 #: ever returns one.
@@ -170,7 +170,7 @@ def strip_beneficial_owners(data: Any) -> Any:
     """Return a copy of an RNE payload with every beneficial-owner row removed.
 
     French law (Loi Sapin II / décret 2017-1094) forbids OpenCheck from
-    republishing RNE beneficial-ownership data. Until Phase 262 the adapter
+    republishing RNE beneficial ownership data. Until Phase 262 the adapter
     returned the RNE ``company`` payload unchanged and BO rows were dropped
     only in the BODS mapper — but ``/deepen`` hands the raw payload to the
     Data drawer, and the payload was cached as received. Whether OpenCheck's

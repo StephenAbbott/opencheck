@@ -1366,7 +1366,7 @@ def _dispatch(ctx: _LookupCtx, only: str | None = None) -> list[tuple[str, Any]]
     # EITI Company Assessment — LEI-keyed offline match against the committed
     # snapshot of EITI's assessment of its supporting companies. A hit means
     # the LEI is one of the ~99 companies EITI assesses; the bundle carries
-    # its beneficial-ownership DISCLOSURE assessment and its declared
+    # its beneficial ownership DISCLOSURE assessment and its declared
     # subsidiary list. Neither is ownership data and neither raises a signal.
     eiti_assess_adapter = REGISTRY.get("eiti_assessment")
     if (

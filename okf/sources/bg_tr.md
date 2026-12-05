@@ -4,7 +4,7 @@ title: "Commercial Register \u2014 Bulgaria (Registry Agency)"
 description: "Bulgaria's Commercial Register and Register of Non-Profit Legal Entities, kept by the Registry Agency and published as daily open data: name, legal form, seat, capital, managers, boards, partners, sole owners, procurators, liquidators and beneficial owners. Read from an index of every entry made since 1 January 2021 \u2014 a field not changed since then is not in the open data."
 resource: "https://portal.registryagency.bg/CR/"
 tags: ["cdd", "national-register", "CC0-1.0", "commercial-yes"]
-timestamp: "2026-11-18"
+timestamp: "2026-12-04"
 source_id: "bg_tr"
 license: "CC0-1.0"
 commercial_use: "yes"
@@ -14,7 +14,7 @@ national_register: true
 
 # Overview
 
-Bulgaria's Commercial Register and Register of Non-Profit Legal Entities, kept by the Registry Agency and published as daily open data: name, legal form, seat, capital, managers, boards, partners, sole owners, procurators, liquidators and beneficial owners. Read from an index of every entry made since 1 January 2021 — a field not changed since then is not in the open data. Official national company / beneficial-ownership register.
+Bulgaria's Commercial Register and Register of Non-Profit Legal Entities, kept by the Registry Agency and published as daily open data: name, legal form, seat, capital, managers, boards, partners, sole owners, procurators, liquidators and beneficial owners. Read from an index of every entry made since 1 January 2021 — a field not changed since then is not in the open data. Official national company / beneficial ownership register.
 
 - **Source id:** `bg_tr`
 - **Category:** cdd (customer due diligence / compliance)

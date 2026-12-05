@@ -4,7 +4,7 @@ title: "Sudski registar \u2014 Croatian Court Register"
 description: "Croatian company data from the Sudski registar (Court Register) public API, including legal name, MBS and OIB identifiers, legal form, status, founding date, registered seat and share capital."
 resource: "https://sudreg.pravosudje.hr"
 tags: ["cdd", "national-register", "HR-OpenData", "commercial-yes"]
-timestamp: "2026-11-10"
+timestamp: "2026-12-04"
 source_id: "sudreg_croatia"
 license: "HR-OpenData"
 commercial_use: "yes"
@@ -14,7 +14,7 @@ national_register: true
 
 # Overview
 
-Croatian company data from the Sudski registar (Court Register) public API, including legal name, MBS and OIB identifiers, legal form, status, founding date, registered seat and share capital. Official national company / beneficial-ownership register.
+Croatian company data from the Sudski registar (Court Register) public API, including legal name, MBS and OIB identifiers, legal form, status, founding date, registered seat and share capital. Official national company / beneficial ownership register.
 
 - **Source id:** `sudreg_croatia`
 - **Category:** cdd (customer due diligence / compliance)

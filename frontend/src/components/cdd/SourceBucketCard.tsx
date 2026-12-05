@@ -70,7 +70,7 @@ export interface SourceBucket {
   sourceName: string;
   hits: SourceHit[];
   error?: string;
-  /** EU/EEA beneficial-ownership access notice for this register, if any. */
+  /** EU/EEA beneficial ownership access notice for this register, if any. */
   boAccess?: BoAccessNotice | null;
 }
 

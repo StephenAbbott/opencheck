@@ -5665,7 +5665,7 @@ the Records compared table in `SignalEvidence.tsx`; reader's page
   every fixed sentence is in `FIXED_TEXT` and `wording_issues` holds it to
   the knowability `BANNED_VOCABULARY` (a test pins every one and the
   rendered golden-shape note). `SCOPE_SENTENCE` says it is a register-record
-  note and **not** an AMLR / PSC beneficial-ownership discrepancy report —
+  note and **not** an AMLR / PSC beneficial ownership discrepancy report —
   nothing compared is BO information. Keep that sentence on every note.
 - **Routes come from the jurisdictions table**: `bo_register.discrepancy_route`
   / `discrepancy_note` and `company_register.discrepancy_route`, three Notion

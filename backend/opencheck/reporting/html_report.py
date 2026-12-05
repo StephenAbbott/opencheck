@@ -1054,7 +1054,7 @@ def build_report_html(
         + _diagrams(report)
         + _licensing(report, saved)
         + "<footer><p style=\"font-size:8pt;color:#595959\">OpenCheck aggregates open corporate and "
-        "beneficial-ownership data and maps it to BODS v0.4. It is an information tool, not a substitute "
+        "beneficial ownership data and maps it to BODS v0.4. It is an information tool, not a substitute "
         "for regulated due diligence. Always confirm findings against the primary registers before "
         "relying on them.</p></footer>"
         "</body></html>"

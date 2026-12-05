@@ -75,7 +75,7 @@ def _sec_beneficial_ownership(
     Returns ``None`` — "not stated" — when the filer reports in a custodial or
     advisory capacity, because the filing then asserts voting/dispositive power
     without asserting that the filer benefits. Returns ``True`` for an ordinary
-    NATURAL-PERSON filer, where the SEC's own beneficial-ownership test (Rule
+    NATURAL-PERSON filer, where the SEC's own beneficial ownership test (Rule
     13d-3: voting and/or dispositive power) has been met. Returns ``False`` for
     an ordinary ENTITY filer: Rule 13d-3 admits entities, but a BODS beneficial
     owner is a natural person, so an entity interested party never carries

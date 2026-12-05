@@ -4,7 +4,7 @@ title: "RPO Slovakia"
 description: "Slovak Register of Legal Persons (Register pr\u00e1vnick\u00fdch os\u00f4b), operated by the Statistical Office of the Slovak Republic."
 resource: "https://rpo.statistics.sk/"
 tags: ["cdd", "national-register", "CC-BY-4.0", "commercial-yes"]
-timestamp: "2026-11-10"
+timestamp: "2026-12-04"
 source_id: "rpo_slovakia"
 license: "CC-BY-4.0"
 commercial_use: "yes"
@@ -14,7 +14,7 @@ national_register: true
 
 # Overview
 
-Slovak Register of Legal Persons (Register právnických osôb), operated by the Statistical Office of the Slovak Republic. Official national company / beneficial-ownership register.
+Slovak Register of Legal Persons (Register právnických osôb), operated by the Statistical Office of the Slovak Republic. Official national company / beneficial ownership register.
 
 - **Source id:** `rpo_slovakia`
 - **Category:** cdd (customer due diligence / compliance)

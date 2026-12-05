@@ -26,7 +26,7 @@ export type { Liveness, SourceLiveness };
 
 export type SearchKind = "entity" | "person";
 
-/** EU/EEA beneficial-ownership access notice for a national register, computed
+/** EU/EEA beneficial ownership access notice for a national register, computed
  *  by the backend from the country's `restricted_from` date and today. */
 export interface BoAccessNotice {
   status: "restricted" | "becoming_restricted";
@@ -59,7 +59,7 @@ export interface SourceInfo {
   is_national_register: boolean;
   /** ISO 3166-1 alpha-2 code for national registers; null for global sources. */
   country?: string | null;
-  /** EU/EEA beneficial-ownership access notice, or null when unrestricted. */
+  /** EU/EEA beneficial ownership access notice, or null when unrestricted. */
   bo_access?: BoAccessNotice | null;
 }
 

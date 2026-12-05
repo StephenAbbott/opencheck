@@ -1876,7 +1876,7 @@ def finding_dart_korea(bundle: dict[str, Any]) -> str | None:
     end, how many holders the largest-shareholder group files, the executives,
     and how many reporters file a 5% holding report.
 
-    * Never "owner" or "beneficial owner": Korea has no beneficial-ownership
+    * Never "owner" or "beneficial owner": Korea has no beneficial ownership
       register, and the table is the largest shareholder **and its related
       persons**, as the filing calls it.
     * No periodic report in the last eighteen months is said, so an empty
@@ -2444,7 +2444,7 @@ def finding_edr_ukraine(bundle: dict[str, Any]) -> str | None:
             "legal_form_exemption": "no beneficial owner declared: legal form exempt",
         }.get(code, "no beneficial owner declared, reason not stated")
     else:
-        bo = "no beneficial-ownership record"
+        bo = "no beneficial ownership record"
 
     founders = [f for f in bundle.get("founders") or [] if (f.get("name") or "").strip()]
     founder_clause = f"{len(founders)} founder{'s' if len(founders) != 1 else ''} on file"
@@ -3063,7 +3063,7 @@ def finding_oece_rnp(bundle: dict[str, Any]) -> str | None:
     wiring, 12 Nov 2026).
 
     * **A declaration, said as one.** The lead says the supplier declared it
-      to OECE; the file is neither a company nor a beneficial-ownership
+      to OECE; the file is neither a company nor a beneficial ownership
       register.
     * **No percentages and no status**: the file publishes neither, so the
       sentence says nothing about either.

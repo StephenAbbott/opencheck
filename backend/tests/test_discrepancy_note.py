@@ -188,7 +188,7 @@ def test_the_fixed_sentences_describe_and_never_allege() -> None:
     assert dn.wording_issues(md) == []
     # The honest-framing sentence is on every note, verbatim.
     assert md.count(dn.SCOPE_SENTENCE) == 2
-    assert "not a beneficial-ownership discrepancy report" in dn.SCOPE_SENTENCE
+    assert "not a beneficial ownership discrepancy report" in dn.SCOPE_SENTENCE
     assert "does not say which is right" in dn.PURPOSE_SENTENCE
 
 

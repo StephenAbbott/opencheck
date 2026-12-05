@@ -26,7 +26,7 @@ changes the verdict or reaches the AI summary. `OPAQUE_OWNERSHIP` and
 | `exempt` | Exempt | A lawful exemption from filing: a Companies House PSC exemption (shares on a regulated market), a Ukrainian statutory or legal-form exemption, Estonia's "need not file", a GLEIF reporting exception that says there is no consolidating parent. |
 | `not_provided` | Not provided | Required but not supplied: Companies House "PSC exists but not identified", "contacted but no response", restriction notices; GLEIF's `NON_PUBLIC` family. |
 | `none_filed` | None on record | The source holds the company's record but no owner and no reason. Never worded as an exemption or as non-compliance. |
-| `restricted` | Not public | The source is the national register of a country whose beneficial-ownership tier is closed to the public under the [knowability](knowability.md) access status; or, for Latvia, the shareholders of a joint-stock company (AS), which the register stopped publishing on 19 November 2026. |
+| `restricted` | Not public | The source is the national register of a country whose beneficial ownership tier is closed to the public under the [knowability](knowability.md) access status; or, for Latvia, the shareholders of a joint-stock company (AS), which the register stopped publishing on 19 November 2026. |
 | `unreachable` | Not read | OpenCheck could not read the source, or read it only in part (a `source_fetch` / `source_read` degradation; Estonia's REST tier, which has no beneficial owners). |
 | `no_record` | No record of the company | An ownership source answered and holds nothing on this company. |
 | `not_covered` | Not an ownership source | The source's job does not include owners. Not chipped; named once under the source cards. |
@@ -40,12 +40,12 @@ Every entry also says what it is about:
 
 | `covers` | Used by |
 |---|---|
-| `beneficial_owners` | Beneficial-ownership registers: Companies House PSC, Estonia, Ukraine ЄДР, Latvia, Slovakia RPVS, Nigeria CAC, Washington DC, EITI beneficial-ownership declarations |
+| `beneficial_owners` | Beneficial ownership registers: Companies House PSC, Estonia, Ukraine ЄДР, Latvia, Slovakia RPVS, Nigeria CAC, Washington DC, EITI beneficial ownership declarations |
 | `shareholders` | Shareholder and founder lists: Estonia, Ukraine, Latvia, SEC EDGAR 13D/13G (the SEC's beneficial owners of 5% or more of a class), Open DART (the largest shareholder and its related persons, and 5% holding reports), New Zealand, Czechia ARES, Austria, Brazil, Greece, Moldova, Global Energy Monitor (ClimateTRACE), Wikidata |
 | `parent` | GLEIF Level 2 — the accounting consolidating parent, never an owner |
 
 GLEIF's "exempt" is therefore "Parent: Exempt": there is no consolidating
-parent under the accounting definition. It is not a beneficial-ownership
+parent under the accounting definition. It is not a beneficial ownership
 exemption, and the chip says which it is.
 
 Taiwan's GCIS is deliberately not an ownership source here: it publishes
@@ -129,7 +129,7 @@ A GLEIF `BRANCH` record files no consolidating parent and no exception: it
 reports the legal entity it is part of. OpenCheck reads that head office
 (`/head-office-relationship`, then the head office's record) and maps it as
 an entity the branch is part of — `otherInfluenceOrControl`, no
-beneficial-ownership flag — so the chip reads "Parent: Declared" with the
+beneficial ownership flag — so the chip reads "Parent: Declared" with the
 detail saying it is a head office, never "None on record" or "Exempt".
 
 ### Ukraine ЄДР filed absences

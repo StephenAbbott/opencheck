@@ -1,0 +1,6 @@
+---
+title: "Beneficial ownership" is written as two words everywhere OpenCheck writes it, and a test keeps it so.
+readme: OpenCheck now writes "beneficial ownership" as two words in every source description, finding, report and document, and a test fails on the hyphenated form.
+tests: backend +2
+---
+Stephen asked (4 Dec 2026) that the source descriptions say "beneficial ownership" and never hyphenate the term, the house style already recorded for prose. The hyphenated form was replaced in every `SourceInfo` description and note, the finding and report sentences, the discrepancy note, the owners tool, the disclosure and BO-access wording, MCP text, comments, `docs/` and `CLAUDE.md`, with the tests that assert those sentences; the OKF bundle and the data dictionary were regenerated. `tests/test_beneficial_ownership_spelling.py` checks every registered source's description and runs `git grep` over the tracked text. Left hyphenated on purpose, because they are names rather than prose: URLs and slugs, OKF `tags:`, the `/beneficial-ownership-data` skill name, the Medium tag. Not rewritten: published blog posts, the phase history (`docs/status.md` and its JSON) and recorded skill-eval outputs. Check in production that `/sources` and the Sources page show no hyphenated form.

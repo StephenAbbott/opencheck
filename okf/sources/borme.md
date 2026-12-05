@@ -4,7 +4,7 @@ title: "BORME \u2014 Bolet\u00edn Oficial del Registro Mercantil (Spain)"
 description: "Spain's gazette of the acts its Registros Mercantiles inscribe, read from an index of every Section A act published since 1 January 2020: company formations, officers appointed and removed, the sole shareholder of a single-member company, renames, moves, dissolutions and extinctions. Officers are what the acts add up to, not a register extract; no shareholders beyond a sole shareholder and no beneficial owners."
 resource: "https://www.boe.es/diario_borme/"
 tags: ["cdd", "national-register", "BOE-Reuse-2024", "commercial-yes"]
-timestamp: "2026-11-30"
+timestamp: "2026-12-04"
 source_id: "borme"
 license: "BOE-Reuse-2024"
 commercial_use: "yes"
@@ -14,7 +14,7 @@ national_register: true
 
 # Overview
 
-Spain's gazette of the acts its Registros Mercantiles inscribe, read from an index of every Section A act published since 1 January 2020: company formations, officers appointed and removed, the sole shareholder of a single-member company, renames, moves, dissolutions and extinctions. Officers are what the acts add up to, not a register extract; no shareholders beyond a sole shareholder and no beneficial owners. Official national company / beneficial-ownership register.
+Spain's gazette of the acts its Registros Mercantiles inscribe, read from an index of every Section A act published since 1 January 2020: company formations, officers appointed and removed, the sole shareholder of a single-member company, renames, moves, dissolutions and extinctions. Officers are what the acts add up to, not a register extract; no shareholders beyond a sole shareholder and no beneficial owners. Official national company / beneficial ownership register.
 
 - **Source id:** `borme`
 - **Category:** cdd (customer due diligence / compliance)

@@ -4,7 +4,7 @@ title: "INPI \u2014 Registre National des Entreprises"
 description: "French company data from the Registre National des Entreprises (RNE), operated by INPI, sourced via the SIREN number."
 resource: "https://registre-national-entreprises.inpi.fr/"
 tags: ["cdd", "national-register", "Licence Ouverte / Open Licence 2.0", "commercial-yes"]
-timestamp: "2026-11-10"
+timestamp: "2026-12-04"
 source_id: "inpi"
 license: "Licence Ouverte / Open Licence 2.0"
 commercial_use: "yes"
@@ -14,7 +14,7 @@ national_register: true
 
 # Overview
 
-French company data from the Registre National des Entreprises (RNE), operated by INPI, sourced via the SIREN number. Official national company / beneficial-ownership register.
+French company data from the Registre National des Entreprises (RNE), operated by INPI, sourced via the SIREN number. Official national company / beneficial ownership register.
 
 - **Source id:** `inpi`
 - **Category:** cdd (customer due diligence / compliance)

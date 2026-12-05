@@ -4,7 +4,7 @@
 
 The RNP file is each supplier's self-declaration to a procurement regulator
 of who its partners or shareholders, legal representatives and governing-body
-members are. It is not a company register and not a beneficial-ownership
+members are. It is not a company register and not a beneficial ownership
 register, and every statement says so in a ``commenting`` annotation. Rules
 (Stephen's decisions on the Notion ticket, 16 Sept 2026):
 
@@ -48,7 +48,7 @@ PE_SELF_DECLARATION_NOTE = (
     "From the Registro Nacional de Proveedores kept by OECE (Peru): the "
     "supplier's own declaration of its legal make-up, made to register as a "
     "supplier to the Peruvian state. It is not a company register or a "
-    "beneficial-ownership register, publishes no percentages, and the people "
+    "beneficial ownership register, publishes no percentages, and the people "
     "it names are members, representatives or board members, not beneficial "
     "owners. OpenCheck removes every person's document number."
 )

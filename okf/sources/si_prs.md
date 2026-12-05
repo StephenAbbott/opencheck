@@ -4,7 +4,7 @@ title: "AJPES \u2014 Slovenian Business Register (PRS)"
 description: "Slovenia's Business Register (Poslovni register Slovenije), kept by AJPES and read from an index of its open file on podatki.gov.si: name, ten-digit registration number, legal form, the registering authority and the registered address (a sole trader's settlement and postcode only). The file publishes no status, dates, officers, shareholders or beneficial owners."
 resource: "https://www.ajpes.si/"
 tags: ["cdd", "national-register", "CC-BY-4.0", "commercial-yes"]
-timestamp: "2026-11-12"
+timestamp: "2026-12-04"
 source_id: "si_prs"
 license: "CC-BY-4.0"
 commercial_use: "yes"
@@ -14,7 +14,7 @@ national_register: true
 
 # Overview
 
-Slovenia's Business Register (Poslovni register Slovenije), kept by AJPES and read from an index of its open file on podatki.gov.si: name, ten-digit registration number, legal form, the registering authority and the registered address (a sole trader's settlement and postcode only). The file publishes no status, dates, officers, shareholders or beneficial owners. Official national company / beneficial-ownership register.
+Slovenia's Business Register (Poslovni register Slovenije), kept by AJPES and read from an index of its open file on podatki.gov.si: name, ten-digit registration number, legal form, the registering authority and the registered address (a sole trader's settlement and postcode only). The file publishes no status, dates, officers, shareholders or beneficial owners. Official national company / beneficial ownership register.
 
 - **Source id:** `si_prs`
 - **Category:** cdd (customer due diligence / compliance)

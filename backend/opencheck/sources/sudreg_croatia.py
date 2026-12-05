@@ -12,7 +12,7 @@ Register data exposed by the public API includes:
 * Legal form (pravni oblik), status, founding date (datum osnivanja)
 * Registered seat (sjedište) and share capital (temeljni kapital)
 
-Note: officer/board-member and beneficial-ownership data are NOT exposed
+Note: officer/board-member and beneficial ownership data are NOT exposed
 by the public API (personal data was withdrawn from the open service), so
 this adapter emits a single BODS entity statement — no person or
 relationship statements. Croatian beneficial ownership is held in a

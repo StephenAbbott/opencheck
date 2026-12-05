@@ -124,7 +124,7 @@ class SourceInfo(BaseModel):
     bo_access: "BoAccessNotice | None" = Field(
         default=None,
         description=(
-            "Computed EU/EEA beneficial-ownership access notice for this "
+            "Computed EU/EEA beneficial ownership access notice for this "
             "register's country, or None. Populated by the /sources endpoint; "
             "adapters do not set it (see opencheck.bo_access)."
         ),

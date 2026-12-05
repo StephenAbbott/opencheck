@@ -115,7 +115,7 @@ Static metadata about a source — surfaced on the /sources endpoint.
 | `category` | `Literal['cdd', 'esg']` | `'cdd'` | Broad purpose category. 'cdd' = customer due diligence / compliance; 'esg' = environmental, social and governance data. |
 | `is_national_register` | `bool` | `False` | True when this source is an official national company or beneficial ownership register (e.g. Companies House, Bolagsverket). False for aggregators, cross-border databases, and ESG sources. |
 | `country` | `str \| None` | `None` | ISO 3166-1 alpha-2 country code for national registers (e.g. 'FR', 'DK'). Used to join per-country notices such as the EU beneficial ownership access status. None for cross-border / global sources. |
-| `bo_access` | `'BoAccessNotice \| None'` | `None` | Computed EU/EEA beneficial-ownership access notice for this register's country, or None. Populated by the /sources endpoint; adapters do not set it (see opencheck.bo_access). |
+| `bo_access` | `'BoAccessNotice \| None'` | `None` | Computed EU/EEA beneficial ownership access notice for this register's country, or None. Populated by the /sources endpoint; adapters do not set it (see opencheck.bo_access). |
 | `derived_from` | `list[str]` | `list()` | Source ids this source republishes (e.g. OpenCorporates mirrors the national registers). Agreement between a source and one it derives from is one observation, not corroboration. Empty for original data. Populated by the /sources endpoint from the adapter's declaration (see opencheck.sources.lineage). |
 
 ### `hits[].documents[]`
@@ -1228,7 +1228,7 @@ Keys: `cap`, `accepted`, `rejected`, `overflow`, `rows`, `failed`, `counts`, `hi
 
 ### `opencheck_export_bods`
 
-Export an entity's beneficial-ownership graph as BODS v0.4 statements.
+Export an entity's beneficial ownership graph as BODS v0.4 statements.
 
 Arguments: `lei`, `format`, `deepen_top`, `include_subsidiaries`, `delivery`, `record_types`, `max_statements`.
 

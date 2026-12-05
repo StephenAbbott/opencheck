@@ -4,7 +4,7 @@ title: "Colombia RUES \u2014 chambers of commerce (Confec\u00e1maras)"
 description: "Colombian company records from the Registro \u00danico Empresarial y Social (RUES), the joined mercantile registers of Colombia's chambers of commerce, looked up by NIT: name, legal form, status, registration and renewal dates, the chamber and matr\u00edcula, and the legal representative named on the record."
 resource: "https://www.datos.gov.co/Comercio-Industria-y-Turismo/Personas-Naturales-Personas-Jur-dicas-y-Entidades-/c82u-588k"
 tags: ["cdd", "national-register", "CC-BY-SA-4.0", "commercial-yes"]
-timestamp: "2026-11-10"
+timestamp: "2026-12-04"
 source_id: "rues_colombia"
 license: "CC-BY-SA-4.0"
 commercial_use: "yes"
@@ -14,7 +14,7 @@ national_register: true
 
 # Overview
 
-Colombian company records from the Registro Único Empresarial y Social (RUES), the joined mercantile registers of Colombia's chambers of commerce, looked up by NIT: name, legal form, status, registration and renewal dates, the chamber and matrícula, and the legal representative named on the record. Official national company / beneficial-ownership register.
+Colombian company records from the Registro Único Empresarial y Social (RUES), the joined mercantile registers of Colombia's chambers of commerce, looked up by NIT: name, legal form, status, registration and renewal dates, the chamber and matrícula, and the legal representative named on the record. Official national company / beneficial ownership register.
 
 - **Source id:** `rues_colombia`
 - **Category:** cdd (customer due diligence / compliance)

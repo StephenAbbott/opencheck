@@ -573,7 +573,7 @@ _EE_RELATIONS_CAVEAT = (
     "in — as shareholder, founder, partner, pledgee or document holder — "
     "current and ended, deleted companies included, read from the register's "
     "REST service on the day shown. A role is the register's own record; it is "
-    "not a beneficial-ownership finding."
+    "not a beneficial ownership finding."
 )
 
 

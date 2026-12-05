@@ -1,10 +1,10 @@
 ---
 type: "Data Source"
 title: "Open DART \u2014 Korean disclosure filings (FSS)"
-description: "South Korea's DART disclosure system, run by the Financial Supervisory Service, read through the Open DART API: a filer's profile and registration numbers, the largest shareholder and its related persons and the executives from its latest periodic report, and its 5% holding reports. Covers listed companies and other disclosure filers only. Korea has no public beneficial-ownership register."
+description: "South Korea's DART disclosure system, run by the Financial Supervisory Service, read through the Open DART API: a filer's profile and registration numbers, the largest shareholder and its related persons and the executives from its latest periodic report, and its 5% holding reports. Covers listed companies and other disclosure filers only. Korea has no public beneficial ownership register."
 resource: "https://opendart.fss.or.kr/"
 tags: ["cdd", "national-register", "KR-Public-Data", "commercial-yes"]
-timestamp: "2026-11-10"
+timestamp: "2026-12-04"
 source_id: "dart_korea"
 license: "KR-Public-Data"
 commercial_use: "yes"
@@ -14,7 +14,7 @@ national_register: true
 
 # Overview
 
-South Korea's DART disclosure system, run by the Financial Supervisory Service, read through the Open DART API: a filer's profile and registration numbers, the largest shareholder and its related persons and the executives from its latest periodic report, and its 5% holding reports. Covers listed companies and other disclosure filers only. Korea has no public beneficial-ownership register. Official national company / beneficial-ownership register.
+South Korea's DART disclosure system, run by the Financial Supervisory Service, read through the Open DART API: a filer's profile and registration numbers, the largest shareholder and its related persons and the executives from its latest periodic report, and its 5% holding reports. Covers listed companies and other disclosure filers only. Korea has no public beneficial ownership register. Official national company / beneficial ownership register.
 
 - **Source id:** `dart_korea`
 - **Category:** cdd (customer due diligence / compliance)

@@ -309,7 +309,7 @@ export default function HistoryPanel({
             )}
             {boardEvents.length > 0 && (
               // Board turnover is its own stream: not notable, because an
-              // appointment is not a beneficial-ownership change, and not
+              // appointment is not a beneficial ownership change, and not
               // administrative either. A director's own particulars changing
               // is, and stays with the noise.
               <Button

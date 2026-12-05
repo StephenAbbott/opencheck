@@ -4,7 +4,7 @@ title: "ASIC company register"
 description: "Australia's company register, read from a weekly index of the Australian Securities and Investments Commission's open company extract: name, ACN (ARBN for a foreign company), type, class, sub-class, status, registration and deregistration dates, ABN and former names, with ASIC's banned and disqualified organisations register joined on the ACN. The open data carries no officers, shareholders or beneficial owners; deregistered companies are kept for one year."
 resource: "https://data.gov.au/data/dataset/asic-companies"
 tags: ["cdd", "national-register", "CC-BY-3.0-AU", "commercial-yes"]
-timestamp: "2026-12-01"
+timestamp: "2026-12-04"
 source_id: "asic_companies"
 license: "CC-BY-3.0-AU"
 commercial_use: "yes"
@@ -14,7 +14,7 @@ national_register: true
 
 # Overview
 
-Australia's company register, read from a weekly index of the Australian Securities and Investments Commission's open company extract: name, ACN (ARBN for a foreign company), type, class, sub-class, status, registration and deregistration dates, ABN and former names, with ASIC's banned and disqualified organisations register joined on the ACN. The open data carries no officers, shareholders or beneficial owners; deregistered companies are kept for one year. Official national company / beneficial-ownership register.
+Australia's company register, read from a weekly index of the Australian Securities and Investments Commission's open company extract: name, ACN (ARBN for a foreign company), type, class, sub-class, status, registration and deregistration dates, ABN and former names, with ASIC's banned and disqualified organisations register joined on the ACN. The open data carries no officers, shareholders or beneficial owners; deregistered companies are kept for one year. Official national company / beneficial ownership register.
 
 - **Source id:** `asic_companies`
 - **Category:** cdd (customer due diligence / compliance)

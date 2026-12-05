@@ -620,7 +620,7 @@ def reports():
         f'<div style="font-family:{HEAD};font-size:15px;font-weight:700;color:{NAVY};margin-bottom:6px">Register record discrepancy note</div>'
         f'<div style="font-family:{BODY};font-size:11px;color:{NAVY};margin-bottom:6px"><b>To:</b> the register that holds the record</div>'
         f'<div style="font-family:{BODY};font-size:9.5px;line-height:1.5;color:{MUTED}">This note describes a difference between '
-        f'two published records of the same company. It is not a beneficial-ownership discrepancy report under the EU AMLR '
+        f'two published records of the same company. It is not a beneficial ownership discrepancy report under the EU AMLR '
         f'or the UK PSC regulations.</div>'
         + h2("Subject") + bar("62%") + bar("48%")
         + h2("Discrepancies")

@@ -394,7 +394,7 @@ OpenCheck's own source code is MIT-licensed (see [`LICENSE`](LICENSE)).
 - **License:** Korean public data with no restriction on the scope of use (이용허락범위 제한 없음 — data.go.kr lists the FSS DART APIs that way, e.g. dataset 15060609); Open DART's terms of use <https://opendart.fss.or.kr/intro/terms.do>
 - **Attribution:** "Source: Financial Supervisory Service, Open DART (opendart.fss.or.kr)" — not required, given anyway
 - **Entry point:** `kr_bizr_no` (10 digits) from GLEIF RA code `RA000657` or `kr_jurir_no` (13 digits) from `RA000419`, resolved to DART's `corp_code` through OpenCheck's crosswalk
-- **Note:** Requires a free individual API key (`OPENDART_API_KEY`), which the terms forbid sharing; 20,000 calls a key a day. The filings are the filers' own disclosures; the FSS does not vouch for their accuracy. Korea has no public beneficial-ownership register.
+- **Note:** Requires a free individual API key (`OPENDART_API_KEY`), which the terms forbid sharing; 20,000 calls a key a day. The filings are the filers' own disclosures; the FSS does not vouch for their accuracy. Korea has no public beneficial ownership register.
 
 ## Taiwan company register — Ministry of Economic Affairs (經濟部商工登記公示資料)
 
@@ -547,7 +547,7 @@ OpenCheck's own source code is MIT-licensed (see [`LICENSE`](LICENSE)).
 - **Entry point:** `hr_mbs` (MBS — court register number, 9-digit zero-padded form) derived from GLEIF RA code `RA000156` (Croatian Court Registry). GLEIF publishes the MBS in the `registeredAs` field as the zero-padded `potpuni_mbs` (e.g. `080000604`).
 - **Key registration:** Free Client ID and Client Secret from <https://sudreg-data.gov.hr/>. Set `SUDREG_CLIENT_ID` and `SUDREG_CLIENT_SECRET` to enable live data. Without them, the adapter returns a stub entry. Note: both credentials end in literal dots (`..`), which are an integral part of each value.
 - **Technical notes:** Fetch uses the OAuth2 client-credentials grant (token endpoint `https://sudreg-data.gov.hr/api/oauth/token`, 6-hour TTL, cached in-process), then a single `GET /detalji_subjekta?tip_identifikatora=mbs&identifikator=<mbs>&expand_relations=true` call. Not-found and invalid identifiers return HTTP 400 with an `error_code` body (not a 404), which the adapter treats as a stub.
-- **Scope:** The public API exposes entity identity data only — officer/board-member and beneficial-ownership data are not published. OpenCheck emits a single BODS entity statement. Croatian beneficial ownership is held in a separate FINA-administered register (Registar stvarnih vlasnika).
+- **Scope:** The public API exposes entity identity data only — officer/board-member and beneficial ownership data are not published. OpenCheck emits a single BODS entity statement. Croatian beneficial ownership is held in a separate FINA-administered register (Registar stvarnih vlasnika).
 
 ## OpenCorporates
 
@@ -684,7 +684,7 @@ OpenCheck's own source code is MIT-licensed (see [`LICENSE`](LICENSE)).
 - **Website:** https://www.gob.pe/oece · dataset at https://www.datosabiertos.gob.pe/dataset/personas-declaradas-en-la-conformaci%C3%B3n-jur%C3%ADdica-de-proveedores-en-el-registro-nacional-de-0
 - **License:** [Open Data Commons Attribution License (ODC-By 1.0)](https://opendatacommons.org/licenses/by/1-0/), as stated in the publisher's metadata document attached to the dataset (the portal's licence field reads "License Not Specified"; OECE was asked to correct it).
 - **Attribution:** "Contains information from the Registro Nacional de Proveedores (Personas declaradas en la conformación jurídica de proveedores), Organismo Especializado para las Contrataciones Públicas Eficientes (OECE), Peru, published under the Open Data Commons Attribution License."
-- **Data:** for each supplier registered to sell to the Peruvian state, keyed on its RUC, the partners or shareholders, legal representatives and governing-body members it declared to the RNP, and its legal form — no percentages, no supplier name and no status. A supplier's self-declaration to a procurement regulator, not a company or beneficial-ownership register.
+- **Data:** for each supplier registered to sell to the Peruvian state, keyed on its RUC, the partners or shareholders, legal representatives and governing-body members it declared to the RNP, and its legal form — no percentages, no supplier name and no status. A supplier's self-declaration to a procurement regulator, not a company or beneficial ownership register.
 - **Access:** the monthly `conformacion_juridica.csv` attached to OECE's Confluence page, built into a SQLite index by `scripts/build_oece_rnp_index.py` on GitHub Actions (`refresh-oece-rnp-index.yml`, skipped when the attachment is unchanged), shipped as the `oece-rnp-index` release asset and downloaded by the backend at boot.
 - **Note:** every person's document number (DNI, carnet de extranjería, passport) is removed when the index is built, and a natural person's `10…` RUC too (Ley 29733); a company member's RUC is kept.
 - **Entry point:** `pe_ruc` (11-digit RUC with its check digit) derived from GLEIF RA codes `RA000689` (SUNAT), `RA000482` (SUNARP), `RA000979` (SMV) and `RA000980` (SBS).

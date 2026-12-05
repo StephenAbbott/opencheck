@@ -28,7 +28,7 @@ Open DART disclosure data"), which are what this module implements:
   so it is said in ``details`` and never put in ``share``. A latest report
   under 5% is an exit: the interest ends on the report's day.
 
-Korea has no public beneficial-ownership register:
+Korea has no public beneficial ownership register:
 ``beneficialOwnershipOrControl`` is never set, and nothing here says owner.
 
 **Person or entity.** The filings type no party. A largest-shareholder row is
@@ -114,7 +114,7 @@ KR_EXECUTIVE_KINDS = {
 KR_SHAREHOLDER_CAVEAT = (
     "Filed in the company's periodic report as the largest shareholder and its "
     "specially related persons (최대주주 및 특수관계인). Korea has no public "
-    "beneficial-ownership register; this is a disclosure of holdings, not of "
+    "beneficial ownership register; this is a disclosure of holdings, not of "
     "beneficial ownership."
 )
 
@@ -550,7 +550,7 @@ def map_dart_korea(bundle: dict[str, Any]) -> BODSBundle:
             + ", the reporter's holding together with its specially related persons "
             "(a combined figure, not the reporter's own share)"
             + (f"; filing {rcept_no}" if rcept_no else "")
-            + ". Korea has no public beneficial-ownership register."
+            + ". Korea has no public beneficial ownership register."
         )
         major: dict[str, Any] = {"type": "shareholding", "directOrIndirect": "unknown", "details": details}
         if pct is not None and pct < 5 and day:

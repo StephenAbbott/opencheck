@@ -4,7 +4,7 @@ title: "Charity Commission for Northern Ireland \u2014 Register of Charities"
 description: "The register of charities in Northern Ireland, read from a daily index of the Commission's register export (name, registration, removal, the annual return's state, the financial year end, the governing document and the town) and, for the charity looked up, the trustee names on its register page. Charities have no owners; trustees are listed as board members."
 resource: "https://www.charitycommissionni.org.uk/charity-search/"
 tags: ["cdd", "national-register", "OGL-3.0", "commercial-yes"]
-timestamp: "2026-12-01"
+timestamp: "2026-12-04"
 source_id: "ccni"
 license: "OGL-3.0"
 commercial_use: "yes"
@@ -14,7 +14,7 @@ national_register: true
 
 # Overview
 
-The register of charities in Northern Ireland, read from a daily index of the Commission's register export (name, registration, removal, the annual return's state, the financial year end, the governing document and the town) and, for the charity looked up, the trustee names on its register page. Charities have no owners; trustees are listed as board members. Official national company / beneficial-ownership register.
+The register of charities in Northern Ireland, read from a daily index of the Commission's register export (name, registration, removal, the annual return's state, the financial year end, the governing document and the town) and, for the charity looked up, the trustee names on its register page. Charities have no owners; trustees are listed as board members. Official national company / beneficial ownership register.
 
 - **Source id:** `ccni`
 - **Category:** cdd (customer due diligence / compliance)

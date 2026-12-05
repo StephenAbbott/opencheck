@@ -146,7 +146,7 @@ def _officer_classification(
 # confirmation-statement, capital, gazette, incorporation, mortgage,
 # resolution, …) is administrative noise for an *ownership* timeline and falls
 # through to Tier 3 — kept, suppressed by default. Share-capital filings stay
-# Tier 3; they are not beneficial-ownership changes. Officer filings are the
+# Tier 3; they are not beneficial ownership changes. Officer filings are the
 # exception, and get Tier 4 — see ``_OFFICER_TYPES``.
 _CATEGORY_TYPES: dict[str, tuple[ChangeType, Tier]] = {
     "change-of-name": (ChangeType.LEGAL_NAME_CHANGE, _T2),

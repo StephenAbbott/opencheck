@@ -4,7 +4,7 @@ title: "PRH \u2014 Finnish Patent and Registration Office"
 description: "Finnish company data from the Patentti- ja rekisterihallitus (PRH) via the YTJ Open Data API, including entity details for all organisations registered in Finland. Officer data is not publicly available."
 resource: "https://www.prh.fi/en/index.html"
 tags: ["cdd", "national-register", "CC-BY-4.0", "commercial-yes"]
-timestamp: "2026-11-10"
+timestamp: "2026-12-04"
 source_id: "prh"
 license: "CC-BY-4.0"
 commercial_use: "yes"
@@ -14,7 +14,7 @@ national_register: true
 
 # Overview
 
-Finnish company data from the Patentti- ja rekisterihallitus (PRH) via the YTJ Open Data API, including entity details for all organisations registered in Finland. Officer data is not publicly available. Official national company / beneficial-ownership register.
+Finnish company data from the Patentti- ja rekisterihallitus (PRH) via the YTJ Open Data API, including entity details for all organisations registered in Finland. Officer data is not publicly available. Official national company / beneficial ownership register.
 
 - **Source id:** `prh`
 - **Category:** cdd (customer due diligence / compliance)

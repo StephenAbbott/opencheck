@@ -212,7 +212,7 @@ def map_nz_companies(bundle: dict[str, Any]) -> Iterable[dict[str, Any]]:
         for s in _emit_party.pending:
             yield s
         _emit_party.pending = []  # type: ignore[attr-defined]
-        # Being a natural person is not a beneficial-ownership declaration.
+        # Being a natural person is not a beneficial ownership declaration.
         # NZ files share allocations; whether the holder benefits is a separate
         # question the register does not answer. (Open: whether NZBN exposes a
         # beneficiallyHeld-equivalent — needs a live probe.)

@@ -4,7 +4,7 @@ title: "KvK \u2014 Netherlands Chamber of Commerce"
 description: "Dutch company data from the Netherlands Chamber of Commerce (KvK) open-data API, sourced via the KvK registration number."
 resource: "https://www.kvk.nl/"
 tags: ["cdd", "national-register", "CC-BY-4.0", "commercial-yes"]
-timestamp: "2026-11-10"
+timestamp: "2026-12-04"
 source_id: "kvk"
 license: "CC-BY-4.0"
 commercial_use: "yes"
@@ -14,7 +14,7 @@ national_register: true
 
 # Overview
 
-Dutch company data from the Netherlands Chamber of Commerce (KvK) open-data API, sourced via the KvK registration number. Official national company / beneficial-ownership register.
+Dutch company data from the Netherlands Chamber of Commerce (KvK) open-data API, sourced via the KvK registration number. Official national company / beneficial ownership register.
 
 - **Source id:** `kvk`
 - **Category:** cdd (customer due diligence / compliance)

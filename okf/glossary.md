@@ -1,6 +1,6 @@
 ---
 type: Reference
-title: Beneficial-ownership glossary
+title: Beneficial ownership glossary
 description: Key terms used across OpenCheck — beneficial owner, UBO, PSC, RLE, LEI, nominee, and the BODS statement types.
 tags: [glossary, terminology, beneficial-ownership]
 timestamp: 2026-06-14
