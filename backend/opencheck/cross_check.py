@@ -924,7 +924,10 @@ def _ep_finding(hit: SourceHit) -> str:
     positions = props.get("position") or []
     if isinstance(positions, str):
         positions = [positions]
-    first = next((str(p).strip() for p in positions if str(p).strip()), "")
+    # " ".join(split()) and not strip(): from 15 Dec 2026 OpenSanctions passes
+    # a source's \r / \r\n through in ``position`` (au_parliament, se_riksdag),
+    # and a line break inside a signal summary breaks the report tables.
+    first = next((" ".join(str(p).split()) for p in positions if str(p).strip()), "")
     return f"PEP ({first})" if first else "PEP"
 
 

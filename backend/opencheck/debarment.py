@@ -156,7 +156,7 @@ def debarment_terms(
             "authority": _first(p, "authority"),
             "decision": _first(p, "authorityId") or _first(p, "unscId"),
             "program": _first(p, "program"),
-            "reason": _first(p, "reason") or _first(p, "summary"),
+            "reason": _one_line(_first(p, "reason") or _first(p, "summary")),
             "start_date": start,
             "end_date": end,
             "ended": bool(end and end < today),
@@ -165,6 +165,15 @@ def debarment_terms(
         out.append({k: v for k, v in term.items() if k == "ended" or v not in (None, [], "")})
     out.sort(key=lambda t: (t.get("start_date") or "", t.get("end_date") or ""), reverse=True)
     return out
+
+
+def _one_line(text: str | None) -> str | None:
+    """The text on one line. From 15 Dec 2026 OpenSanctions passes a source's
+    ``\r`` / ``\r\n`` through in ``reason`` and ``summary``; the evidence keeps
+    the reason, so it is collapsed where it is read, not only in the sentence."""
+    if not text:
+        return text
+    return " ".join(str(text).split()) or None
 
 
 def _clip(text: str) -> str:
