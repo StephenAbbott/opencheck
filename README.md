@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 685** — OpenCheck now writes "beneficial ownership" as two words in every source description, finding, report and document, and a test fails on the hyphenated form.
+**Latest: Phase 686** — The jurisdictions table now records the Dutch draft decrees that narrow access to shielded UBO data, cut retention to five years and require exact ownership percentages.
 
 → [Full development history](docs/status.md)
 
