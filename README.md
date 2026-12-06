@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 687** — OpenCheck keeps OpenSanctions positions and debarment reasons on one line now that OpenSanctions passes a source's carriage returns through.
+**Latest: Phase 688** — The beneficial ownership access notes for the United States and the British Virgin Islands now record the December 2026 court order preserving US BOI records and the UK's stated readiness to legislate for the Overseas Territories.
 
 → [Full development history](docs/status.md)
 
