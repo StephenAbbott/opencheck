@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 693** — Entity pages, the Zefix and ABR source cards and BackgroundCheck role lines no longer show ISO dates or raw codes.
+**Latest: Phase 694** — The adapter failure-path test reaches the live reads behind Japan's, Korea's and Northern Ireland's indexes and ClimateTRACE's GEM files, and a Climate TRACE outage is now said and never cached.
 
 → [Full development history](docs/status.md)
 
