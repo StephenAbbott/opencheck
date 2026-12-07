@@ -581,3 +581,97 @@ def test_a_bulgarian_company_missing_from_the_open_data_is_no_record() -> None:
     hints = {"bg_tr": disclosure.bundle_hints("bg_tr", card["raw"])}
     out = _lookup([], [card], knowability=knowability, hints=hints, countries={"bg_tr": "BG"})
     assert out["sources"]["bg_tr"]["entries"] == [{"value": "no_record", "covers": None}]
+
+
+# --- a role on the register is not an owner declaration (7 Dec 2026) -----------
+
+#: Riho Hint FIE (10764690, LEI 984500483HB810D5AC29), as the index reads it:
+#: the register's page says "Sole trader" and "The legal person is not
+#: required to provide data of the beneficial owners" (checked 7 Dec 2026).
+_FIE = {
+    "source_id": "ariregister", "registry_code": "10764690", "name": "Riho Hint",
+    "legal_form": "Füüsilisest isikust ettevõtja", "status": "Entered into the register",
+    "status_code": "R", "registration_date": "2001-06-06", "tier": "index", "cut": "2026-12-01",
+    "officers": [{
+        "kirje_id": 5, "isiku_tyyp": "F", "isiku_roll": "FIE",
+        "isiku_roll_tekstina": "Füüsilisest isikust ettevõtja", "eesnimi": "Riho",
+        "nimi_arinimi": "Hint", "isikukood_hash": "92a3b4c5-d6e7-58f9-0123-456789012345",
+        "algus_kpv": "06.06.2001",
+    }],
+    "shareholders": [], "beneficial_owners": [], "general": {"bo_obliged": False},
+    "is_stub": False,
+}
+
+
+def _fie_statements() -> list[dict]:
+    from opencheck.bods.mapper import map_ariregister
+
+    return stamp_bundle(list(map_ariregister(dict(_FIE))), source_id="ariregister",
+                        hit_id="10764690")
+
+
+def test_a_sole_traders_proprietor_is_not_a_declared_beneficial_owner() -> None:
+    statements = _fie_statements()
+    rels = [s for s in statements if s["recordType"] == "relationship"]
+    assert rels and all(
+        "beneficialOwnershipOrControl" not in i
+        for r in rels for i in r["recordDetails"]["interests"]
+    )
+    assert disclosure.entries_from_statements("ariregister", statements, AS_OF) == []
+
+
+def test_a_sole_trader_reads_exempt_and_no_shares() -> None:
+    hints = {"ariregister": disclosure.bundle_hints("ariregister", dict(_FIE))}
+    out = _lookup(_fie_statements(), [_hit("ariregister")], hints=hints)
+    entries = out["sources"]["ariregister"]["entries"]
+    assert [(e["value"], e["covers"]) for e in entries] == [
+        ("none_exist", "shareholders"),
+        ("exempt", "beneficial_owners"),
+    ]
+    assert "declared" not in out["sources"]["ariregister"]["values"]
+    assert any(disclosure.EE_SOLE_TRADER_SHARES in (e.get("details") or []) for e in entries)
+
+
+def test_the_sole_trader_finding_has_no_shareholder_clause() -> None:
+    from opencheck.findings import finding_ariregister
+
+    sentence = finding_ariregister(dict(_FIE)) or ""
+    assert "shareholder" not in sentence
+    assert "beneficial owners not required" in sentence
+
+
+def _rel(*interests: dict) -> list[dict]:
+    from opencheck.bods.statements import make_relationship_statement
+
+    return [make_relationship_statement(
+        source_id="edr_ukraine", local_id="x", subject_statement_id="s",
+        interested_party_statement_id="p", interested_party_type="person",
+        interests=list(interests),
+    )]
+
+
+@pytest.mark.parametrize(
+    ("interest", "expected"),
+    [
+        # A declaration: the register states the flag, either way.
+        ({"type": "otherInfluenceOrControl", "beneficialOwnershipOrControl": True},
+         "beneficial_owners"),
+        ({"type": "otherInfluenceOrControl", "beneficialOwnershipOrControl": False},
+         "beneficial_owners"),
+        # A holding, sized or not.
+        ({"type": "shareholding"}, "shareholders"),
+        ({"type": "unknownInterest"}, "shareholders"),
+        # A role, with no flag and no holding: nothing declared.
+        ({"type": "otherInfluenceOrControl"}, None),
+        ({"type": "controlByLegalFramework"}, None),
+    ],
+)
+def test_what_one_relationship_declares(interest: dict, expected: str | None) -> None:
+    rd = _rel(dict(interest, directOrIndirect="direct"))[0]["recordDetails"]
+    got = disclosure._owner_covers(rd["interests"], ("beneficial_owners", "shareholders"))
+    assert got == expected
+
+
+def test_a_shareholders_only_source_reads_every_relationship_as_a_holder() -> None:
+    assert disclosure._owner_covers([{"type": "otherInfluenceOrControl"}], ("shareholders",)) \
+        == "shareholders"

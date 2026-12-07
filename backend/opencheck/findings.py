@@ -3275,8 +3275,13 @@ def finding_ariregister(bundle: dict[str, Any]) -> str | None:
     registrar = any(
         (o.get("isiku_roll") or "").strip() in ("ARP", "ORP") for o in bundle.get("officers") or []
     )
+    # A sole trader (FIE) has no shares, so it gets no shareholder clause:
+    # "no shareholders on file" would read as a gap (7 Dec 2026).
+    from .bods.mappers.estonia import ee_is_sole_trader  # local: mapper is heavy
+
+    sole_trader = ee_is_sole_trader(bundle)
     counts = ", ".join(c for c in [
-        _count(
+        "" if sole_trader else _count(
             list(bundle.get("shareholders") or []) + as_shareholders,
             "shareholder", "shareholders",
             "shareholders kept at Nasdaq CSD" if registrar else "no shareholders on file",

@@ -68,6 +68,23 @@ There is no precedence rule. Companies House can name two PSCs and also file
 "at least one beneficial owner unidentified"; the card shows both
 "Beneficial owners: Declared (2)" and "Beneficial owners: Not provided".
 
+## What counts as declared
+
+A named party counts as a declared owner only when its relationship is a
+declaration. A beneficial ownership register states
+`beneficialOwnershipOrControl` on every record it files as one: `true` for an
+owner, `false` for a registrable legal entity (a corporate PSC) or for board
+members named because no owner was identified. A holding counts under
+Shareholders, sized (`shareholding`) or not (`unknownInterest`, a founder whose
+share the register does not state). A relationship with neither the flag nor a
+holding is a role the register records on the company, not a declaration, and
+is not counted: an Estonian sole trader's proprietor (`FIE`), a state agency's
+superior authority, a Bulgarian branch's foreign trader. A source that offers
+shareholders only reads every named party as a holder.
+
+Riho Hint FIE (7 December 2026) read "Beneficial owners: Declared (1)" beside
+the register's own "need not file beneficial owners", from its proprietor row.
+
 ## Mapping from each existing channel
 
 ### BODS `unspecifiedReason` (any source)
@@ -148,6 +165,7 @@ detail saying it is a head office, never "None on record" or "Exempt".
 | Obliged, none in the open data ("due, none published") | `none_filed` — an entry can be withheld for a person at risk or a minor, and the open data does not say so |
 | Only `J` / `C` rows (board or council members named because no owner was identified) | `none_exist` |
 | Read from the REST tier, which has no beneficial owners | `unreachable` |
+| A sole trader (legal form "Füüsilisest isikust ettevõtja", or an `FIE` row on the registry card) | Shareholders: `none_exist`, "a sole trader (FIE) has no shares" — never `none_filed`; the source finding has no shareholder clause |
 
 ### Latvia (read from the bundle, not the statements)
 

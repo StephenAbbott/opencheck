@@ -158,6 +158,25 @@ def ee_bo_is_fallback(row: dict[str, Any]) -> bool:
     return (row.get("kontrolli_teostamise_viis") or "").strip() in EE_BO_FALLBACK_CODES
 
 
+#: A sole trader's legal form, as the open data (Estonian) and the print
+#: page (English) write it.
+EE_SOLE_TRADER_FORMS = frozenset({"füüsilisest isikust ettevõtja", "sole trader", "sole proprietor"})
+
+
+def ee_is_sole_trader(bundle: dict[str, Any]) -> bool:
+    """True for a sole trader (FIE): its legal form says so, or its registry
+    card names the proprietor (role ``FIE``). A sole trader is a natural
+    person in business under their own name — it has no shares and no
+    shareholders."""
+    form = (bundle.get("legal_form") or "").strip().lower()
+    if form in EE_SOLE_TRADER_FORMS:
+        return True
+    return any(
+        (o.get("isiku_roll") or "").strip() == "FIE" for o in bundle.get("officers") or []
+        if isinstance(o, dict)
+    )
+
+
 #: Off-card role code (``kaardivalised_isikud``) → (BODS interest type,
 #: label) for the roles that are a role in the company. A supervisory
 #: board (nõukogu) sits above the management board; BODS has one
