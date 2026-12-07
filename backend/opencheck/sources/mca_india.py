@@ -66,6 +66,14 @@ _FETCH_FAILED_DETAIL = (
     "not answer, so the company's record was not read."
 )
 
+#: No ``DATA_GOV_IN_API_KEY`` is set on this server, so the register was
+#: never asked. Recorded as ``not_configured`` so the lookup says so rather
+#: than listing MCA as "answered with no record".
+_NOT_CONFIGURED_DETAIL = (
+    "Ministry of Corporate Affairs: no data.gov.in API key is configured, so "
+    "the company's record was not read."
+)
+
 # GLEIF Registration Authority code for the Ministry of Corporate Affairs.
 MCA_RA_CODE: str = "RA000394"
 
@@ -270,6 +278,14 @@ class McaIndiaAdapter(SourceAdapter):
             return self._stub("", legal_name)
 
         if not self.info.live_available:
+            if not self._key():
+                # A missing key is a deployment fact, said as one: without
+                # this record the stub read as "answered with no record".
+                degradation.record(
+                    self.id,
+                    _NOT_CONFIGURED_DETAIL,
+                    reason=degradation.REASON_NOT_CONFIGURED,
+                )
             return self._stub(cin, legal_name)
 
         records, failure = await self._query_or_failure({"CIN": cin}, limit=1)
