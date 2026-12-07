@@ -1,0 +1,48 @@
+{
+  "about": "How register-search rows are ordered: match tier, then register status, then a row with an LEI before one without, then arrival. Each case is the rows of each source's answer, in the order the sources answered, and the order the whole answer must give them. Run by backend/tests/test_register_row_order.py (order_rows) and frontend/src/lib/registerSearch.test.ts (mergeRegisterRows, one batch at a time).",
+  "cases": [
+    {
+      "name": "match tier comes first, whatever else",
+      "batches": [
+        [{"id": "a", "match_rank": 3, "status_rank": 0, "lei": "X"}],
+        [{"id": "b", "match_rank": 0, "status_rank": 2, "lei": null}]
+      ],
+      "expected": ["b", "a"]
+    },
+    {
+      "name": "within a tier, register status decides",
+      "batches": [
+        [{"id": "a", "match_rank": 1, "status_rank": 2, "lei": "X"}, {"id": "b", "match_rank": 1, "status_rank": 0, "lei": null}],
+        [{"id": "c", "match_rank": 1, "status_rank": 1, "lei": null}]
+      ],
+      "expected": ["b", "c", "a"]
+    },
+    {
+      "name": "within a tier and status, a row with an LEI comes first",
+      "batches": [
+        [{"id": "a", "match_rank": 0, "status_rank": 0, "lei": null}],
+        [{"id": "b", "match_rank": 0, "status_rank": 0, "lei": "213800LH1BZH3DI6G760"}]
+      ],
+      "expected": ["b", "a"]
+    },
+    {
+      "name": "equal rows keep the order the sources answered in",
+      "batches": [
+        [{"id": "a", "match_rank": 2, "status_rank": 1, "lei": null}, {"id": "b", "match_rank": 2, "status_rank": 1, "lei": null}],
+        [{"id": "c", "match_rank": 2, "status_rank": 1, "lei": null}],
+        [{"id": "d", "match_rank": 2, "status_rank": 1, "lei": null}]
+      ],
+      "expected": ["a", "b", "c", "d"]
+    },
+    {
+      "name": "a mixed answer across four sources",
+      "batches": [
+        [{"id": "1", "match_rank": 4, "status_rank": 0, "lei": null}, {"id": "2", "match_rank": 0, "status_rank": 1, "lei": null}],
+        [{"id": "3", "match_rank": 0, "status_rank": 1, "lei": "X"}, {"id": "4", "match_rank": 2, "status_rank": 0, "lei": null}],
+        [],
+        [{"id": "5", "match_rank": 0, "status_rank": 0, "lei": null}, {"id": "6", "match_rank": 4, "status_rank": 0, "lei": "Y"}, {"id": "7", "match_rank": 0, "status_rank": 1, "lei": null}]
+      ],
+      "expected": ["5", "3", "2", "7", "4", "6", "1"]
+    }
+  ]
+}

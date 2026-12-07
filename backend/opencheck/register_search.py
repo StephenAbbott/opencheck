@@ -309,6 +309,24 @@ async def stream(query: str) -> AsyncIterator[tuple[str, dict[str, Any]]]:
     yield "done", {"query": query, "rows": len(sent), **counts, "lei_checked": lei_checked}
 
 
+#: The fields a row is ordered by, in order, after which it keeps its arrival
+#: order: match tier, register status, then a row with an LEI before one
+#: without. ``frontend/src/lib/registerSearch.ts`` (``mergeRegisterRows``)
+#: re-sorts the streamed rows the same way; ``test_register_row_order.py``
+#: parses its comparator and runs the shared case table
+#: ``registerRowOrderCases.json`` on both sides, so one cannot move alone.
+ROW_ORDER_FIELDS = ("match_rank", "status_rank", "lei")
+
+
+def order_rows(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Rows in the order the whole answer gives them (``ROW_ORDER_FIELDS``,
+    then arrival). A stable sort, so equal rows keep the order they came in."""
+    return sorted(
+        rows,
+        key=lambda r: (r["match_rank"], r["status_rank"], 0 if r["lei"] else 1),
+    )
+
+
 async def search(query: str, *, limit: int = DEFAULT_LIMIT) -> dict[str, Any]:
     """The whole answer at once: rows ranked across registers, cut at
     ``limit`` (the cut is said), and each source's outcome."""
@@ -326,8 +344,7 @@ async def search(query: str, *, limit: int = DEFAULT_LIMIT) -> dict[str, Any]:
             if "detail" in payload:
                 entry["detail"] = payload["detail"]
             sources.append(entry)
-    order = {id(r): i for i, r in enumerate(rows)}
-    rows.sort(key=lambda r: (r["match_rank"], r["status_rank"], 0 if r["lei"] else 1, order[id(r)]))
+    rows = order_rows(rows)
     limit = max(1, min(limit, MAX_LIMIT))
     return {
         "query": started.get("query", query),
