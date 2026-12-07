@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 696** — TRUST_OR_ARRANGEMENT now reads only the subject's ownership chain, and a subject GLEIF files as a fund no longer counts its own "Unit Trust" legal form.
+**Latest: Phase 697** — The verdict, results page, share card, MCP tools, batch screen and PDF and Markdown reports now count risk signals by one rule, and count possible name-only matches separately by related party.
 
 → [Full development history](docs/status.md)
 
