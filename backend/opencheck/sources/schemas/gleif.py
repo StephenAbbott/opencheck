@@ -61,6 +61,11 @@ class GLEIFAttributes(_Base):
     bic: Any = None
     mic: Any = None
     spglobal: Any = None
+    # LSEG's PermID and Global Energy Monitor's entity id, inlined since 2026
+    # (scalars). Also filled from GLEIF's mapping files on a store-served
+    # anchor (``gleif_mappings``).
+    permid: Any = None
+    gem: Any = None
 
 
 class GLEIFRecord(_Base):

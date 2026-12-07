@@ -99,8 +99,12 @@ def test_a_write_under_the_data_root_never_reaches_the_checkout() -> None:
 
 def test_asset_paths_from_the_shell_are_removed() -> None:
     names = _data_root._asset_env_names()
-    # conftest sets these two to files that do not exist, after the removal.
-    pinned = {"OPENCHECK_ISIN_INDEX_DB_FILE", "OPENCHECK_FORM13F_DB_FILE"}
+    # conftest sets these to paths that do not exist, after the removal.
+    pinned = {
+        "OPENCHECK_ISIN_INDEX_DB_FILE",
+        "OPENCHECK_FORM13F_DB_FILE",
+        "OPENCHECK_GLEIF_MAPPINGS_DIR",
+    }
     assert {"ARIREGISTER_DB_FILE", "OPENCHECK_MEIP_DB_FILE", "EITI_BO_INDEX_PATH"} <= names
     leaked = sorted(n for n in names - pinned if os.environ.get(n))
     assert not leaked, f"asset paths set in the test environment: {leaked}"

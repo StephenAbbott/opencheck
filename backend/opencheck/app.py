@@ -665,6 +665,18 @@ async def _warm_caches_background() -> None:
         raise
     except Exception as exc:  # noqa: BLE001
         log.warning("ISIN index warm-up failed (live GLEIF calls remain): %s", exc)
+    # GLEIF's official LEI mapping files (PermID, OpenCorporates, QCC, BIC,
+    # MIC, GEM) as local tables. Until they land, the anchor's cross-references
+    # come from the live record alone, as before.
+    try:
+        from .gleif_mappings import warm_mappings
+
+        stats = await asyncio.to_thread(warm_mappings)
+        log.info("GLEIF mapping files warm-up: %s", stats)
+    except asyncio.CancelledError:
+        raise
+    except Exception as exc:  # noqa: BLE001
+        log.warning("GLEIF mapping files warm-up failed (live record only): %s", exc)
     # Phase 334: the Form 13F index (institutional shareholders) — download the
     # release asset when absent, replace it when the asset changed. Last of
     # all: it reads the ISIN table, and until it lands a lookup simply carries
@@ -740,6 +752,17 @@ async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
         from .isin_index import refresh_loop as isin_refresh_loop
 
         isin_task = asyncio.create_task(isin_refresh_loop(isin_interval))
+    # GLEIF's mapping files: weekly (PermID) to monthly (BIC, MIC).
+    mappings_task: asyncio.Task[None] | None = None
+    mappings_interval = get_settings().gleif_mappings_refresh_interval_s
+    if (
+        mappings_interval > 0
+        and get_settings().allow_live
+        and get_settings().gleif_mappings_sync
+    ):
+        from .gleif_mappings import refresh_loop as mappings_refresh_loop
+
+        mappings_task = asyncio.create_task(mappings_refresh_loop(mappings_interval))
     # The Estonian index: re-check its release asset hourly, so the daily
     # build lands without a restart (the watchlist's register tier needs the
     # server to hold the day it re-runs for). Off with the boot downloads.
@@ -827,6 +850,8 @@ async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
                 psc_task.cancel()
             if isin_task is not None and not isin_task.done():
                 isin_task.cancel()
+            if mappings_task is not None and not mappings_task.done():
+                mappings_task.cancel()
             if ee_task is not None and not ee_task.done():
                 ee_task.cancel()
             if il_task is not None and not il_task.done():

@@ -673,6 +673,20 @@ class Settings(BaseSettings):
     isin_index_max_age_days: float = Field(
         default=3.0, alias="OPENCHECK_ISIN_INDEX_MAX_AGE_DAYS"
     )
+    # --- GLEIF's official LEI mapping files (gleif_mappings.py) ---
+    # One SQLite table per file (PermID, OpenCorporates, QCC, BIC, MIC, GEM),
+    # built on the server from mapping.gleif.org at boot when absent and when
+    # GLEIF publishes a newer file. Unset = the system temp directory; on
+    # Render the persistent disk (render.yaml).
+    gleif_mappings_dir: str | None = Field(default=None, alias="OPENCHECK_GLEIF_MAPPINGS_DIR")
+    # ``false`` never downloads: tables already in the directory are used as
+    # found. Downloads also need OPENCHECK_ALLOW_LIVE.
+    gleif_mappings_sync: bool = Field(default=True, alias="OPENCHECK_GLEIF_MAPPINGS_SYNC")
+    # How often to ask GLEIF whether newer files exist. 0 disables the loop;
+    # boot still checks once.
+    gleif_mappings_refresh_interval_s: float = Field(
+        default=21600.0, alias="OPENCHECK_GLEIF_MAPPINGS_REFRESH_INTERVAL_S"
+    )
     wikidata_sparql_endpoint: str = Field(
         default="https://query.wikidata.org/sparql",
         alias="WIKIDATA_SPARQL_ENDPOINT",

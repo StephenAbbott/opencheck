@@ -223,6 +223,13 @@ services:
       # release asset. Without it /securities calls GLEIF live, as before.
       - key: OPENCHECK_ISIN_INDEX_DB_FILE
         value: /var/data/isin_lei.sqlite
+      # GLEIF's official LEI mapping files (PermID, OpenCorporates, QCC, BIC,
+      # MIC, GEM): one small SQLite table each (~8.5M pairs in all), built
+      # here from mapping.gleif.org's keyless zips. They fill the anchor's
+      # cross-references when the live record is not read, and give the
+      # listing its PermID without a search. docs/gleif-mappings.md.
+      - key: OPENCHECK_GLEIF_MAPPINGS_DIR
+        value: /var/data/gleif_mappings
       # --- Phase 215: the watchlist ---
       # watchlist.sqlite — watched LEIs, baselines and the change log
       # (opencheck/watchlist.py, docs/watchlist.md). Shares the disk above;

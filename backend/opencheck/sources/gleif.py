@@ -24,6 +24,7 @@ the UI can display "showing X of N".
 from __future__ import annotations
 
 import asyncio
+import logging
 import hashlib
 from typing import Any
 from urllib.parse import quote
@@ -93,6 +94,8 @@ from .nta_japan import corporate_number_spellings as _jcn_spellings
 from .zefix import CH_RA_CODES as _ZEFIX_RA_CODES, format_uid as _zefix_format_uid
 from .cvr_denmark import DK_CVR_RA_CODE as _DK_CVR_RA_CODE, normalise_cvr as _normalise_cvr
 
+_LOG = logging.getLogger(__name__)
+
 _API_BASE = "https://api.gleif.org/api/v1"
 _CACHE_NS = "gleif"
 
@@ -115,7 +118,10 @@ _DIRECT_CHILDREN_PAGE_CAP = 10
 
 #: Level 1 attributes the live API carries that the Golden Copy does not:
 #: the cross-reference ids from GLEIF's mapping programmes (Phase 179).
-CROSSREF_ATTRS = ("ocid", "qcc", "bic", "mic", "spglobal")
+#: ``permid`` (LSEG) and ``gem`` (Global Energy Monitor) joined the record
+#: in 2026; every one but ``spglobal`` is also a GLEIF mapping file
+#: (``gleif_mappings``).
+CROSSREF_ATTRS = ("ocid", "qcc", "bic", "mic", "spglobal", "permid", "gem")
 
 #: Why a store-served anchor holds no cross-reference ids — the closed
 #: ``degradation`` reason vocabulary, so the pipeline can record it as is.
@@ -142,6 +148,33 @@ def _merge_crossrefs(bundle: dict[str, Any], payload: dict[str, Any]) -> dict[st
     bundle["crossrefs_available"] = True
     bundle.pop("crossrefs_unavailable_reason", None)
     return live
+
+
+def _fill_crossrefs_from_files(bundle: dict[str, Any], lei: str) -> list[str]:
+    """Fill a store-served anchor's mapping-file ids from GLEIF's own mapping
+    files (``gleif_mappings``), where the record lacks them.
+
+    The files are GLEIF's official mappings — the same pairs the live record
+    inlines — so when the table that holds ``ocid`` is usable, the anchor
+    knows whether the company has an OpenCorporates id without a live call,
+    and the bundle is marked as carrying its cross-references
+    (``crossrefs_source: "gleif_mapping_files"``). S&P's id has no file and
+    stays absent. A value the record already carries is never replaced.
+    Returns the attributes filled; never raises.
+    """
+    try:
+        from .. import gleif_mappings
+
+        attrs = bundle["record"].setdefault("attributes", {})
+        filled = gleif_mappings.fill_attributes(attrs, lei)
+        if bundle.get("crossrefs_available") is False and gleif_mappings.covers_attribute("ocid"):
+            bundle["crossrefs_available"] = True
+            bundle.pop("crossrefs_unavailable_reason", None)
+            bundle["crossrefs_source"] = "gleif_mapping_files"
+        return filled
+    except Exception as exc:  # noqa: BLE001 — never fail an anchor
+        _LOG.debug("GLEIF mapping files not read for %s: %s", lei, exc)
+        return []
 
 
 async def _gather_cancelling(*aws: Any) -> list[Any]:
@@ -436,6 +469,9 @@ class GleifAdapter(SourceAdapter):
             bundle = self._mirror_bundle(lei)
             if bundle is not None:
                 await self._crossref_topup(lei, bundle)
+                # The files fill what the top-up could not, or what a cached
+                # record predates; the live record's values always stand.
+                _fill_crossrefs_from_files(bundle, lei)
                 await self._attach_head_office(lei, bundle)
                 validate_raw("gleif", GLEIFBundle, bundle)
                 return bundle
@@ -504,6 +540,9 @@ class GleifAdapter(SourceAdapter):
                 bundle["crossrefs_unavailable_reason"] = (
                     CROSSREFS_TIMEOUT if isinstance(exc, TimeoutError) else CROSSREFS_RATE_LIMITED
                 )
+            # GLEIF's mapping files answer for every id but S&P's, and for
+            # an id a cached record predates (PermID, GEM).
+            _fill_crossrefs_from_files(bundle, lei)
             await self._attach_head_office(lei, bundle)
             validate_raw("gleif", GLEIFBundle, bundle)
             return bundle
@@ -795,8 +834,9 @@ class GleifAdapter(SourceAdapter):
         ids, and ``crossrefs_available`` says so. With
         ``OPENCHECK_GLEIF_LIVE_CONFIRM`` on, the same record is compared with
         the mirror on every path the mapper reads and the result counted — the
-        freshness measurement costs nothing extra. Phase 181's mapping files
-        would make this call unnecessary.
+        freshness measurement costs nothing extra. Since the mapping-files
+        ticket, GLEIF's mapping files fill every id but S&P's when this call
+        does not run (``_fill_crossrefs_from_files``).
         """
         bundle["crossrefs_available"] = False
         bundle["crossrefs_unavailable_reason"] = CROSSREFS_RATE_LIMITED

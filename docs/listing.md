@@ -33,6 +33,16 @@ fan-out, awaited before `subject_profile`:
    `hasOrganizationPrimaryQuote`
 3. `GET https://permid.org/1-{quote}?format=json-ld` → MIC, ticker, RIC
 
+Since the mapping-files ticket (December 2026), step 1 is skipped when GLEIF
+and LSEG's official LEI-to-PermID file pairs the LEI with exactly one PermID
+(see [GLEIF's mapping files](gleif-mappings.md)): the listing reads that
+organisation's record directly. The `tr-org:hasLEI` check still applies; if
+the mapped record names another LEI, or the file pairs the LEI with two
+PermIDs, the search runs as before. The payload's `matched_via` says which
+way the organisation was found: `gleif_mapping` or `permid_search`. The
+organisation and quote records still need the API key; showing a listing
+without one is a separate ticket (Open PermID's bulk files).
+
 The result is one `listing` lookup event, folded into `LookupResponse.listing`
 **as recorded** — a saved report, the exports and MCP read the frozen payload
 and never re-fetch. It is not a registered source and does not count in the

@@ -246,6 +246,13 @@ def stats() -> dict[str, Any]:
     except Exception as exc:  # noqa: BLE001 — never fail /signalstats
         log.debug("isin_index.status failed: %s", exc)
         table = {}
+    try:
+        from . import gleif_mappings
+
+        mappings = gleif_mappings.status()
+    except Exception as exc:  # noqa: BLE001 — never fail /signalstats
+        log.debug("gleif_mappings.status failed: %s", exc)
+        mappings = {}
     return {
         "since": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(started)),
         "sent_total": sent_total,
@@ -261,6 +268,8 @@ def stats() -> dict[str, Any]:
         "sent_by_route_endpoint": dict(sorted(sent_by.items())),
         "securities_served": {k: securities.get(k, 0) for k in sorted(SECURITIES_SERVED)},
         "isin_index": table,
+        # GLEIF's official LEI mapping files (gleif_mappings.py), per file.
+        "mappings": mappings,
         # OpenFIGI types the panel's rows; a request that failed leaves them
         # untyped. Not GLEIF budget — counted here because it is the same panel.
         "openfigi": {
