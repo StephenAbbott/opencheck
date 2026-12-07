@@ -12,6 +12,7 @@ import { mirrorCaption } from "./vocab";
 import { registerStatusLabel } from "./liveness";
 import { bodaccChangeLines, checkedSentence } from "./watchlist";
 import { rowFinding } from "./sourceFinding";
+import { describeRoleInterest } from "./backgroundCheck";
 
 const ISO_DAY = /\b\d{4}-\d{2}-\d{2}\b/;
 
@@ -44,5 +45,18 @@ describe("dates the reader sees", () => {
   it("a finding stored before the backend worded its dates", () => {
     const row = rowFinding({ finding: "On the register since 2014-05-20, Private company.", summary: "" });
     expect(row?.lead).toBe("On the register since 20 May 2014, Private company.");
+  });
+
+  // The 7 Dec 2026 explorer: "Director, from 2010-12-07 — CAMPBELL KEMP
+  // HOLDINGS LIMITED (7 Dec 2010)" on BackgroundCheck. The register's
+  // details keep the ISO day in the export; the role line words it, and
+  // drops the clause when it only repeats the start date shown beside it.
+  it("a BackgroundCheck role taken from a register's details", () => {
+    expect(
+      describeRoleInterest({ details: "Director, from 2010-12-07", startDate: "2010-12-07" }),
+    ).toBe("Director");
+    const other = describeRoleInterest({ details: "Secretary, from 2011-01-03", startDate: "2010-12-07" });
+    expect(other).toBe("Secretary, from 3 Jan 2011");
+    expect(describeRoleInterest({ details: "Entry source: Electronic submission, 2020-12-18" })).not.toMatch(ISO_DAY);
   });
 });
