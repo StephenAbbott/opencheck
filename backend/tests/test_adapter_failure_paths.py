@@ -28,6 +28,15 @@ credential or bulk store is absent (``skip_reason``) and a source that sends
 no request without its store. A 404 — "no record" — is answered differently
 by every register and is each adapter's own test.
 
+A source whose probe needs a local index but which **also reads live** — a
+number the index lacks sent to an API, the filings behind a crosswalk, a
+trustee page beside an export — gets a tiny fixture index here
+(``LIVE_BEHIND_INDEX``), built by its own test module's builder, so its live
+read is graded like any other (the 7 Dec 2026 codebase audit, finding 2).
+A source that sends no request at all by design is named in
+``OFFLINE_BY_DESIGN``, and the test fails if one of them starts sending, or if
+an exercised source sends nothing without being named there.
+
 ``KNOWN_GAPS`` names the adapters that fail today, each with what it does.
 Fixing one means deleting its entry; ``test_known_gaps_are_still_gaps`` fails
 on an entry that has started to pass, so the list only shrinks.
@@ -38,13 +47,16 @@ from __future__ import annotations
 import asyncio
 import json
 import os
+from collections.abc import Callable
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any
 
 import httpx
 import pytest
 
 from opencheck import cache, degradation, provenance
+from opencheck.cache import Cache
 from opencheck.config import get_settings
 from opencheck.sources import REGISTRY
 from opencheck.sources.probes import PROBES, skip_reason
@@ -58,8 +70,131 @@ MODES = ("http_503", "timeout")
 KNOWN_GAPS: dict[str, str] = {}
 
 #: How many adapters must actually be graded, so the check cannot hollow out
-#: quietly as sources gain stores or credentials. 45 are graded today.
-MIN_GRADED = 35
+#: quietly as sources gain stores or credentials. 53 are graded today
+#: (52 sources; nta_japan twice, with and without its index).
+MIN_GRADED = 45
+
+#: Exercised sources that send no request by design: curated offline sets with
+#: no live path. Not graded — there is nothing to fail — but pinned, so a live
+#: path added to one of them is noticed and graded.
+OFFLINE_BY_DESIGN = frozenset({"cac_nigeria", "eiti_assessment", "eiti_bo", "eiti_zambia"})
+
+
+@dataclass(frozen=True)
+class FixtureIndex:
+    """A fixture index for a source that reads live behind its local index.
+
+    ``build(tmp, monkeypatch)`` writes the index under ``tmp`` and returns the
+    environment that points the adapter at it (plus any credential the live
+    path needs); ``reset`` drops the adapter's cached connection; ``args``
+    replaces the probe's arguments where the probe's own subject would be
+    answered by the index and never reach the live read.
+    """
+
+    source_id: str
+    build: Callable[[Path, pytest.MonkeyPatch], dict[str, str]]
+    reset: Callable[[], None]
+    live_read: str
+    args: tuple[Any, ...] | None = None
+
+
+def _nta_index(tmp: Path, mp: pytest.MonkeyPatch) -> dict[str, str]:
+    from tests import test_nta_japan as t
+
+    out, _ = t._build(tmp)
+    return {"NTA_JAPAN_DB_FILE": str(out), "NTA_JAPAN_APP_ID": "failure-audit"}
+
+
+def _nta_no_index(tmp: Path, mp: pytest.MonkeyPatch) -> dict[str, str]:
+    return {
+        "NTA_JAPAN_DB_FILE": str(tmp / "absent" / "nta_japan.sqlite"),
+        "NTA_JAPAN_APP_ID": "failure-audit",
+    }
+
+
+def _dart_index(tmp: Path, mp: pytest.MonkeyPatch) -> dict[str, str]:
+    from tests import test_dart_korea as t
+
+    out, _ = t._build(tmp, mp)
+    return {"DART_KOREA_DB_FILE": str(out), "OPENDART_API_KEY": "failure-audit"}
+
+
+def _ccni_index(tmp: Path, mp: pytest.MonkeyPatch) -> dict[str, str]:
+    from tests import test_ccni as t
+
+    out, _ = t._build(tmp)
+    return {"CCNI_DB_FILE": str(out)}
+
+
+def _climatetrace_store(tmp: Path, mp: pytest.MonkeyPatch) -> dict[str, str]:
+    """GEM's ownership zip with the probe's subject, in a data root of its
+    own; the GLEIF GEM↔LEI mapping is not fetched (its loader reads what is
+    there)."""
+    from opencheck.sources import climatetrace as ct
+    from tests import test_climatetrace as t
+
+    root = tmp / "data"
+    t._make_gem_zip(root, [{
+        "Entity ID": "E100000000834",
+        "Full Name": "Fingrid Oyj",
+        "Global Legal Entity Identifier Index": PROBES["climatetrace"].args[0],
+        "Headquarters Country": "FIN",
+    }])
+    mp.setattr(ct, "_ensure_gleif_gem_data", lambda: None)
+    return {"OPENCHECK_DATA_ROOT": str(root)}
+
+
+def _reset_climatetrace() -> None:
+    from tests import test_climatetrace as t
+
+    t._reset_indexes()
+
+
+def _reset(module: str) -> Callable[[], None]:
+    def reset() -> None:
+        import importlib
+
+        importlib.import_module(f"opencheck.sources.{module}").reset_connection()
+
+    return reset
+
+
+def _fresh_jcn() -> str:
+    """A valid corporate number the fixture index does not hold."""
+    from tests import test_nta_japan as t
+
+    return t._fresh("011001977001")
+
+
+#: Keyed by a label (a source id, or ``source_id[variant]``).
+LIVE_BEHIND_INDEX: dict[str, FixtureIndex] = {
+    "nta_japan": FixtureIndex(
+        "nta_japan", _nta_index, _reset("nta_japan"),
+        "the Web-API, for a number the index lacks",
+        args=(_fresh_jcn(),),
+    ),
+    "nta_japan[no index]": FixtureIndex(
+        "nta_japan", _nta_no_index, _reset("nta_japan"),
+        "the Web-API, for every number when there is no index",
+        args=(_fresh_jcn(),),
+    ),
+    "dart_korea": FixtureIndex(
+        "dart_korea", _dart_index, _reset("dart_korea"),
+        "Open DART's five reads behind the crosswalk",
+    ),
+    "ccni": FixtureIndex(
+        "ccni", _ccni_index, _reset("ccni"),
+        "the charity's register page, for its trustees",
+    ),
+    "climatetrace": FixtureIndex(
+        "climatetrace", _climatetrace_store, _reset_climatetrace,
+        "Climate TRACE's emissions and sources API, behind GEM's ownership CSVs",
+    ),
+}
+
+
+def _source_of(label: str) -> str:
+    return label.split("[", 1)[0]
 
 
 @dataclass
@@ -92,7 +227,9 @@ class Outcome:
         return out
 
 
-async def _run(source_id: str, mode: str, puts: list[str]) -> Outcome:
+async def _run(
+    source_id: str, mode: str, puts: list[str], args: tuple[Any, ...] | None = None
+) -> Outcome:
     probe = PROBES[source_id]
     outcome = Outcome(source_id, mode)
 
@@ -118,7 +255,8 @@ async def _run(source_id: str, mode: str, puts: list[str]) -> Outcome:
             try:
                 call = getattr(REGISTRY[source_id], probe.method)
                 result = await asyncio.wait_for(
-                    call(*probe.args, **dict(probe.kwargs)), timeout=60
+                    call(*(probe.args if args is None else args), **dict(probe.kwargs)),
+                    timeout=60,
                 )
             except Exception as exc:  # noqa: BLE001 — raising is an answer
                 outcome.raised = type(exc).__name__
@@ -134,9 +272,36 @@ async def _run(source_id: str, mode: str, puts: list[str]) -> Outcome:
     return outcome
 
 
+async def _run_behind_index(
+    label: str, fixture: FixtureIndex, tmp: Path, puts: list[str]
+) -> dict[tuple[str, str], Outcome]:
+    """One ``LIVE_BEHIND_INDEX`` scenario, under both failures, with the
+    adapter pointed at its fixture index and given a cache of its own."""
+    adapter = REGISTRY[fixture.source_id]
+    previous_cache = getattr(adapter, "_cache", None)
+    with pytest.MonkeyPatch.context() as mp:
+        env = fixture.build(tmp, mp)
+        for name, value in env.items():
+            mp.setenv(name, value)
+        get_settings.cache_clear()
+        fixture.reset()
+        if previous_cache is not None:
+            adapter._cache = Cache(root=tmp / "cache")  # type: ignore[attr-defined]
+        try:
+            return {
+                (label, mode): await _run(fixture.source_id, mode, puts, fixture.args)
+                for mode in MODES
+            }
+        finally:
+            if previous_cache is not None:
+                adapter._cache = previous_cache  # type: ignore[attr-defined]
+            fixture.reset()
+
+
 @pytest.fixture(scope="module")
-def outcomes() -> dict[tuple[str, str], Outcome]:
-    """Every exercisable adapter, under both failures, once."""
+def outcomes(tmp_path_factory: pytest.TempPathFactory) -> dict[tuple[str, str], Outcome]:
+    """Every exercisable adapter, under both failures, once — and every
+    ``LIVE_BEHIND_INDEX`` scenario against its fixture index."""
     saved = dict(os.environ)
     os.environ["OPENCHECK_ALLOW_LIVE"] = "true"
     # A fake value for every credential a probe needs: the request is answered
@@ -167,6 +332,10 @@ def outcomes() -> dict[tuple[str, str], Outcome]:
                 continue
             for mode in MODES:
                 table[(source_id, mode)] = await _run(source_id, mode, puts)
+        for label, fixture in LIVE_BEHIND_INDEX.items():
+            tmp = tmp_path_factory.mktemp(label.replace("[", "-").replace("]", "").replace(" ", "-"))
+            table.update(await _run_behind_index(label, fixture, tmp, puts))
+            get_settings.cache_clear()
         return table
 
     try:
@@ -209,4 +378,40 @@ def test_enough_adapters_are_graded(outcomes) -> None:
 
 
 def test_every_known_gap_names_a_registered_source() -> None:
-    assert set(KNOWN_GAPS) <= set(REGISTRY)
+    assert {_source_of(label) for label in KNOWN_GAPS} <= set(REGISTRY)
+
+
+def test_every_live_read_behind_an_index_is_graded(outcomes) -> None:
+    """The fixture indexes reach the live read: each scenario sent a request
+    under both failures. A scenario that stops reaching it (the probe subject
+    moved into the index, the live path was gated off) fails here rather
+    than passing with nothing graded."""
+    ungraded = [
+        f"{label} ({mode}): {fixture.live_read} was not reached"
+        for label, fixture in LIVE_BEHIND_INDEX.items()
+        for mode in MODES
+        if not outcomes[(label, mode)].graded
+    ]
+    assert not ungraded, "\n".join(ungraded)
+
+
+def test_live_behind_index_names_registered_sources_with_an_index_probe() -> None:
+    for label, fixture in LIVE_BEHIND_INDEX.items():
+        assert _source_of(label) == fixture.source_id, label
+        assert fixture.source_id in REGISTRY, label
+        assert PROBES[fixture.source_id].requires_files, (
+            f"{label}: its probe needs no index, so the main run grades it already"
+        )
+
+
+def test_sources_that_send_nothing_are_offline_by_design(outcomes) -> None:
+    """A source that ran and sent no request is either one with no live path
+    (named in ``OFFLINE_BY_DESIGN``) or one whose live path nothing drives —
+    the gap this module exists to close. And an offline source that starts
+    sending is no longer offline: grade it."""
+    silent = {s for (s, _), o in outcomes.items() if not o.graded}
+    sending = {s for (s, _), o in outcomes.items() if o.graded}
+    assert silent <= OFFLINE_BY_DESIGN, sorted(silent - OFFLINE_BY_DESIGN)
+    assert not (OFFLINE_BY_DESIGN & sending), sorted(OFFLINE_BY_DESIGN & sending)
+    for source_id in OFFLINE_BY_DESIGN:
+        assert PROBES[source_id].tier == "curated", source_id
