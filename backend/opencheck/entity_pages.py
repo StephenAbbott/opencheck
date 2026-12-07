@@ -92,7 +92,8 @@ log = logging.getLogger(__name__)
 # "3": fonts from the site's own /fonts.css, not Google Fonts.
 # "4": dates read "9 Nov 2026", not "2026-11-09" (the ISO-dates ticket).
 # "5": "registered in the Bahamas", not "in Bahamas" (the "the" ticket).
-TEMPLATE_VERSION = "5"
+# "6": "checked 18 Sept 2026", and legalForm.other for ELF 9999 (7 Dec 2026).
+TEMPLATE_VERSION = "6"
 
 #: The design-system fonts, served by this site (the "Speed up first load"
 #: ticket, 2 Nov 2026). The frontend build writes ``fonts.css`` beside
@@ -1229,6 +1230,28 @@ def legal_form_label(code: str | None) -> str | None:
         return None
 
 
+#: GLEIF's ELF code for "no ELF code fits": the form is then in
+#: ``legalForm.other`` ("Unit Trust"), never a code to show.
+ELF_OTHER = "9999"
+
+
+def legal_form_text(code: str | None, other: str | None = None) -> str | None:
+    """The legal form as a reader reads it: the ELF code's name with the code
+    beside it ("Private limited company (H0PO)"), GLEIF's free-text form when
+    the code is 9999 or has no name, and never a bare code (the 7 Dec 2026
+    explorer found "Legal form | 9999" on a unit trust's page)."""
+    other = (other or "").strip() or None
+    code = (code or "").strip() or None
+    if code and code.upper() == ELF_OTHER:
+        return other
+    form = legal_form_label(code)
+    if form:
+        return f"{form} ({code})"
+    if other:
+        return other
+    return f"ELF code {code}" if code else None
+
+
 def _date(value: str | None) -> str | None:
     """``2022-08-02T00:00:00Z`` → ``2022-08-02`` (sitemap + display form)."""
     if not value:
@@ -1349,7 +1372,7 @@ def _header_html(frontend: str) -> str:
 def _footer_html(frontend: str, built: str | None) -> str:
     from .config import get_settings
 
-    built_note = f" Reference data refreshed {html.escape(built)}." if built else ""
+    built_note = f" Reference data refreshed {html.escape(ui_date(built))}." if built else ""
     # Privacy note only when analytics is actually on (Phase 89).
     privacy = (
         "<p>Privacy: visits are counted without cookies or fingerprinting via "
@@ -1443,7 +1466,7 @@ def knowability_section(jurisdiction: str | None, today: date | None = None) -> 
     if st.stated_absence:
         badge = "no register notes held"
     elif st.last_verified:
-        badge = f"checked {st.last_verified}"
+        badge = f"checked {ui_date(st.last_verified)}"
     else:
         badge = "unverified draft"
     return (
@@ -1491,9 +1514,8 @@ def render_entity_page(
     rows.append(("Legal Entity Identifier", f'<span class="lei">{html.escape(row.lei)}</span>'))
     if row.jurisdiction:
         rows.append(("Legal jurisdiction", html.escape(row.jurisdiction)))
-    form = legal_form_label(row.legal_form)
-    if form or row.legal_form:
-        label = f"{form} ({row.legal_form})" if form else (row.legal_form or "")
+    label = legal_form_text(row.legal_form, (row.detail or {}).get("legalFormOther"))
+    if label:
         rows.append(("Legal form", html.escape(label)))
     place = ", ".join(p for p in (row.city, row.region, country_name(row.country)) if p)
     if place:

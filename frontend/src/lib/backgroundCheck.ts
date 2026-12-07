@@ -20,6 +20,7 @@
 
 import { personIdentifierNotes } from "./annotations";
 import { refIndex, resolveRef } from "./bodsRefs";
+import { readableDatesIn } from "./readableDate";
 import {
   ROUTE_ACSP,
   readIdentityVerification,
@@ -163,10 +164,23 @@ export function birthYearOf(birthDate?: string): number | undefined {
   return m ? Number(m[1]) : undefined;
 }
 
-/** Compact human label for a BODS interest object. */
+/** Compact human label for a BODS interest object.
+ *
+ *  A register's ``details`` keeps its ISO day in the export ("Director, from
+ *  2010-12-07", the 30 Nov 2026 decision) and is reworded here, on display.
+ *  When the clause repeats the interest's own ``startDate``, which the role
+ *  line already shows in brackets, it is dropped (the 7 Dec 2026 explorer:
+ *  "Director, from 2010-12-07 — CAMPBELL KEMP HOLDINGS LIMITED (7 Dec 2010)"). */
 export function describeRoleInterest(interest: Record<string, unknown>): string {
-  const details = str(interest.details);
-  if (details) return details;
+  let details = str(interest.details);
+  const start = str(interest.startDate);
+  if (details && start) {
+    const suffix = `, from ${start.slice(0, 10)}`;
+    if (details.endsWith(suffix) && details.length > suffix.length) {
+      details = details.slice(0, -suffix.length);
+    }
+  }
+  if (details) return readableDatesIn(details);
   const type = str(interest.type);
   if (!type) return "Interest (unspecified)";
   // camelCase → words, e.g. seniorManagingOfficial → "Senior managing official"

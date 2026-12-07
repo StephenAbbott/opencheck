@@ -142,11 +142,17 @@ def _bh_companies_house(r: dict, local_id: str, ctx: _LookupCtx) -> SourceHit:
 
 
 def _bh_zefix(r: dict, local_id: str, ctx: _LookupCtx) -> SourceHit:
+    from ..findings import finding_zefix
+    from ..sources.zefix import format_uid
+
     c = r.get("company") or {}
+    # ``local_id`` is already the UID ("CHE488246016"): the summary was
+    # "CHE CHE488246016" until the 7 Dec 2026 explorer found it.
     return _hit(
         "zefix", local_id,
         name=c.get("name") or ctx.legal_name or "",
-        summary=f"CHE {local_id}",
+        summary=format_uid(local_id),
+        finding=finding_zefix(r),
         identifiers={"che_uid": local_id}, raw=c,
     )
 
@@ -1789,10 +1795,14 @@ def _bh_sudreg_croatia(r: dict, local_id: str, ctx: _LookupCtx) -> SourceHit:
 
 
 def _bh_abr_australia(r: dict, local_id: str, ctx: _LookupCtx) -> SourceHit:
+    from ..findings import finding_abr_australia
+    from ..sources.asic_companies import display_abn
+
     return _hit(
         "abr_australia", local_id,
         name=(r.get("name") or "").strip() or ctx.legal_name or "",
-        summary=f"AU-ABN {r.get('abn') or local_id}".strip(),
+        summary=f"AU-ABN {display_abn(str(r.get('abn') or local_id))}".strip(),
+        finding=finding_abr_australia(r),
         identifiers={
             **({"au_abn": r["abn"]} if r.get("abn") else {}),
             **({"au_acn": r["acn"]} if r.get("acn") else {}),

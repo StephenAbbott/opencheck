@@ -2029,6 +2029,67 @@ def finding_acra_singapore(bundle: dict[str, Any]) -> str | None:
     )
 
 
+#: Zefix's ``status`` in words. "Cancelled" is the register's English for
+#: *gelöscht*: the company has been deleted from the commercial register.
+_ZEFIX_STATUS_WORDS: dict[str, str] = {
+    "ACTIVE": "Active",
+    "BEING_CANCELLED": "Being deleted from the commercial register",
+    "CANCELLED": "Deleted from the commercial register",
+}
+
+
+def finding_zefix(bundle: dict[str, Any]) -> str | None:
+    """What the Swiss commercial register says: status, legal form and seat.
+
+    The status is one of Zefix's three (``_ZEFIX_STATUS_WORDS``); an unknown
+    one drops out rather than being guessed. The legal form is Zefix's own
+    English name for it ("Limited liability company"). Zefix publishes no
+    owners, so nothing is said about them (the ACRA precedent).
+    """
+    if not bundle or bundle.get("is_stub"):
+        return None
+    company = bundle.get("company")
+    if not isinstance(company, dict) or not company:
+        return None
+    status = _ZEFIX_STATUS_WORDS.get(str(company.get("status") or "").upper())
+    form_names = (company.get("legalForm") or {}).get("name") or {}
+    form = form_names.get("en") if isinstance(form_names, dict) else None
+    form = str(form).strip() if form else ""
+    seat = str(company.get("legalSeat") or "").strip()
+    if status == "Active" and form:
+        lead: str | None = f"Active {form[0].lower()}{form[1:]}"
+    elif status:
+        lead = status + (f", {form[0].lower()}{form[1:]}" if form else "")
+    else:
+        lead = form or None
+    return clauses_to_sentence([lead, f"seat in {seat}" if seat else None])
+
+
+def finding_abr_australia(bundle: dict[str, Any]) -> str | None:
+    """What the Australian Business Register says: the ABN's status and since
+    when, the kind of entity, and GST registration.
+
+    The status and entity type are the register's own words. GST is said only
+    when the register answered (a status is present): a GST date is
+    "registered for GST from …", no date is "not registered for GST".
+    """
+    if not bundle or bundle.get("is_stub"):
+        return None
+    status = str(bundle.get("abn_status") or "").strip()
+    since = human_date(bundle.get("abn_status_from"))
+    lead: str | None = None
+    if status:
+        lead = f"ABN {status.lower()}" + (f" since {since}" if since else "")
+    kind = str(bundle.get("entity_type_name") or "").strip() or None
+    gst_clause: str | None = None
+    if status:
+        gst = human_date(bundle.get("gst"))
+        gst_clause = f"registered for GST from {gst}" if gst else "not registered for GST"
+    names = [n for n in bundle.get("business_names") or [] if str(n).strip()]
+    names_clause = plural(len(names), "business name") + " registered" if names else None
+    return clauses_to_sentence([lead, kind, gst_clause, names_clause])
+
+
 #: The INPI row's sentence when the RNE has no record (see ``finding_inpi``).
 INPI_NOT_IN_RNE: str = (
     "No record in the Registre National des Entreprises, which does not cover "
