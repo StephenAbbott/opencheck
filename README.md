@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 695** — The disclosure status counts a named party as a declared owner only when its record is a declaration or a holding, so an Estonian sole trader no longer reads "Declared (1)" beside "Exempt".
+**Latest: Phase 696** — TRUST_OR_ARRANGEMENT now reads only the subject's ownership chain, and a subject GLEIF files as a fund no longer counts its own "Unit Trust" legal form.
 
 → [Full development history](docs/status.md)
 
