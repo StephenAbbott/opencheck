@@ -332,6 +332,30 @@ def test_names_agree_without_the_legal_form():
     assert not names_agree("Bayer S.A.", "OTRA COSA SRL")
 
 
+@pytest.mark.parametrize(
+    ("a", "b"),
+    [
+        # Pairs the RNS and IGJ file for one CUIT, read from the 7 Dec 2026
+        # index: the private token-subset gate refused every one.
+        ("YPF SOCIEDAD ANONIMA", "YPF S.A."),
+        ("EL COLLADO SACI", "EL COLLADO S.A.C.I."),
+        ("INVERSORA B.C. S.A.", "INVERSORA BC"),
+        ("STATS EUROPE BV SUCURSAL ARGENTINA", "STATS EUROPE B.V. SUCURSAL ARGENTINA"),
+        (
+            "Circulo Cerrado Sociedad Anonima de Ahorro para Fines Determinados",
+            "CIRCULO CERRADO SOCIEDAD ANONIMA DE AHORRO PARA FINES DETER",
+        ),
+    ],
+)
+def test_names_agree_is_the_shared_register_gate(a, b):
+    assert names_agree(a, b)
+
+
+def test_names_agree_needs_a_name_on_both_sides():
+    assert not names_agree("S.A.", "TOYOTA ARGENTINA S A")
+    assert not names_agree(None, "TOYOTA ARGENTINA")
+
+
 # ---------------------------------------------------------------------------
 # The builder
 # ---------------------------------------------------------------------------

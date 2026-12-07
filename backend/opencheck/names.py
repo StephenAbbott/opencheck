@@ -920,7 +920,8 @@ def register_names_agree(
     The one name gate the register adapters share (``acra_singapore``,
     ``cr_hongkong``, ``ct_sots``, ``dlcp_dc``, ``ny_dos``, ``sunbiz_florida``,
     ``pa_dos``, ``rues_colombia`` and ``opencorporates`` each kept a copy until the codebase review
-    of 20 Nov 2026). Agreement is any of: the same comparable form (legal-form
+    of 20 Nov 2026; ``registro_sociedades_argentina`` joined it after the
+    audit of 7 Dec 2026, its own legal-form words set aside first). Agreement is any of: the same comparable form (legal-form
     words set aside), the same form with spaces removed, distinctive tokens
     agreeing, or ``name_similarity`` at or above ``threshold``. An empty
     name on either side does not agree; each adapter decides beforehand
