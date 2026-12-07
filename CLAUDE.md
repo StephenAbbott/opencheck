@@ -4553,7 +4553,7 @@ otherwise:
 
 `opencheck/signal_tally.py` + `frontend/src/lib/signalTally.ts`, cases in
 `frontend/src/lib/signalTallyCases.json` (run by both suites),
-`tests/test_signal_tally.py`. Énergie Éolienne PPAW 2 Inc. read 0 / 3 / 4 / 7 /
+`tests/test_signal_tally.py`. Énergie Éolienne PPAW 2 Inc. read 0 / 2 / 2 / 7 /
 10 risk signals on the verdict, page, share card, MCP and Markdown: each
 surface counted its own way, and only the verdict knew that a low name-only
 match is not a finding (Phase 293). Since Phases 247/282 one person against
