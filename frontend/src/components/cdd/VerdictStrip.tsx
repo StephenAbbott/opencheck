@@ -2,6 +2,7 @@ import type { DegradedSource, GraphShape, KnowabilityStatement, RiskSignal } fro
 import { networkSummary } from "../../lib/graphShape";
 import { knowabilityView } from "../../lib/knowability";
 import { coverageCopy } from "../../lib/lookupProgress";
+import { leadPhrase } from "../../lib/signalTally";
 import { Chip, SectionLabel } from "../ui";
 import { Explain } from "../ui/Explain";
 
@@ -58,6 +59,7 @@ export function VerdictStrip({
   verdict,
   riskSignals,
   contextSignals,
+  leadParties = 0,
   degraded,
   sourcesAnswered,
   sourcesApplicable,
@@ -75,8 +77,12 @@ export function VerdictStrip({
 }: {
   /** The deterministic sentences from the backend. */
   verdict?: string | null;
+  /** One signal per risk-finding code (name-only leads excluded). */
   riskSignals: RiskSignal[];
   contextSignals: RiskSignal[];
+  /** Related parties with a possible name-only match (`tallySignals`):
+   *  leads to review, never counted as risk signals. */
+  leadParties?: number;
   degraded: DegradedSource[];
   /** From `answeredCount` — excludes the GLEIF anchor, which `coverageCopy`
    *  adds back: it is one of the registry's sources and it answered. */
@@ -118,7 +124,14 @@ export function VerdictStrip({
    *  False for a register-anchored run (no LEI): GLEIF was never asked. */
   gleifAnchor?: boolean;
 }) {
-  const total = riskSignals.length + contextSignals.length;
+  // Counted by the one rule (lib/signalTally.ts) — the numbers the verdict,
+  // the share card, the MCP `counts` and the reports give.
+  const riskCount = riskSignals.length;
+  const total = riskCount + contextSignals.length + leadParties;
+  const others = [
+    contextSignals.length > 0 ? `${contextSignals.length} structural` : null,
+    leadParties > 0 ? `${leadPhrase(leadParties)} to review` : null,
+  ].filter(Boolean);
 
   // Nothing to say yet, and a half-finished verdict is worse than none.
   if (screening && total === 0 && !verdict) return null;
@@ -173,14 +186,9 @@ export function VerdictStrip({
         <div className="flex flex-col items-start gap-2.5">
           <SectionLabel as="h2">What we found</SectionLabel>
           <p className="text-oo-small text-oo-ink">
-            <span className="font-head font-bold text-oo-stat">{total}</span>{" "}
-            {total === 1 ? "signal" : "signals"}
-            {total > 0 && (
-              <>
-                {" — "}
-                {riskSignals.length} risk, {contextSignals.length} structural
-              </>
-            )}
+            <span className="font-head font-bold text-oo-stat">{riskCount}</span>{" "}
+            {riskCount === 1 ? "risk signal" : "risk signals"}
+            {others.length > 0 && <>{" — plus "}{others.join("; ")}</>}
           </p>
           {/* A count and a way to the chips, never the chips themselves: they
               are the Risk signals section's, one screen down, and printing

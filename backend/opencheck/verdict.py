@@ -350,6 +350,19 @@ def is_name_only_lead(signal: dict[str, Any]) -> bool:
     return False
 
 
+def lead_party_key(signal: dict[str, Any], fallback: int | str = "") -> str:
+    """Which related party a name-only lead is about — the key the verdict
+    counts leads by ("on 3 related parties"), and so the key every surface
+    counts them by (``opencheck.signal_tally``; ``lib/signalTally.ts``
+    mirrors it). The party's statement first, then the name screened."""
+    evidence = signal.get("evidence") or {}
+    return str(
+        evidence.get("subject_statement_id")
+        or evidence.get("search_name")
+        or fallback
+    )
+
+
 def _lead_sentence(leads: list[dict[str, Any]]) -> str | None:
     """"A possible name-only offshore-leaks match on one related party is
     listed for review." — said only where the verdict would otherwise claim
@@ -357,11 +370,7 @@ def _lead_sentence(leads: list[dict[str, Any]]) -> str | None:
     one lead. Several families are named together ("PEP and sanctions")."""
     if not leads:
         return None
-    parties = {
-        str((s.get("evidence") or {}).get("subject_statement_id")
-            or (s.get("evidence") or {}).get("search_name") or i)
-        for i, s in enumerate(leads)
-    }
+    parties = {lead_party_key(s, i) for i, s in enumerate(leads)}
     codes = {s.get("code") for s in leads}
     families: list[str] = []
     for code, word in _LEAD_FAMILY:

@@ -1,0 +1,399 @@
+{
+ "_note": "Hand-checked cases for the one signal-counting rule (opencheck/signal_tally.py, lib/signalTally.ts). Run by tests/test_signal_tally.py and lib/signalTally.test.ts.",
+ "cases": [
+  {
+   "name": "Énergie Éolienne PPAW 2 Inc. (254900MXXKFFFNQ1NE70), production 7 Dec 2026: 8 low name-only RELATED_PEP and 2 OFFSHORE_LEAKS on 3 people",
+   "signals": [
+    {
+     "code": "GLEIF_REPORTING_EXCEPTION",
+     "kind": "context",
+     "confidence": "high",
+     "source_id": "gleif",
+     "summary": "No accounting-consolidation parent is reported to GLEIF: NATURAL_PERSONS for the direct and ultimate parent (the entity is controlled directly by natural person(s), with no intermediate legal entity that consolidates it — common for founder-, family-owned and widely held companies). Structural context, not a risk finding — these are permitted exceptions under the LEI ROC policy, and GLEIF Level 2 records accounting consolidation, not beneficial ownership.",
+     "evidence": {}
+    },
+    {
+     "code": "RELATED_PEP",
+     "kind": "risk",
+     "confidence": "low",
+     "source_id": "opensanctions",
+     "summary": "Possible name match only: related party 'James J. Murphy' shares a name with a record on OpenSanctions, with no birth date or nationality in common to confirm they are the same person — PEP. The same record is also reported by EveryPolitician.",
+     "evidence": {
+      "subject_statement_id": "opencheck-07f455e3f44c13f17c1d0e60",
+      "search_name": "James J. Murphy",
+      "kind": "person",
+      "name_match_only": true
+     }
+    },
+    {
+     "code": "RELATED_PEP",
+     "kind": "risk",
+     "confidence": "low",
+     "source_id": "opensanctions",
+     "summary": "Possible name match only: related party 'James J. Murphy' shares a name with a record on OpenSanctions, with no birth date or nationality in common to confirm they are the same person — PEP.",
+     "evidence": {
+      "subject_statement_id": "opencheck-07f455e3f44c13f17c1d0e60",
+      "search_name": "James J. Murphy",
+      "kind": "person",
+      "name_match_only": true
+     }
+    },
+    {
+     "code": "RELATED_PEP",
+     "kind": "risk",
+     "confidence": "low",
+     "source_id": "opensanctions",
+     "summary": "Possible name match only: related party 'James J. Murphy' shares a name with a record on OpenSanctions, with no birth date or nationality in common to confirm they are the same person — PEP.",
+     "evidence": {
+      "subject_statement_id": "opencheck-07f455e3f44c13f17c1d0e60",
+      "search_name": "James J. Murphy",
+      "kind": "person",
+      "name_match_only": true
+     }
+    },
+    {
+     "code": "RELATED_PEP",
+     "kind": "risk",
+     "confidence": "low",
+     "source_id": "opensanctions",
+     "summary": "Possible name match only: related party 'James J. Murphy' shares a name with a record on OpenSanctions, with no birth date or nationality in common to confirm they are the same person — PEP.",
+     "evidence": {
+      "subject_statement_id": "opencheck-07f455e3f44c13f17c1d0e60",
+      "search_name": "James J. Murphy",
+      "kind": "person",
+      "name_match_only": true
+     }
+    },
+    {
+     "code": "RELATED_PEP",
+     "kind": "risk",
+     "confidence": "low",
+     "source_id": "opensanctions",
+     "summary": "Possible name match only: related party 'James J. Murphy' shares a name with a record on OpenSanctions, with no birth date or nationality in common to confirm they are the same person — PEP. The same record is also reported by EveryPolitician and OpenAleph.",
+     "evidence": {
+      "subject_statement_id": "opencheck-07f455e3f44c13f17c1d0e60",
+      "search_name": "James J. Murphy",
+      "kind": "person",
+      "name_match_only": true
+     }
+    },
+    {
+     "code": "RELATED_PEP",
+     "kind": "risk",
+     "confidence": "low",
+     "source_id": "opensanctions",
+     "summary": "Possible name match only: related party 'Michel Lagacé' shares a name with a record on OpenSanctions, with no birth date or nationality in common to confirm they are the same person — PEP.",
+     "evidence": {
+      "subject_statement_id": "opencheck-cf01259e9e3765fc2f333beb",
+      "search_name": "Michel Lagacé",
+      "kind": "person",
+      "name_match_only": true
+     }
+    },
+    {
+     "code": "RELATED_PEP",
+     "kind": "risk",
+     "confidence": "low",
+     "source_id": "opensanctions",
+     "summary": "Possible name match only: related party 'Michel Lagacé' shares a name with a record on OpenSanctions, with no birth date or nationality in common to confirm they are the same person — PEP.",
+     "evidence": {
+      "subject_statement_id": "opencheck-cf01259e9e3765fc2f333beb",
+      "search_name": "Michel Lagacé",
+      "kind": "person",
+      "name_match_only": true
+     }
+    },
+    {
+     "code": "RELATED_PEP",
+     "kind": "risk",
+     "confidence": "low",
+     "source_id": "opensanctions",
+     "summary": "Possible name match only: related party 'Serge Pelletier' shares a name with a record on OpenSanctions, with no birth date or nationality in common to confirm they are the same person — PEP.",
+     "evidence": {
+      "subject_statement_id": "opencheck-33127a086325ccd2722542d4",
+      "search_name": "Serge Pelletier",
+      "kind": "person",
+      "name_match_only": true
+     }
+    },
+    {
+     "code": "OFFSHORE_LEAKS",
+     "kind": "risk",
+     "confidence": "low",
+     "source_id": "icij",
+     "summary": "Related party 'James J. Murphy' matches a record in the Paradise Papers (Appleby).",
+     "evidence": {
+      "subject_statement_id": "opencheck-07f455e3f44c13f17c1d0e60",
+      "search_name": "James J. Murphy",
+      "kind": "person",
+      "jurisdiction_gate": {
+       "status": "not_checked",
+       "party_countries": [],
+       "record_countries": [
+        "US"
+       ]
+      }
+     }
+    },
+    {
+     "code": "OFFSHORE_LEAKS",
+     "kind": "risk",
+     "confidence": "low",
+     "source_id": "icij",
+     "summary": "Related party 'James J. Murphy' matches a record in the Paradise Papers (Malta corporate registry).",
+     "evidence": {
+      "subject_statement_id": "opencheck-07f455e3f44c13f17c1d0e60",
+      "search_name": "James J. Murphy",
+      "kind": "person",
+      "jurisdiction_gate": {
+       "status": "not_checked",
+       "party_countries": [],
+       "record_countries": [
+        "IE"
+       ]
+      }
+     }
+    },
+    {
+     "code": "RECORD_CONSISTENCY",
+     "kind": "context",
+     "confidence": "high",
+     "source_id": "opencheck",
+     "summary": "Three sources describe this entity (two independent). They agree on register status and jurisdiction.",
+     "evidence": {}
+    }
+   ],
+   "expect": {
+    "risk": 0,
+    "risk_codes": [],
+    "name_only_leads": 3,
+    "lead_codes": [
+     "RELATED_PEP",
+     "OFFSHORE_LEAKS"
+    ],
+    "context": 2,
+    "context_codes": [
+     "GLEIF_REPORTING_EXCEPTION",
+     "RECORD_CONSISTENCY"
+    ]
+   }
+  },
+  {
+   "name": "A medium PEP match on one person makes the code a finding; a name-only match on another is still a lead",
+   "signals": [
+    {
+     "code": "RELATED_PEP",
+     "kind": "risk",
+     "confidence": "medium",
+     "source_id": "opensanctions",
+     "summary": "RELATED_PEP Ann Smith",
+     "evidence": {
+      "subject_statement_id": "p1",
+      "search_name": "Ann Smith",
+      "kind": "person",
+      "name_match_only": true
+     }
+    },
+    {
+     "code": "RELATED_PEP",
+     "kind": "risk",
+     "confidence": "low",
+     "source_id": "opensanctions",
+     "summary": "RELATED_PEP Bob Jones",
+     "evidence": {
+      "subject_statement_id": "p2",
+      "search_name": "Bob Jones",
+      "kind": "person",
+      "name_match_only": true
+     }
+    },
+    {
+     "code": "RELATED_PEP",
+     "kind": "risk",
+     "confidence": "low",
+     "source_id": "opensanctions",
+     "summary": "RELATED_PEP Bob Jones",
+     "evidence": {
+      "subject_statement_id": "p2",
+      "search_name": "Bob Jones",
+      "kind": "person",
+      "name_match_only": true
+     }
+    }
+   ],
+   "expect": {
+    "risk": 1,
+    "risk_codes": [
+     "RELATED_PEP"
+    ],
+    "name_only_leads": 1,
+    "lead_codes": [
+     "RELATED_PEP"
+    ],
+    "context": 0,
+    "context_codes": []
+   }
+  },
+  {
+   "name": "An identifier match, a subject match and a corroborated offshore-leaks person are findings",
+   "signals": [
+    {
+     "code": "RELATED_SANCTIONED",
+     "kind": "risk",
+     "confidence": "low",
+     "source_id": "opensanctions",
+     "summary": "RELATED_SANCTIONED Cy Doe",
+     "evidence": {
+      "subject_statement_id": "p3",
+      "search_name": "Cy Doe",
+      "kind": "person",
+      "name_match_only": true,
+      "identifier_match": true
+     }
+    },
+    {
+     "code": "RELATED_PEP",
+     "kind": "risk",
+     "confidence": "low",
+     "source_id": "opensanctions",
+     "summary": "RELATED_PEP Dee Roe",
+     "evidence": {
+      "subject_statement_id": "p4",
+      "search_name": "Dee Roe",
+      "kind": "person",
+      "name_match_only": true,
+      "subject": true
+     }
+    },
+    {
+     "code": "OFFSHORE_LEAKS",
+     "kind": "risk",
+     "confidence": "low",
+     "source_id": "icij",
+     "summary": "x",
+     "evidence": {
+      "subject_statement_id": "p5",
+      "search_name": "Eve Poe",
+      "kind": "person",
+      "jurisdiction_gate": {
+       "status": "corroborated"
+      }
+     }
+    },
+    {
+     "code": "OFFSHORE_LEAKS",
+     "kind": "risk",
+     "confidence": "low",
+     "source_id": "icij",
+     "summary": "x",
+     "evidence": {
+      "subject_statement_id": "p6",
+      "search_name": "Acme Ltd",
+      "kind": "entity"
+     }
+    }
+   ],
+   "expect": {
+    "risk": 3,
+    "risk_codes": [
+     "RELATED_SANCTIONED",
+     "RELATED_PEP",
+     "OFFSHORE_LEAKS"
+    ],
+    "name_only_leads": 0,
+    "lead_codes": [],
+    "context": 0,
+    "context_codes": []
+   }
+  },
+  {
+   "name": "Several instances of one code count once; a missing kind means risk; context never counts as risk",
+   "signals": [
+    {
+     "code": "SANCTIONED",
+     "confidence": "high",
+     "source_id": "opensanctions",
+     "summary": "a",
+     "evidence": {}
+    },
+    {
+     "code": "SANCTIONED",
+     "kind": "risk",
+     "confidence": "high",
+     "source_id": "openaleph",
+     "summary": "b",
+     "evidence": {}
+    },
+    {
+     "code": "NON_EU_JURISDICTION",
+     "kind": "context",
+     "confidence": "high",
+     "source_id": "gleif",
+     "summary": "c",
+     "evidence": {}
+    },
+    {
+     "code": "NON_EU_JURISDICTION",
+     "kind": "context",
+     "confidence": "high",
+     "source_id": "companies_house",
+     "summary": "c",
+     "evidence": {}
+    },
+    {
+     "code": "RELATED_DEBARMENT",
+     "kind": "risk",
+     "confidence": "low",
+     "source_id": "opensanctions",
+     "summary": "RELATED_DEBARMENT Fay Low",
+     "evidence": {
+      "subject_statement_id": "p7",
+      "search_name": "Fay Low",
+      "kind": "person",
+      "name_match_only": true
+     }
+    },
+    {
+     "code": "RELATED_EXPORT_RISK",
+     "kind": "risk",
+     "confidence": "low",
+     "source_id": "opensanctions",
+     "summary": "RELATED_EXPORT_RISK Fay Low",
+     "evidence": {
+      "subject_statement_id": "p7",
+      "search_name": "Fay Low",
+      "kind": "person",
+      "name_match_only": true
+     }
+    }
+   ],
+   "expect": {
+    "risk": 1,
+    "risk_codes": [
+     "SANCTIONED"
+    ],
+    "name_only_leads": 1,
+    "lead_codes": [
+     "RELATED_DEBARMENT",
+     "RELATED_EXPORT_RISK"
+    ],
+    "context": 1,
+    "context_codes": [
+     "NON_EU_JURISDICTION"
+    ]
+   }
+  },
+  {
+   "name": "No signals",
+   "signals": [],
+   "expect": {
+    "risk": 0,
+    "risk_codes": [],
+    "name_only_leads": 0,
+    "lead_codes": [],
+    "context": 0,
+    "context_codes": []
+   }
+  }
+ ]
+}

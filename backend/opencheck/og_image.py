@@ -28,6 +28,7 @@ from typing import Any
 from PIL import Image, ImageDraw, ImageFont
 
 from . import names as _names_mod
+from .signal_tally import lead_phrase, split, tally
 from .ui_dates import ui_date
 
 _FONT_DIR = Path(__file__).resolve().parent / "assets" / "fonts"
@@ -219,16 +220,17 @@ def card_alt_text(
             f"{_source_count()} open sources at opencheck.world."
         )
 
-    risk = [s for s in signals if s.get("kind", "risk") == "risk"]
-    codes: list[str] = []
-    for sig in risk:
-        code = str(sig.get("code") or "")
-        if code and code not in codes:
-            codes.append(code)
+    counted = tally(signals)
+    codes = list(counted.risk_codes)
     if not codes:
+        leads = (
+            f", and {lead_phrase(counted.lead_parties)} to review"
+            if counted.lead_parties
+            else ""
+        )
         return (
             f"OpenCheck shareable card for {subject}, LEI {lei}, "
-            f"showing no risk signals found."
+            f"showing no risk signals found{leads}."
         )
 
     labels = [
@@ -249,11 +251,7 @@ def card_alt_text(
 
 
 def _saved_alt(subject: str, lei: str, signals: list[dict[str, Any]], saved_at: str) -> str:
-    codes: list[str] = []
-    for sig in signals:
-        code = str(sig.get("code") or "")
-        if sig.get("kind", "risk") == "risk" and code and code not in codes:
-            codes.append(code)
+    codes = tally(signals).risk_codes
     plural = "s" if len(codes) != 1 else ""
     return (
         f"OpenCheck card for a saved report on {subject}, LEI {lei}, saved {ui_date(saved_at)}, "
@@ -433,7 +431,12 @@ def render_share_card(
         # Context signals (e.g. NON_EU_JURISDICTION) are structural
         # observations, not risk findings — they must neither inflate the
         # headline count nor occupy one of the three named chip slots.
-        signals = [s for s in signals if s.get("kind", "risk") == "risk"]
+        # The risk-signal counts ticket (7 Dec 2026): counted by the one rule
+        # (``opencheck.signal_tally``) — a low name-only match on a related
+        # person is a lead to review, as the verdict says, never a finding
+        # on the card.
+        counted = tally(signals)
+        signals, _leads, _ctx = split(signals)
         # Count DISTINCT CODES, not signal instances. Since PR #115 the
         # related-party paths emit one statement-scoped signal per finding,
         # so an entity with three parties flagged for the same thing carries
@@ -442,7 +445,7 @@ def render_share_card(
         # Counting instances here made the card claim "7 risk signals" for a
         # page showing three chips: the same surface-count divergence the
         # `kind` field was added to prevent, one axis over.
-        total = len({str(s.get("code") or "") for s in signals if s.get("code")})
+        total = counted.risk
         f_count = _font("bitter-700", 120 * s)
         count_text = str(total)
         draw.text((px, 44 * s), count_text, font=f_count, fill="#ffffff")
@@ -496,10 +499,16 @@ def render_share_card(
                       font=_font("dmsans-500", 30 * s), fill="#ffffff")
             # A saved card must not quote today's registry size beside a
             # check that ran on another day.
-            draw.text((px, 296 * s),
-                      "in the check that was saved" if saved_at is not None
-                      else f"across {_source_count()} open sources",
-                      font=f_more, fill=_LAVENDER)
+            if counted.lead_parties:
+                n = counted.lead_parties
+                lead_line = (
+                    f"{n} possible name match{'es' if n != 1 else ''} to review"
+                )
+            elif saved_at is not None:
+                lead_line = "in the check that was saved"
+            else:
+                lead_line = f"across {_source_count()} open sources"
+            draw.text((px, 296 * s), lead_line, font=f_more, fill=_LAVENDER)
 
     img = img.resize((W, H), Image.LANCZOS)
     buf = io.BytesIO()

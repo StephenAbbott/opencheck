@@ -27,6 +27,7 @@ from fastapi.responses import HTMLResponse
 from .. import identifiers
 from ..config import get_settings
 from ..og_image import card_alt_text, render_share_card, ui_date
+from ..signal_tally import lead_phrase, tally
 from ..gleif_throttle import discretionary as gleif_discretionary
 from ..ratelimit import default_tier, limiter
 from . import lookup as lookup_router
@@ -214,15 +215,17 @@ async def share_page(request: Request, lei: str) -> HTMLResponse:
         # "this chain reaches the UK" is the claim this phase removes.
         # Distinct codes, not instances — matching the results page's
         # per-code chip aggregation and the OG card (see og_image.py).
-        risk_count = len(
-            {
-                str(s.get("code") or "")
-                for s in signals
-                if s.get("code") and s.get("kind", "risk") == "risk"
-            }
+        # One rule for every count (``opencheck.signal_tally``): distinct
+        # finding codes, name-only leads apart, context never.
+        counted = tally(signals)
+        risk_count = counted.risk
+        leads = (
+            f" · {lead_phrase(counted.lead_parties)} to review"
+            if counted.lead_parties
+            else ""
         )
         description = (
-            f"{risk_count} risk signal{'s' if risk_count != 1 else ''} · "
+            f"{risk_count} risk signal{'s' if risk_count != 1 else ''}{leads} · "
             f"open corporate data from {source_count} sources · BODS v0.4"
         )
     else:
@@ -329,9 +332,7 @@ async def share_saved_page(request: Request, report_id: str) -> HTMLResponse:
         frontend = "https://opencheck.world"
     api_base = (settings.public_api_base or "https://api.opencheck.world").rstrip("/")
 
-    risk_count = len(
-        {str(s.get("code") or "") for s in signals if s.get("code") and s.get("kind", "risk") == "risk"}
-    )
+    risk_count = tally(signals).risk
     description = (
         f"Saved report · {ui_date(saved_at)} · {risk_count} risk signal{'s' if risk_count != 1 else ''} "
         "found in that check · not re-checked since"

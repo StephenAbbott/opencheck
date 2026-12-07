@@ -120,7 +120,7 @@ describe("VerdictStrip — what can be known (Phase 224, folded into Coverage in
   it("is never a signal: the statement adds nothing to the What we found count", () => {
     renderStrip({ knowability: KNOWABILITY, riskSignals: [], contextSignals: [] });
     const found = screen.getByRole("heading", { name: "What we found" }).parentElement!;
-    expect(found.textContent).toContain("0 signals");
+    expect(found.textContent).toContain("0 risk signals");
   });
 });
 
@@ -161,7 +161,15 @@ describe("VerdictStrip", () => {
     // The numeral is its own span for typographic reasons, so the sentence is
     // split across elements: read the paragraph, not a text node.
     const found = screen.getByRole("heading", { name: "What we found" }).parentElement!;
-    expect(found.textContent).toContain("5 signals — 4 risk, 1 structural");
+    expect(found.textContent).toContain("4 risk signals — plus 1 structural");
+  });
+
+  it("counts name-only leads by party, apart from risk signals", () => {
+    renderStrip({ riskSignals: [], contextSignals: [], leadParties: 3 });
+    const found = screen.getByRole("heading", { name: "What we found" }).parentElement!;
+    expect(found.textContent).toContain(
+      "0 risk signals — plus 3 related parties with possible name-only matches to review",
+    );
   });
 
   it("leaves a clean result to the verdict rather than saying it twice", () => {
