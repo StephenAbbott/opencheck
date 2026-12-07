@@ -1829,3 +1829,98 @@ def test_climatetrace_licence_links_to_global_energy_monitors_page() -> None:
     assert lic.terms.url == "https://globalenergymonitor.org/creative-commons-license"
     assert lic.terms.commercial_use == "yes" and lic.terms.attribution_required
     assert not lic.terms.share_alike
+
+
+# ---------------------------------------------------------------------------
+# A Climate TRACE outage is said, never read as "no emissions" (the
+# failure-path audit, 7 Dec 2026)
+# ---------------------------------------------------------------------------
+
+
+def _fingrid_store(tmp_path, monkeypatch) -> str:
+    lei = "7437006ZZI1F7CUA5518"
+    monkeypatch.setenv("OPENCHECK_DATA_ROOT", str(tmp_path))
+    monkeypatch.setenv("OPENCHECK_DISABLE_DOTENV", "1")
+    monkeypatch.setenv("OPENCHECK_ALLOW_LIVE", "true")
+    _make_gem_zip(tmp_path, [{
+        "Entity ID": "E100000000834",
+        "Full Name": "Fingrid Oyj",
+        "Global Legal Entity Identifier Index": lei,
+        "Headquarters Country": "FIN",
+    }])
+    from opencheck.config import get_settings
+
+    get_settings.cache_clear()
+    _reset_indexes()
+    return lei
+
+
+@pytest.mark.parametrize("failure", ["http_503", "timeout"])
+def test_a_climate_trace_failure_is_a_degradation_and_never_cached(
+    tmp_path, monkeypatch, failure
+) -> None:
+    import asyncio
+
+    import httpx
+    import respx
+
+    from opencheck import degradation
+    from opencheck.cache import Cache
+    from opencheck.config import get_settings
+
+    lei = _fingrid_store(tmp_path, monkeypatch)
+    adapter = ClimateTRACEAdapter()
+    adapter._cache = Cache(root=tmp_path / "cache")
+    try:
+        with respx.mock(assert_all_called=False) as router:
+            route = router.get(url__startswith="https://api.climatetrace.org/")
+            if failure == "http_503":
+                route.mock(return_value=httpx.Response(503))
+            else:
+                route.mock(side_effect=httpx.ReadTimeout("slow"))
+            with degradation.recording() as recorded:
+                bundle = asyncio.run(adapter.fetch_by_lei(lei))
+        assert bundle is not None and bundle["is_stub"] is False
+        assert bundle["entity_name"] == "Fingrid Oyj", "GEM's rows still make the card"
+        assert bundle["climate_trace_unread"] == ["emissions", "assets"]
+        (entry,) = [d for d in recorded if d.source_id == "climatetrace"]
+        assert entry.check == degradation.CHECK_SOURCE_READ
+        assert entry.reason == (
+            degradation.REASON_TIMEOUT if failure == "timeout" else degradation.REASON_UPSTREAM_ERROR
+        )
+        assert "not a confirmation" in entry.detail
+        assert not adapter._cache.has(f"climatetrace/by_lei/{lei}")
+    finally:
+        get_settings.cache_clear()
+        _reset_indexes()
+
+
+def test_a_climate_trace_answer_is_cached_with_no_degradation(tmp_path, monkeypatch) -> None:
+    import asyncio
+
+    import httpx
+    import respx
+
+    from opencheck import degradation
+    from opencheck.cache import Cache
+    from opencheck.config import get_settings
+
+    lei = _fingrid_store(tmp_path, monkeypatch)
+    adapter = ClimateTRACEAdapter()
+    adapter._cache = Cache(root=tmp_path / "cache")
+    try:
+        with respx.mock(assert_all_called=False) as router:
+            router.get("https://api.climatetrace.org/v7/sources/emissions").mock(
+                return_value=httpx.Response(200, json={})
+            )
+            router.get("https://api.climatetrace.org/v7/sources").mock(
+                return_value=httpx.Response(200, json=[])
+            )
+            with degradation.recording() as recorded:
+                bundle = asyncio.run(adapter.fetch_by_lei(lei))
+        assert "climate_trace_unread" not in bundle
+        assert [d for d in recorded if d.source_id == "climatetrace"] == []
+        assert adapter._cache.has(f"climatetrace/by_lei/{lei}")
+    finally:
+        get_settings.cache_clear()
+        _reset_indexes()

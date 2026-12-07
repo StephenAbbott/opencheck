@@ -92,7 +92,7 @@ from typing import Any
 
 import httpx
 
-from .. import provenance
+from .. import degradation, provenance
 from ..cache import Cache, data_root
 from ..config import get_settings
 from ..http import build_client
@@ -1022,6 +1022,15 @@ def _ownership_summary(entity_id: str) -> dict[str, Any]:
 # ---------------------------------------------------------------------------
 
 
+class _CtHttpError(Exception):
+    """Climate TRACE answered with a non-success status; ``status`` is
+    ``"HTTP <code>"``, the shape ``degradation.reason_for_failure`` reads."""
+
+    def __init__(self, status: str) -> None:
+        super().__init__(status)
+        self.status = status
+
+
 class ClimateTRACEAdapter(SourceAdapter):
     """GEM + Climate TRACE adapter — ESG category."""
 
@@ -1168,6 +1177,11 @@ class ClimateTRACEAdapter(SourceAdapter):
         # Aggregate emissions (2024, CO2e 100-year GWP)
         emissions_payload: dict[str, Any] = {}
         assets_payload: list[dict[str, Any]] = []
+        #: The Climate TRACE reads that did not answer, with why. GEM's rows
+        #: still make the card; the missing part is said, and the bundle is
+        #: not cached (the Phase 262 rule) — before the failure-path audit a
+        #: 503 read as "no emissions" and was kept.
+        unread: list[tuple[str, str]] = []
 
         try:
             emissions_payload = await self._ct_get(
@@ -1179,8 +1193,9 @@ class ClimateTRACEAdapter(SourceAdapter):
                 },
                 cache_key=f"{cache_key}/emissions",
             )
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 — a failed read is a degradation
             log.warning("Climate TRACE emissions fetch failed for %s: %s", entity_id, exc)
+            unread.append(("emissions", type(exc).__name__ if not isinstance(exc, _CtHttpError) else exc.status))
 
         try:
             assets_raw = await self._ct_get(
@@ -1192,8 +1207,9 @@ class ClimateTRACEAdapter(SourceAdapter):
                 assets_raw if isinstance(assets_raw, list)
                 else assets_raw.get("sources") or []
             )
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 — a failed read is a degradation
             log.warning("Climate TRACE sources fetch failed for %s: %s", entity_id, exc)
+            unread.append(("assets", type(exc).__name__ if not isinstance(exc, _CtHttpError) else exc.status))
 
         bundle = {
             "source_id": self.id,
@@ -1212,6 +1228,21 @@ class ClimateTRACEAdapter(SourceAdapter):
             "gem_release": (release or {}).get("release_date"),
             "is_stub": False,
         }
+        if unread:
+            parts = " and ".join(
+                "asset-level emissions" if part == "emissions" else "emitting assets"
+                for part, _ in unread
+            )
+            degradation.record(
+                self.id,
+                f"Climate TRACE did not answer for the {parts}, so they are not shown; "
+                "the ownership from GEM's files is. This is not a confirmation that "
+                "the company has no emissions or assets on Climate TRACE.",
+                check=degradation.CHECK_SOURCE_READ,
+                reason=degradation.reason_for_failure(unread[0][1]),
+            )
+            bundle["climate_trace_unread"] = [part for part, _ in unread]
+            return bundle
         self._cache.put(cache_key, bundle)
         return bundle
 
@@ -1233,7 +1264,7 @@ class ClimateTRACEAdapter(SourceAdapter):
                 log.warning(
                     "Climate TRACE API %s returned %s", url, response.status_code
                 )
-                return {}
+                raise _CtHttpError(f"HTTP {response.status_code}")
             payload = response.json()
 
         self._cache.put(cache_key, payload)
