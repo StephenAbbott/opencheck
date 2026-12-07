@@ -2213,6 +2213,31 @@ def _gleif_entity_statement(
                 }
             )
 
+    # LSEG PermID and Global Energy Monitor entity id: GLEIF's two newest
+    # mapping programmes, inlined on the record (and filled from GLEIF's
+    # mapping files on a store-served anchor). The GEM scheme is the one
+    # the climatetrace mapper writes, so the two corroborate.
+    if attrs:
+        permid = _gleif_scalar(attrs.get("permid"))
+        if permid:
+            identifiers.append(
+                {
+                    "id": permid,
+                    "scheme": "PERMID",
+                    "schemeName": "LSEG Permanent Identifier (PermID)",
+                    "uri": f"https://permid.org/1-{permid}",
+                }
+            )
+        gem = _gleif_scalar(attrs.get("gem"))
+        if gem:
+            identifiers.append(
+                {
+                    "id": gem,
+                    "scheme": "GEM-ENTITY",
+                    "schemeName": "Global Energy Monitor Entity ID",
+                }
+            )
+
     addresses = _gleif_addresses(entity_block)
 
     # Collect alternate names from otherNames and transliteratedOtherNames,

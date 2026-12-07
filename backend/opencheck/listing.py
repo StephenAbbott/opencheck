@@ -82,6 +82,10 @@ logger = logging.getLogger(__name__)
 
 SOURCE_ID = "permid"
 ATTRIBUTION = "LSEG PermID (CC-BY 4.0)"
+#: How the organisation was found: GLEIF and LSEG's LEI-to-PermID mapping
+#: file (``gleif_mappings``), or PermID's own search on the LEI.
+MATCHED_VIA_MAPPING = "gleif_mapping"
+MATCHED_VIA_SEARCH = "permid_search"
 LICENCE = "CC-BY-4.0"
 
 _SEARCH_URL = "https://api-eit.refinitiv.com/permid/search"
@@ -331,9 +335,54 @@ def _build_client() -> httpx.AsyncClient:
     )
 
 
+async def _from_organisation(
+    client: httpx.AsyncClient, org_id: str, lei: str, tok: dict[str, str], today: date
+) -> dict[str, Any] | None:
+    """The payload read from PermID organisation *org_id*, or None when the
+    record does not carry *lei* itself."""
+    org = await _get(
+        client, _RECORD_URL.format(id=org_id), {"format": "json-ld", **tok},
+        "application/ld+json",
+    )
+    # Search is a text search, and a mapping can be out of date: the
+    # organisation must carry this LEI itself before anything it says is
+    # attached to the subject.
+    if (_str(org.get("tr-org:hasLEI") or org.get("hasLEI")) or "").upper() != lei:
+        return None
+    payload = _unlisted(lei, today, org_id)
+    quote_id = _id_from_uri(org.get("hasOrganizationPrimaryQuote"))
+    if not quote_id:
+        return payload
+    q = await _get(
+        client, _RECORD_URL.format(id=quote_id), {"format": "json-ld", **tok},
+        "application/ld+json",
+    )
+    return _listed(payload, quote_id, q, _id_from_uri(org.get("hasPrimaryInstrument")))
+
+
+def _mapped_permid(lei: str) -> str | None:
+    """The PermID GLEIF's official LEI-to-PermID file pairs with *lei*, when
+    it pairs exactly one; None when the table is not loaded, names none, or
+    names two (21 LEIs in the 30 Nov 2026 file) — the search decides then."""
+    try:
+        from . import gleif_mappings
+
+        return gleif_mappings.single_value("permid-lei", lei)
+    except Exception:  # noqa: BLE001 — the search path stands in
+        return None
+
+
 async def _fetch_from_permid(lei: str, token: str, today: date) -> dict[str, Any]:
     tok = {"access-token": token}
     async with _build_client() as client:
+        # GLEIF and LSEG's mapping file first: one record call instead of a
+        # search, and the pairing is GLEIF-certified rather than OpenCheck's.
+        mapped = _mapped_permid(lei)
+        if mapped:
+            payload = await _from_organisation(client, mapped, lei, tok, today)
+            if payload is not None:
+                payload["matched_via"] = MATCHED_VIA_MAPPING
+                return payload
         found = await _get(
             client, _SEARCH_URL, {"q": f"lei:{lei}", "entityType": "organization", "num": "3", **tok},
             "application/json",
@@ -341,25 +390,12 @@ async def _fetch_from_permid(lei: str, token: str, today: date) -> dict[str, Any
         orgs = (((found or {}).get("result") or {}).get("organizations") or {}).get("entities") or []
         for entity in orgs[:3]:
             org_id = _id_from_uri(entity.get("@id"))
-            if not org_id:
+            if not org_id or org_id == mapped:
                 continue
-            org = await _get(
-                client, _RECORD_URL.format(id=org_id), {"format": "json-ld", **tok},
-                "application/ld+json",
-            )
-            # The search is a text search: the organisation must carry this
-            # LEI itself before anything it says is attached to the subject.
-            if (_str(org.get("tr-org:hasLEI") or org.get("hasLEI")) or "").upper() != lei:
-                continue
-            payload = _unlisted(lei, today, org_id)
-            quote_id = _id_from_uri(org.get("hasOrganizationPrimaryQuote"))
-            if not quote_id:
+            payload = await _from_organisation(client, org_id, lei, tok, today)
+            if payload is not None:
+                payload["matched_via"] = MATCHED_VIA_SEARCH
                 return payload
-            q = await _get(
-                client, _RECORD_URL.format(id=quote_id), {"format": "json-ld", **tok},
-                "application/ld+json",
-            )
-            return _listed(payload, quote_id, q, _id_from_uri(org.get("hasPrimaryInstrument")))
     return _unlisted(lei, today, None)
 
 

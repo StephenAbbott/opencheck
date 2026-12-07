@@ -72,6 +72,13 @@ os.environ.setdefault(
     "OPENCHECK_ISIN_INDEX_DB_FILE",
     os.path.join(_tempfile.mkdtemp(prefix="opencheck-test-isin-"), "absent.sqlite"),
 )
+# GLEIF's mapping files likewise: never downloaded, never read from a
+# developer's directory. tests/test_gleif_mappings.py builds tables per test.
+os.environ.setdefault("OPENCHECK_GLEIF_MAPPINGS_SYNC", "0")
+os.environ.setdefault(
+    "OPENCHECK_GLEIF_MAPPINGS_DIR",
+    os.path.join(_tempfile.mkdtemp(prefix="opencheck-test-gleif-mappings-"), "absent"),
+)
 # The Form 13F index (Phase 334) likewise: never downloaded, never read from a
 # developer's data root. tests/test_form13f.py builds small indexes per test.
 os.environ.setdefault("OPENCHECK_FORM13F_DB_URL", "")
@@ -212,6 +219,7 @@ def _clear_lookup_replay_cache():
 
     from opencheck import gleifstats as _gstats
     from opencheck import isin_index as _isin_index
+    from opencheck import gleif_mappings as _gleif_mappings
     from opencheck.sources import ariregister_rest as _rik
     from opencheck import opensanctions_cache as _os_cache
     from opencheck import opensanctionsstats as _os_stats
@@ -226,6 +234,7 @@ def _clear_lookup_replay_cache():
     _pstats.reset()
     _gstats.reset_for_tests()
     _isin_index.reset_for_tests()
+    _gleif_mappings.reset_for_tests()
     _rik.reset_for_tests()
     yield
     _lookup_mod._REPLAY_CACHE.clear()
@@ -234,6 +243,7 @@ def _clear_lookup_replay_cache():
     _pstats.reset()
     _gstats.reset_for_tests()
     _isin_index.reset_for_tests()
+    _gleif_mappings.reset_for_tests()
     _rik.reset_for_tests()
     _os_stats.reset()
     _os_cache.reset_for_tests()

@@ -59,6 +59,7 @@ WARM_UPS: dict[str, tuple[str, str]] = {
     "meip": ("opencheck.meip", "warm_meip_db"),
     "psc_graph": ("opencheck.psc_graph", "warm_psc_graph_db"),
     "isin_index": ("opencheck.isin_index", "warm_index"),
+    "gleif_mappings": ("opencheck.gleif_mappings", "warm_mappings"),
     "form13f": ("opencheck.form13f", "warm_index"),
 }
 
