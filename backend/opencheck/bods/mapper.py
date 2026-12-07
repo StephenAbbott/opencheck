@@ -1415,6 +1415,14 @@ _GLEIF_EXCEPTION_REASONS = {
 #: Reasons whose bridge party is deliberately withheld (a parent exists,
 #: consolidates, and is known — but is not published). Imported by
 #: ``risk.py`` to drive the OPAQUE_OWNERSHIP classification.
+# GLEIF's entity category FUND, said in ``entityType.details`` of the GLEIF
+# entity statement (the unit-trust ticket, 7 Dec 2026). The risk engine reads
+# it: a subject GLEIF files as a fund draws no TRUST_OR_ARRANGEMENT about its
+# own legal form ("Unit Trust"). ``entityType.subtype`` is a closed codelist
+# with no fund value, so the words go in ``details``.
+GLEIF_FUND_DETAILS = "Fund (GLEIF entity category FUND)"
+
+
 GLEIF_UNDISCLOSED_REASONS: frozenset[str] = frozenset(
     {
         "NON_PUBLIC",
@@ -2306,6 +2314,11 @@ def _gleif_entity_statement(
         founding_date=founding_date,
         source_url=source_url,
         statement_date=gleif_statement_date,
+        entity_details=(
+            GLEIF_FUND_DETAILS
+            if str(entity_block.get("category") or "").upper() == "FUND"
+            else None
+        ),
     )
     gleif_liveness = _liveness.classify(
         entity_status, live=("ACTIVE",), terminal=("INACTIVE",)

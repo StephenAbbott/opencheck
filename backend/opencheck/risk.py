@@ -100,9 +100,11 @@ is no longer an element (being non-EU is context, never risk); and the
 subjective "obfuscation" condition left CDD for an optional enhanced due
 diligence measure (Art 21(d)).
 
-* ``TRUST_OR_ARRANGEMENT`` — any ``entityStatement`` whose entityType is
-  ``arrangement``, or whose ``legalForm``/``entitySubtype``/``details``
-  mentions ``trust``, ``foundation``, ``stiftung`` or ``anstalt``.
+* ``TRUST_OR_ARRANGEMENT`` — the subject or an ``entityStatement`` above it
+  on the ownership chain whose entityType is ``arrangement``, or whose
+  ``legalForm``/``entitySubtype``/``details`` mentions ``trust``,
+  ``foundation``, ``stiftung`` or ``anstalt``. Subsidiaries never count, and
+  neither does a subject GLEIF files as a fund (a unit trust fund).
 * ``NON_EU_JURISDICTION`` — ``kind="context"``. An entity on the ownership
   chain above the subject registered outside the EU+EEA set. A structural
   observation only; it feeds no other signal.
@@ -153,7 +155,7 @@ from . import debarment as _debarment
 from . import ownership_math as _ownership_math
 from .bods import jurisdiction as _bods_jurisdiction
 from .bods.lifecycle import statement_lifecycle
-from .bods.mapper import GLEIF_UNDISCLOSED_REASONS, SOURCE_NAMES
+from .bods.mapper import GLEIF_FUND_DETAILS, GLEIF_UNDISCLOSED_REASONS, SOURCE_NAMES
 from .bods.mapper import _stable_id as _bods_stable_id
 from .bods.nominees import NOMINEE_NATURE_CODES, is_nominee_nature
 from .bods.refs import Iterable
@@ -2950,9 +2952,13 @@ def _layers_summary(
     return text
 
 
-def _trust_or_arrangement_signal(
-    source_id: str, hit_id: str, bods: list[dict[str, Any]]
-) -> RiskSignal | None:
+def _trust_matches(bods: list[dict[str, Any]]) -> list[dict[str, str]]:
+    """Every entity statement in the bundle that is a trust or arrangement,
+    by ``entityType`` or a legal-form field — wherever it sits in the graph.
+
+    The one place the keyword matching lives, so the standalone signal and
+    the layered-chain element (``_trust_on_path``) cannot disagree about what
+    counts as a trust."""
     matches: list[dict[str, str]] = []
     for stmt in bods:
         if _stmt_kind(stmt) != "entity":
@@ -2981,6 +2987,40 @@ def _trust_or_arrangement_signal(
                     break
             if matched:
                 break
+    return matches
+
+
+def _trust_or_arrangement_signal(
+    source_id: str, hit_id: str, bods: list[dict[str, Any]]
+) -> RiskSignal | None:
+    """A trust or arrangement on the subject's ownership chain: the subject
+    itself and the parties above it, transitively.
+
+    Two exclusions (the unit-trust ticket, 7 Dec 2026):
+
+    * **Subsidiaries never count.** A company that owns a foundation does not
+      have a trust in its ownership chain; the sentence says "ownership
+      chain", so only the subject and what is above it are read (the
+      STATE_CONTROLLED rule since Phase 240).
+    * **A subject GLEIF files as a fund does not count itself.** VG GLOBAL
+      PRIVATE DEBT FUND I (GLEIF category FUND, legal form "Unit Trust")
+      drew a high-confidence risk signal about its own legal form: a unit
+      trust is how a regulated collective investment scheme is constituted,
+      not an arrangement standing between the company and who owns it. Its
+      legal form stays on its profile. A trust or fund *above* the subject
+      still counts.
+    """
+    subject_id = _subject_entity_id(hit_id, bods)
+    if subject_id is None:
+        return None
+    in_scope = _upstream_entity_ids(subject_id, bods) - {subject_id}
+    subject_stmt = next(
+        (s for s in bods if _stmt_kind(s) == "entity" and _statement_id(s) == subject_id),
+        None,
+    )
+    if subject_stmt is not None and not _is_registered_fund(subject_stmt):
+        in_scope.add(subject_id)
+    matches = [m for m in _trust_matches(bods) if m["statement_id"] in in_scope]
     if not matches:
         return None
     return RiskSignal(
@@ -2994,6 +3034,13 @@ def _trust_or_arrangement_signal(
         hit_id=hit_id,
         evidence={"matches": matches},
     )
+
+
+def _is_registered_fund(stmt: dict[str, Any]) -> bool:
+    """GLEIF files the entity in its FUND category (``entityType.details``,
+    written by the GLEIF mapper)."""
+    et = _record_details(stmt).get("entityType")
+    return isinstance(et, dict) and et.get("details") == GLEIF_FUND_DETAILS
 
 
 def _subject_entity_id(hit_id: str, bods: list[dict[str, Any]]) -> str | None:
@@ -3253,18 +3300,15 @@ def _trust_on_path(
     arrangements or similar legal entities **in any of those layers**". A
     trust sitting on a side branch of the bundle is not on the chain.
 
-    Reuses ``_trust_or_arrangement_signal`` rather than duplicating the
-    legal-form keyword matching, so the element and the standalone signal
-    can never disagree about what counts as a trust.
+    Reuses ``_trust_matches`` rather than duplicating the legal-form keyword
+    matching, so the element and the standalone signal can never disagree
+    about what counts as a trust.
     """
     if not path_ids:
         return []
-    sig = _trust_or_arrangement_signal("", "", bods)
-    if sig is None:
-        return []
     on_path = set(path_ids)
     out: list[str] = []
-    for m in sig.evidence.get("matches", []):
+    for m in _trust_matches(bods):
         sid = m.get("statement_id")
         if sid in on_path and sid not in out:
             out.append(sid)

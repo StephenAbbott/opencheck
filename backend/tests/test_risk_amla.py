@@ -829,12 +829,14 @@ def test_high_risk_lists_default_to_all_three() -> None:
 
 
 def test_trust_element_is_scoped_to_the_layered_path() -> None:
-    """Art 11(4)(b) says "in any of those layers". A trust on no layer
-    raises the standalone signal but is not an element of the chain."""
+    """Art 11(4)(b) says "in any of those layers". A trust on no layer is
+    not an element of the chain, and since the unit-trust ticket (7 Dec
+    2026) it raises no standalone signal either: the standalone signal reads
+    the subject and the parties above it, and this trust is neither."""
     bods = _three_layer_chain()
     bods.append(_entity("E9", entity_type="arrangement", name="Unrelated Family Trust"))
     signals = assess_amla("companies_house", {"entity_id": "E1"}, bods)
-    assert TRUST_OR_ARRANGEMENT in {s.code for s in signals}
+    assert TRUST_OR_ARRANGEMENT not in {s.code for s in signals}
     assert "arrangement" not in _elements(_layers(signals))
 
 
