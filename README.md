@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 689** — On a phone the "Read as text" ownership tree reads as a card per party, with each company's name in full, its relationship and the path to it.
+**Latest: Phase 690** — GLEIF's official LEI mapping files now back the anchor's cross-references and the primary listing's PermID.
 
 → [Full development history](docs/status.md)
 
