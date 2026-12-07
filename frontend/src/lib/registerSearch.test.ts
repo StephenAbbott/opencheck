@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { BANNED_SYNONYMS } from "./vocab";
+import rowOrder from "./registerRowOrderCases.json";
 import {
   REGISTER_SECTION_HEADING,
   emptyRegisterSearch,
@@ -36,6 +37,18 @@ describe("register search rows", () => {
     );
     expect(merged.map((r) => r.register.id)).toEqual(["4", "1", "2", "3"]);
   });
+
+  // The backend's order_rows runs the same table
+  // (backend/tests/test_register_row_order.py).
+  for (const c of rowOrder.cases) {
+    it(`orders as the backend does: ${c.name}`, () => {
+      const merged = c.batches.reduce<RegisterRow[]>(
+        (acc, batch) => mergeRegisterRows(acc, batch.map((s) => row(s))),
+        [],
+      );
+      expect(merged.map((r) => r.register.id)).toEqual(c.expected);
+    });
+  }
 
   it("keeps only companies with no LEI, filtered by the GLEIF jurisdiction filter", () => {
     const rows = [

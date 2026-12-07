@@ -52,7 +52,11 @@ export function emptyRegisterSearch(query: string): RegisterSearchState {
 }
 
 /** Add one source's rows, keeping the backend's order: match tier, then
- *  register status, then a row with an LEI before one without, then arrival. */
+ *  register status, then a row with an LEI before one without, then arrival.
+ *  A copy of `order_rows` / `ROW_ORDER_FIELDS` in
+ *  `backend/opencheck/register_search.py`: `test_register_row_order.py`
+ *  parses this comparator, and both sides run `registerRowOrderCases.json`,
+ *  so change the two together. */
 export function mergeRegisterRows(prev: RegisterRow[], incoming: RegisterRow[]): RegisterRow[] {
   const seen = new Set(prev.map(rowKey));
   const all = [...prev, ...incoming.filter((r) => !seen.has(rowKey(r)))];
