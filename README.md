@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 688** — The beneficial ownership access notes for the United States and the British Virgin Islands now record the December 2026 court order preserving US BOI records and the UK's stated readiness to legislate for the Overseas Territories.
+**Latest: Phase 689** — On a phone the "Read as text" ownership tree reads as a card per party, with each company's name in full, its relationship and the path to it.
 
 → [Full development history](docs/status.md)
 
