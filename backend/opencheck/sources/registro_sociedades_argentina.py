@@ -67,6 +67,7 @@ from typing import Any
 from .. import degradation, provenance
 from ..config import get_settings
 from ..identifiers import argentine_cuit, format_cuit
+from ..names import register_names_agree
 from .base import LookupDeriver, SearchKind, SourceAdapter, SourceHit, SourceInfo, index_search
 from .index_conn import PerThreadConnections
 from .schemas import validate_raw
@@ -210,21 +211,34 @@ _FORM_TOKENS = frozenset(
 )
 
 
-def name_key(name: str | None) -> frozenset[str]:
-    """The distinctive tokens of a company name: upper case, accents and
-    punctuation gone, legal-form words removed (IGJ files ``TOYOTA
-    ARGENTINA``; the RNS files ``TOYOTA ARGENTINA S A``)."""
+def _form_free_tokens(name: str | None) -> list[str]:
+    """A name's tokens in order: upper case, accents and punctuation gone,
+    legal-form words removed (IGJ files ``TOYOTA ARGENTINA``; the RNS files
+    ``TOYOTA ARGENTINA S A``, and either can spell ``SOCIEDAD ANONIMA``)."""
     text = unicodedata.normalize("NFKD", str(name or "")).encode("ascii", "ignore").decode()
     tokens = re.findall(r"[A-Z0-9]+", text.upper().replace("&", " Y "))
-    return frozenset(t for t in tokens if t not in _FORM_TOKENS)
+    return [t for t in tokens if t not in _FORM_TOKENS]
+
+
+def name_key(name: str | None) -> frozenset[str]:
+    """The distinctive tokens of a company name (``_form_free_tokens`` as a set)."""
+    return frozenset(_form_free_tokens(name))
 
 
 def names_agree(a: str | None, b: str | None) -> bool:
-    """One name's distinctive tokens are all in the other's."""
-    ka, kb = name_key(a), name_key(b)
-    if not ka or not kb:
+    """Do two Argentine company names agree?
+
+    The shared register gate (``names.register_names_agree``) on both names
+    with the Argentine legal-form words set aside first: the shared gate's
+    own form list reads ``S.A.`` but not ``SOCIEDAD ANONIMA``, and IGJ and
+    the RNS write either. Until the 7 Dec 2026 audit this was a private
+    token-subset check, which also passed ``BIOSEEDS`` against any longer
+    name containing it.
+    """
+    fa, fb = " ".join(_form_free_tokens(a)), " ".join(_form_free_tokens(b))
+    if not fa or not fb:
         return False
-    return ka <= kb or kb <= ka
+    return register_names_agree(fa, fb)
 
 
 def normalise_ar_key(raw: str) -> str:
