@@ -14,6 +14,7 @@ import pytest
 import respx
 from httpx import Response
 
+from opencheck import degradation
 from opencheck.bods.mapper import map_mca_india
 from opencheck.sources.base import SearchKind
 from opencheck.sources.mca_india import (
@@ -215,6 +216,37 @@ async def test_fetch_without_key_is_stub_no_http(adapter, monkeypatch):
     assert bundle["is_stub"] is True
     assert bundle["cin"] == "L85110KA1981PLC013115"
     assert bundle["name"] == "Infosys"
+
+
+@pytest.mark.asyncio
+async def test_fetch_without_key_records_not_configured(adapter, monkeypatch):
+    """No key is said as "not configured", never read as "no record"."""
+    monkeypatch.setattr("opencheck.sources.mca_india.get_settings", _stub_settings)
+    with degradation.recording() as recorded:
+        with respx.mock:
+            await adapter.fetch("L85110KA1981PLC013115", legal_name="Infosys")
+    assert [(d.source_id, d.reason) for d in recorded] == [
+        ("mca_india", degradation.REASON_NOT_CONFIGURED)
+    ]
+    assert "Infosys" not in recorded[0].detail
+    # A missing key is a deployment fact: the pipeline must not turn it into
+    # "did not answer" with a Try again button.
+    with degradation.recording():
+        await adapter.fetch("L85110KA1981PLC013115")
+        assert degradation.unanswered_fetch("mca_india") is None
+
+
+@pytest.mark.asyncio
+async def test_fetch_with_key_but_live_off_records_nothing(adapter, monkeypatch):
+    """Live reads switched off (tests, local runs) is not a missing key."""
+    monkeypatch.setattr(
+        "opencheck.sources.mca_india.get_settings",
+        lambda: SimpleNamespace(allow_live=False, data_gov_in_api_key="test-key-1234"),
+    )
+    with degradation.recording() as recorded:
+        bundle = await adapter.fetch("L85110KA1981PLC013115")
+    assert bundle["is_stub"] is True
+    assert list(recorded) == []
 
 
 @pytest.mark.asyncio

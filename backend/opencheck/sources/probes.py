@@ -1247,7 +1247,7 @@ PROBES: dict[str, SourceProbe] = {
     ),
     "wikidata": _p(
         tier="live",
-        subject="Unilever (Q152057)",
+        subject="BP (Q152057)",
         args=("Q152057",),
         expect_fields=("qid", "bindings"),
         bods_mapper="map_wikidata",
