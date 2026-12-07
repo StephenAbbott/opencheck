@@ -136,9 +136,11 @@ async def entity_page(request: Request, token: str) -> Response:
     # table, so the day and the table's generation stamp are part of the tag —
     # a re-synced table or a passed "change announced" date re-fetches the page.
     today = date.today()
+    indexable = store.is_indexable(lei)
     etag = _etag(
         "entity",
         lei,
+        "i" if indexable else "n",
         row.last_updated or "",
         ep.TEMPLATE_VERSION,
         knowability.GENERATED_AT or "",
@@ -160,6 +162,7 @@ async def entity_page(request: Request, token: str) -> Response:
         children_total=children_total,
         built=_publish_date(store) or None,
         today=today,
+        indexable=indexable,
     )
     return HTMLResponse(page, headers={"ETag": etag, "Cache-Control": _CACHE})
 
@@ -172,7 +175,7 @@ async def entity_page(request: Request, token: str) -> Response:
 @router.api_route("/sitemaps/sitemap-index.xml", methods=["GET", "HEAD"])
 async def sitemap_index(request: Request) -> Response:
     store = _store_or_503()
-    total = store.count()
+    total = len(store.indexable_entries())
     shards = max(1, math.ceil(total / SITEMAP_PAGE_SIZE))
     frontend = _frontend()
     lastmod = _publish_date(store)
@@ -199,12 +202,16 @@ async def sitemap_index(request: Request) -> Response:
 @router.api_route("/sitemaps/entities-{shard}.xml", methods=["GET", "HEAD"])
 async def sitemap_shard(request: Request, shard: int) -> Response:
     store = _store_or_503()
-    total = store.count()
+    # Only the pages search engines are asked to index (ep.INDEXABLE_RULE);
+    # every other entity page is live but carries noindex.
+    entries = store.indexable_entries()
+    total = len(entries)
     shards = max(1, math.ceil(total / SITEMAP_PAGE_SIZE))
     if shard < 1 or shard > shards:
         raise HTTPException(status_code=404, detail="No such sitemap shard.")
     frontend = _frontend()
-    rows = store.sitemap_slice((shard - 1) * SITEMAP_PAGE_SIZE, SITEMAP_PAGE_SIZE)
+    start = (shard - 1) * SITEMAP_PAGE_SIZE
+    rows = entries[start : start + SITEMAP_PAGE_SIZE]
     etag = _etag(
         "shard",
         str(shard),
