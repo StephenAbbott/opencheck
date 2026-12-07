@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 698** — The EU high-risk third countries signal now says when the Commission has adopted a change to the list that does not yet apply.
+**Latest: Phase 699** — Entity pages stay live for every LEI, but only those of active, issued LEIs in a GLEIF parent–subsidiary relationship are in the sitemap and indexable.
 
 → [Full development history](docs/status.md)
 
