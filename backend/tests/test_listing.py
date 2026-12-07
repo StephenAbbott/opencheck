@@ -681,7 +681,7 @@ def test_pipeline_emits_listing_before_the_profile_and_folds_it(monkeypatch, tmp
     client, lei = _pipeline_client(monkeypatch, tmp_path)
     payload = {**_payload(), "lei": lei}
 
-    async def _fake(got_lei: str, today=None):
+    async def _fake(got_lei: str, today=None, *, gleif_permid=None):
         assert got_lei == lei
         return payload
 
@@ -715,7 +715,7 @@ def test_pipeline_failure_rides_the_listing_event_not_degraded_sources(monkeypat
     down = listing.unavailable(lei, date(2026, 9, 24), "upstream_error",
                                "HTTPStatusError: HTTP 503 Service Unavailable from permid.org")
 
-    async def _fails(got_lei: str, today=None):
+    async def _fails(got_lei: str, today=None, *, gleif_permid=None):
         return down
 
     monkeypatch.setattr(listing, "fetch_listing", _fails)

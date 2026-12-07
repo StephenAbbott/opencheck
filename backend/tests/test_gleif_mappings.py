@@ -283,3 +283,106 @@ async def test_without_the_file_the_search_runs_as_before(keyed) -> None:
 
     assert search.called
     assert got is not None and got["matched_via"] == listing.MATCHED_VIA_SEARCH
+
+
+# ---------------------------------------------------------------------------
+# One report names one PermID (the ticket "One report can name two different
+# PermIDs for a company LSEG lists twice", 7 Dec 2026)
+# ---------------------------------------------------------------------------
+
+# American Engineering Corporation(OKINAWA): the file pairs the LEI with two
+# PermIDs; GLEIF's live record carries 4298529441; PermID's search answered
+# 5083480227, so the GLEIF statement and the listing named two organisations.
+AEC = "3538003VFXTSG5S5PI06"
+AEC_GLEIF = "4298529441"
+AEC_OTHER = "5083480227"
+
+
+def _org(permid: str, lei: str) -> dict:
+    return {"@id": f"https://permid.org/1-{permid}", "tr-org:hasLEI": lei}
+
+
+@respx.mock
+async def test_an_ambiguous_file_reads_the_permid_gleif_names(keyed, tmp_path: Path) -> None:
+    _build(tmp_path, "permid-lei", "LEI,PermID", [f"{AEC},{AEC_OTHER}", f"{AEC},{AEC_GLEIF}"])
+    search = respx.get(SEARCH).mock(return_value=httpx.Response(500))
+    other = respx.get(f"https://permid.org/1-{AEC_OTHER}").mock(
+        return_value=httpx.Response(200, json=_org(AEC_OTHER, AEC))
+    )
+    respx.get(f"https://permid.org/1-{AEC_GLEIF}").mock(
+        return_value=httpx.Response(200, json=_org(AEC_GLEIF, AEC))
+    )
+
+    got = await listing.fetch_listing(AEC, gleif_permid=AEC_GLEIF)
+
+    assert got is not None and got["status"] == "not_listed"
+    assert got["organisation"]["permid"] == AEC_GLEIF
+    assert got["matched_via"] == listing.MATCHED_VIA_MAPPING
+    assert "note" not in got and "gleif_permid" not in got
+    assert not search.called and not other.called
+
+
+@respx.mock
+async def test_without_the_file_gleifs_record_is_still_read_first(keyed) -> None:
+    search = respx.get(SEARCH).mock(return_value=httpx.Response(500))
+    respx.get(f"https://permid.org/1-{AEC_GLEIF}").mock(
+        return_value=httpx.Response(200, json=_org(AEC_GLEIF, AEC))
+    )
+
+    got = await listing.fetch_listing(AEC, gleif_permid=AEC_GLEIF)
+
+    assert got is not None and got["organisation"]["permid"] == AEC_GLEIF
+    assert got["matched_via"] == listing.MATCHED_VIA_GLEIF_RECORD
+    assert not search.called
+
+
+@respx.mock
+async def test_a_difference_from_gleif_is_said_never_silent(keyed) -> None:
+    respx.get(f"https://permid.org/1-{AEC_GLEIF}").mock(
+        return_value=httpx.Response(200, json=_org(AEC_GLEIF, OTHER))
+    )
+    respx.get(SEARCH).mock(
+        return_value=httpx.Response(
+            200,
+            json={"result": {"organizations": {"entities": [
+                {"@id": f"https://permid.org/1-{AEC_GLEIF}"},
+                {"@id": f"https://permid.org/1-{AEC_OTHER}"},
+            ]}}},
+        )
+    )
+    respx.get(f"https://permid.org/1-{AEC_OTHER}").mock(
+        return_value=httpx.Response(200, json=_org(AEC_OTHER, AEC))
+    )
+
+    got = await listing.fetch_listing(AEC, gleif_permid=AEC_GLEIF)
+
+    assert got is not None and got["organisation"]["permid"] == AEC_OTHER
+    assert got["matched_via"] == listing.MATCHED_VIA_SEARCH
+    assert got["gleif_permid"] == AEC_GLEIF
+    assert AEC_GLEIF in got["note"] and AEC_OTHER in got["note"]
+
+
+@respx.mock
+async def test_a_cached_listing_naming_another_organisation_is_read_again(keyed) -> None:
+    from opencheck.cache import Cache
+
+    stale = listing._unlisted(AEC, datetime.now(timezone.utc).date(), AEC_OTHER)
+    stale["matched_via"] = listing.MATCHED_VIA_SEARCH
+    Cache().put(f"permid/listing/{AEC}", stale)
+    respx.get(f"https://permid.org/1-{AEC_GLEIF}").mock(
+        return_value=httpx.Response(200, json=_org(AEC_GLEIF, AEC))
+    )
+
+    got = await listing.fetch_listing(AEC, gleif_permid=AEC_GLEIF)
+    assert got is not None and got["organisation"]["permid"] == AEC_GLEIF
+
+    # Without GLEIF's PermID the cached answer stands, as before.
+    assert (await listing.fetch_listing(AEC))["organisation"]["permid"] == AEC_GLEIF
+
+
+def test_the_listing_reads_the_permid_the_gleif_statement_publishes() -> None:
+    bundle = {"record": {"attributes": {"permid": AEC_GLEIF}}}
+    assert listing.gleif_permid_of(bundle) == AEC_GLEIF
+    assert listing.gleif_permid_of({"record": {"attributes": {"permid": [AEC_GLEIF]}}}) == AEC_GLEIF
+    assert listing.gleif_permid_of({"record": {"attributes": {}}}) is None
+    assert listing.gleif_permid_of(None) is None

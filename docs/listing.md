@@ -33,14 +33,22 @@ fan-out, awaited before `subject_profile`:
    `hasOrganizationPrimaryQuote`
 3. `GET https://permid.org/1-{quote}?format=json-ld` → MIC, ticker, RIC
 
-Since the mapping-files ticket (December 2026), step 1 is skipped when GLEIF
-and LSEG's official LEI-to-PermID file pairs the LEI with exactly one PermID
-(see [GLEIF's mapping files](gleif-mappings.md)): the listing reads that
-organisation's record directly. The `tr-org:hasLEI` check still applies; if
-the mapped record names another LEI, or the file pairs the LEI with two
-PermIDs, the search runs as before. The payload's `matched_via` says which
-way the organisation was found: `gleif_mapping` or `permid_search`. The
-organisation and quote records still need the API key; showing a listing
+Since the mapping-files ticket (December 2026), PermID's search is the last
+resort. The listing first reads the organisation record of the PermID GLEIF's
+own LEI record carries (`attributes.permid`, the value the GLEIF entity
+statement publishes as its `PERMID` identifier), then any other PermID GLEIF
+and LSEG's official LEI-to-PermID file pairs with the LEI (see
+[GLEIF's mapping files](gleif-mappings.md)), and only then the search. Every
+record must carry the LEI itself (`tr-org:hasLEI`). The payload's
+`matched_via` says how the organisation was found: `gleif_mapping` (the file;
+also when it agrees with GLEIF's record), `gleif_record` (GLEIF's record
+alone) or `permid_search`.
+
+One report names one PermID. When the listing ends up on another organisation
+than the PermID GLEIF's record names (that record does not carry the LEI),
+the payload says so: `gleif_permid` and a `note` sentence naming both. A
+cached listing about another organisation than GLEIF's PermID is read again.
+The organisation and quote records still need the API key; showing a listing
 without one is a separate ticket (Open PermID's bulk files).
 
 The result is one `listing` lookup event, folded into `LookupResponse.listing`
