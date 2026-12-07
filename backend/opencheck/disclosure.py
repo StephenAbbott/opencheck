@@ -232,6 +232,23 @@ def bundle_hints(source_id: str, raw: Mapping[str, Any] | None) -> list[dict[str
         return _ur_latvia_hints(raw)
     if source_id != "ariregister":
         return []
+    from .bods.mappers.estonia import ee_is_sole_trader  # local: avoids a cycle
+
+    if raw.get("is_stub") or raw.get("not_found"):
+        return []
+    entries = _ariregister_bo_hints(raw)
+    if ee_is_sole_trader(dict(raw)):
+        # A sole trader has no shares: "None on record" would read as a gap.
+        entries.append(_entry("none_exist", "shareholders", detail=EE_SOLE_TRADER_SHARES))
+    return entries
+
+
+#: A sole trader's shareholders, in words.
+EE_SOLE_TRADER_SHARES = "a sole trader (FIE) has no shares"
+
+
+def _ariregister_bo_hints(raw: Mapping[str, Any]) -> list[dict[str, Any]]:
+    """Estonia's beneficial-owner hints (``bundle_hints``)."""
     if raw.get("bo_not_read"):
         return [_entry("unreachable", "beneficial_owners",
                        detail="beneficial owners not read from this service")]
@@ -314,13 +331,43 @@ def _current_ownership_interests(rel: Mapping[str, Any], as_of: str) -> list[dic
 
 def _covers_of(interests: list[dict[str, Any]], offered: tuple[str, ...]) -> str:
     """What one relationship is about, among what the source offers."""
+    return _owner_covers(interests, offered) or offered[0]
+
+
+def _owner_covers(interests: list[dict[str, Any]], offered: tuple[str, ...]) -> str | None:
+    """What one named party's relationship declares, or ``None`` when it
+    declares no owner at all.
+
+    A beneficial-owner register states ``beneficialOwnershipOrControl`` on
+    every record it files as a declaration — ``true`` for an owner, ``false``
+    for a registrable legal entity or a board member named because no owner
+    was identified (``bods.bo_regimes``). A relationship carrying neither the
+    flag nor a holding is a role the register records on the company, not a
+    declaration: an Estonian sole trader's proprietor (``FIE``), a state
+    agency's superior authority, a branch's foreign parent. Counting it made
+    Riho Hint FIE read "Beneficial owners: Declared (1)" beside the
+    register's own "need not file beneficial owners" (7 Dec 2026).
+
+    A holding whose size the register does not state (a Ukrainian founder
+    with no reconciled share, ``unknownInterest``) is still a shareholder
+    where the source offers shareholders. A source that offers shareholders
+    only reads every relationship as one, as before.
+    """
     if "beneficial_owners" in offered and any(
         i.get("beneficialOwnershipOrControl") is True for i in interests
     ):
         return "beneficial_owners"
     if "shareholders" in offered and any(i.get("type") == "shareholding" for i in interests):
         return "shareholders"
-    return offered[0]
+    if "beneficial_owners" in offered and any(
+        isinstance(i.get("beneficialOwnershipOrControl"), bool) for i in interests
+    ):
+        return "beneficial_owners"
+    if "shareholders" in offered and any(i.get("type") == "unknownInterest" for i in interests):
+        return "shareholders"
+    if "beneficial_owners" not in offered:
+        return offered[0]
+    return None
 
 
 def _subjects_of(
@@ -416,8 +463,11 @@ def entries_from_statements(
             continue  # ended, or an officer role
         if not interests and record_closed(dict(rel)):
             continue
+        owner_covers = _owner_covers(interests, offered)
+        if owner_covers is None:
+            continue  # a role on the register, not an owner declaration
         party = resolve(party_ref(ip)) or rel.get("statementId") or ""
-        declared.setdefault(_covers_of(interests, offered), set()).add(party)
+        declared.setdefault(owner_covers, set()).add(party)
 
     for covers, parties in declared.items():
         entries.append(_entry("declared", covers, count=len(parties)))

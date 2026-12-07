@@ -323,6 +323,8 @@ from .mappers.estonia import (  # noqa: F401  (re-exported, Phase 246)
     _ee_name_merge_note,
     ee_name_key,
     ee_bo_is_fallback,
+    EE_SOLE_TRADER_FORMS,
+    ee_is_sole_trader,
     ee_person_role_label,
     map_ariregister,
 )
