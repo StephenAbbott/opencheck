@@ -1,6 +1,0 @@
----
-title: A report names one PermID — the listing reads the PermID GLEIF's own record carries first, and says so when it cannot.
-readme: The primary listing now reads the PermID GLEIF's record names first, so a report never names two PermIDs silently.
-tests: backend +5
----
-The Notion ticket "One report can name two different PermIDs for a company LSEG lists twice" (7 Dec 2026). GLEIF and LSEG's PermID file pairs 21 LEIs with two PermIDs; for those the listing fell back to PermID's search, which could pick another organisation than the PermID on GLEIF's record — the value the GLEIF entity statement publishes (American Engineering Corporation(OKINAWA), 3538003VFXTSG5S5PI06: statement 4298529441, listing 5083480227). The pipeline now hands the anchor's `permid` to the listing (`listing.gleif_permid_of`, read as the mapper reads it), which tries it first, then every PermID the file lists, then the search, each with the `hasLEI` check. `matched_via` gains `gleif_record`. When the listing still ends on another organisation, the payload carries `gleif_permid` and a `note` naming both; a cached listing about another organisation than GLEIF's PermID is read again. After deploy: `/lookup?lei=3538003VFXTSG5S5PI06&refresh=true` should show `listing.organisation.permid` 4298529441.

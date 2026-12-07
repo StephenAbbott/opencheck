@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 699** — Entity pages stay live for every LEI, but only those of active, issued LEIs in a GLEIF parent–subsidiary relationship are in the sitemap and indexable.
+**Latest: Phase 700** — The primary listing now reads the PermID GLEIF's record names first, so a report never names two PermIDs silently.
 
 → [Full development history](docs/status.md)
 
