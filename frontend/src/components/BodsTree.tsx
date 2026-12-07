@@ -47,6 +47,19 @@ function signalLabel(code: string): string {
   return RISK_PRESENTATION[code]?.label ?? code.replace(/_/g, " ");
 }
 
+/** For each row, the names between its card's party (the depth-0 row above
+ *  it) and the row itself — the phone layout's "through A → B". A depth-0 or
+ *  depth-1 row has none. Exported for the tests. */
+export function treePaths(rows: TreeRow[]): string[][] {
+  const stack: string[] = [];
+  return rows.map((row) => {
+    stack.length = row.depth;
+    const path = stack.slice(1);
+    stack.push(row.label);
+    return path;
+  });
+}
+
 export default function BodsTree({
   rows,
   selectedId,
@@ -130,6 +143,18 @@ export default function BodsTree({
     }
   }
 
+  // The phone layout (below `sm`, 640px). A row in one line cannot fit a
+  // phone: the signal chips and the kind column took the width first and a
+  // company's name shrank to nothing (INEOS Grangemouth, 6 Dec 2026). Below
+  // `sm` the same rows read as a card per top-level party: each card opens on
+  // the party's row, and every row under it wraps into a path ("through A →
+  // B", instead of an indent), its relationship, its name in full, and its
+  // chips. One DOM for both widths, so the tree roles, the roving tabindex and
+  // the arrow keys are the desktop ones; every phone-only element is
+  // `sm:hidden` and every phone-only style a `max-sm:` variant, so nothing
+  // changes at 640px and wider (Stephen, 6 Dec 2026: option B).
+  const paths = treePaths(rows);
+
   // `relative` is load-bearing. A row is wider than a phone (the name, the
   // signal chips and the kind column), so the tree scrolls sideways inside
   // itself — but its `sr-only` spans are `position: absolute`, and with no
@@ -142,12 +167,18 @@ export default function BodsTree({
     <div
       role="tree"
       aria-label={entityName ? `Ownership tree for ${entityName}` : "Ownership tree"}
-      className="relative text-oo-meta border border-oo-rule rounded-oo overflow-auto bg-white"
+      className="relative text-oo-meta border border-oo-rule rounded-oo overflow-auto bg-white max-sm:border-0 max-sm:rounded-none max-sm:bg-transparent"
       style={{ maxHeight: 460 }}
     >
       {rows.map((row, i) => {
         const expandable = row.hasChildren && !row.isRepeat;
         const isSelected = row.id === selectedId;
+        const isRoot = row.depth === 0;
+        const lastInCard = i === rows.length - 1 || rows[i + 1].depth === 0;
+        const path = paths[i];
+        const interest = row.interestLabel
+          ? interestCellText(row.interestLabel, row.interestEnded, row.interestEndedOn, row.interestUndated)
+          : "";
         return (
           <div
             key={row.rowKey}
@@ -160,11 +191,48 @@ export default function BodsTree({
             onKeyDown={(e) => onKeyDown(e, i)}
             onClick={() => { setActive(i); onSelect(row.id); }}
             className={`flex items-center gap-1.5 px-2 py-1 border-b border-oo-rule/60 cursor-pointer outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-oo-blue focus-visible:-outline-offset-2 ${
-              isSelected ? "bg-oo-soft" : "hover:bg-oo-bg"
-            }`}
+              isSelected ? "bg-oo-soft" : "hover:bg-oo-bg max-sm:bg-white"
+            } max-sm:flex-wrap max-sm:items-start max-sm:gap-x-2 max-sm:gap-y-1 max-sm:px-3 max-sm:py-2.5 max-sm:border-x max-sm:border-oo-rule ${
+              isRoot ? `max-sm:border-t max-sm:rounded-t-oo ${i > 0 ? "max-sm:mt-2.5" : ""}` : ""
+            } ${lastInCard ? "max-sm:rounded-b-oo max-sm:border-b-oo-rule" : ""}`}
           >
+            {/* Phone only: where this row sits, said as a path from the
+                card's party rather than drawn as an indent. */}
+            {path.length > 0 && (
+              <span data-testid="tree-path" className="sm:hidden basis-full order-first text-oo-meta text-oo-muted break-words">
+                through{" "}
+                {path.map((name, k) => (
+                  <span key={k}>
+                    {k > 0 && (
+                      <>
+                        <span aria-hidden="true"> → </span>
+                        <span className="sr-only">, then </span>
+                      </>
+                    )}
+                    <span className="font-medium text-oo-burst">{name}</span>
+                  </span>
+                ))}
+              </span>
+            )}
+            {/* Phone only: the relationship above the name it leads to — the
+                interest cell below is the desktop column. */}
+            {interest && (
+              <span
+                data-testid="tree-relationship"
+                className={`sm:hidden basis-full order-first text-oo-meta font-semibold ${
+                  row.interestEnded ? "text-oo-warn-text" : "text-oo-blue"
+                }`}
+              >
+                {interest}
+              </span>
+            )}
             {/* Name cell — indentation + caret + icon + label */}
-            <span className="flex items-center gap-1 min-w-0 flex-1" style={{ paddingLeft: row.depth * 14 }}>
+            <span
+              className={`flex items-center gap-1 min-w-0 flex-1 max-sm:!pl-0 max-sm:basis-full max-sm:flex-wrap max-sm:text-oo-body ${
+                isRoot ? "max-sm:font-semibold" : "max-sm:font-medium"
+              }`}
+              style={{ paddingLeft: row.depth * 14 }}
+            >
               {expandable ? (
                 <button
                   type="button"
@@ -178,7 +246,7 @@ export default function BodsTree({
               ) : (
                 <span className="w-4 flex-shrink-0" />
               )}
-              <span className="truncate">{row.label}</span>
+              <span className="truncate max-sm:whitespace-normal max-sm:break-words max-sm:min-w-0">{row.label}</span>
               {/* Phase 203 — the canvas tick, in words for a screen reader.
                   Sighted readers get the same words from the legend chip. */}
               {row.identityVerified && (
@@ -215,7 +283,7 @@ export default function BodsTree({
             {/* Signal cell — the text equivalent of the canvas risk badges.
                 Spelled out, not the badge's 1–3 character abbreviation. */}
             {(signalsByNode?.get(row.id)?.length ?? 0) > 0 && (
-              <span className="flex-shrink-0 flex flex-wrap items-center gap-1">
+              <span className="flex-shrink-0 flex flex-wrap items-center gap-1 max-sm:order-last max-sm:basis-full">
                 {[...new Set(signalsByNode!.get(row.id)!.map((s) => signalLabel(s.code)))].map(
                   (l) => (
                     <span
@@ -234,7 +302,7 @@ export default function BodsTree({
                 text equivalent, and only
                 the label's first line is shown here. */}
             {row.interestLabel && (
-              <span className="flex-shrink-0 text-oo-meta text-oo-muted truncate max-w-[40%]">
+              <span className="flex-shrink-0 text-oo-meta text-oo-muted truncate max-w-[40%] max-sm:hidden">
                 {interestCellText(row.interestLabel, row.interestEnded, row.interestEndedOn, row.interestUndated)}
               </span>
             )}
@@ -245,7 +313,7 @@ export default function BodsTree({
             {ownershipByNode?.get(row.id) && (
               <span
                 data-testid="tree-integrated-ownership"
-                className="flex-shrink-0 text-oo-meta text-oo-muted truncate max-w-[30%]"
+                className="flex-shrink-0 text-oo-meta text-oo-muted truncate max-w-[30%] max-sm:order-last max-sm:basis-full max-sm:max-w-none max-sm:whitespace-normal"
               >
                 <span className="sr-only">Integrated ownership: </span>
                 {ownershipByNode.get(row.id)}
@@ -255,7 +323,7 @@ export default function BodsTree({
             {/* Jurisdiction cell — flag is decorative; the code is the text
                 equivalent (the model only carries the flag URL, whose filename
                 is the lowercased jurisdiction code). */}
-            <span className="flex-shrink-0 flex items-center gap-1 min-w-[1.25rem]">
+            <span className={`flex-shrink-0 flex items-center gap-1 min-w-[1.25rem] max-sm:min-w-0 ${row.flagUrl ? "" : "max-sm:hidden"}`}>
               {row.flagUrl && (
                 <>
                   <img src={row.flagUrl} alt="" className="inline-block w-4 h-3 object-cover align-middle border border-black/10" />
@@ -265,7 +333,7 @@ export default function BodsTree({
             </span>
 
             {/* Type cell */}
-            <span className="flex-shrink-0 w-14 text-oo-meta text-oo-muted uppercase tracking-wide text-right">
+            <span className="flex-shrink-0 w-14 text-oo-meta text-oo-muted uppercase tracking-wide text-right max-sm:w-auto max-sm:text-left max-sm:normal-case max-sm:tracking-normal">
               {typeLabel(row.recordType)}
             </span>
           </div>
