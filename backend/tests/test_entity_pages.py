@@ -323,9 +323,50 @@ def test_sitemap_index_and_shard(client: TestClient) -> None:
         in shard.text
     )
     assert "<lastmod>2026-07-01</lastmod>" in shard.text
-    assert shard.text.count("<url>") == len(LEI2_ROWS)
+    # Only the indexable pages (ep.INDEXABLE_RULE): Acme and its parent.
+    # Nordic (LEI lapsed), the retired and successor entities and the Greek
+    # company (no Level 2 relationship) are live but left out.
+    assert shard.text.count("<url>") == 2
+    assert PARENT_LEI in shard.text
+    for lei in (NORDIC_LEI, RETIRED_LEI, SUCCESSOR_LEI, GREEK_LEI):
+        assert lei not in shard.text
 
     assert client.get("/sitemaps/entities-2.xml").status_code == 404
+
+
+def test_only_indexable_entity_pages_omit_noindex(client: TestClient) -> None:
+    """Every page stays live; pages outside the rule ask not to be indexed."""
+    robots = '<meta name="robots" content="noindex">'
+    for lei in (ACME_LEI, PARENT_LEI):
+        r = client.get(f"/entity/{lei}", follow_redirects=True)
+        assert r.status_code == 200
+        assert robots not in r.text, lei
+    for lei in (NORDIC_LEI, RETIRED_LEI, SUCCESSOR_LEI, GREEK_LEI):
+        r = client.get(f"/entity/{lei}", follow_redirects=True)
+        assert r.status_code == 200
+        assert robots in r.text, lei
+        # Still the full page, with its canonical, for people and agents.
+        assert '<link rel="canonical"' in r.text
+
+
+def test_indexable_set_follows_a_delta(db_path: Path, tmp_path: Path) -> None:
+    """A delta applied in place moves meta.refreshed_at, which re-reads the set."""
+    import shutil
+
+    copy = tmp_path / "ep.sqlite"
+    shutil.copy(db_path, copy)
+    store = ep.EntityStore(copy)
+    assert not store.is_indexable(GREEK_LEI)
+    conn = sqlite3.connect(copy)
+    conn.execute(
+        "INSERT INTO relationships (child_lei, relationship_type, parent_lei, "
+        "relationship_status, registration_status) VALUES (?, ?, ?, 'ACTIVE', 'PUBLISHED')",
+        (GREEK_LEI, ep.RR_DIRECT, PARENT_LEI),
+    )
+    conn.execute("INSERT OR REPLACE INTO meta VALUES ('refreshed_at', '2026-12-07T00:00:00Z')")
+    conn.commit()
+    conn.close()
+    assert store.is_indexable(GREEK_LEI)
 
 
 # ---------------------------------------------------------------------------

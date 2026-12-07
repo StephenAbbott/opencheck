@@ -93,7 +93,7 @@ log = logging.getLogger(__name__)
 # "4": dates read "9 Nov 2026", not "2026-11-09" (the ISO-dates ticket).
 # "5": "registered in the Bahamas", not "in Bahamas" (the "the" ticket).
 # "6": "checked 18 Sept 2026", and legalForm.other for ELF 9999 (7 Dec 2026).
-TEMPLATE_VERSION = "6"
+TEMPLATE_VERSION = "7"
 
 #: The design-system fonts, served by this site (the "Speed up first load"
 #: ticket, 2 Nov 2026). The frontend build writes ``fonts.css`` beside
@@ -221,6 +221,19 @@ def decode_zdict(value: str | None) -> bytes | None:
 #: registration LAPSED, relationship ACTIVE, served live). RETIRED, ANNULLED
 #: and DUPLICATE records are not.
 RR_STANDING_REGISTRATION_STATUSES: frozenset[str] = frozenset({"PUBLISHED", "LAPSED"})
+
+#: Which entity pages search engines are asked to index (Stephen, 7 Dec
+#: 2026). Google indexed ~300 of 3.5M near-identical GLEIF reference pages
+#: and left ~940,000 "Discovered – currently not indexed"; a mass of thin
+#: pages is judged site-wide. So every page stays live, but only an entity
+#: whose LEI is ISSUED, which is ACTIVE, and which is a party to a standing
+#: GLEIF Level 2 relationship (a consolidating parent or a consolidated
+#: child — the pages that show a group, not only reference data) is in the
+#: sitemap and indexable; the rest carry ``noindex`` (links still
+#: followed). 131,505 pages on the 7 Dec 2026 file.
+INDEXABLE_RULE = (
+    "ISSUED LEI, ACTIVE entity, party to a standing GLEIF Level 2 relationship"
+)
 
 RR_DIRECT = "IS_DIRECTLY_CONSOLIDATED_BY"
 RR_ULTIMATE = "IS_ULTIMATELY_CONSOLIDATED_BY"
@@ -663,6 +676,8 @@ class EntityStore:
         # The shared dictionary the compressed detail BLOBs were written
         # against. Read once: it is part of the file, fixed at build time.
         self._zdict = decode_zdict(self.meta().get(DETAIL_ZDICT_META_KEY))
+        self._indexable_cache: tuple[tuple[str, str], list[tuple[str, str, str | None]]] | None = None
+        self._indexable_set: tuple[tuple[str, str], frozenset[str]] | None = None
 
     @property
     def schema_version(self) -> str:
@@ -834,6 +849,52 @@ class EntityStore:
                 reference=r["reference"],
             )
         return out
+
+    # -- which pages search engines are asked to index -----------------------
+    def _indexable_key(self) -> tuple[str, str]:
+        meta = self.meta()
+        return (meta.get("built_at") or "", meta.get("refreshed_at") or "")
+
+    def indexable_entries(self) -> list[tuple[str, str, str | None]]:
+        """(lei, slug, last_updated) of every page in :data:`INDEXABLE_RULE`,
+        ordered by LEI — what the sitemap lists. Read once per state of the
+        file (full build or delta, ``meta.built_at`` / ``refreshed_at``):
+        ~130,000 rows, under a second."""
+        key = self._indexable_key()
+        cached = self._indexable_cache
+        if cached is not None and cached[0] == key:
+            return cached[1]
+        if not self.has_relationships:
+            entries: list[tuple[str, str, str | None]] = []
+        else:
+            marks = ",".join("?" * len(RR_STANDING_REGISTRATION_STATUSES))
+            standing = (
+                "UPPER(COALESCE(relationship_status, 'ACTIVE')) = 'ACTIVE' "
+                f"AND UPPER(COALESCE(registration_status, 'PUBLISHED')) IN ({marks})"
+            )
+            statuses = sorted(RR_STANDING_REGISTRATION_STATUSES)
+            with self._lock:
+                rows = self._conn.execute(
+                    "SELECT lei, slug, last_updated FROM entities WHERE lei IN ("
+                    f"SELECT child_lei FROM relationships WHERE {standing} "
+                    f"UNION SELECT parent_lei FROM relationships WHERE {standing}) "
+                    "AND UPPER(COALESCE(registration_status, '')) = 'ISSUED' "
+                    "AND UPPER(COALESCE(entity_status, '')) = 'ACTIVE' "
+                    "ORDER BY lei",
+                    (*statuses, *statuses),
+                ).fetchall()
+            entries = [(r["lei"], r["slug"], r["last_updated"]) for r in rows]
+        self._indexable_cache = (key, entries)
+        self._indexable_set = (key, frozenset(e[0] for e in entries))
+        return entries
+
+    def is_indexable(self, lei: str) -> bool:
+        """Whether ``lei``'s page is one search engines are asked to index."""
+        cached = self._indexable_set
+        if cached is None or cached[0] != self._indexable_key():
+            self.indexable_entries()
+            cached = self._indexable_set
+        return cached is not None and lei in cached[1]
 
     # -- sitemaps -----------------------------------------------------------
     def count(self) -> int:
@@ -1489,9 +1550,14 @@ def render_entity_page(
     children_total: int,
     built: str | None,
     today: date | None = None,
+    indexable: bool = True,
 ) -> str:
     """The full entity page HTML (GLEIF reference data, plus the per-jurisdiction
-    knowability statement from the local table — see module doc)."""
+    knowability statement from the local table — see module doc).
+
+    ``indexable`` False adds ``noindex`` (links are still followed): the page
+    stays live for people and agents, and search engines are asked to index
+    only the pages :meth:`EntityStore.is_indexable` keeps."""
     canonical = f"{frontend}{row.path}"
     title = entity_title(row.name)
     description = entity_description(row.name)
@@ -1585,6 +1651,7 @@ def render_entity_page(
         canonical=canonical,
         og_image=f"{api_base}/og/{row.lei}.png",
         extra=_json_ld(row, canonical, parent_url),
+        noindex=not indexable,
         analytics_bucket="/entity",
     )
     return f"""{head}
