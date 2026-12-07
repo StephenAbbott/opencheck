@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 690** — GLEIF's official LEI mapping files now back the anchor's cross-references and the primary listing's PermID.
+**Latest: Phase 691** — The order of no-LEI register search rows is now checked to match between the server and the web page.
 
 → [Full development history](docs/status.md)
 
