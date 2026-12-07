@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 700** — The primary listing now reads the PermID GLEIF's record names first, so a report never names two PermIDs silently.
+**Latest: Phase 701** — The Argentine company source now checks names with the same register name gate as every other name-gated register.
 
 → [Full development history](docs/status.md)
 
