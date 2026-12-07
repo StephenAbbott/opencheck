@@ -176,6 +176,15 @@ def hop_schemes() -> dict[str, RegisterHop]:
         hops[PE_RUC_SCHEME] = RegisterHop(
             PE_RUC_SCHEME, "oece_rnp", normalise_ruc, True, derived_key="pe_ruc",
         )
+    # ``CL-RUT`` is value-schemed (the Chile SII + RES wiring): five Chilean
+    # authorities file a RUT, and some a commercial-register inscription, so
+    # only a check-digit-valid RUT is written ``CL-RUT``.
+    if "sii_chile" in REGISTRY:
+        from .sources.sii_chile import CL_RUT_SCHEME, normalise_rut as normalise_cl_rut
+
+        hops[CL_RUT_SCHEME] = RegisterHop(
+            CL_RUT_SCHEME, "sii_chile", normalise_cl_rut, True, derived_key="cl_rut",
+        )
     # ``REG-<country>`` is the mappers' fallback scheme for "a number on that
     # country's company register" when the filing does not name the register
     # — the Companies House mapper emits ``REG-GB`` for a PSC whose

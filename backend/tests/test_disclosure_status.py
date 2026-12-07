@@ -548,7 +548,7 @@ def test_subject_ids_from_other_sources_fall_back_to_the_stamped_subject() -> No
 _NOTE_CARD_BUILDERS = (
     "ariregister", "onrc_romania", "jar_lithuania", "edr_ukraine", "bg_tr",
     "cyprus_drcor", "ica_israel", "si_prs", "nta_japan", "oece_rnp",
-    "bce_belgium", "corporations_canada",
+    "sii_chile", "bce_belgium", "corporations_canada",
 )
 
 

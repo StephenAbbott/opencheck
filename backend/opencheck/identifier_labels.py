@@ -60,6 +60,7 @@ IDENTIFIER_LABELS: dict[str, str] = {
     "no_orgnr": "Norwegian organisation number",
     "nz_company_number": "New Zealand company number",
     "pe_ruc": "Peruvian RUC",
+    "cl_rut": "Chilean RUT",
     "pl_krs": "Polish KRS number",
     "ro_fiscal_or_reg_id": "Romanian fiscal code or registration number",
     "rs_mb": "Serbian registration number (matični broj)",

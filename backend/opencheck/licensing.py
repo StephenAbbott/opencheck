@@ -367,6 +367,23 @@ _CANONICAL: dict[str, LicenseTerms] = {
             "publishing authority is given."
         ),
     ),
+    # The Chile SII + RES wiring (Stephen's decision, 7 Dec 2026). The source
+    # combines the RES (CC BY 4.0) with two SII lists that carry no licence;
+    # the most restrictive part decides the row.
+    "sii-public-information": _terms(
+        "SII-Public-Information",
+        "SII published lists (public information, no licence) with the RES (CC BY 4.0)",
+        commercial="conditional", attribution=True, share_alike=False, redistribution="conditional",
+        url="https://www.sii.cl/sobre_el_sii/terminos_sitio_web.html",
+        summary=(
+            "The Registro de Empresas y Sociedades part is CC BY 4.0. The SII "
+            "publishes no licence for its company lists: asked, it called them "
+            "public information (Res. Ex. LTNot 0032917, 7 Dec 2026) without "
+            "addressing reuse, and its website terms (§4) allow reproduction "
+            "with attribution for personal, non-commercial use only. Verify "
+            "before commercial reuse or redistribution."
+        ),
+    ),
     "custom-kbo-reuse": _terms(
         "Custom-KBO-Reuse", "Belgian KBO/BCE re-use conditions",
         commercial="conditional", attribution=True, share_alike=False, redistribution="conditional",

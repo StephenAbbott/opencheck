@@ -609,6 +609,22 @@ async def _warm_caches_background() -> None:
             "announced until present): %s",
             exc,
         )
+    # The Chile SII + RES wiring: the SII's company lists and the RES, rebuilt
+    # monthly by a GitHub workflow and downloaded here when absent or changed.
+    # Until it lands ``sii_chile`` is not announced.
+    try:
+        from .sources.sii_chile import warm_index as warm_sii_chile_index
+
+        stats = await asyncio.to_thread(warm_sii_chile_index)
+        log.info("Chile SII company index warm-up: %s", stats)
+    except asyncio.CancelledError:
+        raise
+    except Exception as exc:  # noqa: BLE001
+        log.warning(
+            "Chile SII company index warm-up failed (the source is not "
+            "announced until present): %s",
+            exc,
+        )
     # The Florida wiring: the Sunbiz index, rebuilt quarterly and downloaded
     # here when absent or changed. Until it lands ``sunbiz_florida`` is not
     # announced.

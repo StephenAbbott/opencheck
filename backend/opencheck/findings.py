@@ -3156,6 +3156,59 @@ def finding_oece_rnp(bundle: dict[str, Any]) -> str | None:
     )
 
 
+def finding_sii_chile(bundle: dict[str, Any]) -> str | None:
+    """What the SII's company lists and the RES say about one RUT (the Chile
+    SII + RES wiring, 7 Dec 2026): the legal form, how many corporate
+    partners the SII records and whether natural persons hold a share, a
+    término de giro where one was filed, and the RES constitution date.
+
+    * **Tax records, said as such.** The partners are "recorded by the SII",
+      never shareholders of record and never beneficial owners.
+    * **A término de giro is a tax notice** that the company ceased business,
+      never "dissolved".
+    * **Absence in the same voice**: a company the SII records with no
+      partners says so.
+    """
+    from .sources.sii_chile import subtype_label
+
+    if not bundle or bundle.get("is_stub"):
+        return None
+    if bundle.get("not_found"):
+        return "Not a legal person on the SII's published list, as indexed."
+    partners = bundle.get("partners") or []
+    corporate = sum(1 for p in partners if p.get("kind") == "E")
+    persons = any(p.get("kind") == "N" for p in partners)
+    unnamed = sum(1 for p in partners if p.get("kind") == "U")
+    own = any(p.get("kind") == "S" for p in partners)
+    if not partners:
+        lead = "No partners recorded by the SII"
+    elif own and not (corporate or persons or unnamed):
+        lead = "Recorded by the SII as its own partner, not broken down"
+    else:
+        bits = []
+        if corporate:
+            bits.append(f"{corporate} corporate partner{'s' if corporate != 1 else ''}")
+        if persons:
+            bits.append("natural persons, not named")
+        if unnamed:
+            bits.append(f"{unnamed} partner{'s' if unnamed != 1 else ''} not published")
+        if own:
+            bits.append("part recorded as its own, not broken down")
+        lead = "Partners recorded by the SII: " + ", ".join(bits)
+    tg = human_date(bundle.get("termino_de_giro"))
+    res = bundle.get("res") or {}
+    constituted = human_date(res.get("constituted"))
+    return clauses_to_sentence(
+        [
+            lead,
+            f"término de giro filed {tg}" if tg else None,
+            f"constituted {constituted} (RES)" if constituted else None,
+            subtype_label(bundle.get("subtype"), bundle.get("subtype_words")),
+        ],
+        sep="; ",
+    )
+
+
 def finding_corporations_canada(bundle: dict[str, Any]) -> str | None:
     """What Corporations Canada says: the status in the register's own words
     (dated where the API dates a dissolution), the governing Act, how many

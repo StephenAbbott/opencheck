@@ -1003,6 +1003,24 @@ class Settings(BaseSettings):
         alias="OECE_RNP_DB_URL",
     )
 
+    # --- Chile: SII company lists + Registro de Empresas y Sociedades ---
+    # No API key. The SII's names list and company composition and the RES
+    # constitutions are built into a SQLite index by
+    # scripts/build_sii_chile_index.py on GitHub Actions
+    # (.github/workflows/refresh-sii-chile-index.yml), shipped as the
+    # ``sii-chile-index`` release asset. Unset: the data-root default
+    # (``sii_chile.sqlite``).
+    sii_chile_db_file: str | None = Field(default=None, alias="SII_CHILE_DB_FILE")
+    # Downloaded at boot when absent and replaced when the asset changed.
+    # Empty string disables the download.
+    sii_chile_db_url: str = Field(
+        default=(
+            "https://github.com/StephenAbbott/opencheck/releases/download/"
+            "sii-chile-index/sii_chile.sqlite.gz"
+        ),
+        alias="SII_CHILE_DB_URL",
+    )
+
     # --- Florida Division of Corporations (Sunbiz; Florida public records) ---
     # No API key: the Division's quarterly bulk files (SFTP, published public
     # credentials), built into a SQLite index by

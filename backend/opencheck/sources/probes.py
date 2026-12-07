@@ -811,6 +811,26 @@ PROBES: dict[str, SourceProbe] = {
             "Entity data only: no officers, shareholders or partners."
         ),
     ),
+    "sii_chile": _p(
+        tier="index",
+        subject="SOC QUIMICA Y MINERA DE CHILE S A (CL RUT 93.007.000-9)",
+        args=("93007000-9",),
+        expect_fields=("rut", "name", "partners", "names_cut"),
+        # SKIP without an index, never allow_empty. warm_bulk_stores.py
+        # downloads the asset first.
+        requires_files=("sii_chile.sqlite",),
+        expect_liveness=frozenset({"snapshot"}),
+        # The composition is yearly; the names list quarterly. The oldest cut
+        # decides the snapshot's age, so the window is a year and a quarter.
+        snapshot_max_age_days=480,
+        anchor_lei="TJ88LXZZW5PWIN93ZC81",
+        bods_mapper="map_sii_chile",
+        notes=(
+            "The Chile SII + RES wiring (7 Dec 2026): an index of the SII's "
+            "names list and company composition (public information, no "
+            "licence) and the RES constitutions (CC BY 4.0)."
+        ),
+    ),
     "oece_rnp": _p(
         tier="index",
         subject="BANCO DE CREDITO DEL PERU (PE RUC 20100047218)",

@@ -1551,6 +1551,37 @@ def _bh_oece_rnp(r: dict, local_id: str, ctx: _LookupCtx) -> SourceHit:
     )
 
 
+def _bh_sii_chile(r: dict, local_id: str, ctx: _LookupCtx) -> SourceHit:
+    """Hit builder for the SII's company lists and the RES (the Chile SII +
+    RES wiring, 7 Dec 2026).
+
+    * **A record.** Asserts the RUT the lists key the company on
+      (``cl_rut``, ``76242192-5``); the name is the SII's current one.
+    * **Not in the index.** A note card: the RUT is not a legal person on the
+      SII's list. Nothing is asserted or degraded.
+    """
+    from ..findings import finding_sii_chile
+
+    if r.get("is_stub") or r.get("not_found"):
+        return _hit(
+            "sii_chile", local_id,
+            name=ctx.legal_name or "",
+            summary=f"CL RUT {local_id} · not on the SII's list",
+            finding=finding_sii_chile(r),
+            identifiers={},
+            raw={"coverage_note": r.get("coverage_note"), "not_found": True},
+        )
+    rut = r.get("rut") or local_id
+    return _hit(
+        "sii_chile", rut,
+        name=r.get("name") or ctx.legal_name or "",
+        summary=f"CL RUT {r.get('rut_display') or rut} · SII company lists",
+        finding=finding_sii_chile(r),
+        identifiers={"cl_rut": rut},
+        raw=r,
+    )
+
+
 def _bh_sunbiz_florida(r: dict, local_id: str, ctx: _LookupCtx) -> SourceHit:
     """Hit builder for the Florida Division of Corporations (the Florida
     wiring, 30 Oct 2026).
