@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 694** — The adapter failure-path test reaches the live reads behind Japan's, Korea's and Northern Ireland's indexes and ClimateTRACE's GEM files, and a Climate TRACE outage is now said and never cached.
+**Latest: Phase 695** — The disclosure status counts a named party as a declared owner only when its record is a declaration or a holding, so an Estonian sole trader no longer reads "Declared (1)" beside "Exempt".
 
 → [Full development history](docs/status.md)
 
