@@ -2119,7 +2119,11 @@ async def _lookup_pipeline(
     # `degraded_sources`, which every reader treats as a screen that did not
     # run. No key → no task and no event.
     listing_task: asyncio.Task[dict[str, Any] | None] | None = (
-        asyncio.create_task(_listing.fetch_listing(ctx.lei)) if _listing.available() else None
+        asyncio.create_task(
+            _listing.fetch_listing(ctx.lei, gleif_permid=_listing.gleif_permid_of(gleif_bundle))
+        )
+        if _listing.available()
+        else None
     )
 
     gleif_hit = _build_gleif_hit(ctx, gleif_bundle)

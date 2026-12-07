@@ -86,6 +86,9 @@ ATTRIBUTION = "LSEG PermID (CC-BY 4.0)"
 #: file (``gleif_mappings``), or PermID's own search on the LEI.
 MATCHED_VIA_MAPPING = "gleif_mapping"
 MATCHED_VIA_SEARCH = "permid_search"
+#: The PermID on GLEIF's own LEI record (``attributes.permid``) where GLEIF's
+#: mapping file is not loaded or does not list it.
+MATCHED_VIA_GLEIF_RECORD = "gleif_record"
 LICENCE = "CC-BY-4.0"
 
 _SEARCH_URL = "https://api-eit.refinitiv.com/permid/search"
@@ -360,43 +363,88 @@ async def _from_organisation(
     return _listed(payload, quote_id, q, _id_from_uri(org.get("hasPrimaryInstrument")))
 
 
-def _mapped_permid(lei: str) -> str | None:
-    """The PermID GLEIF's official LEI-to-PermID file pairs with *lei*, when
-    it pairs exactly one; None when the table is not loaded, names none, or
-    names two (21 LEIs in the 30 Nov 2026 file) — the search decides then."""
+def _mapped_permids(lei: str) -> list[str]:
+    """Every PermID GLEIF's official LEI-to-PermID file pairs with *lei* —
+    usually one; two for 21 LEIs in the 30 Nov 2026 file. Empty when the
+    table is not loaded or names none."""
     try:
         from . import gleif_mappings
 
-        return gleif_mappings.single_value("permid-lei", lei)
+        return list(gleif_mappings.values_for("permid-lei", lei) or [])
     except Exception:  # noqa: BLE001 — the search path stands in
-        return None
+        return []
 
 
-async def _fetch_from_permid(lei: str, token: str, today: date) -> dict[str, Any]:
+def _candidates(lei: str, gleif_permid: str | None) -> list[tuple[str, str]]:
+    """The PermIDs to try before PermID's search, in order, each with how it
+    was found. GLEIF's own record first: it is the PermID the GLEIF entity
+    statement publishes, so a lookup that can confirm it names one
+    organisation, not two. Then the file's, when they differ."""
+    mapped = _mapped_permids(lei)
+    out: list[tuple[str, str]] = []
+    if gleif_permid:
+        via = MATCHED_VIA_MAPPING if gleif_permid in mapped else MATCHED_VIA_GLEIF_RECORD
+        out.append((gleif_permid, via))
+    for value in mapped:
+        if value != gleif_permid:
+            out.append((value, MATCHED_VIA_MAPPING))
+    return out
+
+
+async def _fetch_from_permid(
+    lei: str, token: str, today: date, gleif_permid: str | None = None
+) -> dict[str, Any]:
     tok = {"access-token": token}
+    tried: set[str] = set()
+    payload: dict[str, Any] | None = None
     async with _build_client() as client:
-        # GLEIF and LSEG's mapping file first: one record call instead of a
-        # search, and the pairing is GLEIF-certified rather than OpenCheck's.
-        mapped = _mapped_permid(lei)
-        if mapped:
-            payload = await _from_organisation(client, mapped, lei, tok, today)
-            if payload is not None:
-                payload["matched_via"] = MATCHED_VIA_MAPPING
-                return payload
-        found = await _get(
-            client, _SEARCH_URL, {"q": f"lei:{lei}", "entityType": "organization", "num": "3", **tok},
-            "application/json",
-        )
-        orgs = (((found or {}).get("result") or {}).get("organizations") or {}).get("entities") or []
-        for entity in orgs[:3]:
-            org_id = _id_from_uri(entity.get("@id"))
-            if not org_id or org_id == mapped:
-                continue
+        # GLEIF's record and GLEIF and LSEG's mapping file first: one record
+        # call instead of a search, and the pairing is GLEIF's rather than
+        # OpenCheck's.
+        for org_id, via in _candidates(lei, gleif_permid):
+            tried.add(org_id)
             payload = await _from_organisation(client, org_id, lei, tok, today)
             if payload is not None:
-                payload["matched_via"] = MATCHED_VIA_SEARCH
-                return payload
-    return _unlisted(lei, today, None)
+                payload["matched_via"] = via
+                break
+        if payload is None:
+            found = await _get(
+                client, _SEARCH_URL,
+                {"q": f"lei:{lei}", "entityType": "organization", "num": "3", **tok},
+                "application/json",
+            )
+            orgs = (((found or {}).get("result") or {}).get("organizations") or {}).get("entities") or []
+            for entity in orgs[:3]:
+                found_id = _id_from_uri(entity.get("@id"))
+                if not found_id or found_id in tried:
+                    continue
+                payload = await _from_organisation(client, found_id, lei, tok, today)
+                if payload is not None:
+                    payload["matched_via"] = MATCHED_VIA_SEARCH
+                    break
+    if payload is None:
+        payload = _unlisted(lei, today, None)
+    return _note_gleif_difference(payload, gleif_permid)
+
+
+def _note_gleif_difference(payload: dict[str, Any], gleif_permid: str | None) -> dict[str, Any]:
+    """Say so when the listing reads another organisation than the PermID
+    GLEIF's record names — never two PermIDs silently in one report."""
+    org = (payload.get("organisation") or {}).get("permid")
+    if gleif_permid and org != gleif_permid:
+        payload["gleif_permid"] = gleif_permid
+        if org:
+            payload["note"] = (
+                f"GLEIF's LEI record names PermID {gleif_permid}, whose PermID record "
+                f"does not carry this LEI; the listing was read from PermID {org}, "
+                "which does."
+            )
+        else:
+            payload["note"] = (
+                f"GLEIF's LEI record names PermID {gleif_permid}, whose PermID record "
+                "does not carry this LEI; no PermID organisation carrying it was found."
+            )
+    return payload
 
 
 def _unlisted(lei: str, today: date, org_id: str | None) -> dict[str, Any]:
@@ -441,13 +489,27 @@ def _listed(
     return out
 
 
+def gleif_permid_of(gleif_bundle: dict[str, Any] | None) -> str | None:
+    """The PermID the GLEIF anchor's record carries — the value the GLEIF
+    entity statement publishes as its ``PERMID`` identifier."""
+    attrs = ((gleif_bundle or {}).get("record") or {}).get("attributes") or {}
+    # Read as the GLEIF mapper reads it (``_gleif_scalar``), so the listing
+    # checks exactly the identifier the statement publishes.
+    from .bods.mapper import _gleif_scalar
+
+    value = _gleif_scalar(attrs.get("permid"))
+    return value if value.isdigit() else None
+
+
 def available() -> bool:
     """A key is configured and live calls are on."""
     s = get_settings()
     return bool(s.allow_live and (s.permid_api_key or "").strip())
 
 
-async def fetch_listing(lei: str, today: date | None = None) -> dict[str, Any] | None:
+async def fetch_listing(
+    lei: str, today: date | None = None, *, gleif_permid: str | None = None
+) -> dict[str, Any] | None:
     """The ``listing`` event payload for *lei*, or None.
 
     None only when the key is not configured (or live calls are off): there is
@@ -460,6 +522,13 @@ async def fetch_listing(lei: str, today: date | None = None) -> dict[str, Any] |
     cache = Cache()
     key = f"{_CACHE_NS}/{lei}"
     hit = cache.get_payload(key, max_age_days=LISTED_TTL_DAYS)
+    gleif_permid = (str(gleif_permid).strip() or None) if gleif_permid else None
+    if hit is not None:
+        cached, _tier = hit
+        if not _agrees_with_gleif(cached, gleif_permid):
+            # Read before GLEIF's record was consulted, and about another
+            # organisation: read again rather than name two PermIDs.
+            hit = None
     if hit is not None:
         cached, _tier = hit
         if isinstance(cached, dict) and cached.get("status") == "listed":
@@ -481,7 +550,9 @@ async def fetch_listing(lei: str, today: date | None = None) -> dict[str, Any] |
     today = today or datetime.now(timezone.utc).date()
     token = (get_settings().permid_api_key or "").strip()
     try:
-        payload = await asyncio.wait_for(_fetch_from_permid(lei, token, today), _BUDGET_S)
+        payload = await asyncio.wait_for(
+            _fetch_from_permid(lei, token, today, gleif_permid), _BUDGET_S
+        )
     except _PermIdUnavailable as exc:
         return _remember(cache, down_key, unavailable(lei, today, exc.reason, exc.detail))
     except asyncio.TimeoutError:
@@ -499,6 +570,15 @@ async def fetch_listing(lei: str, today: date | None = None) -> dict[str, Any] |
     except OSError:  # pragma: no cover — read-only cache dir
         pass
     return payload
+
+
+def _agrees_with_gleif(cached: Any, gleif_permid: str | None) -> bool:
+    """A cached listing may be served with this GLEIF record: it names the
+    same organisation, or it already says why it does not."""
+    if not gleif_permid or not isinstance(cached, dict):
+        return True
+    org = (cached.get("organisation") or {}).get("permid")
+    return org == gleif_permid or cached.get("gleif_permid") == gleif_permid
 
 
 def _remember(cache: Cache, key: str, payload: dict[str, Any]) -> dict[str, Any]:
