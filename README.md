@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 697** — The verdict, results page, share card, MCP tools, batch screen and PDF and Markdown reports now count risk signals by one rule, and count possible name-only matches separately by related party.
+**Latest: Phase 698** — The EU high-risk third countries signal now says when the Commission has adopted a change to the list that does not yet apply.
 
 → [Full development history](docs/status.md)
 
