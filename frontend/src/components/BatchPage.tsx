@@ -410,7 +410,8 @@ function RegisterChip({ chip }: { chip: NonNullable<ReturnType<typeof statusChip
 /** Risk findings as chips by name (the Phase 160 rule: a chip's name is its
  *  label), the structural count as one neutral chip after them. */
 function SignalChips({ row }: { row: BatchRow }) {
-  if (row.risk_count === 0 && row.context_count === 0)
+  const leads = row.name_only_leads ?? 0;
+  if (row.risk_count === 0 && row.context_count === 0 && leads === 0)
     return <span className="text-oo-muted">none</span>;
   const shown = row.risk_codes.slice(0, 3);
   const more = row.risk_codes.length - shown.length;
@@ -424,6 +425,13 @@ function SignalChips({ row }: { row: BatchRow }) {
       {more > 0 && (
         <Chip tone="risk" size="sm">
           +{more} more
+        </Chip>
+      )}
+      {leads > 0 && (
+        // Related parties with a possible name-only match: leads, never
+        // findings (lib/signalTally.ts) — the verdict's count, in a neutral chip.
+        <Chip tone="neutral" size="sm">
+          {leads} to review
         </Chip>
       )}
       {row.context_count > 0 && (

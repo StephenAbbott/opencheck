@@ -2307,6 +2307,11 @@ export interface BatchRow {
   context_count: number;
   risk_codes: string[];
   context_codes: string[];
+  /** Related parties with a possible name-only match — leads to review, not
+   *  findings, never in `risk_count` (lib/signalTally.ts). Absent on rows
+   *  served before the field existed. */
+  name_only_leads?: number;
+  lead_codes?: string[];
   /** The GLEIF anchor is counted in every figure (Phase 156). Phase 241:
    *  `answered` counts every source that replied — with a record or with
    *  none — and `with_data` the ones with a record (what `answered` meant

@@ -158,7 +158,7 @@ describe("rowsToCsv", () => {
     expect(line[header.indexOf("register_status")]).toBe("live");
   });
 
-  it("writes what each ownership source says in a last `disclosure` column", () => {
+  it("writes what each ownership source says in a `disclosure` column", () => {
     const csv = rowsToCsv([
       {
         state: "done",
@@ -168,12 +168,23 @@ describe("rowsToCsv", () => {
       { state: "done", lei: BOV, row: row({}) },
     ]);
     const [header, shell, bov] = csv.trimEnd().split("\r\n").map((l) => l.split(","));
-    expect(header[header.length - 1]).toBe("disclosure");
+    expect(header.slice(-2)).toEqual(["disclosure", "name_only_leads"]);
     expect(shell[header.indexOf("disclosure")]).toBe(
       "companies_house/beneficial_owners=exempt gleif/parent=exempt",
     );
     // A row served before the field existed leaves the cell empty.
     expect(bov[header.indexOf("disclosure")]).toBe("");
+  });
+
+  it("counts name-only leads by party in a last column, 0 for an older row", () => {
+    const csv = rowsToCsv([
+      { state: "done", lei: SHELL, row: row({ name_only_leads: 3 }) },
+      { state: "done", lei: BOV, row: row({}) },
+    ]);
+    const [header, shell, bov] = csv.trimEnd().split("\r\n").map((l) => l.split(","));
+    expect(header[header.length - 1]).toBe("name_only_leads");
+    expect(shell[header.length - 1]).toBe("3");
+    expect(bov[header.length - 1]).toBe("0");
   });
 
   it("names the file by the day", () => {

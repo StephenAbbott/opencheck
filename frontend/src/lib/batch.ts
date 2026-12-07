@@ -203,6 +203,9 @@ const CSV_HEADER = [
   "report_url",
   // Added last so every earlier column keeps its position.
   "disclosure",
+  // Related parties with a possible name-only match (lib/signalTally.ts):
+  // leads, never in risk_count.
+  "name_only_leads",
 ];
 
 /**
@@ -235,7 +238,7 @@ export function rowsToCsv(rows: TableRow[], origin = ""): string {
       lines.push(
         [
           r.lei, "", "", "", "", "", "", "", "", "", "", "", "", "", "true", "", "not checked",
-          r.failed.reason, `${origin}/?lei=${r.lei}`, "",
+          r.failed.reason, `${origin}/?lei=${r.lei}`, "", "",
         ].map(csvCell).join(","),
       );
       continue;
@@ -263,6 +266,7 @@ export function rowsToCsv(rows: TableRow[], origin = ""): string {
         "",
         `${origin}${row.report_url}`,
         disclosureCell(row.disclosure),
+        row.name_only_leads ?? 0,
       ].map(csvCell).join(","),
     );
   }

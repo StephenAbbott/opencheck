@@ -19,6 +19,7 @@ import { countLeiConfirmingSources } from "./lib/identifierBadge";
 import { rank } from "./components/risk/RiskChip";
 import { discrepancyNoteItem } from "./lib/discrepancyNote";
 import { partitionByKind } from "./lib/signalKind";
+import { tallySignals } from "./lib/signalTally";
 import { SubjectCard } from "./components/cdd/SubjectCard";
 import { VerdictStrip } from "./components/cdd/VerdictStrip";
 import { addRetried, mergeRetryLiveness, retriedSinceRunNote } from "./lib/sourceRetry";
@@ -949,10 +950,22 @@ export default function App() {
   // the results page, the OG share card and the share-page meta description
   // all read the same field and cannot drift apart. A missing `kind` means
   // "risk", so cached responses predating the field behave as before.
-  const [riskCodes, contextCodes] = useMemo(
+  const [allRiskCodes, contextCodes] = useMemo(
     () => partitionByKind(aggregatedCodes),
     [aggregatedCodes],
   );
+  // The one counting rule (lib/signalTally.ts, 7 Dec 2026): a code whose
+  // every instance is a low name-only match on a related person is a lead to
+  // review, as the verdict says — its chip sits apart from the findings and
+  // it is never counted as a risk signal. Leads are counted by party.
+  const signalTally = useMemo(() => tallySignals(riskSignals), [riskSignals]);
+  const [riskCodes, leadCodes] = useMemo(() => {
+    const findings = new Set(signalTally.riskCodes);
+    return [
+      allRiskCodes.filter((s) => findings.has(s.code)),
+      allRiskCodes.filter((s) => !findings.has(s.code)),
+    ];
+  }, [allRiskCodes, signalTally]);
 
   // Phase 241: every applicable source is named on the report. One that
   // answered with nothing produces no card, so it gets a chip instead.
@@ -1030,6 +1043,7 @@ export default function App() {
       verdict={verdict}
       riskSignals={riskCodes}
       contextSignals={contextCodes}
+      leadParties={signalTally.leadParties}
       degraded={degradedSources}
       sourcesAnswered={answeredApplicable}
       sourcesApplicable={applicableSources.length}
@@ -1520,6 +1534,8 @@ export default function App() {
                   hits={hits}
                   riskSignals={riskSignals}
                   riskCodes={riskCodes}
+                  leadCodes={leadCodes}
+                  leadParties={signalTally.leadParties}
                   contextCodes={contextCodes}
                   sourceLiveness={sourceLiveness}
                   selectedSignalCode={selectedSignalCode}

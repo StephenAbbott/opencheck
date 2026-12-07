@@ -1,5 +1,6 @@
 import { useCallback, useMemo } from "react";
 import { isRegisterSubject } from "../../lib/registerSubject";
+import { leadPhrase } from "../../lib/signalTally";
 import type {
   BodsBreakdown,
   CrossSourceLink,
@@ -61,6 +62,8 @@ export default function QuickCheckPanel({
   hits,
   riskSignals,
   riskCodes,
+  leadCodes = [],
+  leadParties = 0,
   contextCodes,
   sourceLiveness,
   selectedSignalCode,
@@ -102,6 +105,10 @@ export default function QuickCheckPanel({
   hits: SourceHit[];
   riskSignals: RiskSignal[];
   riskCodes: RiskSignal[];
+  /** Codes whose every instance is a name-only lead (lib/signalTally.ts). */
+  leadCodes?: RiskSignal[];
+  /** Related parties with a name-only lead — the verdict's count. */
+  leadParties?: number;
   contextCodes: RiskSignal[];
   sourceLiveness: Record<string, SourceLiveness>;
   selectedSignalCode: string | null;
@@ -277,7 +284,7 @@ export default function QuickCheckPanel({
           still has to be made —
           it is made by the caption, in a sentence, which is what the v2
           design does. */}
-      {(riskCodes.length > 0 || contextCodes.length > 0) && (
+      {(riskCodes.length > 0 || leadCodes.length > 0 || contextCodes.length > 0) && (
         <PanelSection
           id="risk-signals"
           title="Risk signals"
@@ -349,6 +356,30 @@ export default function QuickCheckPanel({
               Nothing adverse surfaced. The structural facts below describe how
               the company is put together.
             </p>
+          )}
+
+          {/* Name-only leads (the risk-signal counts ticket, 7 Dec 2026): a
+              related person's name matches a record and nothing confirms it
+              is the same person. The verdict lists them for review and
+              never counts them, so they sit apart from the findings, in the
+              verdict's words, counted by party. */}
+          {leadCodes.length > 0 && (
+            <div className="mt-5" id="name-only-leads">
+              <p className="text-oo-small text-oo-muted mb-2">
+                Possible name-only matches to review — {leadPhrase(leadParties)}.
+                Nothing confirms they are the same person; not counted as risk
+                signals.
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {leadCodes.map((sig) => (
+                  <RiskChip
+                    key={sig.code}
+                    signal={sig}
+                    group={riskSignals.filter((r) => r.code === sig.code)}
+                  />
+                ))}
+              </div>
+            </div>
           )}
 
           {contextCodes.length > 0 && (

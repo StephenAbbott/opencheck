@@ -410,9 +410,12 @@ def test_the_batch_row_carries_the_field_and_the_csv_its_column(afpc_client) -> 
     body = afpc_client.get("/lookup", params={"lei": AFPC}).json()
     row = shape_batch_row(LookupResponse.model_validate(body))
     assert row["disclosure"]["gleif"][0].startswith("parent=")
-    assert _batch.CSV_COLUMNS[-1] == "disclosure"
+    # ``disclosure`` was last until ``name_only_leads`` joined after it.
+    assert _batch.CSV_COLUMNS[-2:] == ["disclosure", "name_only_leads"]
     text = _batch.rows_csv(_batch.BatchResult(rows=[row]), origin="https://opencheck.world")
-    assert text.strip().split("\r\n")[1].endswith(disclosure.csv_cell(row["disclosure"]))
+    assert text.strip().split("\r\n")[1].endswith(
+        disclosure.csv_cell(row["disclosure"]) + f",{row['name_only_leads']}"
+    )
 
 
 def test_the_export_tool_carries_the_block(afpc_client) -> None:  # noqa: F811

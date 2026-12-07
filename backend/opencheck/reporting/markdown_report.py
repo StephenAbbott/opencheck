@@ -31,6 +31,7 @@ from ..knowability import (
     report_statements,
 )
 from ..coverage import coverage_sentence, report_coverage
+from ..signal_tally import lead_groups, split
 from ..lei_registration import report_value as lei_registration_value
 from ..lei_successor import report_value as lei_successor_value
 from ..listing import describe as listing_line
@@ -41,6 +42,10 @@ from .html_report import (
     _signal_source_name,
     _CHECKS_CLEAR,
     _CONTEXT_NOTE,
+    _LEADS_AFTER_CLEAR,
+    _LEADS_NOTE,
+    lead_line_parts,
+    tally_sentence,
     _DISPOSITION_LABELS,
     LIVE_BASE,
     _cite_labels,
@@ -49,7 +54,6 @@ from .html_report import (
     _name,
     _registry,
     _signal_label,
-    _split_signals_by_kind,
     _subject_entity,
     _summary_sources,
     saved_report_lines,
@@ -333,7 +337,9 @@ def _signal_line(sig: dict[str, Any], reg: Any) -> str:
 
 
 def _risk(report: dict[str, Any]) -> list[str]:
-    risk_sigs, context_sigs = _split_signals_by_kind(report)
+    # Findings, name-only leads and context split by the one rule
+    # (``opencheck.signal_tally``) — the counts the page and verdict give.
+    risk_sigs, lead_sigs, context_sigs = split(report.get("risk_signals"))
     degraded_lines = _degraded_lines(report)
     lines = [
         "## Risk signals",
@@ -343,6 +349,8 @@ def _risk(report: dict[str, Any]) -> list[str]:
         "elements due-diligence standards use to judge ownership complexity — layering, "
         "arrangements, nominees, high-risk jurisdictions — without asserting that any "
         "regime's threshold is met. They are not determinations of wrongdoing.",
+        "",
+        tally_sentence(report),
         "",
     ]
     reg = _registry()
@@ -359,12 +367,21 @@ def _risk(report: dict[str, Any]) -> list[str]:
         else:
             lines += [
                 "**No risk signals were raised** for this entity. The checks below were applied "
-                f"and returned clear: {_CHECKS_CLEAR}.",
+                f"and returned clear: {_CHECKS_CLEAR}.{_LEADS_AFTER_CLEAR if lead_sigs else ''}",
                 "",
             ]
     else:
         for sig in risk_sigs:
             lines.append(_signal_line(sig, reg))
+        lines.append("")
+    if lead_sigs:
+        # One line per related party and code: five records sharing James J.
+        # Murphy's name are one lead, as the verdict counts them.
+        lines += ["### Possible name-only matches to review", "", _LEADS_NOTE, ""]
+        for group in lead_groups(lead_sigs):
+            label, sentence, sources = lead_line_parts(group, reg)
+            conf = group["lead"].get("confidence", "low")
+            lines.append(f"- **{label}** ({conf}) — {sentence} — *{sources}*")
         lines.append("")
     if context_sigs:
         # Context observations are not risk findings — mirror the results

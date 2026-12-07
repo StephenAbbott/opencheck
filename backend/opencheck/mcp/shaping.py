@@ -15,7 +15,9 @@ from typing import Any
 from .. import lei_registration as _lei_reg
 from .. import lei_successor as _lei_succ
 from ..coverage import coverage_sentence, is_gleif_anchored, source_coverage
+from ..signal_tally import lead_phrase, tally
 from ..sources import REGISTRY
+from ..verdict import is_name_only_lead, lead_party_key
 
 
 def _subject_identifiers(bods: list[dict[str, Any]], lei: str) -> list[dict[str, str]]:
@@ -126,13 +128,23 @@ def _shape_risk(signals: list[dict[str, Any]]) -> list[dict[str, Any]]:
       answerable without four copies of X.
     """
     merged: dict[tuple[str, str, str], dict[str, Any]] = {}
-    for s in signals or []:
+    for i, s in enumerate(signals or []):
         code = s.get("code")
         if not code:
             continue
         kind = s.get("kind") or _DEFAULT_KIND
         summary = s.get("summary") or ""
-        key = (str(code), str(kind), str(summary))
+        # The risk-signal counts ticket (7 Dec 2026): a name-only lead is
+        # folded per related party — five records sharing James J. Murphy's
+        # name are one row with ``records: 5``, as the verdict counts them,
+        # not five rows (each record's summary differs, so merging on the
+        # summary kept them apart and ``counts.risk_signals`` read 7).
+        lead = is_name_only_lead(s)
+        key = (
+            (str(code), str(kind), "lead:" + lead_party_key(s, i))
+            if lead
+            else (str(code), str(kind), str(summary))
+        )
         row = merged.get(key)
         if row is None:
             row = {
@@ -141,8 +153,13 @@ def _shape_risk(signals: list[dict[str, Any]]) -> list[dict[str, Any]]:
                 if s.get(k) is not None
             }
             row["kind"] = kind
+            if lead:
+                row["name_only_lead"] = True
+                row["records"] = 0
             row["sources"] = []
             merged[key] = row
+        if lead:
+            row["records"] += 1
         # A code collapsed across sources upstream (NON_EU_JURISDICTION,
         # Phase 259) names every contributing source in
         # ``evidence.reported_by``; ``source_id`` alone is only the first.
@@ -160,6 +177,16 @@ def _shape_risk(signals: list[dict[str, Any]]) -> list[dict[str, Any]]:
 
 def _codes_by_kind(risk: list[dict[str, Any]], kind: str) -> str:
     return ", ".join(dict.fromkeys(r["code"] for r in risk if r.get("kind") == kind))
+
+
+def _leads_note(counted: Any) -> str:
+    """The summary's clause for name-only leads, in the verdict's terms."""
+    if not counted.lead_parties:
+        return ""
+    return (
+        f" Possible name-only matches to review, not findings: "
+        f"{lead_phrase(counted.lead_parties)} ({', '.join(counted.lead_codes)})."
+    )
 
 
 def _licensing(sources: list[dict[str, Any]]) -> dict[str, Any] | None:
@@ -465,8 +492,9 @@ def shape_lookup(payload: Any) -> dict[str, Any]:
     bods = payload.bods or []
     relationships = sum(1 for s in bods if s.get("recordType") == "relationship")
     risk = _shape_risk(payload.risk_signals)
-    risk_codes = _codes_by_kind(risk, "risk") or "none"
-    context_codes = _codes_by_kind(risk, "context")
+    counted = tally(payload.risk_signals)
+    risk_codes = ", ".join(counted.risk_codes) or "none"
+    context_codes = ", ".join(counted.context_codes)
     coverage = _coverage(payload)
     sources = _sources_summary(payload.hits, payload.errors, coverage["applicable_ids"])
     degraded = getattr(payload, "degraded_sources", None) or []
@@ -537,7 +565,7 @@ def shape_lookup(payload: Any) -> dict[str, Any]:
         f"{payload.legal_name or 'Entity'} (LEI {payload.lei}"
         f"{', ' + payload.jurisdiction if payload.jurisdiction else ''}). "
         f"{lei_reg_note}{successor_note}{declared_note}"
-        f"Risk signals: {risk_codes}.{context_note} "
+        f"Risk signals: {risk_codes}.{_leads_note(counted)}{context_note} "
         f"{coverage_sentence(coverage)}; "
         f"{len(bods)} BODS statements ({relationships} ownership/control relationships)."
         f"{degraded_note}{licence_note}{knowability_note}{listing_note}"
@@ -595,15 +623,22 @@ def shape_lookup(payload: Any) -> dict[str, Any]:
             # use — every applicable source, GLEIF anchor included.
             "sources_applicable": coverage["applicable"],
             "sources_answered": coverage["answered"],
-            "risk_signals": sum(1 for r in risk if r.get("kind") == "risk"),
-            "context_signals": sum(1 for r in risk if r.get("kind") == "context"),
+            # The one counting rule (``opencheck.signal_tally``): distinct
+            # finding codes, related parties with name-only leads, distinct
+            # context codes — the numbers the page and share card show.
+            "risk_signals": counted.risk,
+            "name_only_leads": counted.lead_parties,
+            "context_signals": counted.context,
         },
         "licensing": licensing,
         "license_notices": payload.license_notices or [],
         "hint": (
             "risk_signals rows carry kind='risk' (a finding) or kind='context' "
             "(how the company is put together, not a finding against it) — "
-            "never report a context row as a risk. Call opencheck_export_bods "
+            "never report a context row as a risk. A row with "
+            "name_only_lead=true is a possible name-only match on a related "
+            "party, folded over its records: a lead to review, not a finding, "
+            "and not counted in counts.risk_signals. Call opencheck_export_bods "
             "for the full machine-readable ownership graph."
         ),
     }
@@ -654,7 +689,7 @@ def shape_batch_row(payload: Any) -> dict[str, Any]:
     X and the report for LEI X can never disagree. Nothing here ranks:
     OpenCheck does not grade companies (Phase 132).
     """
-    risk = _shape_risk(payload.risk_signals)
+    counted = tally(payload.risk_signals)
     coverage = _coverage(payload)
     sources = _sources_summary(payload.hits, payload.errors, coverage["applicable_ids"])
     degraded = getattr(payload, "degraded_sources", None) or []
@@ -686,12 +721,16 @@ def shape_batch_row(payload: Any) -> dict[str, Any]:
         # Phase 236: "London Stock Exchange · SHEL" from PermID, or null when
         # not checked — never "not listed".
         "primary_listing": (_listing(payload) or {}).get("line"),
-        "risk_count": sum(1 for r in risk if r.get("kind") == "risk"),
-        "context_count": sum(1 for r in risk if r.get("kind") == "context"),
-        "risk_codes": list(dict.fromkeys(r["code"] for r in risk if r.get("kind") == "risk")),
-        "context_codes": list(
-            dict.fromkeys(r["code"] for r in risk if r.get("kind") == "context")
-        ),
+        # The one counting rule (``opencheck.signal_tally``): the same
+        # numbers as the report's "What we found" and the share card.
+        "risk_count": counted.risk,
+        "context_count": counted.context,
+        "risk_codes": counted.risk_codes,
+        "context_codes": counted.context_codes,
+        # Related parties with a possible name-only match: leads to review,
+        # never findings, never in ``risk_count``.
+        "name_only_leads": counted.lead_parties,
+        "lead_codes": counted.lead_codes,
         # Phase 241: ``answered`` counts every applicable source that replied
         # — with a record or with none — and ``with_data`` the ones that
         # returned a record (what ``answered`` meant from Phase 164 to 240).

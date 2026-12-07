@@ -18,6 +18,7 @@
  * existed behave exactly as they did.
  */
 import type { RiskSignal } from "./api";
+import { tallySignals } from "./signalTally";
 
 export function signalKind(signal: RiskSignal): "risk" | "context" {
   return signal.kind === "context" ? "context" : "risk";
@@ -58,7 +59,9 @@ export function chipConfidence(signal: RiskSignal): string | null {
  * on the same page, both labelled as what the check found.
  */
 export function riskFindingCount(signals: RiskSignal[]): number {
-  return new Set(signals.filter(isRiskFinding).map((s) => s.code)).size;
+  // The one rule (`signalTally.ts`, 7 Dec 2026): a low name-only match on a
+  // related person is a lead to review, as the verdict says, not a finding.
+  return tallySignals(signals).riskCodes.length;
 }
 
 /** Split signals into `[risk, context]`, preserving input order in each. */

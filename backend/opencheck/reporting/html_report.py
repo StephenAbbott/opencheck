@@ -32,6 +32,7 @@ from ..knowability import (
     report_statements,
 )
 from ..coverage import coverage_sentence, report_coverage
+from ..signal_tally import lead_groups, lead_phrase, split, tally
 from ..lei_registration import report_value as lei_registration_value
 from ..lei_successor import report_value as lei_successor_value
 from ..listing import describe as listing_line
@@ -559,22 +560,7 @@ _REPORT_ONLY_LABELS = {
 #: Signal ``source_id`` values that name OpenCheck itself, not a source.
 _ENGINE_SOURCE_IDS = frozenset({"", "opencheck"})
 _ENGINE_NAME = "OpenCheck risk engine"
-
-
-def _split_signals_by_kind(report: dict[str, Any]) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
-    """Split ``risk_signals`` into (risk findings, context observations).
-
-    Mirrors ``lib/signalKind.ts``: a missing ``kind`` means ``"risk"``, so
-    payloads cached before the field existed behave exactly as they did.
-    The split must happen here as well as in the UI — the exported report
-    is the analyst's defensible record, and presenting "Outside EU/EEA" or
-    a permitted GLEIF reporting exception under a "Risk signals" heading
-    would contradict the results page, share card and OG image.
-    """
-    signals = report.get("risk_signals") or []
-    risk = [s for s in signals if (s.get("kind") or "risk") != "context"]
-    context = [s for s in signals if (s.get("kind") or "risk") == "context"]
-    return risk, context
+_SCREEN_NAMES = {"icij": "ICIJ Offshore Leaks Database"}
 
 
 #: Named checks in the "returned clear" sentence. Kept as a constant so the
@@ -616,7 +602,8 @@ def _signal_source_name(sig: dict[str, Any], reg: Any) -> str:
         else:
             from ..bods.statements import SOURCE_NAMES
 
-            name = SOURCE_NAMES.get(sid, sid)
+            # ICIJ is a screen, not a registered source: name it, never "icij".
+            name = SOURCE_NAMES.get(sid) or _SCREEN_NAMES.get(sid, sid)
         if name not in names:
             names.append(name)
     if len(names) <= 1:
@@ -636,8 +623,56 @@ def _signal_div(sig: dict[str, Any], reg: Any, *, extra_class: str = "") -> str:
     )
 
 
+#: Added to "returned clear" when name-only leads are listed below it.
+_LEADS_AFTER_CLEAR = (
+    " The possible name-only matches listed below are leads to review, not findings."
+)
+
+#: Under "Possible name-only matches to review" in both reports.
+_LEADS_NOTE = (
+    "A related party's name matches a record, with nothing — a birth date, a "
+    "nationality, an identifier, a jurisdiction — to confirm it is the same "
+    "person. Listed for review, one line per party, not counted as risk signals."
+)
+
+
+def tally_sentence(report: dict[str, Any]) -> str:
+    """"Counted: 0 risk signals; 3 related parties with possible name-only
+    matches to review; 2 structural observations." — the numbers the results
+    page, the share card and the MCP ``counts`` give, by the one rule
+    (``opencheck.signal_tally``)."""
+    counted = tally(report.get("risk_signals"))
+    clauses = [f"{counted.risk} risk signal{'s' if counted.risk != 1 else ''}"]
+    if counted.lead_parties:
+        clauses.append(f"{lead_phrase(counted.lead_parties)} to review")
+    if counted.context:
+        clauses.append(
+            f"{counted.context} structural observation{'s' if counted.context != 1 else ''}"
+        )
+    return "Counted: " + "; ".join(clauses) + "."
+
+
+def lead_line_parts(group: dict[str, Any], reg: Any) -> tuple[str, str, str]:
+    """``(label, sentence, sources)`` for one folded name-only lead."""
+    sig = group["lead"]
+    label = _signal_label(group["code"])
+    n = group["records"]
+    party = group["party"] or "A related party"
+    records = "1 record shares this name" if n == 1 else f"{n} records share this name"
+    sentence = f"{party}: {records}, none confirmed as the same person."
+    names = [
+        _signal_source_name({**sig, "source_id": sid, "evidence": {}}, reg)
+        for sid in group["sources"]
+    ]
+    sources = ", ".join(dict.fromkeys(names)) or _signal_source_name(sig, reg)
+    return label, sentence, sources
+
+
 def _risk(report: dict[str, Any]) -> str:
-    risk_sigs, context_sigs = _split_signals_by_kind(report)
+    # The risk-signal counts ticket (7 Dec 2026): findings, name-only leads
+    # and context are split by the one rule (``opencheck.signal_tally``), so
+    # the report lists what the page and the verdict count.
+    risk_sigs, lead_sigs, context_sigs = split(report.get("risk_signals"))
     degraded_block = _degraded_block(report)
     head = (
         '<section aria-labelledby="risk"><h2 id="risk">Risk signals</h2>'
@@ -648,7 +683,7 @@ def _risk(report: dict[str, Any]) -> str:
         "regime's threshold is met. They are not determinations of wrongdoing.</p>"
     )
     reg = _registry()
-    parts = [head]
+    parts = [head, f"<p>{escape(tally_sentence(report))}</p>"]
     if not risk_sigs:
         if degraded_block:
             # A degraded screen must never be presented as "applied and
@@ -662,10 +697,23 @@ def _risk(report: dict[str, Any]) -> str:
         else:
             parts.append(
                 "<p><strong>No risk signals were raised</strong> for this entity. The checks below "
-                f"were applied and returned clear: {_CHECKS_CLEAR}.</p>"
+                f"were applied and returned clear: {_CHECKS_CLEAR}.{_LEADS_AFTER_CLEAR if lead_sigs else ''}</p>"
             )
     else:
         parts.extend(_signal_div(s, reg) for s in risk_sigs)
+    if lead_sigs:
+        parts.append(
+            '<h3 id="leads">Possible name-only matches to review</h3>'
+            f'<p class="ctxnote">{_LEADS_NOTE}</p>'
+        )
+        for group in lead_groups(lead_sigs):
+            label, sentence, sources = lead_line_parts(group, reg)
+            conf = group["lead"].get("confidence", "low")
+            parts.append(
+                f'<div class="signal {escape(conf)}"><span class="h">{escape(label)}</span> '
+                f'<span class="badge">{escape(conf)}</span><br>{escape(sentence)} '
+                f'<span class="src">— {escape(sources)}</span></div>'
+            )
     if context_sigs:
         parts.append(
             '<h3 id="ctx">Structural context</h3>'

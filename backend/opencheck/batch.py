@@ -283,6 +283,9 @@ CSV_COLUMNS = [
     "report_url",
     # Added last so every earlier column keeps its position.
     "disclosure",
+    # The risk-signal counts ticket (7 Dec 2026): related parties with a
+    # possible name-only match — leads, never in ``risk_count``.
+    "name_only_leads",
 ]
 
 
@@ -388,13 +391,14 @@ def _csv_row_done(row: dict[str, Any], origin: str) -> list[Any]:
         "",
         f"{origin}{row.get('report_url', '')}",
         disclosure_csv_cell(row.get("disclosure")),
+        row.get("name_only_leads", 0),
     ]
 
 
 def _csv_row_failed(row: dict[str, Any], origin: str) -> list[Any]:
     return [
         row["lei"], "", "", "", "", "", "", "", "", "", "", "", "", "", "true", "",
-        "not checked", row.get("reason") or "", f"{origin}/?lei={row['lei']}", "",
+        "not checked", row.get("reason") or "", f"{origin}/?lei={row['lei']}", "", "",
     ]
 
 
