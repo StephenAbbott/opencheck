@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 691** — The order of no-LEI register search rows is now checked to match between the server and the web page.
+**Latest: Phase 692** — An Indian lookup now says the Ministry of Corporate Affairs register was not read because no API key is configured, instead of reading as a clean answer.
 
 → [Full development history](docs/status.md)
 
