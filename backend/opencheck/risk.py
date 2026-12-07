@@ -377,7 +377,9 @@ FATF_GREY_LIST_CODES: frozenset[str] = frozenset(
 #     from the FATF grey list at the June 2026 plenary; CI (Côte d'Ivoire),
 #     CD (DR Congo) and MC (Monaco) likewise at the October 2026 plenary.
 #   * MM (Myanmar) is FATF black but sits in the EU's Section I.
-#   * BA, IQ, KW, PG are FATF grey but not EU-listed.
+#   * BA, IQ, KW, PG are FATF grey but not EU-listed (the Commission
+#     adopted the addition of IQ, KW and PG on 7 December 2026 — not yet in
+#     force; see "The Commission's update of 7 December 2026" below).
 #   * RU (Russian Federation) is EU-listed in Section IV and appears on
 #     NO FATF list at all — see the Section IV note below. This is the
 #     widest case of the divergence: the EU listing rests on a category
@@ -445,6 +447,93 @@ EU_HIGH_RISK_THIRD_COUNTRY_CODES: frozenset[str] = frozenset(
         "RU",  # Russian Federation
     }
 )
+
+# The Commission's update of 7 December 2026 — ADOPTED, NOT YET IN FORCE.
+#
+# On 7 December 2026 the Commission announced a delegated regulation amending
+# the Annex: Iraq, Kuwait and Papua New Guinea are added; Algeria, Côte
+# d'Ivoire, the Democratic Republic of the Congo, Monaco and Namibia are
+# removed. These follow the FATF: the three additions are on the grey list
+# (and so already fire FATF_GREY_LIST), and the five removals left it at the
+# June (DZ, NA) and October (CI, CD, MC) 2026 plenaries.
+#
+# A delegated act under Article 9 of Directive (EU) 2015/849 enters into
+# force only if neither the European Parliament nor the Council objects
+# within one month of notification (extendable by one month, Article 64),
+# and applies 20 days after publication in the Official Journal. The last
+# update followed the same path: adopted 3–4 December 2025, published
+# 9 January 2026, applying from 29 January 2026. So on the day of the
+# announcement the Annex above is still the law, and the codes above are
+# deliberately UNCHANGED: Algeria-registered companies still attract
+# mandatory enhanced due diligence until the removal applies, and an Iraqi
+# one does not yet.
+#
+# What changes now is what the signals SAY: a hit on a country this update
+# removes names the pending removal (``EU_HIGH_RISK_THIRD_COUNTRY``), and a
+# FATF grey-list hit on a country it adds names the pending addition
+# (``FATF_GREY_LIST`` — the one signal that fires for them today). Each hit
+# carries ``eu_pending_change`` (``"removal"`` / ``"addition"``) and the
+# signal ``evidence.eu_pending_amendment``. Neither moves a code, so no
+# ``watchlist.SIGNAL_RULES`` bump.
+#
+# WHEN THE ACT IS PUBLISHED in the Official Journal: move the five codes out
+# of and the three into ``EU_HIGH_RISK_THIRD_COUNTRY_CODES`` (all three to
+# Section I, if the published Annex says so), add the act's number and
+# application date to ``EU_HRTC_INSTRUMENT``, empty the two pending sets,
+# and bump ``watchlist.SIGNAL_RULES`` with EU_HIGH_RISK_THIRD_COUNTRY in its
+# changed codes. Verify against the EUR-Lex consolidated text, not a press
+# summary. ``test_risk_amla`` pins the pending sets against the list.
+# Source: https://finance.ec.europa.eu/news/commission-updates-list-high-risk-third-countries-support-international-fight-against-financial-2026-12-07_en
+EU_HRTC_PENDING_ADOPTED = "7 December 2026"
+EU_HRTC_PENDING_SOURCE = (
+    "https://finance.ec.europa.eu/news/commission-updates-list-high-risk-"
+    "third-countries-support-international-fight-against-financial-2026-12-07_en"
+)
+EU_HRTC_PENDING_ADDITIONS: frozenset[str] = frozenset({"IQ", "KW", "PG"})
+EU_HRTC_PENDING_REMOVALS: frozenset[str] = frozenset({"DZ", "CI", "CD", "MC", "NA"})
+EU_HRTC_PENDING_NOT_IN_FORCE = (
+    "not yet in force: it applies 20 days after publication in the Official "
+    "Journal, if the European Parliament and the Council do not object"
+)
+
+
+def _eu_pending_evidence() -> dict[str, Any]:
+    """The pending amendment, as carried on a signal's evidence."""
+    return {
+        "adopted": EU_HRTC_PENDING_ADOPTED,
+        "additions": sorted(EU_HRTC_PENDING_ADDITIONS),
+        "removals": sorted(EU_HRTC_PENDING_REMOVALS),
+        "in_force": False,
+        "source": EU_HRTC_PENDING_SOURCE,
+    }
+
+
+def _mark_eu_pending(hits: list[dict[str, Any]], codes: frozenset[str], change: str) -> bool:
+    """Mark each hit on a pending country; True when any was marked."""
+    marked = False
+    for h in hits:
+        if h.get("code") in codes:
+            h["eu_pending_change"] = change
+            marked = True
+    return marked
+
+
+def _eu_pending_sentence(hits: list[dict[str, Any]], change: str) -> str:
+    """" The Commission adopted … removing Algeria from the list; it is not
+    yet in force …" — empty when no hit carries ``change``."""
+    pending = [h for h in hits if h.get("eu_pending_change") == change]
+    if not pending:
+        return ""
+    names = _place_label(pending)
+    if change == "removal":
+        what = f"removing {names} from the list"
+    else:
+        what = f"adding {names} to the EU list of high-risk third countries"
+    return (
+        f" On {EU_HRTC_PENDING_ADOPTED} the European Commission adopted a "
+        f"delegated regulation {what}; it is {EU_HRTC_PENDING_NOT_IN_FORCE}."
+    )
+
 
 # Section IV of the Annex, inserted by Delegated Regulation (EU) 2026/46:
 # "high-risk third countries which are not identified as being subject to
@@ -3917,7 +4006,10 @@ _FATF_TAILS = {
 
 
 def _fatf_summary(code: str, hits: list[dict[str, Any]], *, qualified: bool) -> str:
-    return f"{_chain_location(hits, qualified=qualified)}, {_FATF_TAILS[code]}"
+    return (
+        f"{_chain_location(hits, qualified=qualified)}, {_FATF_TAILS[code]}"
+        + _eu_pending_sentence(hits, "addition")
+    )
 
 
 def _eu_hrtc_summary(hits: list[dict[str, Any]], *, qualified: bool) -> str:
@@ -3926,7 +4018,7 @@ def _eu_hrtc_summary(hits: list[dict[str, Any]], *, qualified: bool) -> str:
         "high-risk third countries with strategic AML/CFT "
         f"deficiencies ({EU_HRTC_INSTRUMENT}). EU-listed "
         "jurisdictions attract mandatory enhanced due diligence."
-    )
+    ) + _eu_pending_sentence(hits, "removal")
     section_iv = [h for h in hits if h.get("annex_section") == "IV"]
     if section_iv:
         iv_names = sorted(
@@ -3983,6 +4075,7 @@ def _fatf_jurisdiction_signals(
         hits, ended_ids = _chain_list_hits(bods, scope, codes)
         if not hits:
             continue
+        pending = _mark_eu_pending(hits, EU_HRTC_PENDING_ADDITIONS, "addition")
         out.append(
             RiskSignal(
                 code=code,
@@ -3993,6 +4086,7 @@ def _fatf_jurisdiction_signals(
                 evidence={
                     "jurisdictions": hits,
                     "list": list_name,
+                    **({"eu_pending_amendment": _eu_pending_evidence()} if pending else {}),
                     **_ended_evidence(ended_ids),
                 },
             )
@@ -4031,6 +4125,7 @@ def _eu_high_risk_third_country_signals(
         return []
     for h in hits:
         h["annex_section"] = "IV" if h["code"] in EU_HRTC_SECTION_IV_CODES else "I-III"
+    pending = _mark_eu_pending(hits, EU_HRTC_PENDING_REMOVALS, "removal")
 
     summary = _eu_hrtc_summary(hits, qualified=bool(ended_ids))
 
@@ -4044,6 +4139,7 @@ def _eu_high_risk_third_country_signals(
             evidence={
                 "jurisdictions": hits,
                 "instrument": EU_HRTC_INSTRUMENT,
+                **({"eu_pending_amendment": _eu_pending_evidence()} if pending else {}),
                 **_ended_evidence(ended_ids),
             },
         )
@@ -4154,8 +4250,13 @@ def merge_listed_jurisdiction(
         if k not in {
             "jurisdictions", "reported_by",
             "includes_ended_relationships", "ended_relationship_statement_ids",
+            "eu_pending_amendment",
         }
     }
+    # Either side's hits may name a country the Commission's pending update
+    # moves; the pooled entries decide, not the incumbent's evidence.
+    if any(m.get("eu_pending_change") for m in pooled):
+        list_fields["eu_pending_amendment"] = _eu_pending_evidence()
     merged["evidence"] = {
         **list_fields,
         "jurisdictions": pooled,
