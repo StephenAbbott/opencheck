@@ -18,6 +18,7 @@ const VIEWS: View[] = [
   "watchlist",
   "features",
   "changes",
+  "analyse",
 ];
 
 describe("views", () => {

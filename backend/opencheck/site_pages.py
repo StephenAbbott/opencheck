@@ -82,6 +82,13 @@ PAGES: tuple[SitePage, ...] = (
         "What GLEIF and OpenSanctions changed today for companies with a "
         "Legal Entity Identifier, with a daily BODS file to download.",
     ),
+    SitePage(
+        "/analyse",
+        "Analyse the data — OpenCheck",
+        "Which tools read each OpenCheck export (Neo4j, FalkorDB, Memgraph, "
+        "SPARQL stores, DuckDB, Senzing, FollowTheMoney, BigQuery Graph) and "
+        "how far each has been tested.",
+    ),
 )
 
 _BY_PATH = {p.path: p for p in PAGES}

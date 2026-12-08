@@ -101,7 +101,7 @@ OpenCheck answers one question — who owns and controls this company, and is an
 - **[Watchlist]({f}/watchlist)** — re-runs a check only when GLEIF, OpenSanctions or a register's daily data says something changed.
 - **[Daily changes]({f}/changes)** — what GLEIF and OpenSanctions changed today, with a daily BODS file.
 - **Saved reports** — a link to exactly what a check found, with a SHA-256 a reader can verify.
-- **Exports** — BODS v0.4 JSON and JSON-Lines, CSV, RDF, Neo4j, Senzing, FollowTheMoney, PDF and Markdown, each carrying its sources' licence notices.
+- **Exports** — BODS v0.4 JSON and JSON-Lines, CSV, RDF, Neo4j, Senzing, FollowTheMoney, PDF and Markdown, each carrying its sources' licence notices. [Analyse the data]({f}/analyse) says which tools read each file.
 
 ## How results are read
 
@@ -259,6 +259,22 @@ Every day OpenCheck reads GLEIF's and OpenSanctions' published changes for compa
 """
 
 
+def _analyse(f: str, api: str) -> str:
+    return f"""# Analyse the data
+
+OpenCheck answers one company at a time. To ask a question across a network or a whole register, download a check's data (`{api}/export?lei=…&format=…`) and open it in a tool built for that question. The BODS v0.4 statements are the record; every other format is derived from them. The tools are for you, not dependencies of OpenCheck.
+
+- **Cypher** (`format=cypher`): Neo4j 5 (tested on 5.26 without APOC), FalkorDB (tested 18 November 2026), Memgraph, Relate, and graph IDEs such as gdotv (not yet tested).
+- **RDF** (`format=rdf`): any triple store that reads TriG; a release's `.rete` file runs SPARQL with no server.
+- **CSV and Excel** (`format=csv`, `xlsx`): spreadsheets, DuckDB, Open Ownership's bodsdata.
+- **BigQuery GQL** (`format=gql`): BigQuery Graph in your own Google Cloud project.
+- **Senzing**, **FollowTheMoney** and **Google AML AI** (`senzing`, `ftm`, `amlai`).
+- **Whole registers**: the dataset releases at {REPOSITORY}/releases, with Parquet for network measures.
+
+Licences travel with the data: results from OpenSanctions and EveryPolitician are non-commercial. Never add shares across sources; GLEIF Level 2 is accounting consolidation, not ownership. The full guide: {REPOSITORY}/blob/main/docs/analysing-opencheck-data.md
+"""
+
+
 _WRITERS = {
     "/": _home,
     "/features": _features,
@@ -269,6 +285,7 @@ _WRITERS = {
     "/batch": _batch,
     "/watchlist": _watchlist,
     "/changes": _changes,
+    "/analyse": _analyse,
 }
 
 
