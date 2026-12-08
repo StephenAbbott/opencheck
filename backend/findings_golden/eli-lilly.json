@@ -2,13 +2,13 @@
   "lei": "FRDRIPF3EKNDJ2CQJL29",
   "name": "Eli Lilly and Company",
   "role": "anchor",
-  "why": "Anchor since the curated-example views ticket (16 Nov 2026; a curated card until then). US company (GLEIF jurisdiction US-IN, a subdivision): related PEP, and an ICIJ person match low since Phase 282 (nothing corroborates it). RELATED_DEBARMENT medium is stable since Phase 282 (it used to come and go between runs). RELATED_PEP is high on Katherine Baicker (board member; OpenSanctions record Q6376297, birth year agrees). Checked 16 Oct 2026: her role.pep comes from OpenSanctions' wd_categories crawler — she was a Senate-confirmed member of the President's Council of Economic Advisers (2005-07) — not from the Eli Lilly directorship, so it is not a Phase 247 subject-role case. Verdict (17 Nov 2026): the sentence names the first two risk clauses in a fixed order, and debarment (stable) is always first; the second varies with name-only leads. On 16 Nov a low, name-only RELATED_SANCTIONED (related party 'Anat Hakim' against OpenSanctions' 'Hakim Azat', 0.90) took the second slot ahead of the PEP clause, so the file asserts only the stable clause. RELATED_PEP high is still asserted under risk.",
+  "why": "Anchor since the curated-example views ticket (16 Nov 2026; a curated card until then). US company (GLEIF jurisdiction US-IN, a subdivision): related PEP, and an ICIJ person match low since Phase 282 (nothing corroborates it). RELATED_DEBARMENT medium is stable since Phase 282 (it used to come and go between runs). RELATED_PEP is high on Katherine Baicker (board member; OpenSanctions record Q6376297, birth year agrees). Checked 16 Oct 2026: her role.pep comes from OpenSanctions' wd_categories crawler — she was a Senate-confirmed member of the President's Council of Economic Advisers (2005-07) — not from the Eli Lilly directorship, so it is not a Phase 247 subject-role case. Verdict (17 Nov 2026): the sentence names the first two risk clauses in a fixed order, and debarment (stable) is always first; the second varies with name-only leads. On 16 Nov a low, name-only RELATED_SANCTIONED (related party 'Anat Hakim' against OpenSanctions' 'Hakim Azat', 0.90) took the second slot ahead of the PEP clause, so the file asserts only the stable clause. RELATED_PEP high is still asserted under risk. 8 Dec 2026: RELATED_DEBARMENT fell to low between the runs of 1 and 7 Dec (13 instances, 4 not name-only; then 9, all name-only leads: Kimberly H. Johnson against eight OpenSanctions exclusion records and one OpenAleph record, Jamere Jackson against one), with no change to the matching rules in between and no edit to Eli Lilly's Wikidata item since 25 Nov, so the medium match was upstream. Name-only leads write no verdict clause, so the file now asserts the PEP clause (Katherine Baicker, high) and RELATED_DEBARMENT at low.",
   "example_card": false,
   "no_risk": false,
   "risk": {
     "RELATED_PEP": "high",
     "OFFSHORE_LEAKS": "low",
-    "RELATED_DEBARMENT": "medium"
+    "RELATED_DEBARMENT": "low"
   },
   "context": [
     "GLEIF_REPORTING_EXCEPTION"
@@ -18,7 +18,7 @@
   ],
   "verdict": {
     "matches": [
-      "procurement debarment findings"
+      "politically exposed person"
     ],
     "not_matches": []
   },

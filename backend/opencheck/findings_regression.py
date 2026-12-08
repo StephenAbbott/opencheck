@@ -102,6 +102,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from .signal_tally import tally
 from .verdict import is_name_only_lead
 
 BACKEND = Path(__file__).resolve().parent.parent
@@ -686,15 +687,27 @@ def _compare_mcp(
     tool_deg = len(mcp.get("degraded_sources") or [])
     if rest_deg != tool_deg:
         out.append(Finding("mcp_mismatch", f"degraded_sources: /lookup {rest_deg}, MCP {tool_deg}"))
+    # The counts follow the one counting rule (``signal_tally``, the
+    # signal-count ticket, 7 Dec 2026): distinct finding codes, related
+    # parties with name-only leads, distinct context codes — never rows. So
+    # they are compared with the same rule applied to /lookup's own signals.
+    # Until 7 Dec this compared with the number of MCP risk rows, which every
+    # subject with a repeated code or a lead now differs from by design.
     counts = mcp.get("counts") or {}
-    risk_rows = sum(1 for r in mcp.get("risk_signals") or [] if _kind(r) == "risk")
-    if counts.get("risk_signals") not in (None, risk_rows):
-        out.append(
-            Finding(
-                "mcp_mismatch",
-                f"MCP counts.risk_signals {counts.get('risk_signals')} ≠ its {risk_rows} risk rows",
+    counted = tally(list(payload.get("risk_signals") or []))
+    for key, want in (
+        ("risk_signals", counted.risk),
+        ("name_only_leads", counted.lead_parties),
+        ("context_signals", counted.context),
+    ):
+        if counts.get(key) not in (None, want):
+            out.append(
+                Finding(
+                    "mcp_mismatch",
+                    f"MCP counts.{key} {counts.get(key)} ≠ {want} by the one counting "
+                    "rule on /lookup's signals",
+                )
             )
-        )
     # GLEIF anchors an LEI run and is counted; a register run never asks it.
     applicable = len(
         set(payload.get("sources_applicable") or []) | ({"gleif"} if gleif_anchor else set())

@@ -423,11 +423,43 @@ def test_mcp_disagreeing_with_lookup() -> None:
     bad["risk_signals"][1]["kind"] = "risk"  # the Phase 153 class
     bad["verdict"] = "Something else."
     bad["counts"]["sources_applicable"] = 11
+    bad["counts"]["risk_signals"] = 2
     messages = [f.message for f in fr.evaluate(_exp(), payload, rules=RULES, mcp=bad)[0]]
     assert any("risk codes differ" in m and "GLEIF_REPORTING_EXCEPTION" in m for m in messages)
     assert any("MCP verdict" in m for m in messages)
     assert any("applicable sources" in m for m in messages)
-    assert any("counts.risk_signals 1" in m for m in messages)
+    assert any("counts.risk_signals 2" in m for m in messages)
+
+
+def test_mcp_counts_follow_the_one_counting_rule_not_rows() -> None:
+    """The signal-count ticket (7 Dec 2026): MCP counts distinct codes and
+    name-only leads by party, so a code repeated over several records, or a
+    lead, is never a mismatch. Bank Saderat read "11 ≠ 18 risk rows"."""
+    payload = _payload()
+    lead = {
+        "code": "RELATED_DEBARMENT", "kind": "risk", "confidence": "low",
+        "source_id": "opensanctions", "summary": "Possible name match only",
+        "evidence": {"name_match_only": True, "subject_statement_id": "p1"},
+    }
+    payload["risk_signals"] = [
+        {"code": "SANCTIONED", "kind": "risk", "confidence": "high", "source_id": "opensanctions"},
+        {"code": "SANCTIONED", "kind": "risk", "confidence": "high", "source_id": "openaleph"},
+        lead, dict(lead, source_id="openaleph"),
+        {"code": "GLEIF_REPORTING_EXCEPTION", "kind": "context", "confidence": "high"},
+    ]
+    rows = [dict(s) for s in payload["risk_signals"]]
+    mcp = {
+        "verdict": payload["verdict"], "risk_signals": rows, "degraded_sources": [],
+        "counts": {"risk_signals": 1, "name_only_leads": 1, "context_signals": 1,
+                   "sources_applicable": 3},
+    }
+    messages = [f.message for f in fr.evaluate(_exp(), payload, rules=RULES, mcp=mcp)[0]
+                if f.check == "mcp_mismatch"]
+    assert messages == []
+    mcp["counts"]["name_only_leads"] = 2
+    messages = [f.message for f in fr.evaluate(_exp(), payload, rules=RULES, mcp=mcp)[0]
+                if f.check == "mcp_mismatch"]
+    assert messages == ["MCP counts.name_only_leads 2 ≠ 1 by the one counting rule on /lookup's signals"]
 
 
 def test_an_mcp_failure_is_a_warning_not_a_failure() -> None:

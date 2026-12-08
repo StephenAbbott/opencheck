@@ -2,12 +2,13 @@
   "lei": "213800E11LI1SCETU492",
   "name": "Taqa Bratani Limited",
   "role": "curated",
-  "why": "Curated example. UAE-owned UK company: related-party sanctions and export-control findings, none on the company itself.",
+  "why": "Curated example. UAE-owned UK company: related-party sanctions and export-control findings, none on the company itself. 8 Dec 2026: STATE_CONTROLLED medium from 7 Dec — OpenSanctions republishes Global Energy Monitor's edge Emirate of Abu Dhabi → Taqa Bratani, 100% (gem-own-e100001014306, OpenSanctions last change 3 Dec 2026), and the owner's LEI 213800FER4348CINTA77 is a resident government entity in GLEIF. OpenCheck's own read of GEM's 12 Nov release names no owner for the company, so the republished edge is not folded away.",
   "example_card": true,
   "no_risk": false,
   "risk": {
     "RELATED_SANCTIONS_CONTROLLED": "high",
-    "RELATED_EXPORT_CONTROL_LINKED": "high"
+    "RELATED_EXPORT_CONTROL_LINKED": "high",
+    "STATE_CONTROLLED": "medium"
   },
   "context": [
     "NON_EU_JURISDICTION"

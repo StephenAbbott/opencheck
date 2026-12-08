@@ -285,6 +285,24 @@ def test_the_run_reads_lookups_and_deepens_and_reports(monkeypatch):
     assert "No comparison available" in md
 
 
+def test_an_upstream_timeout_is_asked_once_more_and_a_500_is_not():
+    """7 Dec 2026: dlcp_dc's /deepen answered 502 (ReadTimeout) once and the
+    sweep failed on it; a second ask is the fix. A 500 is OpenCheck's own."""
+    ok = _Resp(200, {"bods": []})
+    client = _Client({"deepen": [_Resp(502, {"detail": "dlcp_dc did not answer"}), ok]})
+    waits: list[float] = []
+    got = bq.fetch_json(client, "https://api.example/deepen", {}, sleep=waits.append)
+    assert got.error is None and got.attempts == 2 and waits == [30.0]
+
+    client = _Client({"deepen": [_Resp(504), _Resp(504)]})
+    got = bq.fetch_json(client, "https://api.example/deepen", {}, sleep=lambda s: None)
+    assert got.error == "HTTP 504" and got.attempts == 2
+
+    client = _Client({"deepen": [_Resp(500, {"detail": "boom"}), ok]})
+    got = bq.fetch_json(client, "https://api.example/deepen", {}, sleep=lambda s: None)
+    assert got.error == "HTTP 500: boom" and got.attempts == 1
+
+
 def test_the_diff_is_per_check_and_source_against_the_published_report():
     prev = {"generated_at": "2026-10-05T16:00:00Z", "totals": {"by_check_source": {
         "schema|anaf_romania": 2, "ended_not_closed|nz_companies": 40}}}
