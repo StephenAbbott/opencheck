@@ -141,6 +141,8 @@ DEFAULT_PACE_S = 60.0
 #: Seconds between ``/deepen`` calls: each is one cached or live source read.
 DEFAULT_DEEPEN_PACE_S = 3.0
 MAX_RETRIES = 1
+#: Answers asked once more: rate limits, and an upstream that did not answer.
+_RETRY_STATUSES = frozenset({429, 502, 503, 504})
 _MAX_RETRY_WAIT_S = 120.0
 
 #: Sources whose statements are a publisher's own BODS, handed on verbatim
@@ -562,7 +564,15 @@ def fetch_json(
     sleep: Sleep = time.sleep,
     retries: int = MAX_RETRIES,
 ) -> Fetched:
-    """GET honouring ``Retry-After`` on 429/503; one retry on a transport error."""
+    """GET honouring ``Retry-After`` on 429/503; one retry on a transport
+    error, and on a 502/504.
+
+    A 502 or 504 from ``/deepen`` is the upstream register not answering
+    OpenCheck in time (7 Dec 2026: DC's DLCP answered "ReadTimeout" once and
+    in 0.6 s the next morning), not a defect in what OpenCheck publishes, so
+    it is asked once more before it counts as ``deepen_failed``. A 500 is
+    never retried: it is OpenCheck's own error, which the sweep exists to see.
+    """
     result = Fetched()
     started = time.monotonic()
     for attempt in range(retries + 1):
@@ -577,7 +587,7 @@ def fetch_json(
                 continue
             break
         result.status = resp.status_code
-        if resp.status_code in (429, 503) and attempt < retries:
+        if resp.status_code in _RETRY_STATUSES and attempt < retries:
             try:
                 wait = float(resp.headers.get("Retry-After", "30"))
             except ValueError:

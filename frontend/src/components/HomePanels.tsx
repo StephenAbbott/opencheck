@@ -105,6 +105,11 @@ export interface ExampleLei {
 // card now carries a tile for every view of the report, so Equinor ASA and
 // Eli Lilly and Company came off (Stephen's choice) to give the tiles room.
 // Both stay in the weekly findings regression as anchors, as BP did.
+//
+// 8 Dec 2026: Taqa Bratani's card gains STATE_CONTROLLED medium, which
+// production has returned since 7 Dec — OpenSanctions republishes Global
+// Energy Monitor's edge from the Emirate of Abu Dhabi (100%), a resident
+// government entity in GLEIF.
 export const EXAMPLE_LEIS: ExampleLei[] = [
   {
     lei: "253400JT3MQWNDKMJE44",
@@ -136,6 +141,7 @@ export const EXAMPLE_LEIS: ExampleLei[] = [
     signals: [
       { code: "RELATED_SANCTIONS_CONTROLLED", confidence: "high" },
       { code: "RELATED_EXPORT_CONTROL_LINKED", confidence: "high" },
+      { code: "STATE_CONTROLLED", confidence: "medium" },
     ],
   },
   {
