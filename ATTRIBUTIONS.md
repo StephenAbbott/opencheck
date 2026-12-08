@@ -689,6 +689,16 @@ OpenCheck's own source code is MIT-licensed (see [`LICENSE`](LICENSE)).
 - **Note:** every person's document number (DNI, carnet de extranjería, passport) is removed when the index is built, and a natural person's `10…` RUC too (Ley 29733); a company member's RUC is kept.
 - **Entry point:** `pe_ruc` (11-digit RUC with its check digit) derived from GLEIF RA codes `RA000689` (SUNAT), `RA000482` (SUNARP), `RA000979` (SMV) and `RA000980` (SBS).
 
+## Chile — SII company lists and Registro de Empresas y Sociedades (RES)
+
+- **Website:** https://www.sii.cl/ (Servicio de Impuestos Internos) · names list at https://www.sii.cl/estadisticas/nominas/nominapersonasjuridicas.htm · composition list at https://www.sii.cl/sobre_el_sii/composicion_sociedades.zip · RES at https://datos.gob.cl/dataset/registro-de-empresas-y-sociedades
+- **License (SII lists):** none published. Asked through a transparency request (AE006W50032917), the SII replied on 7 Dec 2026 (Res. Ex. LTNot 0032917) that the request fell outside Ley 20.285 and that the lists are public information. The SII's site terms (https://www.sii.cl/sobre_el_sii/terminos_sitio_web.html, §4) speak of personal, non-commercial use. OpenCheck carries them as `SII-Public-Information`, commercial use and redistribution conditional, and every SII-derived statement says so in a note.
+- **License (RES):** [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), as datos.gob.cl publishes it.
+- **Attribution:** "Fuente: Servicio de Impuestos Internos (SII), Chile — nómina de personas jurídicas y composición de sociedades. Contains information from the Registro de Empresas y Sociedades, Ministerio de Economía, Fomento y Turismo, Chile, published under CC BY 4.0."
+- **Data:** every legal person the SII lists (name, tax subtype, start of activities, término de giro notice) and each company's partners and shareholders with their percentages as the SII records them; the RES adds the constitution date, legal form, capital and comuna of companies formed through it. Natural persons are never named: the SII's aggregated "Personas Naturales" row becomes an unspecified party, and the builder drops the personal-data subtypes (311–315).
+- **Access:** the SII's two zip files and the RES CSVs on datos.gob.cl, built monthly into a SQLite index by `scripts/build_sii_chile_index.py` on GitHub Actions (`refresh-sii-chile-index.yml`), shipped as the `sii-chile-index` release asset and downloaded by the backend at boot.
+- **Entry point:** `cl_rut` (a RUT with a valid check digit) derived from GLEIF RA codes `RA000787`, `RA000090`, `RA000091`, `RA000785` and `RA000846`.
+
 ## Global Energy Monitor (GEM) / Climate TRACE
 
 - **Data (GEM):** Ownership of fossil-fuel infrastructure assets worldwide — power plants, oil and gas fields, coal mines, pipelines, and related facilities. The ownership tracker (`all_entities.csv` and related files inside `ownership.zip`, with fresher bi-monthly copies in the Climate TRACE GCS bucket at `storage.googleapis.com/climate_trace/ownership/`) maps facility owners to named legal entities with LEI codes where known. OpenCheck downloads this data at startup and uses it to bridge LEI → GEM entity ID, enabling ESG screening by LEI.

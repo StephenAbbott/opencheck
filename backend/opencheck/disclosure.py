@@ -117,6 +117,7 @@ DISCLOSES: dict[str, tuple[str, ...]] = {
     "gemi_greece": ("shareholders",),
     "asp_moldova": ("shareholders",),
     "oece_rnp": ("shareholders",),
+    "sii_chile": ("shareholders",),
     "climatetrace": ("shareholders",),
     "wikidata": ("shareholders",),
 }

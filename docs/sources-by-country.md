@@ -144,6 +144,18 @@ State registers have their own tables: CA-QC.
 | Parent company (accounting consolidation) | — no OpenCheck source |
 | Changes over time | — no OpenCheck source |
 
+### Chile (CL)
+
+| Field | Sources |
+|---|---|
+| Name, number, legal form and address | SII company lists and Registro de Empresas y Sociedades (Chile) (`sii_chile`; read from an index OpenCheck builds; SII-Public-Information; commercial use on conditions) |
+| Register status | — no OpenCheck source |
+| Officers and directors | — no OpenCheck source |
+| Shareholders and registered holders | SII company lists and Registro de Empresas y Sociedades (Chile) (`sii_chile`; read from an index OpenCheck builds; SII-Public-Information; commercial use on conditions) |
+| Beneficial owners | — no OpenCheck source |
+| Parent company (accounting consolidation) | — no OpenCheck source |
+| Changes over time | — no OpenCheck source |
+
 ### Colombia (CO)
 
 | Field | Sources |

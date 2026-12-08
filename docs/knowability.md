@@ -811,7 +811,7 @@ Data generated 2026-12-05T17:20:00+00:00; sentences rendered as of 2026-12-05. *
 
 ### Chile (CL) — verified 2026-11-23
 
-> Chile keeps no central register of beneficial owners. OpenCheck reads no Chile register, so an owner absent from this report says nothing about what Chile holds.
+> Chile keeps no central register of beneficial owners. OpenCheck reads SII company lists and Registro de Empresas y Sociedades (Chile) for officers and registered holdings, not beneficial owners.
 
 | Field | Value |
 |---|---|
@@ -828,7 +828,7 @@ Data generated 2026-12-05T17:20:00+00:00; sentences rendered as of 2026-12-05. *
 | Pending changes | Bill Boletín 16.475-05 would create a BO register. |
 | Company register | Registro de Empresas y Sociedades (RES, Ley 20.659) — https://datos.gob.cl/dataset/registro-de-empresas-y-sociedades; public: Partly; publishes: — |
 | Next FATF/FSRB assessment | GAFILAT; onsite —; plenary — |
-| OpenCheck reads | *no adapter for this jurisdiction* |
+| OpenCheck reads | `sii_chile` |
 | Sources | https://www.cefilat.org/informes/the-invisible-owners |
 | Notes | Draft from the CEFILAT/FTC report (Aug 2026): no BO register. ChileCompra's supplier sworn declarations under Ley 21.634 name beneficial owners above 10% and administrators (83,700 declarations, 148,000 owners by May 2025); buyers see them on the Ficha Proveedor, the public view is simplified. RES open data (CC BY, monthly) covers simplified-regime companies only, entities only. 891 ISSUED LEIs (RA000787, RUT). |
 

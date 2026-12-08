@@ -124,6 +124,8 @@ from opencheck.sources.registro_sociedades_argentina import db_path as ar_socied
 from opencheck.sources.registro_sociedades_argentina import warm_index as warm_ar_sociedades_index  # noqa: E402
 from opencheck.sources.oece_rnp import db_path as oece_rnp_db_path  # noqa: E402
 from opencheck.sources.oece_rnp import warm_index as warm_oece_rnp_index  # noqa: E402
+from opencheck.sources.sii_chile import db_path as sii_chile_db_path  # noqa: E402
+from opencheck.sources.sii_chile import warm_index as warm_sii_chile_index  # noqa: E402
 from opencheck.sources.sunbiz_florida import db_path as sunbiz_db_path  # noqa: E402
 from opencheck.sources.sunbiz_florida import warm_index as warm_sunbiz_index  # noqa: E402
 from opencheck.sources.onrc_romania import db_path as onrc_db_path  # noqa: E402
@@ -159,6 +161,7 @@ WARMERS = (
     ("nta_japan", warm_nta_japan_index, nta_japan_db_path),
     ("registro_sociedades_argentina", warm_ar_sociedades_index, ar_sociedades_db_path),
     ("oece_rnp", warm_oece_rnp_index, oece_rnp_db_path),
+    ("sii_chile", warm_sii_chile_index, sii_chile_db_path),
     ("corporations_canada", warm_canada_index, canada_db_path),
     ("sunbiz_florida", warm_sunbiz_index, sunbiz_db_path),
     ("ariregister", warm_ariregister_index, ariregister_db_path),

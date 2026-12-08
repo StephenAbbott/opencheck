@@ -624,6 +624,22 @@ from .mappers.peru import (  # noqa: F401  (re-exported; the Peru RNP wiring)
     _pe_since_clause,
     map_oece_rnp,
 )
+from .mappers.chile import (  # noqa: F401  (re-exported; the Chile SII + RES wiring)
+    _CL_RES_FORM_GLOSSES,
+    _CL_RES_PARTNERSHIP_FORMS,
+    _CL_RES_SHARE_FORMS,
+    _CL_SOURCE,
+    CL_COMPOSITION_NOTE,
+    CL_RES_NOTE,
+    _cl_entity_type,
+    _cl_interest,
+    _cl_interest_kind,
+    _cl_jurisdiction,
+    _cl_notes,
+    _cl_percent,
+    _map_sii_chile,
+    map_sii_chile,
+)
 from .mappers.us_fl import (  # noqa: F401  (re-exported; the Florida wiring)
     _FL_SOURCE,
     _fl_address,

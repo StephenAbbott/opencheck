@@ -4,7 +4,7 @@ title: "Licensing compatibility matrix"
 description: "Per-source licence terms (commercial use, attribution, share-alike) for combining OpenCheck data in exports. Most-restrictive licence wins."
 resource: "/license-matrix"
 tags: ["licensing", "export", "compliance"]
-timestamp: "2026-12-01"
+timestamp: "2026-12-07"
 ---
 
 # Source licence matrix
@@ -86,6 +86,7 @@ Generated from the live registry. The OpenCheck `/license-matrix` API endpoint a
 | RÚZ Slovakia (`ruz_slovakia`) | `CC0-1.0` | yes | no | no |
 | SEC EDGAR (Schedule 13D/13G) (`sec_edgar`) | `Public Domain` | yes | no | no |
 | AJPES — Slovenian Business Register (PRS) (`si_prs`) | `CC-BY-4.0` | yes | yes | no |
+| SII company lists and Registro de Empresas y Sociedades (Chile) (`sii_chile`) | `SII-Public-Information` | conditional | yes | no |
 | Sirene — INSEE register of legal units (France), with the RNA (`sirene`) | `Licence Ouverte / Open Licence 2.0` | yes | yes | no |
 | Sudski registar — Croatian Court Register (`sudreg_croatia`) | `HR-OpenData` | yes | yes | no |
 | Florida Division of Corporations (Sunbiz) (`sunbiz_florida`) | `FL-Public-Records` | yes | no | no |

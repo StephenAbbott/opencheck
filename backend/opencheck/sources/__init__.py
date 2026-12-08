@@ -68,6 +68,7 @@ from .si_prs import SiPrsAdapter
 from .nta_japan import NtaJapanAdapter
 from .registro_sociedades_argentina import RegistroSociedadesArgentinaAdapter
 from .oece_rnp import OeceRnpAdapter
+from .sii_chile import SiiChileAdapter
 from .sunbiz_florida import SunbizFloridaAdapter
 from .krs_poland import KrsPolandAdapter
 from .kvk import KvKAdapter
@@ -148,6 +149,7 @@ REGISTRY: dict[str, SourceAdapter] = {
     "nta_japan": NtaJapanAdapter(),
     "registro_sociedades_argentina": RegistroSociedadesArgentinaAdapter(),
     "oece_rnp": OeceRnpAdapter(),
+    "sii_chile": SiiChileAdapter(),
     "sunbiz_florida": SunbizFloridaAdapter(),
     "krs_poland": KrsPolandAdapter(),
     "kvk": KvKAdapter(),

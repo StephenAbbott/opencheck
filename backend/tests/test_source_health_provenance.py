@@ -265,6 +265,7 @@ def test_the_warm_up_script_writes_where_requires_files_looks() -> None:
         "nta_japan": PROBES["nta_japan"].requires_files,
         "registro_sociedades_argentina": PROBES["registro_sociedades_argentina"].requires_files,
         "oece_rnp": PROBES["oece_rnp"].requires_files,
+        "sii_chile": PROBES["sii_chile"].requires_files,
         "estma": PROBES["estma"].requires_files,
         # Two tiers, one source (Phase 330): the probe deliberately declares
         # no required file — without the index the page answers, and that is
