@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 704** — Wikidata people and companies labelled only in Wikidata's all-languages "mul" label now carry their name.
+**Latest: Phase 705** — A documentation page now maps OpenCheck's exports and dataset releases to the graph databases, graph IDEs, SPARQL stores and analysis tools that read them.
 
 → [Full development history](docs/status.md)
 
