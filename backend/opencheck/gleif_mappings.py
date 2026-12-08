@@ -90,6 +90,14 @@ class MappingSpec:
     cadence_days: float
     #: Values are upper-cased (codes) or kept as filed (OpenCorporates ids).
     upper: bool = True
+    #: A third column some files carry about each pair (upper-cased header),
+    #: kept in the ``details`` table — Open Supply Hub's entity level.
+    detail_column: str | None = None
+    #: The values the detail may take, exactly as filed; any other skips the row.
+    detail_values: tuple[str, ...] = ()
+    #: ``False`` when the live record carries the ids in a shape the table
+    #: cannot rebuild: ``fill_attributes`` then never writes the attribute.
+    fills_record: bool = True
 
     @property
     def max_age_days(self) -> float:
@@ -129,6 +137,17 @@ SPECS: dict[str, MappingSpec] = {
             licence=None, cadence_days=31,
         ),
         MappingSpec(
+            kind="osid-lei", column="OPENSUPPLYHUBID", attribute="openSupplyHub", multi=True,
+            pattern=r"^[A-Z]{2}[0-9]{7}[0-9A-Z]{6}$",
+            publisher="Open Supply Hub, with GLEIF",
+            licence=None, cadence_days=31,
+            detail_column="OPENSUPPLYHUBENTITYLEVEL", detail_values=("Site", "Parent"),
+            # The live record carries ``[{osid, entityLevel}]`` with the level
+            # null (8 Dec 2026); the file is the only source of the level, and
+            # the record is never filled from it.
+            fills_record=False,
+        ),
+        MappingSpec(
             kind="permid-lei", column="PERMID", attribute="permid", multi=False,
             pattern=r"^[0-9]{1,19}$", publisher="LSEG (certified by GLEIF)",
             licence=None, cadence_days=7,
@@ -141,6 +160,9 @@ CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT) WITHOUT ROWID;
 CREATE TABLE pairs (lei TEXT NOT NULL, value TEXT NOT NULL, PRIMARY KEY (lei, value)) WITHOUT ROWID;
 """
 _REVERSE_INDEX = "CREATE INDEX pairs_value ON pairs (value)"
+#: Only for a spec with a ``detail_column``; other tables never carry it, so
+#: their schema (and ``SCHEMA_VERSION``) is unchanged.
+_DETAILS = "CREATE TABLE details (lei TEXT NOT NULL, value TEXT NOT NULL, detail TEXT NOT NULL, PRIMARY KEY (lei, value)) WITHOUT ROWID"
 
 
 class MappingBuildError(Exception):
@@ -212,14 +234,18 @@ def build_table(
     try:
         conn.executescript("PRAGMA journal_mode=OFF; PRAGMA synchronous=OFF;")
         conn.executescript(_SCHEMA)
+        if spec.detail_column:
+            conn.execute(_DETAILS)
         rows = _open_rows(source)
         header = [h.strip().upper() for h in next(rows, [])]
-        if header[:2] != ["LEI", spec.column]:
+        expected = ["LEI", spec.column] + ([spec.detail_column] if spec.detail_column else [])
+        if header[: len(expected)] != expected:
             raise MappingBuildError(f"unexpected header {header[:4]!r}")
         batch: list[tuple[str, str]] = []
+        details: list[tuple[str, str, str]] = []
         skipped = staged = 0
         for row in rows:
-            if len(row) < 2:
+            if len(row) < len(expected):
                 skipped += 1
                 continue
             lei = row[0].strip().upper()
@@ -229,14 +255,24 @@ def build_table(
             if not _LEI_RE.match(lei) or not value_re.match(value):
                 skipped += 1
                 continue
+            if spec.detail_column:
+                detail = row[2].strip()
+                if detail not in spec.detail_values:
+                    skipped += 1
+                    continue
+                details.append((lei, value, detail))
             batch.append((lei, value))
             if len(batch) >= _BATCH:
                 conn.executemany("INSERT OR IGNORE INTO pairs VALUES (?, ?)", batch)
+                conn.executemany("INSERT OR IGNORE INTO details VALUES (?, ?, ?)", details)
                 staged += len(batch)
                 batch.clear()
+                details.clear()
         if batch:
             conn.executemany("INSERT OR IGNORE INTO pairs VALUES (?, ?)", batch)
             staged += len(batch)
+        if details:
+            conn.executemany("INSERT OR IGNORE INTO details VALUES (?, ?, ?)", details)
         if staged == 0:
             raise MappingBuildError("the file holds no rows")
         conn.execute(_REVERSE_INDEX)
@@ -366,6 +402,28 @@ def values_for(kind: str, lei: str) -> list[str] | None:
     return [r[0] for r in rows]
 
 
+def pairs_with_detail(kind: str, lei: str) -> list[tuple[str, str]] | None:
+    """``(value, detail)`` for every pair of ``lei``, sorted by value — or
+    ``None`` when there is no usable table or the mapping carries no detail.
+    ``[]`` says only that the file publishes no pair for the LEI."""
+    spec = SPECS.get(kind)
+    if spec is None or not spec.detail_column:
+        return None
+    held = _conn(kind)
+    if held is None:
+        return None
+    try:
+        with _SHARED_LOCK:
+            rows = held[0].execute(
+                "SELECT value, detail FROM details WHERE lei = ? ORDER BY value",
+                (lei.strip().upper(),),
+            ).fetchall()
+    except sqlite3.Error as exc:
+        log.warning("gleif_mappings: detail read of %s failed: %s", kind, exc)
+        return None
+    return [(r[0], r[1]) for r in rows]
+
+
 def leis_for(kind: str, value: str) -> list[str] | None:
     """The LEIs a mapping pairs with ``value``, sorted — or ``None`` when
     there is no usable table."""
@@ -396,7 +454,7 @@ def single_value(kind: str, lei: str) -> str | None:
 
 def file_backed_attributes() -> tuple[str, ...]:
     """The Level 1 attributes a mapping file can supply."""
-    return tuple(spec.attribute for spec in SPECS.values())
+    return tuple(spec.attribute for spec in SPECS.values() if spec.fills_record)
 
 
 def _absent(value: Any) -> bool:
@@ -413,7 +471,7 @@ def fill_attributes(attrs: dict[str, Any], lei: str) -> list[str]:
     """
     filled: list[str] = []
     for spec in SPECS.values():
-        if not _absent(attrs.get(spec.attribute)):
+        if not spec.fills_record or not _absent(attrs.get(spec.attribute)):
             continue
         if spec.multi:
             values = values_for(spec.kind, lei)
@@ -430,7 +488,9 @@ def fill_attributes(attrs: dict[str, Any], lei: str) -> list[str]:
 
 def covers_attribute(attribute: str) -> bool:
     """A usable table can answer for this Level 1 attribute."""
-    return any(s.attribute == attribute and usable(s.kind) for s in SPECS.values())
+    return any(
+        s.attribute == attribute and s.fills_record and usable(s.kind) for s in SPECS.values()
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -611,6 +671,7 @@ __all__ = [
     "file_backed_attributes",
     "fill_attributes",
     "leis_for",
+    "pairs_with_detail",
     "read_meta",
     "refresh_loop",
     "reset_connection",

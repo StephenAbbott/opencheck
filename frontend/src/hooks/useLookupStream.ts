@@ -14,6 +14,7 @@ import type {
   OpenAlephScreeningMatch,
   PossiblySameEntity,
   PrimaryListing,
+  ProductionLocationsPayload,
   RiskSignal,
   SourceHit,
   SourceLiveness,
@@ -66,6 +67,9 @@ export function useLookupStream() {
   // Phase 336: institutional shareholders from Form 13F, as the `form13f`
   // event carried it — frozen with the run, so a saved report replays it.
   const [form13f, setForm13f] = useState<Form13fPayload | null>(null);
+  // The Open Supply Hub ticket: production locations from GLEIF's OS ID file,
+  // frozen with the run like `form13f`.
+  const [productionLocations, setProductionLocations] = useState<ProductionLocationsPayload | null>(null);
   const [registerRecord, setRegisterRecord] = useState<RegisterRecord | null>(null);
   const [knowabilityChain, setKnowabilityChain] = useState<KnowabilityChain | null>(null);
   // Phase 339: integrated ownership along the path, frozen with the run.
@@ -178,6 +182,7 @@ export function useLookupStream() {
     setDisclosureStatus(null);
     setPrimaryListing(null);
     setForm13f(null);
+    setProductionLocations(null);
     setRegisterRecord(null);
     setRiskSignals([]);
     setDegradedSources([]);
@@ -268,6 +273,7 @@ export function useLookupStream() {
       onDisclosureStatus: (e) => setDisclosureStatus(e),
       onListing: (e) => setPrimaryListing(e),
       onForm13f: (e) => setForm13f(e),
+      onProductionLocations: (e) => setProductionLocations(e),
       onRiskSignals: (e) => {
         setRiskSignals(e.signals);
         setDegradedSources(e.degraded_sources ?? []);
@@ -318,6 +324,7 @@ export function useLookupStream() {
     knowability,
     primaryListing,
     form13f,
+    productionLocations,
     registerRecord,
     knowabilityChain,
     integratedOwnership,

@@ -111,6 +111,10 @@ const ApiPage = lazyNamedWithRetry(() => import("./components/ApiPage"), "ApiPag
 const BehindTheScenesPage = lazyNamedWithRetry(() => import("./components/BehindTheScenesPage"), "BehindTheScenesPage");
 const FeaturesPage = lazyNamedWithRetry(() => import("./components/FeaturesPage"), "FeaturesPage");
 const EsgPanel = lazyNamedWithRetry(() => import("./components/cdd/EsgPanel"), "EsgPanel");
+const ProductionLocationsCard = lazyNamedWithRetry(
+  () => import("./components/cdd/ProductionLocationsCard"),
+  "ProductionLocationsCard",
+);
 
 /** A page reached from the header or footer: its own chunk, inside a boundary
  *  so a chunk that fails to load says so here rather than blanking the app. */
@@ -168,6 +172,7 @@ export default function App() {
     knowability,
     primaryListing,
     form13f,
+    productionLocations,
     registerRecord,
     knowabilityChain,
     integratedOwnership,
@@ -1511,6 +1516,13 @@ export default function App() {
                       : "No emissions or asset records were published about this company by the sources checked. That is an absence of records, not a finding about its emissions."}
                   </p>
                 </PanelSection>
+              )}
+              {productionLocations && (
+                <PanelBoundary label="production locations" kind="part" compact>
+                  <Suspense fallback={<PanelLoading label="production locations" />}>
+                    <ProductionLocationsCard payload={productionLocations} />
+                  </Suspense>
+                </PanelBoundary>
               )}
             </PanelCard>
           </div>

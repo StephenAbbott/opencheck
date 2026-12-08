@@ -59,6 +59,7 @@ Aggregate post-search synthesis for a single subject.
 | `disclosure_status` | `dict[str, Any] \| None` | `None` | What each source says about the subject's owners — one normalised value per source (`opencheck.disclosure`): `sources[<id>]` with `values` and `entries` (`value`, `covers`, `count`, `details`, `reasons`), `not_covered` and `as_of`. Folded from the `disclosure_status` event as recorded. Describes; raises nothing. |
 | `listing` | `dict[str, Any] \| None` | `None` | The subject's primary stock-exchange listing (Phase 236), from LSEG PermID: `status` ("listed" / "not_listed" / "unavailable"), `quote` (ticker, MIC, RIC, security name, PermID ids), `exchange` (name + country, or None for a venue OpenCheck has no name for), `link` (a verified venue page, or None) and `as_of` — as the `listing` stream event carried it, frozen at run time (`opencheck.listing`). "unavailable" carries `reason` and a secret-scrubbed `detail` and is never "not listed" nor a degraded source. None when no PermID key is configured, or for a payload recorded before this field existed. |
 | `form13f` | `dict[str, Any] \| None` | `None` | Institutional shareholders from SEC Form 13F (Phase 334): the positions investment managers reported in the company's securities, as the `form13f` stream event carried them, frozen at run time (`opencheck.form13f`). `status` "found" (`securities[]`, each with its top twenty `positions`) or "out_of_date". **Not beneficial ownership**: never in `bods`, never read by a signal or the verdict, never totalled. None when there is no index or no matched security. |
+| `production_locations` | `dict[str, Any] \| None` | `None` | Production locations on Open Supply Hub (the Open Supply Hub ticket): the OS IDs GLEIF and Open Supply Hub's monthly file pairs with the LEI, as the `production_locations` stream event carried them, frozen at run time (`opencheck.production_locations`). Each location is `site` (the LEI is its own legal entity) or `parent` (the company is named as its parent company) — **never ownership**: not in `bods`, never read by a signal or the verdict. None when the file names no location. |
 | `register_record` | `dict[str, Any] \| None` | `None` | The subject's own page on its home register (Phase 296): `source_id`, `register`, `identifier`, `url` and, on an LEI run, `ra_code` — as the anchor event carried it, built from the LEI record's registration authority and number alone (`opencheck.register_links`), so it is present even when that register's adapter did not answer. None when OpenCheck has no per-company address for the register, or for a payload recorded before this field existed. |
 
 #### `RegisterLookupResponse`
@@ -1205,7 +1206,7 @@ Run customer due diligence on a legal entity by its LEI.
 
 Arguments: `lei`, `deepen_top`.
 
-Keys: `lei`, `legal_name`, `jurisdiction`, `summary`, `verdict`, `profile`, `lei_successor`, `knowability`, `integrated_ownership`, `disclosure_status`, `listing`, `institutional_shareholders`, `identifiers`, `derived_identifiers`, `risk_signals`, `degraded_sources`, `sources`, `coverage`, `counts`, `licensing`, `license_notices`, `hint`.
+Keys: `lei`, `legal_name`, `jurisdiction`, `summary`, `verdict`, `profile`, `lei_successor`, `knowability`, `integrated_ownership`, `disclosure_status`, `listing`, `institutional_shareholders`, `production_locations`, `identifiers`, `derived_identifiers`, `risk_signals`, `degraded_sources`, `sources`, `coverage`, `counts`, `licensing`, `license_notices`, `hint`.
 
 On a refused call: `error`, `status`.
 
@@ -1215,7 +1216,7 @@ Run due diligence on a company that has no LEI, by its register number.
 
 Arguments: `scheme`, `id`, `deepen_top`, `name`.
 
-Keys: `lei`, `legal_name`, `jurisdiction`, `summary`, `verdict`, `profile`, `lei_successor`, `knowability`, `integrated_ownership`, `disclosure_status`, `listing`, `institutional_shareholders`, `identifiers`, `derived_identifiers`, `risk_signals`, `degraded_sources`, `sources`, `coverage`, `counts`, `licensing`, `license_notices`, `hint`, `scheme`, `id`.
+Keys: `lei`, `legal_name`, `jurisdiction`, `summary`, `verdict`, `profile`, `lei_successor`, `knowability`, `integrated_ownership`, `disclosure_status`, `listing`, `institutional_shareholders`, `production_locations`, `identifiers`, `derived_identifiers`, `risk_signals`, `degraded_sources`, `sources`, `coverage`, `counts`, `licensing`, `license_notices`, `hint`, `scheme`, `id`.
 
 On a refused call: `error`, `status`.
 

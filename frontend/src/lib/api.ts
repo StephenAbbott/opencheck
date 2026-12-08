@@ -242,6 +242,11 @@ export interface LookupResponse {
    *  `Form13fPayload`. Never ownership. Absent when no security of the
    *  company is in the index, and on payloads recorded before this field. */
   form13f?: Form13fPayload | null;
+  /** Production locations GLEIF and Open Supply Hub pair with the LEI (the
+   *  Open Supply Hub ticket) — see `ProductionLocationsPayload`. Never
+   *  ownership. Absent when the file names no location for the LEI, and on
+   *  payloads recorded before this field. */
+  production_locations?: ProductionLocationsPayload | null;
   bods: Record<string, unknown>[];
   bods_issues: string[];
   license_notices: { source_id: string; hit_id: string; notice: string }[];
@@ -317,6 +322,30 @@ export interface Form13fSecurity {
     basis: string;
   } | null;
   positions: Form13fPosition[];
+}
+
+/** One OS ID in the `production_locations` event. `level` "site": the LEI
+ *  is the location's own legal entity; "parent": Open Supply Hub names the
+ *  company as the location's parent company. */
+export interface ProductionLocation {
+  os_id: string;
+  level: "site" | "parent";
+  url: string;
+}
+
+/** The `production_locations` event (the Open Supply Hub ticket): the OS IDs
+ *  GLEIF's OS ID to LEI file pairs with the LEI, frozen with the run. Context
+ *  only — never ownership, never the graph, never a signal. */
+export interface ProductionLocationsPayload {
+  status: "found";
+  total: number;
+  site: number;
+  parent: number;
+  locations: ProductionLocation[];
+  file_name: string | null;
+  as_of: string | null;
+  source_url: string;
+  summary: string | null;
 }
 
 /** The `form13f` event (Phase 334): the institutional investment managers
@@ -2148,6 +2177,7 @@ export type LookupStreamHandlers = {
   onDisclosureStatus?: (e: DisclosureStatusPayload) => void;
   onListing?: (e: PrimaryListing) => void;
   onForm13f?: (e: Form13fPayload) => void;
+  onProductionLocations?: (e: ProductionLocationsPayload) => void;
   onDone?: (e: LookupStreamDoneEvent) => void;
   /** Called on both backend "error" events and EventSource network errors. */
   onError?: (detail: string) => void;
@@ -2188,6 +2218,7 @@ export const LOOKUP_EVENT_HANDLERS = {
   disclosure_status: "onDisclosureStatus",
   listing: "onListing",
   form13f: "onForm13f",
+  production_locations: "onProductionLocations",
 } as const satisfies Record<string, keyof LookupStreamHandlers>;
 
 type LookupDataHandlerKey = (typeof LOOKUP_EVENT_HANDLERS)[keyof typeof LOOKUP_EVENT_HANDLERS];
