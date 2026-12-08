@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 705** — A documentation page now maps OpenCheck's exports and dataset releases to the graph databases, graph IDEs, SPARQL stores and analysis tools that read them.
+**Latest: Phase 706** — The weekly BODS quality sweep now keeps each source's dating figures in its history and reports which sources' share of statements dated by the retrieval day rose or fell since the last run.
 
 → [Full development history](docs/status.md)
 

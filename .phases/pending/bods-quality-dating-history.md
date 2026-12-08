@@ -1,6 +1,0 @@
----
-title: The BODS quality sweep keeps each run's per-source dating table and names the sources whose retrieval-dated share moved.
-readme: The weekly BODS quality sweep now keeps each source's dating figures in its history and reports which sources' share of statements dated by the retrieval day rose or fell since the last run.
-tests: backend +2
----
-The weekly triage of 8 Dec 2026 could not say whether any source's share of statements dated by the retrieval day had risen, because `bods-quality-history.json` kept only per-class counts and the diff compared findings alone. `bods_quality.diff` now carries `dating` (`dating_movement`): every source whose share moved by `DATING_SHIFT_POINTS` (10) percentage points or more, as `rose` and `fell` with the counts behind each share, plus the sources that published statements on one side only. The Markdown report lists them under "Since the last published run". The history entry is built by `history_entry` / `append_history` in the module, which the workflow now calls instead of an inline script, and each run's line carries the dating table; a history written before this keeps its older lines as they were. A rise is the one to read: a source sliding back towards dating every statement the day it was read. No check changed and nothing fails on a movement.
