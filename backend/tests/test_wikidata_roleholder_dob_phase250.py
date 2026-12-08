@@ -112,4 +112,4 @@ def test_roleholder_cache_key_is_versioned() -> None:
     # every entity re-ask rather than wait out the cache.
     import inspect
 
-    assert "roleholders-v2/" in inspect.getsource(wikidata.WikidataAdapter)
+    assert "roleholders-v3/" in inspect.getsource(wikidata.WikidataAdapter)

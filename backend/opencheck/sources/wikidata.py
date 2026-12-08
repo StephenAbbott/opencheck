@@ -80,7 +80,7 @@ WHERE {
   BIND(wd:%(qid)s AS ?qid)
   OPTIONAL {
     ?qid rdfs:label ?label
-    FILTER(LANG(?label) IN ("en", "de", "fr", "es", "pt", "ru", "uk", "el", "zh", "ar"))
+    FILTER(LANG(?label) IN ("en", "mul", "de", "fr", "es", "pt", "ru", "uk", "el", "zh", "ar"))
     BIND(LANG(?label) AS ?labelLang)
   }
   OPTIONAL { ?qid schema:description ?description FILTER(LANG(?description) = "en") }
@@ -107,7 +107,7 @@ WHERE {
   OPTIONAL { ?qid wdt:P571 ?inception }
   OPTIONAL { ?qid wdt:P749 ?parentOrg }
   OPTIONAL { ?qid wdt:P127 ?ownedBy }
-  SERVICE wikibase:label { bd:serviceParam wikibase:language "en" }
+  SERVICE wikibase:label { bd:serviceParam wikibase:language "en,mul" }
 }
 """
 
@@ -157,7 +157,7 @@ SELECT ?roleLabel ?person ?personLabel ?start ?dob ?dobPrecision WHERE {
     ?dobNode wikibase:timeValue ?dob ; wikibase:timePrecision ?dobPrecision .
     FILTER(?dobRank != wikibase:DeprecatedRank)
   }
-  SERVICE wikibase:label { bd:serviceParam wikibase:language "en" }
+  SERVICE wikibase:label { bd:serviceParam wikibase:language "en,mul" }
 }
 """
 
@@ -188,7 +188,7 @@ WHERE {
     OPTIONAL { ?ref pr:P854 ?refUrl }
     OPTIONAL { ?ref pr:P813 ?retrieved }
   }
-  SERVICE wikibase:label { bd:serviceParam wikibase:language "en" }
+  SERVICE wikibase:label { bd:serviceParam wikibase:language "en,mul" }
 }
 """
 
@@ -757,7 +757,7 @@ class WikidataAdapter(SourceAdapter):
         SPARQL round-trip rather than two sequential ones.
         """
         qid = hit_id.strip().upper()
-        cache_key = f"{_CACHE_NS}/fetch/{qid}"
+        cache_key = f"{_CACHE_NS}/fetch-v2/{qid}"
         if not self.info.live_available and not self._cache.has(cache_key):
             return {"source_id": self.id, "hit_id": hit_id, "is_stub": True}
 
@@ -774,11 +774,11 @@ class WikidataAdapter(SourceAdapter):
         main_query = _FETCH_QUERY % {"qid": qid}
         rh_query   = _ROLEHOLDER_QUERY % {"qid": qid}
         own_query  = _OWNERSHIP_QUERY % {"qid": qid}
-        rh_cache_key  = f"{_CACHE_NS}/roleholders-v2/{qid}"
+        rh_cache_key  = f"{_CACHE_NS}/roleholders-v3/{qid}"
         # v2 (Phase 240): the payload now carries statement ids, P580/P582
         # dates and owner countries. A cached v1 payload has none of them and
         # would keep serving Equinor its three concurrent 67% holders.
-        own_cache_key = f"{_CACHE_NS}/ownership-v2/{qid}"
+        own_cache_key = f"{_CACHE_NS}/ownership-v3/{qid}"
 
         # Run all three SPARQL queries concurrently — roleholders (P169/P488…)
         # and controlling owners (P127/P749) are separate queries because they
@@ -849,7 +849,7 @@ class WikidataAdapter(SourceAdapter):
         qid = hit_id.strip().upper()
         if not qid.startswith("Q") or not qid[1:].isdigit():
             return []
-        cache_key = f"{_CACHE_NS}/ownership-v2/{qid}"
+        cache_key = f"{_CACHE_NS}/ownership-v3/{qid}"
         if not self.info.live_available and not self._cache.has(cache_key):
             return []
         payload = await self._sparql(_OWNERSHIP_QUERY % {"qid": qid}, cache_key=cache_key)
@@ -1183,10 +1183,17 @@ def _summarise_bindings(qid: str, bindings: list[dict[str, Any]]) -> dict[str, A
     # etc. The mapper uses this to choose entityStatement vs personStatement.
     is_entity = bool(instance_of) and not is_person
 
-    # Prefer the English label for display; any other captured language is
-    # surfaced via ``labels`` and mapped to alternateNames downstream.
+    # Prefer the English label for display, then Wikidata's "mul" label
+    # (the default for all languages, which Wikidata now uses in place of an
+    # identical en/de/fr… label: Marschall Runge, Q105798427, a director of
+    # Eli Lilly, has a "mul" label only and read as his Q-id until 8 Dec
+    # 2026). Any other captured language is surfaced via ``labels`` and
+    # mapped to alternateNames downstream.
     if labels:
-        label = labels.get("en") or label or next(iter(labels.values()))
+        label = (
+            labels.get("en") or labels.get("mul") or label
+            or next(iter(labels.values()))
+        )
     return {
         "qid": qid,
         "label": label,

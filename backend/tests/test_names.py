@@ -661,6 +661,25 @@ def test_wikidata_summary_captures_multilingual_labels():
     assert langs == {"ru": "Газпром", "en": "Gazprom", "el": "Γκαζπρόμ"}
 
 
+def test_wikidata_summary_reads_the_mul_label_when_there_is_no_english_one():
+    """Wikidata's "mul" label stands for every language. Marschall Runge
+    (Q105798427), an Eli Lilly director, carries only that one, and read as
+    his Q-id until 8 Dec 2026, so he was screened under "Q105798427"."""
+    rows = [_label_row("Marschall Stevens Runge", "mul"), _label_row("Маршалл Рунге", "ru")]
+    summary = _summarise_bindings("Q105798427", rows)
+    assert summary["label"] == "Marschall Stevens Runge"
+    both = [_label_row("Gazprom", "mul"), _label_row("Gazprom PJSC", "en")]
+    assert _summarise_bindings("Q102180", both)["label"] == "Gazprom PJSC"
+
+
+def test_every_wikidata_label_query_falls_back_to_mul():
+    from opencheck.sources import wikidata
+
+    source = __import__("inspect").getsource(wikidata)
+    assert source.count('wikibase:language "en,mul"') == 3
+    assert 'wikibase:language "en" }' not in source
+
+
 def test_wikidata_summary_single_language_unchanged():
     # Old-shape fixtures (label rows without labelLang) still work.
     rows = [{
