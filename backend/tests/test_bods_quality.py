@@ -317,6 +317,43 @@ def test_the_diff_is_per_check_and_source_against_the_published_report():
     assert bq.diff(report, None) == {"available": False}
 
 
+def test_the_diff_names_sources_whose_retrieval_dated_share_moved():
+    prev = {"generated_at": "2026-11-30T23:00:00Z", "totals": {"by_check_source": {}}, "dating": {
+        "ny_dos": {"statements": 10, "dated_by_retrieval": 0},
+        "brreg": {"statements": 50, "dated_by_retrieval": 40},
+        "gleif": {"statements": 400, "dated_by_retrieval": 0},
+        "kvk": {"statements": 1, "dated_by_retrieval": 1},
+    }}
+    report = {"subjects": [], "dating": {
+        "ny_dos": {"statements": 10, "dated_by_retrieval": 10},
+        "brreg": {"statements": 54, "dated_by_retrieval": 2},
+        "gleif": {"statements": 445, "dated_by_retrieval": 4},
+        "ccni": {"statements": 71, "dated_by_retrieval": 71},
+    }}
+    dm = bq.diff(report, prev)["dating"]
+    assert dm["rose"] == {"ny_dos": ["0/10", "10/10"]}
+    assert dm["fell"] == {"brreg": ["40/50", "2/54"]}
+    assert "gleif" not in dm["rose"]  # under a point: noise, not a movement
+    assert dm["new_sources"] == ["ccni"] and dm["gone_sources"] == ["kvk"]
+    md = bq.render_markdown({
+        "generated_at": "2026-12-07T23:00:00Z", "base_url": "x", "subjects": [],
+        "dating": report["dating"], "diff": bq.diff(report, prev),
+    })
+    assert "`ny_dos` 0/10→10/10" in md and "Sources absent this run: `kvk`" in md
+
+
+def test_the_history_keeps_each_runs_dating_table():
+    report = {"generated_at": "2026-12-07T23:19:46Z", "commit": "26fad07", "subjects": [],
+              "dating": {"gleif": {"statements": 445, "dated_by_retrieval": 0}}}
+    old = {"runs": [{"generated_at": f"2026-0{i % 9 + 1}-01T00:00:00Z"} for i in range(30)]
+           + [{"generated_at": "2026-12-07T23:19:46Z", "fail": 9}]}
+    out = bq.append_history(old, report)
+    assert len(out["runs"]) == 26
+    last = out["runs"][-1]
+    assert last["dating"] == report["dating"] and last["fail"] == 0 and last["commit"] == "26fad07"
+    assert sum(r["generated_at"] == report["generated_at"] for r in out["runs"]) == 1
+
+
 # ---------------------------------------------------------------------------
 # The defects the first production run found
 # ---------------------------------------------------------------------------
@@ -396,6 +433,7 @@ def test_the_workflow_runs_the_sweep_and_publishes_the_data_slot():
     assert "TAG=bods-quality-latest" in wf
     assert "bods-quality.json bods-quality.md bods-quality-history.json" in wf
     assert "continue-on-error: true" in wf  # report first, fail last
+    assert "append_history" in wf  # the history carries the dating table
     for line in wf.splitlines():
         if line.strip().startswith("- uses:"):
             ref = line.split("@", 1)[1].split()[0]

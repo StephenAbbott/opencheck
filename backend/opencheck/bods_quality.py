@@ -110,7 +110,9 @@ Per source, the report also carries the shape of its dating — how many
 statements, how many carry ``retrievedAt``, how many are dated by the
 retrieval day, how many distinct ``statementDate`` values — because "every
 statement dated the day it was read" is the signature this whole line of work
-removes, and it is a number to watch rather than a rule to fail.
+removes, and it is a number to watch rather than a rule to fail. The diff
+names every source whose retrieval-dated share moved by ``DATING_SHIFT_POINTS``
+or more, and the history keeps the table for every run (``history_entry``).
 
 Week over week
 --------------
@@ -819,7 +821,82 @@ def diff(report: Mapping[str, Any], previous: Mapping[str, Any] | None) -> dict[
         "new": {k: now[k] for k in keys if k in now and k not in before},
         "resolved": {k: before[k] for k in keys if k in before and k not in now},
         "changed": {k: [before[k], now[k]] for k in keys if k in now and k in before and now[k] != before[k]},
+        "dating": dating_movement(report.get("dating") or {}, previous.get("dating") or {}),
     }
+
+
+#: A source's share of statements dated by the retrieval day moving by at
+#: least this many percentage points between two runs is reported. Live
+#: sources' statement counts vary week to week, so a smaller move is noise.
+DATING_SHIFT_POINTS = 10
+
+
+def _retrieval_share(row: Mapping[str, Any]) -> float | None:
+    n = int(row.get("statements") or 0)
+    if not n:
+        return None
+    return 100.0 * int(row.get("dated_by_retrieval") or 0) / n
+
+
+def dating_movement(
+    now: Mapping[str, Mapping[str, Any]], before: Mapping[str, Mapping[str, Any]]
+) -> dict[str, Any]:
+    """Per source, how its share of statements dated by the retrieval day
+    moved since the last published run.
+
+    ``rose`` is the one to read: a source sliding back towards "every
+    statement dated the day it was read" (the dates audit's signature).
+    Each entry is ``[before, now]`` as ``"dated_by_retrieval/statements"``
+    pairs, so the counts behind a share stay visible. Sources present on
+    one side only are listed by id: a source that published nothing this
+    week has no share to compare, which is not the same as no change.
+    """
+    rose: dict[str, list[str]] = {}
+    fell: dict[str, list[str]] = {}
+    for sid in sorted(set(now) & set(before)):
+        a, b = _retrieval_share(before[sid]), _retrieval_share(now[sid])
+        if a is None or b is None or abs(b - a) < DATING_SHIFT_POINTS:
+            continue
+        pair = [
+            f"{before[sid].get('dated_by_retrieval', 0)}/{before[sid].get('statements', 0)}",
+            f"{now[sid].get('dated_by_retrieval', 0)}/{now[sid].get('statements', 0)}",
+        ]
+        (rose if b > a else fell)[sid] = pair
+    return {
+        "rose": rose,
+        "fell": fell,
+        "new_sources": sorted(set(now) - set(before)),
+        "gone_sources": sorted(set(before) - set(now)),
+    }
+
+
+def history_entry(report: Mapping[str, Any]) -> dict[str, Any]:
+    """One run's line in ``bods-quality-history.json``: the per-class counts
+    and, since 8 Dec 2026, the per-source dating table, so a source's
+    retrieval-dated share can be followed over the 26 runs kept."""
+    t = report.get("totals") or totals(report)
+    return {
+        "generated_at": report.get("generated_at"),
+        "commit": report.get("commit"),
+        "fail": t["fail"],
+        "warn": t["warn"],
+        "statements": t["statements"],
+        "by_check_source": t["by_check_source"],
+        "dating": dict(report.get("dating") or {}),
+    }
+
+
+def append_history(
+    history: Mapping[str, Any] | None, report: Mapping[str, Any], *, keep: int = 26
+) -> dict[str, Any]:
+    """The history with this run appended (a re-published run replaces its
+    own line), cut to the last ``keep`` runs."""
+    runs = [
+        r for r in (history or {}).get("runs", [])
+        if r.get("generated_at") != report.get("generated_at")
+    ]
+    runs.append(history_entry(report))
+    return {"runs": runs[-keep:]}
 
 
 def failed(report: Mapping[str, Any]) -> bool:
@@ -858,6 +935,20 @@ def render_markdown(report: Mapping[str, Any], *, examples_per_check: int = 3) -
             "- Changed: "
             + (", ".join(f"`{k}` {a}→{b}" for k, (a, b) in changed.items()) or "none")
         )
+        dm = d.get("dating") or {}
+        if dm:
+            for label, key in (
+                ("Share dated by the retrieval day rose", "rose"),
+                ("Share dated by the retrieval day fell", "fell"),
+            ):
+                items = dm.get(key) or {}
+                lines.append(
+                    f"- {label} (by {DATING_SHIFT_POINTS} points or more): "
+                    + (", ".join(f"`{k}` {a}→{b}" for k, (a, b) in items.items()) or "none")
+                )
+            for label, key in (("Sources new this run", "new_sources"), ("Sources absent this run", "gone_sources")):
+                items = dm.get(key) or []
+                lines.append(f"- {label}: " + (", ".join(f"`{k}`" for k in items) or "none"))
     lines.append("")
 
     lines += ["## Findings by class and source", ""]
