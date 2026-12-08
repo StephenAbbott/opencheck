@@ -395,6 +395,37 @@ def _listing(payload: Any) -> dict[str, Any] | None:
     }
 
 
+#: How many OS IDs the MCP answer lists; the rest are counted.
+PRODUCTION_LOCATIONS_SHOWN = 25
+
+
+def _production_locations(payload: Any) -> dict[str, Any] | None:
+    """``production_locations`` (the Open Supply Hub ticket): the OS IDs
+    GLEIF and Open Supply Hub pair with the LEI, from the frozen field — the
+    first twenty-five — or None when the file names none. Never ownership,
+    never a signal; null says nothing about the company's locations."""
+    from .. import production_locations as pl
+
+    raw = getattr(payload, "production_locations", None)
+    if not isinstance(raw, dict) or not raw.get("locations"):
+        return None
+    locations = raw.get("locations") or []
+    return {
+        "summary": raw.get("summary") or pl.summary(raw),
+        "total": raw.get("total"),
+        "site": raw.get("site"),
+        "parent": raw.get("parent"),
+        "locations": [
+            {"os_id": loc.get("os_id"), "level": loc.get("level"), "url": loc.get("url")}
+            for loc in locations[:PRODUCTION_LOCATIONS_SHOWN]
+        ],
+        "locations_not_shown": max(len(locations) - PRODUCTION_LOCATIONS_SHOWN, 0),
+        "as_of": raw.get("as_of"),
+        "note": pl.NOTE,
+        "attribution": pl.ATTRIBUTION,
+    }
+
+
 def _form13f(payload: Any) -> dict[str, Any] | None:
     """``institutional_shareholders`` (Phase 334): the positions investment
     managers reported on Form 13F in the company's securities, from the
@@ -606,6 +637,9 @@ def shape_lookup(payload: Any) -> dict[str, Any]:
         # Institutional shareholders from SEC Form 13F (Phase 334): positions
         # managers reported, kept apart from ownership. Null when not held.
         "institutional_shareholders": _form13f(payload),
+        # Production locations on Open Supply Hub, from GLEIF's OS ID to LEI
+        # file. Context, never ownership; null says nothing about locations.
+        "production_locations": _production_locations(payload),
         "identifiers": _subject_identifiers(bods, payload.lei),
         "derived_identifiers": payload.derived_identifiers or {},
         "risk_signals": risk,

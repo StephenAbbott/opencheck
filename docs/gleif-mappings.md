@@ -2,7 +2,7 @@
 
 GLEIF publishes the LEI's pairings with other identifier systems as
 keyless files at `https://mapping.gleif.org/api/v2/<kind>/latest` (a JSON
-answer naming a zip that holds a two-column CSV). The live LEI API carries the
+answer naming a zip that holds a two-column CSV; `osid-lei` has three). The live LEI API carries the
 same pairs inline on each Level 1 record (`ocid`, `qcc`, `bic`, `mic`,
 `spglobal`, `permid`, `gem`). OpenCheck keeps each file as a small SQLite
 table (`opencheck/gleif_mappings.py`) so a lookup has those ids when the live
@@ -16,6 +16,7 @@ record is not read.
 | `bic-lei` | `bic` | SWIFT | monthly | SWIFT's licence requires its notice |
 | `mic-lei` | `mic` | SWIFT | monthly | SWIFT's licence requires its notice |
 | `gem-lei` | `gem` | Global Energy Monitor | monthly | ~7k pairs |
+| `osid-lei` | (`openSupplyHub`, not filled) | Open Supply Hub, with GLEIF | monthly | three columns: LEI, OS ID, `Site` / `Parent`. 68,457 pairs on 46,540 LEIs (23 Nov 2026 file). No licence stated. Shown as production locations, never written to the record |
 
 S&P Capital IQ (`spglobal`) has no file (the endpoint answers 401); it is
 only on the live record.
@@ -37,6 +38,22 @@ only on the live record.
   corroborate.
 - **The primary listing** reads the PermID from the table and skips PermID's
   search ([listing](listing.md)).
+- **Production locations (Open Supply Hub).** The `osid-lei` table keeps a
+  third column, the level: `Site` when the LEI is the location's own legal
+  entity, `Parent` when Open Supply Hub names the company as the location's
+  parent company. The live record carries `openSupplyHub[{osid,
+  entityLevel}]` with the level null, so the file is the only source of the
+  level and the table never fills the record (`fills_record=False`). A lookup
+  reads the LEI's pairs into the `production_locations` event
+  (`opencheck/production_locations.py`), frozen with the run, shown as a card
+  on the Climate & ESG tab with each OS ID linked to its Open Supply Hub
+  profile, and on the MCP `opencheck_lookup` answer (the first 25). It is
+  context only: no BODS statement, no identifier (an OS ID names a facility,
+  not the entity), no relationship, no signal, no coverage count. A parent
+  link is never worded as ownership. An LEI the file does not name gets no
+  event, because the file covers about 70,000 of Open Supply Hub's 2.5
+  million locations. Facility names, addresses and sectors need Open Supply
+  Hub's paid API and are not read.
 
 ## Build and refresh
 

@@ -60,6 +60,7 @@ from .. import sanctions_ownership as _sanctions_ownership
 from ..bods.lifecycle import today_iso as _today_iso
 from .. import listing as _listing
 from .. import form13f as _form13f
+from .. import production_locations as _production_locations
 from .. import ra_codes as _ra_codes
 from .. import register_links as _register_links
 from .. import debarment as _debarment
@@ -571,6 +572,14 @@ class ReportResponse(BaseModel):
     #: ownership**: never in ``bods``, never read by a signal or the verdict,
     #: never totalled. None when there is no index or no matched security.
     form13f: dict[str, Any] | None = None
+    #: Production locations on Open Supply Hub (the Open Supply Hub ticket):
+    #: the OS IDs GLEIF and Open Supply Hub's monthly file pairs with the LEI,
+    #: as the ``production_locations`` stream event carried them, frozen at run
+    #: time (``opencheck.production_locations``). Each location is ``site``
+    #: (the LEI is its own legal entity) or ``parent`` (the company is named
+    #: as its parent company) — **never ownership**: not in ``bods``, never
+    #: read by a signal or the verdict. None when the file names no location.
+    production_locations: dict[str, Any] | None = None
     #: The subject's own page on its home register (Phase 296): ``source_id``,
     #: ``register``, ``identifier``, ``url`` and, on an LEI run, ``ra_code`` —
     #: as the anchor event carried it, built from the LEI record's
@@ -2457,6 +2466,17 @@ async def _lookup_pipeline(
         form13f_payload = None
     if form13f_payload is not None:
         yield ("form13f", form13f_payload)
+
+    # Production locations on Open Supply Hub, from GLEIF's OS ID to LEI file
+    # (the Open Supply Hub ticket): a local table read, its own event, read by
+    # the Climate & ESG tab and never by the profile, screens or verdict.
+    try:
+        locations_payload = await asyncio.to_thread(_production_locations.build_payload, ctx.lei)
+    except Exception as exc:  # noqa: BLE001 — never fails a lookup
+        _LOG.warning("production_locations: payload failed for %s: %s", ctx.lei, exc)
+        locations_payload = None
+    if locations_payload is not None:
+        yield ("production_locations", locations_payload)
 
     # The subject's profile, from its own statements across the deepened
     # sources. Its own event rather than a rider on `risk_signals`: it is
