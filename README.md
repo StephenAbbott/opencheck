@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 701** — The Argentine company source now checks names with the same register name gate as every other name-gated register.
+**Latest: Phase 702** — Chilean companies are read from the SII's lists of legal persons and their partners, joined to the Registro de Empresas y Sociedades, with a licence caveat on everything taken from the SII.
 
 → [Full development history](docs/status.md)
 
