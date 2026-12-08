@@ -1,0 +1,6 @@
+---
+title: AI summaries move from Claude Sonnet 4.6 to Sonnet 5.5.
+readme: AI summaries now run on Claude Sonnet 5.5, ahead of Sonnet 4.6's retirement.
+tests: backend +1
+---
+Anthropic took Sonnet 4.6 out of the Claude model picker on 8 Dec 2026 and retired Sonnet 4.5 on 30 Nov; the API still served 4.6, but a move was due before it retires. `DEFAULT_MODEL` in `narrative/summarise.py` and the `OPENCHECK_NARRATIVE_MODEL` default in `config.py` are now `claude-sonnet-5-5` (render.yaml sets no override). Sonnet 5.5 answers 400 to a set `temperature` and to a forced `tool_choice`, so the call drops `temperature` (and `summarise()` its parameter) and sends `tool_choice: auto`; prompt v11 (`2026-12-08-v11`) asks for the `emit_summary` tool in the user message, and a reply without it is still refused as before. Thinking is adaptive on Sonnet 5.5 and counts toward `max_tokens`, so `MAX_TOKENS` is 16000 (was 8000) and `output_config.effort` is `low`. A `refusal` stop is now `NarrativeUnavailable`. Not measured live in the branch (no API key in the build environment): after deploy, run `eval_narrative.py` on the golden packets and check `GET /narrative?lei=253400JT3MQWNDKMJE44` (Rosneft) answers 200 with `prompt_version` `2026-12-08-v11` and at most 12 claims; raise the effort only if the claims read worse.

@@ -20,6 +20,8 @@ import sys
 import types
 from pathlib import Path
 
+import pytest
+
 from opencheck.narrative import EvidencePacket, validate_narrative
 from opencheck.narrative.prompt import (
     MAX_CLAIMS,
@@ -70,7 +72,7 @@ def test_the_tool_schema_carries_the_same_caps():
 
 
 def test_prompt_version_was_bumped_for_the_caps():
-    assert PROMPT_VERSION == "2026-10-15-v10"
+    assert PROMPT_VERSION == "2026-12-08-v11"
     assert prompt_mod.PROMPT_VERSION == summarise_mod.PROMPT_VERSION
 
 
@@ -154,6 +156,12 @@ def test_summarise_sends_the_ceiling_and_reports_output_tokens(monkeypatch):
     result = summarise_mod.summarise(_packet("f1"), api_key="test-key")
     assert sent["max_tokens"] == summarise_mod.MAX_TOKENS
     assert sent["tools"] == [SUMMARY_TOOL]
+    # Sonnet 5.5 answers 400 to a set temperature or a forced tool_choice.
+    assert sent["model"] == "claude-sonnet-5-5"
+    assert "temperature" not in sent
+    assert sent["tool_choice"] == {"type": "auto"}
+    assert sent["output_config"] == {"effort": summarise_mod.EFFORT}
+    assert "emit_summary tool" in sent["messages"][0]["content"]
     assert result.output_tokens == 321
     assert result.prompt_version == PROMPT_VERSION
 
@@ -199,3 +207,9 @@ def test_claims_text_that_is_not_a_list_is_refused():
         summarise_mod._raw_tool_output(
             _Message({"summary": "X.", "claims": "c1: X is a thing", "overall_confidence": "low"})
         )
+
+
+def test_a_refusal_is_no_narrative():
+    msg = types.SimpleNamespace(stop_reason="refusal", content=[])
+    with pytest.raises(summarise_mod.NarrativeUnavailable, match="declined"):
+        summarise_mod._raw_tool_output(msg)

@@ -29,7 +29,7 @@ from .packet import EvidencePacket
 # summaries ran to ~2,250 characters (4-6 sentences of 300-500 characters
 # each) restated again across 16-25 claims, and one run passed the old
 # 4,000-token ceiling.
-PROMPT_VERSION = "2026-10-15-v10"
+PROMPT_VERSION = "2026-12-08-v11"
 
 #: Upper bound on the ``summary`` paragraph. The prompt states it in words:
 #: on 15 Oct 2026 a characters-only cap of 1,200 was overrun by 30-45% on
@@ -204,6 +204,7 @@ def build_user_message(packet: EvidencePacket) -> str:
     payload = packet.model_dump()
     return (
         "Write the compliance summary for this entity using ONLY the evidence "
-        "packet below. Cite fact ids in every claim.\n\n"
+        "packet below. Cite fact ids in every claim. Answer by calling the "
+        "emit_summary tool once; do not reply in plain text.\n\n"
         "```json\n" + json.dumps(payload, indent=2, ensure_ascii=False) + "\n```"
     )
