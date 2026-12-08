@@ -23,7 +23,7 @@ defects in production, fixed in the same phase (below).
 | Checks, diff, report | `backend/opencheck/bods_quality.py` |
 | Runner (CLI) | `backend/scripts/bods_quality.py` |
 | Weekly workflow | `.github/workflows/bods-quality.yml` (Mondays 09:17 UTC + Run workflow) |
-| Published report | `bods-quality-latest` release: `bods-quality.json`, `bods-quality.md`, `bods-quality-history.json` (26 runs of per-class counts) |
+| Published report | `bods-quality-latest` release: `bods-quality.json`, `bods-quality.md`, `bods-quality-history.json` (26 runs of per-class counts and, since 8 Dec 2026, the per-source dating table) |
 | Triage | the weekly Claude scheduled task "OpenCheck BODS quality: weekly triage of the sweep" (Tuesdays, below) |
 | Offline tests | `backend/tests/test_bods_quality.py` |
 
@@ -76,6 +76,14 @@ many carry `retrievedAt`, how many are dated by the retrieval day, and how many
 distinct `statementDate` values they use. A source with every statement dated
 by its retrieval day is the signature the dates audit removed; it is a number
 to watch, not a rule to fail.
+
+Since 8 Dec 2026 the diff also names every source whose share of statements
+dated by the retrieval day **rose** or **fell** by 10 percentage points or more
+since the last published run (`DATING_SHIFT_POINTS`), with the counts behind
+each share, and the sources that published statements on one side only. The
+history file keeps each run's dating table, so a slow drift is visible across
+the 26 runs it holds. A rise is the one to read: a source sliding back towards
+dating every statement the day it was read.
 
 ## Week over week
 

@@ -86,7 +86,8 @@ jobs:
           retention-days: 90
 
       # The release is the data slot the weekly Claude check reads, with a
-      # rolling history of per-class counts so a trend is one file away.
+      # rolling history of per-class counts and per-source dating, so a trend
+      # is one file away.
       - name: Publish the report to the bods-quality-latest release
         if: always() && hashFiles('bods-quality.json') != ''
         env:
@@ -101,22 +102,15 @@ jobs:
               --notes "Data slot for the weekly BODS quality sweep. Assets are replaced every run."
           fi
           gh release download "$TAG" --repo "$REPO" --pattern bods-quality-history.json --dir previous-release 2>/dev/null || true
-          python3 - <<'PY'
-          import json, pathlib
+          # The module needs the backend's dependencies, installed above.
+          uv run --no-sync --project backend python - <<'PY'
+          import json, pathlib, sys
+          sys.path.insert(0, "backend")
+          from opencheck.bods_quality import append_history
           report = json.load(open("bods-quality.json"))
           prev = pathlib.Path("previous-release/bods-quality-history.json")
           history = json.load(open(prev)) if prev.exists() else {"runs": []}
-          runs = [r for r in history.get("runs", []) if r.get("generated_at") != report["generated_at"]]
-          t = report["totals"]
-          runs.append({
-              "generated_at": report["generated_at"],
-              "commit": report.get("commit"),
-              "fail": t["fail"],
-              "warn": t["warn"],
-              "statements": t["statements"],
-              "by_check_source": t["by_check_source"],
-          })
-          history = {"runs": runs[-26:]}
+          history = append_history(history, report)
           pathlib.Path("bods-quality-history.json").write_text(json.dumps(history, indent=1))
           print(f"history: {len(history['runs'])} runs")
           PY
