@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 707** — A new Analyse the data page says which tools read each export format and how far each has been tested, linked from every report's Download data section.
+**Latest: Phase 708** — AI summaries now run on Claude Sonnet 5.5, ahead of Sonnet 4.6's retirement.
 
 → [Full development history](docs/status.md)
 
