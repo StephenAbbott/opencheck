@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 708** — AI summaries now run on Claude Sonnet 5.5, ahead of Sonnet 4.6's retirement.
+**Latest: Phase 709** — The Climate & ESG tab lists the production locations GLEIF and Open Supply Hub link to a company's LEI, each linked to its Open Supply Hub profile.
 
 → [Full development history](docs/status.md)
 
