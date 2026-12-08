@@ -13,6 +13,9 @@ database can use them without a live server behind them.
 | [`meip-bods-2024`](https://github.com/StephenAbbott/opencheck/releases/tag/meip-bods-2024) | The OECD-UNSD MEIP Global Register (31 Dec 2024) as the OECD's own BODS v0.4, packed as the `meip` source's SQLite (Phase 208) | SQLite | OECD terms (attribution) |
 | `dataset-azerbaijani-laundromat-<stamp>` | The companies and banks named in the OCCRP *Azerbaijani Laundromat* wire transfers, as curated in [DerwenAI/azeri_laverie](https://github.com/DerwenAI/azeri_laverie), run through OpenCheck's pipeline (Phase 288) | BODS JSONL · NQuads · FollowTheMoney · Senzing · Neo4j CSV · Relate `.rl.gz` · Rete `.rete` (experimental) · `dataset-card.json` · subjects table · signals | **Non-commercial** — the bundle carries CC-BY-NC sources (OpenSanctions, EveryPolitician); see its `LICENSES.md` |
 
+Which tool reads which of these files, and how far each path has been
+tested, is in [analysing-opencheck-data.md](analysing-opencheck-data.md).
+
 Operational assets (`psc-graph-latest`, `entity-pages-latest`, `securities-index`,
 `chilecompra-index`, `find-tender-index`, `austender-index`, `mtender-index`, `mtender-harvest`, `prozorro-index`, `prozorro-harvest`, `compras-gov-br-index`, `source-health-latest`, `findings-regression-latest`) are
 also release assets, but they are the service's own working files, refreshed by
