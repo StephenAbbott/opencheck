@@ -51,6 +51,7 @@ const ROUTES = [
   { path: "/changelog", name: "changelog" },
   { path: "/batch", name: "batch" },
   { path: "/changes", name: "changes" },
+  { path: "/analyse", name: "analyse" },
 ] as const;
 
 /**

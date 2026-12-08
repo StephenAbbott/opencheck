@@ -12,6 +12,7 @@ import {
 import { LIVE_DOWNLOADS, SAVED_DOWNLOADS } from "../../lib/savedReport";
 import { Chip, SectionHeading, type ChipTone } from "../ui";
 import { DATA_SECTION_ID } from "./ExportMenu";
+import { analyseHref, cardForFormat } from "../../lib/analyse";
 
 /**
  * Download data — the export surface (v2).
@@ -369,6 +370,15 @@ export function ExportPanel({
 
           <p className="text-oo-small text-oo-muted leading-[1.6] max-w-[70ch]">
             {BLURB[format]}
+          </p>
+
+          {/* Which tool reads this file: /analyse, landing on the format's
+              card (lib/analyse.ts). A plain link — the page is its own view. */}
+          <p className="text-oo-small text-oo-ink leading-[1.6] max-w-[70ch] bg-oo-soft border border-oo-softBorder rounded-oo px-3.5 py-2.5">
+            <span className="font-bold">Opens in</span> {cardForFormat(format).opensIn}.{" "}
+            <a href={analyseHref(format)} className="text-oo-blue underline underline-offset-2 hover:text-oo-burst">
+              Which tools read this file, and how far each is tested
+            </a>
           </p>
 
           <div className="flex items-center flex-wrap gap-3">
