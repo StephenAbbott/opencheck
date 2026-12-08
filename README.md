@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 703** — The weekly checks now count MCP signals the way every other surface does and ride out a register's one-off timeout.
+**Latest: Phase 704** — Wikidata people and companies labelled only in Wikidata's all-languages "mul" label now carry their name.
 
 → [Full development history](docs/status.md)
 
