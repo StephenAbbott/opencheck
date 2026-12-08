@@ -438,6 +438,13 @@ async def assemble_securities(
                         _isins_cache_key(lei, page, page_size),
                         {"total": total, "isins": isins},
                     )
+                    # Date the answer by the moment the cache wrote, so the
+                    # live answer and a later cached one carry the same
+                    # `isin_list_as_of` (two clocks a second apart failed
+                    # test_a_fresh_cached_page_is_served_without_asking_gleif).
+                    written = _cached_isins(lei, page, page_size, max_age_days=ISINS_FRESH_DAYS)
+                    if written is not None:
+                        fetched_at = written[2]
                 except OSError as exc:  # a cache that cannot be written is not an outage
                     log.warning("could not cache GLEIF ISIN page for %s: %s", lei, exc)
         except (GleifRateLimitedError, httpx.HTTPError) as exc:
