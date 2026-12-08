@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 706** — The weekly BODS quality sweep now keeps each source's dating figures in its history and reports which sources' share of statements dated by the retrieval day rose or fell since the last run.
+**Latest: Phase 707** — A new Analyse the data page says which tools read each export format and how far each has been tested, linked from every report's Download data section.
 
 → [Full development history](docs/status.md)
 
