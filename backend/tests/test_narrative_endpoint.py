@@ -58,7 +58,7 @@ async def _fake_lookup(lei: str, deepen_top: int = 5, refresh: bool = False) -> 
     return _fake_lookup_response()
 
 
-def _fake_summarise(packet, *, api_key, model, temperature=0.0):
+def _fake_summarise(packet, *, api_key, model):
     validation = ValidationResult(
         ok=True,
         valid_claims=[{"id": "c1", "text": "X is registered.", "fact_ids": ["f1"],

@@ -1,9 +1,12 @@
 """Call Claude to turn an ``EvidencePacket`` into a grounded narrative.
 
 The model is given the packet as its sole evidence and must answer via the
-``emit_summary`` tool (structured output). Low temperature, no streaming here
-(Phase 0). The result is *always* passed through ``validate_narrative`` before
-it is returned, so a caller never receives an ungrounded claim.
+``emit_summary`` tool (structured output), no streaming here (Phase 0).
+Sonnet 5.5 refuses a set ``temperature`` and a forced ``tool_choice``, so
+the call asks for the tool in the prompt (``tool_choice: auto``) and a
+reply without it is refused below, as before. The result is *always*
+passed through ``validate_narrative`` before it is returned, so a caller
+never receives an ungrounded claim.
 
 The Anthropic call is gated on a key: with no key (the offline default) this
 raises ``NarrativeUnavailable`` so the eval harness and tests degrade cleanly.
@@ -20,7 +23,7 @@ from .packet import EvidencePacket
 from .prompt import PROMPT_VERSION, SUMMARY_TOOL, SYSTEM_PROMPT, build_user_message
 from .validate import ValidationResult, validate_narrative
 
-DEFAULT_MODEL = "claude-sonnet-4-6"
+DEFAULT_MODEL = "claude-sonnet-5-5"
 #: Generous ceiling for the emit_summary tool call. 1200 was too tight for the
 #: prompt-v6 output: the call was truncated mid-`claims`, the API dropped the
 #: incomplete fields, and every downstream default kicked in silently — a
@@ -34,7 +37,14 @@ DEFAULT_MODEL = "claude-sonnet-4-6"
 #: schema cap what the model writes (``SUMMARY_MAX_CHARS`` / ``MAX_CLAIMS`` in
 #: prompt.py), so output stays roughly flat however large the packet is. The
 #: ceiling costs nothing unless the tokens are generated.
-MAX_TOKENS = 8000
+#: 16000 since the move to Sonnet 5.5 (8 Dec 2026): its adaptive thinking
+#: counts toward ``max_tokens``, so the old 8000 would leave the tool call
+#: less room than it had on Sonnet 4.6, which did not think here.
+MAX_TOKENS = 16000
+#: Thinking effort. Summaries are short and grounded in one packet, so the
+#: low setting the migration guide recommends trying first; raise it only if
+#: the eval harness shows claims getting worse.
+EFFORT = "low"
 
 
 class NarrativeUnavailable(RuntimeError):  # noqa: N818 — public name, kept stable
@@ -62,6 +72,8 @@ def _raw_tool_output(message: Any) -> dict[str, Any]:
     claims (and with them the UI's whole evidence section) while leaving a
     plausible-looking summary. Better no narrative than an uncited one.
     """
+    if getattr(message, "stop_reason", None) == "refusal":
+        raise NarrativeUnavailable("the model declined to write this narrative")
     if getattr(message, "stop_reason", None) == "max_tokens":
         raise NarrativeUnavailable(
             "narrative generation was truncated at max_tokens — the claims "
@@ -105,7 +117,6 @@ def summarise(
     *,
     api_key: str | None = None,
     model: str = DEFAULT_MODEL,
-    temperature: float = 0.0,
 ) -> NarrativeResult:
     """Generate and validate a narrative for ``packet``.
 
@@ -123,10 +134,10 @@ def summarise(
     message = client.messages.create(
         model=model,
         max_tokens=MAX_TOKENS,
-        temperature=temperature,
+        output_config={"effort": EFFORT},
         system=SYSTEM_PROMPT,
         tools=[SUMMARY_TOOL],
-        tool_choice={"type": "tool", "name": "emit_summary"},
+        tool_choice={"type": "auto"},
         messages=[{"role": "user", "content": build_user_message(packet)}],
     )
 

@@ -43,7 +43,7 @@ the model can state "no beneficial owner was disclosed" or "no risks were found"
   source). No PII.
 - `tests/test_narrative.py`: offline builder + validator tests.
 - Config: `ANTHROPIC_API_KEY`, `OPENCHECK_NARRATIVE_MODEL` (default
-  `claude-sonnet-4-6`); `anthropic` added as a dependency.
+  `claude-sonnet-5-5` since 8 Dec 2026, `claude-sonnet-4-6` before); `anthropic` added as a dependency.
 
 Prompt is tuned to **compliance-analyst tone, one executive paragraph**: risks
 described as structural/jurisdictional indicators (never determinations of
