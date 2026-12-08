@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 702** — Chilean companies are read from the SII's lists of legal persons and their partners, joined to the Registro de Empresas y Sociedades, with a licence caveat on everything taken from the SII.
+**Latest: Phase 703** — The weekly checks now count MCP signals the way every other surface does and ride out a register's one-off timeout.
 
 → [Full development history](docs/status.md)
 
