@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 709** — The Climate & ESG tab lists the production locations GLEIF and Open Supply Hub link to a company's LEI, each linked to its Open Supply Hub profile.
+**Latest: Phase 710** — Sweden's beneficial ownership register is now listed as open on legitimate interest, and five more EU entries say where their laws stand in December 2026.
 
 → [Full development history](docs/status.md)
 
