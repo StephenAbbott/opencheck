@@ -1,0 +1,5 @@
+---
+title: Sweden's beneficial ownership row says legitimate-interest access is per application, not an open search.
+readme: Sweden's entry in the beneficial ownership access table now explains that legitimate-interest access covers only the companies an approved application asks for.
+---
+Three accepted Sweden proposals from 9 Dec 2026 were applied to Stephen's Notion table and copied into jurisdictions.json; docs/knowability.md was regenerated. 6AMLD details now follow Bolagsverket's application page and FAQ (updated 3 Dec 2026): authorisation needed for Sök verklig huvudman from 3 Dec 2026; SEK 100 to apply, using the e-service free; a granted application gives access to the information it covers ('enligt din ansökan'), with no open search of the register; private individuals only for journalism or media or a check before a deal; one application per company represented; legal basis 3 kap. 9 e § lagen (2017:631). Sources gain the application page. The access status (legitimate_interest since 3 Dec 2026) synced in the previous PR is unchanged.
