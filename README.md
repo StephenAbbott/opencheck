@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 711** — Sweden's entry in the beneficial ownership access table now explains that legitimate-interest access covers only the companies an approved application asks for.
+**Latest: Phase 712** — The Dominican Republic's public procurement agency (DGCP) is a new source, showing a company's public contracts and its standing in the state supplier register, with a debarment signal for current debarments only.
 
 → [Full development history](docs/status.md)
 
