@@ -254,3 +254,22 @@ export const MCP_SKILLS: McpSkill[] = [
  */
 export const MCP_TASK_FAST_PATH_S = 3;
 export const MCP_TASK_POLL_S = 5;
+
+/**
+ * OpenCheck as an Agent Plugin (agent-plugins.org): the MCP address and the
+ * three skills in one folder, `plugins/opencheck/` in the repository.
+ * `backend/tests/test_agent_plugin.py` keeps the folder in step with the
+ * server.
+ */
+export const MCP_AGENT_PLUGIN_URL =
+  "https://github.com/StephenAbbott/opencheck/tree/main/plugins/opencheck";
+
+/** Google's guide to connecting a custom MCP server to Gemini Enterprise. */
+export const GEMINI_ENTERPRISE_GUIDE_URL =
+  "https://docs.cloud.google.com/gemini/enterprise/docs/connectors/custom-mcp-server/set-up-custom-mcp-server";
+
+/** The day the Gemini Enterprise steps were checked against Google's guide. */
+export const GEMINI_ENTERPRISE_CHECKED = "9 December 2026";
+
+/** The most actions Gemini Enterprise turns on for one custom MCP server. */
+export const GEMINI_ENTERPRISE_MAX_ACTIONS = 100;

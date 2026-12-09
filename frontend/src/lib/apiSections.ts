@@ -17,6 +17,7 @@ export const API_SECTION_IDS = [
   "limits",
   "mcp",
   "mcp-order",
+  "gemini-enterprise",
 ] as const;
 
 export type ApiSectionId = (typeof API_SECTION_IDS)[number];

@@ -1,0 +1,22 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "opencheck",
+  "version": "0.1.0",
+  "description": "Who owns and controls a company, from open registers, by LEI or register number, as BODS v0.4: OpenCheck's MCP server and the three skills that say how to use it and how to report what it finds.",
+  "author": {
+    "name": "Stephen Abbott Pugh",
+    "url": "https://opencheck.world"
+  },
+  "homepage": "https://opencheck.world/api#mcp",
+  "repository": "https://github.com/StephenAbbott/opencheck",
+  "license": "MIT",
+  "keywords": [
+    "beneficial-ownership",
+    "due-diligence",
+    "kyc",
+    "lei",
+    "bods",
+    "sanctions",
+    "company-registers"
+  ]
+}

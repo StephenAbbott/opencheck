@@ -15,6 +15,7 @@ import {
   MCP_PROTOCOL_VERSIONS,
   MCP_SKILLS,
   MCP_STEPS,
+  MCP_AGENT_PLUGIN_URL,
   MCP_TOOLS,
 } from "../lib/mcpTools";
 import { ERROR_CODES, RATE_TIERS, REFERENCE_LINKS, RESPONSE_KEYS, SAMPLE_LOOKUP } from "../lib/apiReference";
@@ -62,6 +63,22 @@ describe("ApiPage MCP section", () => {
     for (const v of MCP_PROTOCOL_VERSIONS) expect(within(newer).getByText(v)).toBeTruthy();
     for (const skill of MCP_SKILLS) expect(within(newer).getByText(skill.name)).toBeTruthy();
     expect(within(newer).getByRole("heading", { name: "Tasks" })).toBeTruthy();
+  });
+
+  it("says how to add OpenCheck to Gemini Enterprise, with no authentication", () => {
+    const section = mcpSection();
+    const gemini = within(section).getByRole("region", { name: "Add OpenCheck to Gemini Enterprise" });
+    expect(gemini.id).toBe("gemini-enterprise");
+    expect(within(gemini).getByText(/No authentication/)).toBeTruthy();
+    expect(within(gemini).getByText(/\/mcp$/)).toBeTruthy();
+    expect(within(gemini).getByText(new RegExp(`OpenCheck has ${MCP_TOOLS.length},`))).toBeTruthy();
+    expect(within(gemini).getByRole("link", { name: "Get the plugin" }).getAttribute("href")).toBe(
+      MCP_AGENT_PLUGIN_URL,
+    );
+    const nav = screen.getByRole("navigation", { name: "On this page" });
+    expect(
+      within(nav).getByRole("link", { name: "Add OpenCheck to Gemini Enterprise" }).getAttribute("href"),
+    ).toBe("#gemini-enterprise");
   });
 
   it("is linked from the top of the page", () => {
