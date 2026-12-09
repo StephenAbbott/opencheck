@@ -2,6 +2,8 @@
 
 Copy `.env.example` to `.env` and fill in the keys you have. None are required to run the project — every adapter falls back to stubs without one.
 
+Every credential, with what it unlocks and where to sign up, is in [API keys](api-keys.md) (generated from the code). Running your own copy: [Running your own instance](run-your-own.md).
+
 | Variable | Purpose |
 |----------|---------|
 | `OPENCHECK_ALLOW_LIVE` | Master switch. `true` enables live HTTP calls for adapters whose key is set. |

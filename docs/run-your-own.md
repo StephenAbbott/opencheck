@@ -1,0 +1,141 @@
+# Running your own instance
+
+OpenCheck's code is [MIT-licensed](../LICENSE): anyone may run it, change it
+and build on it. This page is for a team that wants to run its own copy — a
+company data provider showing its data beside the open registers, a newsroom,
+a researcher — and says what to set up, in what order.
+
+Three things to know before you start:
+
+- **It runs with no keys at all.** Every source without its key answers from
+  its keyless path or shows a stub card that says so. Add keys one at a time.
+- **Call it your own name.** Your instance must not be called OpenCheck.
+  "&lt;Your name&gt;, powered by OpenCheck" is fine, with a link back to
+  <https://github.com/StephenAbbott/opencheck>. See [Naming](#naming).
+- **The data keeps its own licences.** The code is MIT; what the sources
+  publish is not. A few sources are non-commercial. See
+  [Licences](#licences-when-you-mix-sources).
+
+## 1. Run it on your machine
+
+Docker (needs Docker Compose 2.24 or later):
+
+```bash
+git clone https://github.com/StephenAbbott/opencheck.git
+cd opencheck
+cp .env.example .env          # optional: the stack starts without it
+docker compose up --build
+```
+
+The site is at <http://localhost:5173> and the API at
+<http://localhost:8000/docs>.
+
+Without Docker (Python 3.11+ with [uv](https://docs.astral.sh/uv/), Node 20+):
+
+```bash
+cd backend && uv sync && uv run uvicorn opencheck.app:app --reload --port 8000
+cd frontend && npm install && npm run dev     # in a second terminal
+```
+
+The backend reads `.env` from the repository root itself.
+
+## 2. Choose a profile
+
+Set `OPENCHECK_ALLOW_LIVE=true` in `.env` for any of these: without it every
+adapter answers from its stub, whatever keys you have.
+
+| Profile | Keys | What you get |
+|---|---|---|
+| **Minimal** | none | GLEIF, Wikidata and the keyless registers and bulk indexes (Norway, Estonia, Latvia, Belgium, Japan, New York, Colombia and many more). Enough to see a real lookup end to end. |
+| **Open** | the free, self-service keys | Adds UK Companies House, New Zealand, Australia, France (Sirene), Korea, India, Denmark, Croatia, Austria and the rest of the first table in [API keys](api-keys.md). Each takes minutes to get. |
+| **Full** | everything in [API keys](api-keys.md) | Adds the sources that need an approval or an agreement (INPI, Zefix, Bolagsverket, RIK), and the paid or restricted ones: OpenSanctions, OpenCorporates and the AI summary. |
+
+[API keys](api-keys.md) lists every key: what it unlocks, whether the source
+still answers without it, and where to sign up. It is generated from the code,
+so it is complete. Every other setting is in [Configuration](configuration.md).
+
+`/sources` on your instance (and the Sources page) shows which sources are
+live and which are answering from stubs.
+
+## 3. The bulk files
+
+Many sources read a local index (a SQLite file) rather than a live API:
+the GLEIF mirror, Estonia, Belgium, Japan, Ukraine, Florida and others. Your
+instance downloads each one at boot from the published
+[GitHub releases](https://github.com/StephenAbbott/opencheck/releases) — the
+`*_DB_URL` defaults in `backend/opencheck/config.py`. You may use them. They
+are rebuilt on their own schedules, so a fresh instance gets the current copy.
+
+To build your own instead (to control when they change, or to stop depending
+on those releases), each index has a builder in `backend/scripts/` and,
+mostly, a workflow in `.github/workflows/refresh-*.yml`; point the matching
+`*_DB_URL` at your own release. Set `OPENCHECK_WARM_CACHES_ON_START=false` to
+skip the boot downloads altogether: each source then falls back to its lazy
+path or its note card.
+
+Disk: the GLEIF mirror alone is about 2 GB and several indexes are over
+1 GB each; opencheck.world keeps them on a 20 GB persistent disk. Point
+`OPENCHECK_DATA_ROOT` and the `*_DB_FILE` settings at a disk that survives a
+restart, or every boot downloads them again.
+
+## 4. Deploy it
+
+`render.yaml` is the Blueprint the public site runs on: one Docker web
+service that serves both the API and the built frontend, with a persistent
+disk. To reuse it:
+
+1. Change the service names and the custom domains.
+2. Set `OPENCHECK_FRONTEND_ORIGIN`, `OPENCHECK_PUBLIC_API_BASE` and
+   `OPENCHECK_CORS_ORIGIN` to your own addresses. Their defaults name
+   opencheck.world.
+3. Set `OPENCHECK_GOATCOUNTER_ENDPOINT` to an empty string (or your own
+   GoatCounter site). Its default counts page views on opencheck.world's
+   analytics.
+4. Leave `OPENCHECK_INDEXNOW_KEY` unset unless you run your own search-engine
+   submission.
+5. Enter your keys as the dashboard's secret variables.
+
+Any host that runs a Docker image works; `backend/Dockerfile` builds the
+image with the frontend inside it.
+
+## Naming
+
+Your instance must not be called OpenCheck, and must not look like
+opencheck.world in a way that would let a reader take it for the original:
+its findings are yours, from your sources and your configuration.
+
+Do say what it is built on. "&lt;Your name&gt;, powered by OpenCheck", with a
+link to the repository, is the form to use.
+
+Today the name OpenCheck appears in the page header, the page titles, the
+share cards and the exports. Changing it means editing those files for now;
+an instance-name setting is the next step of this work.
+
+## Licences when you mix sources
+
+- **The code** is MIT. Keep the licence notice.
+- **Each source's data** carries its own licence, recorded in the code and
+  shown on the Sources page, in every export's `LICENSES.md` and in
+  [Licensing](../okf/licensing/matrix.md). Most are open government licences
+  or CC BY.
+- **Non-commercial sources**: OpenSanctions and EveryPolitician are CC BY-NC
+  for anyone without an OpenSanctions commercial licence. A commercial
+  instance needs that licence, or should leave `OPENSANCTIONS_API_KEY` unset.
+- **Your own data**: if you add a source of your own (see below), its licence
+  is yours to state. OpenCheck's exports and saved reports copy what a lookup
+  shows; until the controls for private sources exist, assume anything your
+  source returns can leave your instance in a download.
+
+## Adding your own source
+
+Every source is an adapter in `backend/opencheck/sources/` with a mapper to
+BODS v0.4 in `backend/opencheck/bods/mappers/`. The checklist is
+"Checklist for a new adapter" in [CLAUDE.md](../CLAUDE.md). A guide written
+for a provider adding its own API, with a worked example adapter, is the next
+piece of this work.
+
+## Keeping up with changes
+
+OpenCheck changes most days. Merge from `main` often, run
+`uv run pytest -q` in `backend/` before you deploy, and read
+[the development history](status.md) for what moved.

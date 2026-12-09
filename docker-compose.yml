@@ -6,15 +6,17 @@ services:
     container_name: opencheck-backend
     ports:
       - "8000:8000"
+    # Every key and setting comes from the repository-root .env (copy
+    # .env.example; the keys are listed in docs/api-keys.md). The container
+    # mounts backend/ only, so the app cannot read that file itself. Without
+    # a .env the stack still starts, with every source on its keyless or stub
+    # path. Needs Docker Compose 2.24 or later for `required: false`.
+    env_file:
+      - path: .env
+        required: false
     environment:
       - OPENCHECK_ALLOW_LIVE=${OPENCHECK_ALLOW_LIVE:-false}
       - OPENCHECK_CORS_ORIGIN=${OPENCHECK_CORS_ORIGIN:-http://localhost:5173}
-      - COMPANIES_HOUSE_API_KEY=${COMPANIES_HOUSE_API_KEY:-}
-      - OPENSANCTIONS_API_KEY=${OPENSANCTIONS_API_KEY:-}
-      - OPENALEPH_API_KEY=${OPENALEPH_API_KEY:-}
-      - OPENCORPORATES_API_KEY=${OPENCORPORATES_API_KEY:-}
-      - WIKIDATA_SPARQL_ENDPOINT=${WIKIDATA_SPARQL_ENDPOINT:-https://query.wikidata.org/sparql}
-      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
     volumes:
       - ./backend:/app
       - ./data:/data
