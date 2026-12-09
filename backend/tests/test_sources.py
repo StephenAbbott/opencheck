@@ -140,6 +140,9 @@ _IDENTIFIER_KEYED = {
     # compras_gov_br: reached from the CNPJ GLEIF files; awards are not
     # name-searchable here.
     "compras_gov_br",
+    # dgcp_dominican: reached from the RNC or Registro Mercantil number GLEIF
+    # files; contracts are not name-searchable here.
+    "dgcp_dominican",
     # mtender_moldova: reached from the IDNO GLEIF files; awards are not
     # name-searchable here.
     "mtender_moldova",

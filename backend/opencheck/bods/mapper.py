@@ -428,6 +428,12 @@ from .mappers.korea import (  # noqa: F401  (re-exported)
     _type_note,
     map_dart_korea,
 )
+from .mappers.dominican_republic import (  # noqa: F401  (re-exported)
+    DGCP_STATUS_WORDS,
+    _dgcp_dop,
+    dgcp_status_words,
+    map_dgcp_dominican,
+)
 from .mappers.brazil import (  # noqa: F401  (re-exported, Phase 246)
     _compras_brl,
     map_compras_gov_br,

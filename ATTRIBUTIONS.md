@@ -655,6 +655,14 @@ OpenCheck's own source code is MIT-licensed (see [`LICENSE`](LICENSE)).
 - **Data:** for each contractor tax number (ΑΦΜ), its latest and largest contracts (authority, value without VAT, period, procedure, bids, a link to the contract document on ΚΗΜΔΗΣ) and totals since 2017. Matched on the ΑΦΜ the company's ΓΕΜΗ record publishes.
 - **Note:** the authority officer's e-mail, the signers and any other contractor's name or tax number are never kept. Payment orders are not read.
 
+## DGCP — Dominican Republic public procurement
+
+- **Website:** https://datosabiertos.dgcp.gob.do/ (open-data API of the Dirección General de Contrataciones Públicas, Dominican Republic) · contract pages on https://comunidad.comprasdominicana.gob.do/
+- **License:** [Open Database License (ODbL) 1.0](https://opendatacommons.org/licenses/odbl/1-0/), the licence the DGCP's open-data portal names. Share-alike: OpenCheck's `dgcp-dominican-index` release asset (supplier number, RNC and register number, and the classified register actions) is a derived database and is published under ODbL 1.0 too.
+- **Attribution:** "Contains public procurement data from the Dirección General de Contrataciones Públicas (DGCP) of the Dominican Republic, made available under the Open Database License (ODbL) 1.0." OpenCheck changes the data: it keeps a supplier's latest and largest contracts, sums Dominican-peso values over contracts not cancelled, converts dates to the Santo Domingo day and classifies the register's free-text reasons for an action.
+- **Data:** for each supplier RNC, its contracts since 2016 (buying unit, value, award day, link) and totals, and the supplier register's actions on it (suspensions, prohibitions, cancellations, debarments). Matched on the RNC GLEIF files, or on the Registro Mercantil number through the index, with the name checked.
+- **Note:** natural-person suppliers (cédulas) are never read or indexed; contact names, phones and e-mails are never kept. The free text of an action is read once to classify it and is not stored.
+
 ## MTender — Moldovan public procurement
 
 - **Website:** https://mtender.gov.md/ · OCDS API at https://public.mtender.gov.md/tenders/ (read weekly by OpenCheck) · OCDS copy at the Open Contracting Partnership's Data Registry, https://data.open-contracting.org/en/publication/34 (for older procedures)

@@ -1118,6 +1118,55 @@ def finding_compras_gov_br(bundle: dict[str, Any]) -> str | None:
 
 
 # ---------------------------------------------------------------------------
+# dgcp_dominican (DGCP — Dominican Republic public procurement)
+# ---------------------------------------------------------------------------
+
+
+def finding_dgcp_dominican(bundle: dict[str, Any]) -> str | None:
+    """How many Dominican public contracts this company won, and its standing
+    in the supplier register when that is not "active".
+
+    The value is the contract values summed by OpenCheck in Dominican pesos
+    over contracts not cancelled, printed in full (rule 5) — a sum of
+    published values, never what was paid. The register's standing is said in
+    its own word beside the English (a suspension is not a debarment); the
+    risk layer decides what a debarment means. A supplier with no contracts
+    and an active registration has no card.
+    """
+    if not bundle or bundle.get("is_stub") or bundle.get("not_found"):
+        return None
+    supplier = bundle.get("supplier")
+    if not isinstance(supplier, dict):
+        return None
+    from .bods.mappers.dominican_republic import dgcp_status_words
+
+    totals = bundle.get("totals") or {}
+    n = int(totals.get("contracts") or 0)
+    status = str(supplier.get("status") or "").strip()
+    standing = (
+        f"supplier registration {dgcp_status_words(status)}"
+        if status and status.lower() != "activo" else None
+    )
+    if not n:
+        return clauses_to_sentence([
+            "No Dominican public contracts published", standing,
+        ]) if standing else None
+    value = int(totals.get("value_dop") or 0)
+    buyers = int(totals.get("buyers") or 0)
+    first = str(totals.get("first_date") or "")[:4]
+    last = str(totals.get("last_date") or "")[:4]
+    span = f" {first}–{last}" if first and last and first != last else (f" {last}" if last else "")
+    lead = (
+        f"Dominican public contracts{span}: "
+        f"{n:,} {'contract' if n == 1 else 'contracts'}, values not cancelled totalling DOP {value:,}"
+    )
+    buyer_clause = (
+        f"from {buyers:,} buying {'unit' if buyers == 1 else 'units'}" if buyers else None
+    )
+    return clauses_to_sentence([lead, standing, buyer_clause])
+
+
+# ---------------------------------------------------------------------------
 # wikidata
 # ---------------------------------------------------------------------------
 

@@ -1,0 +1,70 @@
+name: Refresh DGCP supplier index
+
+# Rebuilds the small Dominican supplier index (RPE number, RNC, Registro
+# Mercantil number and the supplier register's classified actions; legal
+# persons only) from the DGCP's two bulk CSVs and replaces the
+# `dgcp-dominican-index` release asset the backend downloads at boot
+# (DGCP_DOMINICAN_DB_URL).
+#
+# Licence: the DGCP publishes its data under ODbL 1.0, and the index is a
+# Derivative Database of it, so the release asset is offered under ODbL 1.0
+# too (decision D on the Notion ticket, 9 Dec 2026).
+#
+# Weekly: the supplier file is regenerated daily, the register's actions a
+# few times a month.
+on:
+  schedule:
+    - cron: "15 6 * * 2" # 06:15 UTC on Tuesdays
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: refresh-dgcp-dominican-index
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write # required to create/upload the release asset
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false # uploads use GH_TOKEN; nothing pushes
+
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+
+      - name: Build the index from the DGCP's bulk files
+        working-directory: backend
+        run: |
+          uv sync
+          uv run python scripts/build_dgcp_dominican_index.py \
+            --out "$RUNNER_TEMP/dgcp_dominican.sqlite" --gzip
+
+      - name: Sanity-check the output (guard against a broken or partial file)
+        run: |
+          python3 - <<'PY'
+          import os, sqlite3, sys
+          path = os.path.join(os.environ["RUNNER_TEMP"], "dgcp_dominican.sqlite")
+          conn = sqlite3.connect(path)
+          meta = dict(conn.execute("SELECT key, value FROM meta"))
+          n = conn.execute("SELECT COUNT(*) FROM supplier").fetchone()[0]
+          a = conn.execute("SELECT COUNT(*) FROM action").fetchone()[0]
+          print(f"{n} legal-person suppliers, {a} register actions, latest {meta.get('actions_to')}")
+          if n < 40000 or a < 500:
+              sys.exit(f"Refusing to publish: {n} suppliers, {a} actions — likely a source/format change.")
+          PY
+
+      - name: Replace the `dgcp-dominican-index` release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: |
+          gh release view dgcp-dominican-index >/dev/null 2>&1 || gh release create dgcp-dominican-index \
+            --title "DGCP supplier index (Dominican Republic)" \
+            --notes "Built by refresh-dgcp-dominican-index.yml from the Dirección General de Contrataciones Públicas (DGCP) open data. This database is made available under the Open Database License (ODbL) 1.0: https://opendatacommons.org/licenses/odbl/1-0/ . It is a Derivative Database of the DGCP's data, also ODbL. Legal persons only; holds RPE numbers, RNCs, Registro Mercantil numbers and classified register actions, no names or contact details. Downloaded by the backend at boot (DGCP_DOMINICAN_DB_URL)."
+          bash backend/scripts/replace_release_asset.sh dgcp-dominican-index \
+            "$RUNNER_TEMP/dgcp_dominican.sqlite.gz" dgcp_dominican.sqlite.gz

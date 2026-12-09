@@ -4,7 +4,7 @@ title: "Licensing compatibility matrix"
 description: "Per-source licence terms (commercial use, attribution, share-alike) for combining OpenCheck data in exports. Most-restrictive licence wins."
 resource: "/license-matrix"
 tags: ["licensing", "export", "compliance"]
-timestamp: "2026-12-07"
+timestamp: "2026-12-09"
 ---
 
 # Source licence matrix
@@ -42,6 +42,7 @@ Generated from the live registry. The OpenCheck `/license-matrix` API endpoint a
 | CVR — Det Centrale Virksomhedsregister (`cvr_denmark`) | `Danish Open Government Data (CVR brugervilkår)` | yes | yes | no |
 | Cyprus DRCOR — Registrar of Companies (`cyprus_drcor`) | `CC-BY-4.0` | yes | yes | no |
 | Open DART — Korean disclosure filings (FSS) (`dart_korea`) | `KR-Public-Data` | yes | no | no |
+| DGCP — Dominican Republic public procurement (`dgcp_dominican`) | `ODbL-1.0` | yes | yes | yes |
 | DLCP — Department of Licensing and Consumer Protection Corporations Division (Washington, DC) (`dlcp_dc`) | `CC-BY-4.0` | yes | yes | no |
 | ЄДР — Unified State Register of Legal Entities (Ukraine) (`edr_ukraine`) | `CC-BY-4.0` | yes | yes | no |
 | EITI — Extractive Industries Transparency Initiative (`eiti`) | `EITI open data (free reuse with attribution)` | yes | yes | no |

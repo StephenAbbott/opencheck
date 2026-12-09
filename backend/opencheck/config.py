@@ -1264,6 +1264,22 @@ class Settings(BaseSettings):
         alias="COMPRAS_GOV_BR_DB_URL",
     )
 
+    # --- DGCP (Dominican public procurement, ODbL 1.0) ---
+    # The supplier index (RPE number, RNC, Registro Mercantil number and the
+    # supplier register's classified actions; legal persons only) built weekly
+    # by .github/workflows/refresh-dgcp-dominican-index.yml. Unset: the
+    # data-root default (``dgcp_dominican.sqlite``).
+    dgcp_dominican_db_file: str | None = Field(default=None, alias="DGCP_DOMINICAN_DB_FILE")
+    # Release asset downloaded at boot when absent and replaced when it
+    # changed. Empty string disables the download.
+    dgcp_dominican_db_url: str = Field(
+        default=(
+            "https://github.com/StephenAbbott/opencheck/releases/download/"
+            "dgcp-dominican-index/dgcp_dominican.sqlite.gz"
+        ),
+        alias="DGCP_DOMINICAN_DB_URL",
+    )
+
     # --- MTender (Moldovan public procurement awards, licence not named) ---
     # The supplier index built weekly from the OCP Data Registry's copy of
     # MTender's OCDS data by .github/workflows/refresh-mtender-index.yml.

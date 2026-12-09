@@ -1474,6 +1474,25 @@ PROBES: dict[str, SourceProbe] = {
             "before the sweep."
         ),
     ),
+    "dgcp_dominican": _p(
+        tier="live",
+        subject="Compañía Dominicana de Teléfonos S.A. (RNC 1-01-00157-7)",
+        # The lookup's entry point with the anchor's real pair: GLEIF files
+        # Claro's RNC under the Registro Mercantil (RA000175).
+        method="fetch_by_identifiers",
+        args=("984500C7FC95CH9C6696", "1-01-00157-7", "RA000175"),
+        kwargs={"legal_name": "COMPANIA DOMINICANA DE TELEFONOS SA"},
+        expect_fields=("supplier", "contracts"),
+        anchor_lei="984500C7FC95CH9C6696",
+        bods_mapper="map_dgcp_dominican",
+        notes=(
+            "Claro Dominicana, a supplier with about 124 contracts since 2016 "
+            "from dozens of buying units: one supplier read and one contracts "
+            "page. The supplier register's actions come from the "
+            "dgcp-dominican-index release asset; without it the card says "
+            "they were not read."
+        ),
+    ),
     "compras_gov_br": _p(
         tier="index",
         subject="Banco do Brasil S.A. (CNPJ 00.000.000/0001-91)",
