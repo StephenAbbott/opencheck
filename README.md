@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 710** — Sweden's beneficial ownership register is now listed as open on legitimate interest, and five more EU entries say where their laws stand in December 2026.
+**Latest: Phase 711** — Sweden's entry in the beneficial ownership access table now explains that legitimate-interest access covers only the companies an approved application asks for.
 
 → [Full development history](docs/status.md)
 
