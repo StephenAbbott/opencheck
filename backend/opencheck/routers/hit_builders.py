@@ -2501,6 +2501,39 @@ def _bh_compras_gov_br(r: dict, ctx: _LookupCtx) -> SourceHit:
     )
 
 
+def _bh_dgcp_dominican(r: dict, ctx: _LookupCtx) -> SourceHit:
+    """Hit builder for the DGCP — the AusTender shape.
+
+    Reached for a name-gated supplier with contracts or a register action.
+    No identifier is asserted on the hit: the RNC was the number GLEIF filed
+    (or the supplier file's, for a register-number join), and awards are
+    activity, not a register confirming it. The RNC rides on the BODS entity
+    statement, where the DGCP's supplier record states it.
+    """
+    from ..bods.mappers.dominican_republic import dgcp_status_words
+    from ..findings import finding_dgcp_dominican
+
+    supplier = r.get("supplier") or {}
+    totals = r.get("totals") or {}
+    rnc = str(r.get("rnc") or "")
+    n = int(totals.get("contracts") or 0)
+    parts = [f"{n:,} Dominican public contract{'s' if n != 1 else ''}"]
+    if totals.get("first_date") and totals.get("last_date"):
+        parts.append(f"{str(totals['first_date'])[:4]}–{str(totals['last_date'])[:4]}")
+    status = str(supplier.get("status") or "").strip()
+    if status and status.lower() != "activo":
+        parts.append(dgcp_status_words(status))
+    parts.append(f"RNC {r.get('rnc_display') or rnc}")
+    return _hit(
+        "dgcp_dominican", rnc or ctx.lei,
+        name=str(supplier.get("name") or ctx.legal_name or ctx.lei),
+        summary=" · ".join(parts),
+        finding=finding_dgcp_dominican(r),
+        identifiers={},
+        raw=r,
+    )
+
+
 def _bh_ted_eu(r: dict, ctx: _LookupCtx) -> SourceHit:
     total = int(r.get("total_notice_count") or 0)
     wins = int(r.get("confirmed_wins") or 0)

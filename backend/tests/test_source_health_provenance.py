@@ -275,6 +275,10 @@ def test_the_warm_up_script_writes_where_requires_files_looks() -> None:
         # The same arrangement for Canada (the Canada index-tier ticket):
         # without the index the API answers the record.
         "corporations_canada": ("corporations_canada.sqlite",),
+        # DGCP reads the RNC live; the index only turns a register number
+        # into an RNC and lists the supplier register's actions, so the probe
+        # needs no file and the warm-up's file is named here.
+        "dgcp_dominican": ("dgcp_dominican.sqlite",),
         # The RNA index is not a source of its own: ``sirene`` answers
         # without it (the France Sirene + RNA ticket), so no probe names it.
         "rna": ("rna.sqlite",),

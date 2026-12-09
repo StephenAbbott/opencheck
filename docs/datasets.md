@@ -17,7 +17,7 @@ Which tool reads which of these files, and how far each path has been
 tested, is in [analysing-opencheck-data.md](analysing-opencheck-data.md).
 
 Operational assets (`psc-graph-latest`, `entity-pages-latest`, `securities-index`,
-`chilecompra-index`, `find-tender-index`, `austender-index`, `mtender-index`, `mtender-harvest`, `prozorro-index`, `prozorro-harvest`, `compras-gov-br-index`, `source-health-latest`, `findings-regression-latest`) are
+`chilecompra-index`, `find-tender-index`, `austender-index`, `mtender-index`, `mtender-harvest`, `prozorro-index`, `prozorro-harvest`, `compras-gov-br-index`, `dgcp-dominican-index`, `source-health-latest`, `findings-regression-latest`) are
 also release assets, but they are the service's own working files, refreshed by
 workflows, not datasets for reuse.
 

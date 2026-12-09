@@ -128,6 +128,7 @@ NOT_IN_TABLE: frozenset[str] = frozenset(
         "chilecompra",
         "climatetrace",
         "compras_gov_br",
+        "dgcp_dominican",
         "eiti",
         "eiti_assessment",
         "eiti_bo",

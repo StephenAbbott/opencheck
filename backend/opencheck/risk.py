@@ -1308,6 +1308,9 @@ def assess_bundle(
     elif source_id == "wikidata":
         signals.extend(_wikidata_position_signals(raw))
 
+    elif source_id == "dgcp_dominican":
+        signals.extend(_dgcp_debarment_signals(raw, bods or [], hit_id=hit_id))
+
     if bods:
         signals.extend(_opaque_ownership_signals(source_id, raw, bods, hit_id=hit_id))
         signals.extend(assess_amla(source_id, raw, bods, hit_id=hit_id))
@@ -1327,6 +1330,73 @@ def assess_bundle(
 # ----------------------------------------------------------------------
 # Per-source rule helpers
 # ----------------------------------------------------------------------
+
+
+def _dgcp_debarment_signals(
+    raw: dict[str, Any], bods: list[dict[str, Any]], *, hit_id: str = ""
+) -> list[RiskSignal]:
+    """``DEBARMENT`` from the Dominican supplier register (decision C of the
+    DGCP ticket, 9 Dec 2026).
+
+    Only a debarment (*inhabilitación*) with a resolution number, not
+    reinstated, on a supplier the register shows today as ``Inhabilitado``
+    (``debarred_now``, decided by the adapter). Suspensions — the 2026
+    precautionary ones name "a possible corporate link", never a finding —
+    cancellations and the Art. 99 regime are the card's status, never a
+    signal. The terms take ``debarment.debarment_terms``' shape so the chip
+    reads as an OpenSanctions-sourced ban does.
+    """
+    if not raw.get("debarred_now"):
+        return []
+    from .sources.dgcp_dominican import AUTHORITY, GROUNDS_WORDS
+
+    supplier = raw.get("supplier") or {}
+    source_url = str(supplier.get("certificate_url") or raw.get("data_url") or "")
+    terms: list[dict[str, Any]] = []
+    for action in raw.get("actions") or []:
+        if not isinstance(action, dict) or not action.get("current"):
+            continue
+        grounds = GROUNDS_WORDS.get(str(action.get("grounds") or ""), "")
+        term: dict[str, Any] = {
+            "authority": AUTHORITY,
+            "decision": action.get("resolution"),
+            "reason": grounds or None,
+            "start_date": action.get("start") or action.get("recorded"),
+            "end_date": None if action.get("permanent") else action.get("until"),
+            "ended": False,
+            "source_url": source_url or None,
+        }
+        terms.append({k: v for k, v in term.items() if k == "ended" or v not in (None, "")})
+    if not terms:
+        return []
+    terms.sort(key=lambda t: (t.get("start_date") or "", t.get("end_date") or ""), reverse=True)
+    stmt_id = next(
+        (s.get("statementId") for s in bods
+         if isinstance(s, dict) and s.get("recordType") == "entity"),
+        None,
+    )
+    summary = (
+        "The DGCP's supplier register (Registro de Proveedores del Estado) "
+        "records this company as debarred from Dominican public contracts. "
+        f"{_debarment.terms_summary(terms)}"
+    )
+    evidence: dict[str, Any] = {
+        "register_status": supplier.get("status") or None,
+        "debarment_terms": terms,
+        "rnc": raw.get("rnc") or None,
+    }
+    if stmt_id:
+        evidence["statement_id"] = stmt_id
+    return [
+        RiskSignal(
+            code=DEBARMENT,
+            confidence="high",
+            summary=summary,
+            source_id="dgcp_dominican",
+            hit_id=hit_id or str(raw.get("rnc") or ""),
+            evidence=evidence,
+        )
+    ]
 
 
 def _opensanctions_topic_signals(

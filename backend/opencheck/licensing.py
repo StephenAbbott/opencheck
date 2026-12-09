@@ -200,6 +200,19 @@ _CANONICAL: dict[str, LicenseTerms] = {
             "be shared under the same licence (share-alike)."
         ),
     ),
+    # DGCP (Dominican public procurement, Notion ticket 3dc7f3dc…, decision
+    # D, 9 Dec 2026): datos.gob.do lists the DGCP's data as ``odc-odbl``. A
+    # database built from it — OpenCheck's supplier index — is a Derivative
+    # Database and is published under ODbL too (share-alike).
+    "odbl-1.0": _terms(
+        "ODbL-1.0", "Open Data Commons Open Database License 1.0",
+        commercial="yes", attribution=True, share_alike=True, redistribution="yes",
+        url="https://opendatacommons.org/licenses/odbl/1-0/",
+        summary=(
+            "Commercial use permitted with attribution; a database derived "
+            "from it must be offered under the ODbL (share-alike)."
+        ),
+    ),
     "cc-by-3.0-au": _terms(
         "CC-BY-3.0-AU", "Creative Commons Attribution 3.0 Australia",
         commercial="yes", attribution=True, share_alike=False, redistribution="yes",

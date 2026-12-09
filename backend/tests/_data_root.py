@@ -189,6 +189,7 @@ _STORE_RESETS: tuple[tuple[str, str], ...] = (
     ("opencheck.sources.chilecompra", "reset_connection"),
     ("opencheck.sources.austender", "reset_connection"),
     ("opencheck.sources.compras_gov_br", "reset_connection"),
+    ("opencheck.sources.dgcp_dominican", "reset_connection"),
     ("opencheck.sources.mtender_moldova", "reset_connection"),
     ("opencheck.sources.prozorro_ukraine", "reset_connection"),
     ("opencheck.sources.find_tender_uk", "reset_connection"),

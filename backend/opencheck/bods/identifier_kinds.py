@@ -63,6 +63,7 @@ SCHEME_KINDS: dict[str, str] = {
     "CD-NIF": TAX,       # Numéro d'identification fiscale (DRC, EITI BO)
     "CL-RUT": TAX,       # Rol Único Tributario
     "CZ-DIC": TAX,       # Daňové identifikační číslo
+    "DO-RNC": TAX,       # Registro Nacional de Contribuyentes (DGII)
     "EE-KMKR": TAX,      # Estonian VAT number
     "GR-AFM": TAX,       # ΑΦΜ, Greek tax registry number
     "HR-OIB": TAX,       # Osobni identifikacijski broj (tax number)
@@ -80,6 +81,7 @@ SCHEME_KINDS: dict[str, str] = {
     "CAPIQ": OTHER,
     "CA-ESTMA": OTHER,             # an ESTMA reporting-entity id
     "DK-CVR-ENHEDSNUMMER": OTHER,  # CVR's participant number (a person key)
+    "DO-RPE": OTHER,               # the Dominican state supplier register's number
     "EE-ARIREGISTER-HASH": OTHER,  # the register's person key
     "EFORMS-BT-501": OTHER,        # an eForms field, which names no register
     "EITI-IDENTIFICATION": OTHER,  # whatever number EITI filed; it states no register

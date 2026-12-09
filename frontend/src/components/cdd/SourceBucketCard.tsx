@@ -58,6 +58,7 @@ import {
   documentsCutNote,
   documentsOf,
 } from "../../lib/registerDocuments";
+import { actionWords, dop, type DgcpAction } from "../../lib/dgcp";
 import { BO_ACCESS_HEADING, boAccessLinkText, boAccessSentence } from "../../lib/boAccess";
 
 // BodsGraphExplorer pulls in Cytoscape + cytoscape-dagre (~the bulk of the
@@ -226,6 +227,14 @@ function sourceEntityUrl(sourceId: string, hit: SourceHit): string | null {
     case "kimdis_greece": {
       const contracts = raw.contracts as { url?: string }[] | undefined;
       return contracts?.[0]?.url || "https://cerpp.eprocurement.gov.gr/khmdhs-opendata/help";
+    }
+    case "dgcp_dominican": {
+      const contracts = raw.contracts as { url?: string }[] | undefined;
+      return (
+        contracts?.[0]?.url ||
+        (raw.link as string | undefined) ||
+        "https://comunidad.comprasdominicana.gob.do/"
+      );
     }
     case "compras_gov_br":
       // No per-award page has a confirmed address (decision G): the portal.
@@ -1454,6 +1463,154 @@ export function KimdisContractsList({ hit }: { hit: SourceHit }) {
 }
 
 /**
+ * DgcpContractsList — Dominican public contracts (dgcp_dominican source).
+ *
+ * Lists the supplier's latest and largest contracts on the DGCP's open-data
+ * API, newest first, each linked to its contract page, with buying unit,
+ * value and award day. A cancelled contract says so and is left out of the
+ * sum. The supplier register's actions (suspensions, debarments,
+ * cancellations) are listed under the contracts, a current debarment marked
+ * as such. The footnote states OpenCheck's sum and how the company was
+ * matched.
+ */
+export function DgcpContractsList({ hit }: { hit: SourceHit }) {
+  const [expanded, setExpanded] = useState(false);
+  const listId = useId();
+  if (hit.source_id !== "dgcp_dominican") return null;
+  const raw = hit.raw as Record<string, unknown> | undefined;
+  const contracts = (raw?.contracts ?? []) as {
+    code: string;
+    status?: string;
+    awarded?: string | null;
+    currency?: string;
+    value?: number | null;
+    description?: string;
+    buyer?: string;
+    url?: string;
+  }[];
+  const actions = (raw?.actions ?? []) as DgcpAction[];
+  if (!contracts.length && !actions.length) return null;
+  const totals = (raw?.totals ?? null) as {
+    contracts?: number;
+    value_dop?: number;
+    cancelled?: number;
+    other_currency?: number;
+    buyers?: number;
+    first_date?: string | null;
+    last_date?: string | null;
+  } | null;
+  const matchedVia = (raw?.matched_via as string | undefined) || "rnc";
+  const rnc = (raw?.rnc_display as string | undefined) || "";
+  const actionsRead = Boolean(raw?.actions_read);
+  const truncated = Boolean(raw?.truncated);
+  const shown = expanded ? contracts : contracts.slice(0, 5);
+  const isCancelled = (status?: string) =>
+    (status || "").toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "") === "cancelado";
+
+  return (
+    <>
+      {contracts.length > 0 && (
+        <RowList
+          controls={listId}
+          total={contracts.length}
+          expanded={expanded}
+          onToggle={() => setExpanded((v) => !v)}
+          moreLabel="contract"
+          items={shown.map((c) => ({
+            key: c.code,
+            title: c.url ? (
+              <a
+                href={c.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-oo-blue hover:underline underline-offset-2"
+              >
+                {c.description || `Contract ${c.code}`}
+                <span className="sr-only"> (contract page, opens in new tab)</span>
+              </a>
+            ) : (
+              c.description || `Contract ${c.code}`
+            ),
+            meta: (
+              <span className="inline-flex flex-wrap items-baseline gap-x-2 gap-y-1">
+                {[
+                  c.buyer,
+                  c.value != null
+                    ? c.currency && c.currency !== "DOP"
+                      ? `${c.currency} ${Number(c.value).toLocaleString("en-GB")}`
+                      : dop(c.value)
+                    : "",
+                  c.awarded ? `awarded ${readableDate(c.awarded)}` : "",
+                  c.code,
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
+                {isCancelled(c.status) ? (
+                  <Chip tone="neutral" size="sm">cancelled</Chip>
+                ) : (
+                  <Chip tone="ok" size="sm">contract</Chip>
+                )}
+              </span>
+            ),
+          }))}
+          footnote={
+            <>
+              The latest and largest contracts on the DGCP&apos;s open data
+              {totals?.contracts ? (
+                <>
+                  {" "}— of {totals.contracts.toLocaleString("en-GB")} contracts
+                  {totals.first_date && totals.last_date
+                    ? ` awarded ${readableDate(totals.first_date)} to ${readableDate(totals.last_date)}`
+                    : ""}
+                  , with values in Dominican pesos totalling{" "}
+                  {dop(totals.value_dop)} (OpenCheck&apos;s sum
+                  {totals.cancelled ? `, leaving out ${totals.cancelled} cancelled` : ""}
+                  {totals.other_currency
+                    ? `; ${totals.other_currency} in another currency counted, not converted`
+                    : ""}
+                  )
+                </>
+              ) : null}
+              .{truncated ? " OpenCheck reads a capped number of pages a lookup, so older contracts may not be counted." : ""}{" "}
+              Values are as the buying units published them.{" "}
+              {matchedVia === "rnc"
+                ? `Matched on the RNC${rnc ? ` ${rnc}` : ""} GLEIF files, with the name checked.`
+                : "Matched on the register number GLEIF files, through the DGCP supplier file, with the name checked."}
+            </>
+          }
+        />
+      )}
+      {(actions.length > 0 || !actionsRead) && (
+        <div className="mt-3">
+          <p className="text-oo-meta font-semibold text-oo-navy">
+            Supplier register actions
+          </p>
+          {actions.length > 0 ? (
+            <ul className="mt-1 space-y-1 text-oo-small text-oo-muted">
+              {actions.map((a, i) => (
+                <li key={`${a.kind}-${a.recorded ?? ""}-${i}`} className="flex flex-wrap items-baseline gap-x-2">
+                  <span>
+                    {actionWords(a)}
+                    {a.start ? ` · from ${readableDate(a.start)}` : ""}
+                    {a.until ? ` · until ${readableDate(a.until)}` : ""}
+                  </span>
+                  {a.current && <Chip tone="risk" size="sm">current debarment</Chip>}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="mt-1 text-oo-small text-oo-muted">
+              The DGCP supplier index was not available, so the register&apos;s
+              suspensions and debarments were not read.
+            </p>
+          )}
+        </div>
+      )}
+    </>
+  );
+}
+
+/**
  * MTenderAwardsList — Moldovan public procurement awards (mtender_moldova
  * source), the AusTender card's counterpart.
  *
@@ -2030,6 +2187,7 @@ function HitRow({
       <ChileCompraRecordsList hit={hit} />
       <AusTenderContractsList hit={hit} />
       <KimdisContractsList hit={hit} />
+      <DgcpContractsList hit={hit} />
       <MTenderAwardsList hit={hit} />
       <ProzorroContractsList hit={hit} />
       <ComprasGovBrAwardsList hit={hit} />

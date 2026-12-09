@@ -104,6 +104,7 @@ from .hit_builders import (  # noqa: F401
     _bh_prozorro_ukraine,
     _bh_chilecompra,
     _bh_compras_gov_br,
+    _bh_dgcp_dominican,
     _bh_find_tender_uk,
     _EITI_IDENTIFIER_KEY_BY_COUNTRY,
     _LookupCtx,
@@ -1565,6 +1566,28 @@ def _dispatch(ctx: _LookupCtx, only: str | None = None) -> list[tuple[str, Any]]
                 legal_name=ctx.legal_name,
             ),
         ))
+    # DGCP — Dominican public contracts and supplier-register standing, read
+    # live: gated on an RNC or a Registro Mercantil number filed under a
+    # Dominican authority, and on live reads. The register-number route needs
+    # the index; the adapter says so itself when it is missing.
+    do_adapter = REGISTRY.get("dgcp_dominican")
+    if (
+        do_adapter is not None
+        and hasattr(do_adapter, "fetch_by_identifiers")
+        and hasattr(do_adapter, "applies_to")
+        and do_adapter.applies_to(ctx.registered_at, ctx.registered_as)
+        and do_adapter.info.live_available
+        and _want("dgcp_dominican")
+    ):
+        tasks.append((
+            "dgcp_dominican",
+            do_adapter.fetch_by_identifiers(
+                ctx.lei,
+                ctx.registered_as,
+                ctx.registered_at,
+                legal_name=ctx.legal_name,
+            ),
+        ))
     return tasks
 
 
@@ -1622,6 +1645,14 @@ def _build_result_hit(source_id: str, result: Any, ctx: _LookupCtx) -> SourceHit
     if source_id == "compras_gov_br":
         # No awards on Compras.gov.br is an answer with no card, not a finding.
         return _bh_compras_gov_br(result, ctx) if result.get("supplier") else None
+    if source_id == "dgcp_dominican":
+        # A supplier with no contracts and an active registration answered
+        # and has no card (the TED / ChileCompra rule); one whose registration
+        # is suspended or debarred has, because that standing is the finding.
+        supplier = result.get("supplier") or {}
+        status = str(supplier.get("status") or "").strip().lower()
+        shown = bool(result.get("totals")) or bool(status and status != "activo")
+        return _bh_dgcp_dominican(result, ctx) if supplier and shown else None
     if result.get("is_stub"):
         return None
     if source_id == "opencorporates":
@@ -3748,6 +3779,10 @@ def _disclosure_payload(
     return payload
 
 
+#: Sources whose bundle raises a risk signal of its own, deepened past the cap.
+_ALWAYS_DEEPENED: frozenset[str] = frozenset({"dgcp_dominican"})
+
+
 def _select_deepen_pairs(
     deepened_bundles: list[tuple[str, str]],
     deepen_top: int,
@@ -3789,6 +3824,9 @@ def _select_deepen_pairs(
             # the subject's record.
             or (pair[0] in _disclosure.DISCLOSES and pair[0] != "gleif")
             or _stored_bundle_key(pair[0], ctx) == pair[1]
+            # The DGCP's debarment is a signal raised from its bundle, so it
+            # must never depend on arrival order (issue #73's rule).
+            or pair[0] in _ALWAYS_DEEPENED
         ):
             deepen_pairs.append(pair)
             seen.add(pair)

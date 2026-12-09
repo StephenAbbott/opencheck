@@ -278,6 +278,18 @@ async def _warm_caches_background() -> None:
             "until present): %s",
             exc,
         )
+    # DGCP (Dominican procurement): the small ODbL supplier index, for the
+    # register-number join and the supplier register's actions. The RNC route
+    # works without it.
+    try:
+        from .sources.dgcp_dominican import warm_index as warm_dgcp_index
+
+        stats = await asyncio.to_thread(warm_dgcp_index)
+        log.info("DGCP index warm-up: %s", stats)
+    except asyncio.CancelledError:
+        raise
+    except Exception as exc:  # noqa: BLE001
+        log.warning("DGCP index warm-up failed: %s", exc)
     # Phase 330: the Estonian e-Business Register index — the same arrangement.
     # Until it lands the printable page answers, as it did before Phase 330.
     try:
