@@ -1,6 +1,0 @@
----
-title: Mongolia's state register is a source, with its ultimate owners, read live by register number.
-readme: Mongolia's legal-entity register and its ultimate owners are now read live from the General Authority for State Registration's open data API.
-tests: backend +57
----
-New adapter `burtgel_mongolia` reads the General Authority for State Registration's open data API on opendata.burtgel.gov.mn (CC BY 4.0, no key) one company at a time: identity, status, ultimate owners (эцсийн өмчлөгч) with the register's own beneficial ownership flag, founders and shareholders (first 50, active first), serving officers, and the active owners' nationality. A live read because the daily bulk CSVs carry no relationships. GLEIF's RA000454 and RA000952 numbers are value-schemed: seven digits `MN-REG`, ten digits `MN-SRN` (resolved to the register number); both are register hops, so the 355,000 companies with no LEI are reached by /lookup-register, and Cyrillic names by the register name search. Only 37 ISSUED LEIs have a Mongolian address (35 reach a record). Decisions are Stephen's of 10 Dec 2026 on the Notion ticket. To check in production: a lookup on Golomt Bank (549300QLH7BRA4EIZO16) and a /lookup-register on MN-REG 2072572 (Mobicom), and the weekly probe staying green on the anonymous tier.

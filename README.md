@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 727** — A source marked proprietary is shown on the instance but left out of every export, saved report and AI summary unless OPENCHECK_SHARE_PROPRIETARY names it.
+**Latest: Phase 728** — Mongolia's legal-entity register and its ultimate owners are now read live from the General Authority for State Registration's open data API.
 
 → [Full development history](docs/status.md)
 
