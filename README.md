@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 716** — A browser that runs JavaScript no longer sees the plain-text version of a page flash on screen before the app loads; agents and crawlers still read it.
+**Latest: Phase 717** — A reuser's instance now shows its own name with "powered by OpenCheck", reads its source count from the registry, and no longer serves OpenCheck's blog or counts visits on opencheck.world.
 
 → [Full development history](docs/status.md)
 
