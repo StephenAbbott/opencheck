@@ -33,6 +33,7 @@ import PanelSection, { PanelCard } from "../ui/PanelSection";
 import { CrossSourceIdentifiersTable } from "./CrossSourceIdentifiersTable";
 import { ModeBlurb } from "./ModeTabs";
 import { NarrativePanel, type ReportExportPayload } from "./NarrativePanel";
+import { GleifDataQualityChecks } from "./GleifDataQualityChecks";
 import { OpenAlephArchiveMatches } from "./OpenAlephArchiveMatches";
 import { PossiblySameTable } from "./PossiblySameTable";
 import { RetiredLeiLeads } from "./RetiredLeiLeads";
@@ -583,6 +584,11 @@ export default function QuickCheckPanel({
                   extra={
                     b.sourceId === "openaleph" && oaScreening.length > 0 ? (
                       <OpenAlephArchiveMatches matches={oaScreening} />
+                    ) : b.sourceId === "gleif" ? (
+                      /* GLEIF data quality checks (Dec 2026): the LEI
+                         record's conformity flag and corroboration level,
+                         from the frozen profile. Never a signal. */
+                      <GleifDataQualityChecks profile={subjectProfile} />
                     ) : undefined
                   }
                 />

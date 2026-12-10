@@ -28,3 +28,4 @@ export { ActionChip, DataTile } from "./ActionChip";
 export { RowList } from "./RowList";
 export type { RowListItem } from "./RowList";
 export { FilterChip } from "./FilterChip";
+export { ToggleChip } from "./ToggleChip";

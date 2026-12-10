@@ -29,6 +29,7 @@ from fastapi import HTTPException
 
 from . import (
     disclosure as _disclosure,
+    gleif_data_quality as _gleif_dq,
     integrated_ownership as _integrated_ownership,
     listing as _listing,
     lookup_budget as _lookup_budget,
@@ -650,7 +651,9 @@ def fold_lookup_events(lei: str, events: Iterable[LookupEvent]) -> LookupRespons
         # ``commenting`` annotation on the subject, from the frozen event.
         # The disclosure status rides as a second ``commenting`` annotation
         # on the same statement, from its frozen event.
-        bods=_disclosure.apply_to_bods(
+        # GLEIF data quality checks: a third ``commenting`` annotation on
+        # OpenCheck's own GLEIF statement, from the frozen subject profile.
+        bods=_gleif_dq.apply_to_bods(_disclosure.apply_to_bods(
             _integrated_ownership.apply_to_bods(
                 _listing.apply_to_bods(
                     _republished.apply(
@@ -666,7 +669,7 @@ def fold_lookup_events(lei: str, events: Iterable[LookupEvent]) -> LookupRespons
             ),
             disclosure_status,
             (disclosure_status or {}).get("subject_ids") or [],
-        ),
+        ), norm_lei, subject_profile),
         bods_issues=bods_issues,
         license_notices=license_notices,
         possibly_same_entities=same_pairs,
