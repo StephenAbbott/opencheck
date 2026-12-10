@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 718** — A provider running its own copy can now choose which sources run, and the BODS it writes names that instance as its publisher.
+**Latest: Phase 719** — The Austria knowability row now links the Finance Ministry's online application for legitimate interest access to the register of beneficial owners.
 
 → [Full development history](docs/status.md)
 
