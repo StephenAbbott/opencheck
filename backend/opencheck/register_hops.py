@@ -84,7 +84,8 @@ class RegisterHop:
 #: must keep meaning Companies House. ``CA-QC`` (the Quebec REQ wiring) is one
 #: province's register, the ``CA-CC`` case from the other side.
 _NO_COUNTRY_ALIAS: frozenset[str] = frozenset(
-    {"US-DC", "US-NY", "US-FL", "US-PA", "US-CT", "CA-CC", "CA-QC", "GB-CHC", "GB-NIC"}
+    {"US-DC", "US-NY", "US-FL", "US-PA", "US-CT", "CA-CC", "CA-QC", "GB-CHC", "GB-NIC",
+     "MN-SRN"}
 )
 
 
@@ -184,6 +185,25 @@ def hop_schemes() -> dict[str, RegisterHop]:
 
         hops[CL_RUT_SCHEME] = RegisterHop(
             CL_RUT_SCHEME, "sii_chile", normalise_cl_rut, True, derived_key="cl_rut",
+        )
+    # ``MN-REG`` is value-schemed too (the Mongolia wiring, 10 Dec 2026): the
+    # two Mongolian authorities file the 7-digit register number or the
+    # 10-digit state registration number, and the register's own lookup
+    # resolves either. ``MN-SRN`` (the 10-digit number) hops to the same place.
+    if "burtgel_mongolia" in REGISTRY:
+        from .sources.burtgel_mongolia import (
+            MN_REG_SCHEME,
+            MN_SRN_SCHEME,
+            normalise_mn_number,
+        )
+
+        hops[MN_REG_SCHEME] = RegisterHop(
+            MN_REG_SCHEME, "burtgel_mongolia", normalise_mn_number, True,
+            derived_key="mn_reg",
+        )
+        hops[MN_SRN_SCHEME] = RegisterHop(
+            MN_SRN_SCHEME, "burtgel_mongolia", normalise_mn_number, True,
+            derived_key="mn_reg",
         )
     # ``REG-<country>`` is the mappers' fallback scheme for "a number on that
     # country's company register" when the filing does not name the register

@@ -173,7 +173,11 @@ def test_reads_beneficial_owners_agrees_with_bo_regimes() -> None:
     for code in JURISDICTIONS:
         for s in opencheck_reads(code):
             regime = REGIMES.get(s.source_id)
-            expected = bool(regime) and "assert_true" in regime.record_kinds.values()
+            # assert_true, or the register's own flag passed through
+            # (copy_verbatim: Mongolia's ultimate-owner rows).
+            expected = bool(regime) and bool(
+                {"assert_true", "copy_verbatim"} & set(regime.record_kinds.values())
+            )
             assert s.reads_beneficial_owners == expected, s.source_id
 
 

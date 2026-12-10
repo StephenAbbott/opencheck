@@ -145,6 +145,8 @@ def _gleif_register_schemes() -> frozenset[str]:
         mapper.CO_RUE_SCHEME.upper(),
         mapper.AR_CUIT_SCHEME.upper(),
         mapper.PE_RUC_SCHEME.upper(),
+        mapper.MN_REG_SCHEME.upper(),
+        mapper.MN_SRN_SCHEME.upper(),
     }
     return frozenset(schemes)
 

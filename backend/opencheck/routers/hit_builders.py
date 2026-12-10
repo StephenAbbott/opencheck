@@ -1853,6 +1853,57 @@ def _bh_mca_india(r: dict, local_id: str, ctx: _LookupCtx) -> SourceHit:
         raw=r,
     )
 
+def _bh_burtgel_mongolia(r: dict, local_id: str, ctx: _LookupCtx) -> SourceHit:
+    """Hit builder for Mongolia's state register (the Mongolia wiring).
+
+    * **A record.** Asserts the register number and state registration number
+      the register's own record carries (``mn_reg``, ``mn_state_reg``) —
+      never the LEI.
+    * **A note card** when the register answered with no record: no
+      identifier, the ``rues_colombia`` shape.
+    """
+    from ..sources.burtgel_mongolia import (
+        MN_REG_SCHEME,
+        finding_of,
+        identifiers_of,
+        status_label,
+        summary_of,
+    )
+
+    if r.get("not_found"):
+        return _hit(
+            "burtgel_mongolia", local_id,
+            name=ctx.legal_name or "",
+            summary=f"{MN_REG_SCHEME} {local_id} · no record attached",
+            finding=finding_of(r),
+            identifiers={},
+            raw={"not_found": True},
+        )
+    entity = r.get("entity") or {}
+    number = str(r.get("register_number") or local_id)
+    return _hit(
+        "burtgel_mongolia", number,
+        name=entity.get("name") or ctx.legal_name or "",
+        summary=summary_of(entity),
+        finding=finding_of(r),
+        identifiers=identifiers_of(entity),
+        raw={
+            "register_number": number,
+            "state_registration_number": entity.get("stateRegNumber"),
+            "name": entity.get("name"),
+            "legal_form": entity.get("companyTypeFullName") or entity.get("entityTypeDetails"),
+            "status": status_label(entity.get("status")) or None,
+            "founding_date": entity.get("foundingDate"),
+            "registered_address": entity.get("registeredAddress"),
+            "record_url": r.get("record_url"),
+            "relationships": r.get("relationships") or [],
+            "shareholders_total": r.get("holders_total"),
+            "shareholders_omitted": r.get("holders_omitted"),
+            "placeholders_dropped": r.get("placeholders_dropped"),
+        },
+    )
+
+
 
 @dataclass(frozen=True)
 class _RegistrySource:

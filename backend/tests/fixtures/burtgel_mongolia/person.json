@@ -1,0 +1,12 @@
+{
+ "person": {
+  "recordId": "mn-person-d3980ff62489de77b74ad83038ffa4ebd35e480292a279138e106197702ee9a9",
+  "statementId": "0000000000000000000000000000000000000000000000000000000000000000",
+  "statementDate": "2026-12-11",
+  "recordStatus": "new",
+  "pseudonymId": "d3980ff62489de77b74ad83038ffa4ebd35e480292a279138e106197702ee9a9",
+  "fullName": "Test Person Bat 1",
+  "nationality": "Япон Улс"
+ },
+ "holdings": []
+}

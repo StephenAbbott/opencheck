@@ -67,6 +67,7 @@ INDEX_SOURCES: tuple[str, ...] = (
 LIVE_SOURCES: tuple[str, ...] = (
     "companies_house",
     "brreg",
+    "burtgel_mongolia",
     "prh",
     "cro",
     "nz_companies",

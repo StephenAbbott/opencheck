@@ -29,6 +29,7 @@ from .bce_belgium import BceBelgiumAdapter
 from .base import SearchKind, SourceAdapter, SourceHit, SourceInfo
 from .bolagsverket import BolagsverketAdapter
 from .brreg import BrregAdapter
+from .burtgel_mongolia import BurtgelMongoliaAdapter
 from .cac_nigeria import CacNigeriaAdapter
 from .austender import AusTenderAdapter
 from .mtender_moldova import MTenderMoldovaAdapter
@@ -117,6 +118,7 @@ REGISTRY: dict[str, SourceAdapter] = {
     "bce_belgium": BceBelgiumAdapter(),
     "bolagsverket": BolagsverketAdapter(),
     "brreg": BrregAdapter(),
+    "burtgel_mongolia": BurtgelMongoliaAdapter(),
     "cac_nigeria": CacNigeriaAdapter(),
     "chilecompra": ChileCompraAdapter(),
     "find_tender_uk": FindTenderUkAdapter(),
