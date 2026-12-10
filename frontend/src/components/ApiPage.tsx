@@ -24,11 +24,16 @@ import {
   SAMPLE_LOOKUP,
 } from "../lib/apiReference";
 import {
+  GEMINI_ENTERPRISE_CHECKED,
+  GEMINI_ENTERPRISE_GUIDE_URL,
+  GEMINI_ENTERPRISE_MAX_ACTIONS,
+  MCP_AGENT_PLUGIN_URL,
   MCP_PROTOCOL_VERSIONS,
   MCP_SKILLS,
   MCP_STEPS,
   MCP_TASK_FAST_PATH_S,
   MCP_TASK_POLL_S,
+  MCP_TOOLS,
   type McpTool,
 } from "../lib/mcpTools";
 import {
@@ -176,6 +181,9 @@ export function ApiPage() {
         </a>
         <a href="#mcp" className="underline text-oo-blue hover:text-oo-burst">
           MCP server for AI agents
+        </a>
+        <a href="#gemini-enterprise" className="underline text-oo-blue hover:text-oo-burst">
+          Add OpenCheck to Gemini Enterprise
         </a>
       </nav>
 
@@ -821,6 +829,8 @@ function McpSection({ endpoint, mono }: { endpoint: string; mono: string }) {
         </aside>
       </div>
 
+      <GeminiEnterprise endpoint={endpoint} mono={mono} />
+
       <section
         aria-labelledby="mcp-newer-heading"
         className="bg-white border border-oo-rule rounded-oo p-6 mb-10 max-w-4xl"
@@ -930,6 +940,75 @@ function McpSection({ endpoint, mono }: { endpoint: string; mono: string }) {
           </li>
         ))}
       </ol>
+    </section>
+  );
+}
+
+function GeminiEnterprise({ endpoint, mono }: { endpoint: string; mono: string }) {
+  const host = new URL(endpoint).host;
+  const link = "underline text-oo-blue hover:text-oo-burst";
+  return (
+    <section
+      id="gemini-enterprise"
+      aria-labelledby="gemini-enterprise-heading"
+      className="bg-white border border-oo-rule rounded-oo p-6 mb-10 max-w-4xl scroll-mt-6"
+    >
+      <SectionLabel as="h4" id="gemini-enterprise-heading" className="mb-2">
+        Add OpenCheck to Gemini Enterprise
+      </SectionLabel>
+      <p className="text-oo-small leading-[1.7] text-oo-muted">
+        Gemini Enterprise connects to an MCP server as a <em>Custom MCP Server</em> data store.
+        An administrator with the Discovery Engine Editor role sets it up once for an app.
+        OpenCheck needs no OAuth client and no key.
+      </p>
+      <ol className="mt-3 space-y-2 list-decimal pl-5 text-oo-small leading-[1.7] text-oo-muted">
+        <li>
+          Allow <code className={mono}>{host}</code> in the egress FQDN setting (
+          <code className={mono}>allowedEgressFqdns</code>). If your organisation blocks Custom
+          MCP data stores by policy, override that policy first.
+        </li>
+        <li>
+          In the Google Cloud console, open Gemini Enterprise, then Apps, your app, Connected
+          Data Stores and New data store. Search for &ldquo;Custom MCP Server&rdquo; and choose
+          Add MCP server.
+        </li>
+        <li>
+          Under Authentication settings, choose No authentication and enter{" "}
+          <code className={mono}>{endpoint}</code> as the MCP Server URL. Create the data store
+          and wait until it reads Active.
+        </li>
+        <li>
+          Open the data store, choose Actions, then Reload custom actions, and turn on the tools
+          you want. They all start off. OpenCheck has {MCP_TOOLS.length}, within Gemini
+          Enterprise&rsquo;s limit of {GEMINI_ENTERPRISE_MAX_ACTIONS}.
+        </li>
+      </ol>
+      <p className="mt-3 text-oo-small leading-[1.7] text-oo-muted">
+        Calls from Gemini Enterprise reach OpenCheck from Google&rsquo;s servers, not from your
+        office, so your users may share the lookup budget with other organisations that use
+        Gemini Enterprise. These steps follow{" "}
+        <a href={GEMINI_ENTERPRISE_GUIDE_URL} target="_blank" rel="noreferrer" className={link}>
+          Google&rsquo;s setup guide
+        </a>{" "}
+        as it read on {GEMINI_ENTERPRISE_CHECKED}.
+      </p>
+      <p className="mt-3 text-oo-small leading-[1.7] text-oo-muted">
+        For other agents, OpenCheck is also packaged in the open{" "}
+        <a
+          href="https://agent-plugins.org/"
+          target="_blank"
+          rel="noreferrer"
+          className={link}
+        >
+          Agent Plugins
+        </a>{" "}
+        format: the MCP address and the three skills described below in one folder, for clients such as VS
+        Code, Cursor, GitHub Copilot and Google Antigravity.{" "}
+        <a href={MCP_AGENT_PLUGIN_URL} target="_blank" rel="noreferrer" className={link}>
+          Get the plugin
+        </a>
+        .
+      </p>
     </section>
   );
 }
