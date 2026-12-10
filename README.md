@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 715** — Anyone running their own copy of OpenCheck now has a setup guide and a generated list of every API key, what it unlocks and where to get it.
+**Latest: Phase 716** — A browser that runs JavaScript no longer sees the plain-text version of a page flash on screen before the app loads; agents and crawlers still read it.
 
 → [Full development history](docs/status.md)
 

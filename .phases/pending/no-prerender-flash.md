@@ -1,6 +1,0 @@
----
-title: The page text served for agents no longer flashes on screen before the app loads.
-readme: A browser that runs JavaScript no longer sees the plain-text version of a page flash on screen before the app loads; agents and crawlers still read it.
-tests: backend +1
----
-Since the agent-readiness work each site page's text is prerendered inside `<div id="root">` for readers that run no JavaScript, and a person refreshing the homepage (seen on mobile Safari, 9 Dec 2026) briefly saw that text, unstyled, before React replaced it. `site_pages.render_shell` now adds a small inline script to the head that puts `oc-js` on `<html>` before the body is parsed, and `.oc-js .oc-static{display:none}` hides the text for any browser that runs JavaScript. Readers that run none (agents' fetchers, crawlers reading the HTML) never run the script, so the text is unchanged for them; Googlebot runs it and indexes the app itself. If the app has not mounted after `STATIC_REVEAL_AFTER_MS` (10 s), the script shows the text after all, so a failed app load still leaves a readable page rather than a blank one. Chosen over `<noscript>` (many HTML-to-text converters drop it) and over a CSS-only hide (which would hide it from a no-JavaScript browser too). Checked in Chromium: hidden at load with JavaScript, shown without it, shown after the timeout when no app mounts.
