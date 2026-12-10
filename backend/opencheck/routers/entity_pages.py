@@ -418,6 +418,13 @@ async def robots_txt() -> PlainTextResponse:
         f"Sitemap: {frontend}/blog/sitemap.xml",
         "",
     ]
+    from ..instance import blog_enabled
+
+    if not blog_enabled():
+        lines = [
+            line for line in lines
+            if line not in ("Allow: /blog", f"Sitemap: {frontend}/blog/sitemap.xml")
+        ]
     return PlainTextResponse(
         "\n".join(lines), headers={"Cache-Control": "public, max-age=86400"}
     )

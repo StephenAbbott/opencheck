@@ -159,6 +159,7 @@ def test_health_and_sources_exempt(limited_client: TestClient) -> None:
 _EXEMPT_PATHS = {
     "/health",  # Render's health check probes this continuously
     "/sources",  # static inventory, backs the frontend footer
+    "/instance",  # static settings, read by every page load ("OpenCheck Out" Step 2)
     "/.well-known/mcp.json",  # ARD discovery descriptor (static dict)
     # Phase 88 SEO entity pages: crawler-facing by design — per-IP 429s to
     # Googlebot collapse the crawl rate, and every handler is a sub-ms local

@@ -76,6 +76,14 @@ class Settings(BaseSettings):
     frontend_origin: str = Field(
         default="https://opencheck.world", alias="OPENCHECK_FRONTEND_ORIGIN"
     )
+    # The instance's name (opencheck/instance.py). "OpenCheck" is the
+    # reference instance at opencheck.world; a copy run by anyone else must
+    # use its own name (docs/run-your-own.md) and is shown as "<name>,
+    # powered by OpenCheck". Put the name alone here, without "powered by".
+    instance_name: str = Field(default="OpenCheck", alias="OPENCHECK_INSTANCE_NAME")
+    # Stephen's blog (/blog): auto = served under the name OpenCheck only;
+    # on / off to choose. A reuser's instance does not republish it by default.
+    blog_mode: str = Field(default="auto", alias="OPENCHECK_BLOG")
 
     # --- SEO entity pages (see opencheck/entity_pages.py) ---
     # Local path of entity_pages.sqlite (built by scripts/build_entity_pages_db.py).

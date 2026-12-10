@@ -88,7 +88,7 @@ def _cover(report: dict[str, Any], subject: dict[str, Any] | None, saved: bool =
     identity = identity_line(report)
     meta = " · ".join(b for b in [jur, identity] if b)
     return [
-        f"# OpenCheck {'saved report' if saved else 'due-diligence report'} — {name}",
+        f"# {_site_name()} {'saved report' if saved else 'due-diligence report'} — {name}",
         "",
         "*Entity due-diligence report*" + (f" — {meta}" if meta else ""),
         "",
@@ -667,3 +667,9 @@ def build_report_markdown(
         "",
     ]
     return "\n".join(sections)
+
+
+def _site_name() -> str:
+    from ..instance import name
+
+    return name()

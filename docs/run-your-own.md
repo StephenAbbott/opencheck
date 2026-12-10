@@ -85,15 +85,26 @@ service that serves both the API and the built frontend, with a persistent
 disk. To reuse it:
 
 1. Change the service names and the custom domains.
-2. Set `OPENCHECK_FRONTEND_ORIGIN`, `OPENCHECK_PUBLIC_API_BASE` and
+2. Set `OPENCHECK_INSTANCE_NAME` to your instance's name (see Naming below).
+3. Set `OPENCHECK_FRONTEND_ORIGIN`, `OPENCHECK_PUBLIC_API_BASE` and
    `OPENCHECK_CORS_ORIGIN` to your own addresses. Their defaults name
-   opencheck.world.
-3. Set `OPENCHECK_GOATCOUNTER_ENDPOINT` to an empty string (or your own
-   GoatCounter site). Its default counts page views on opencheck.world's
-   analytics.
+   opencheck.world, and the share cards print the host of
+   `OPENCHECK_FRONTEND_ORIGIN`.
 4. Leave `OPENCHECK_INDEXNOW_KEY` unset unless you run your own search-engine
    submission.
 5. Enter your keys as the dashboard's secret variables.
+
+Two things stay with opencheck.world unless you switch them on:
+
+- **The blog.** `/blog` is OpenCheck's own writing. On a named instance it
+  answers 404 and is left out of the header, footer, sitemap, robots.txt and
+  llms.txt. Set `OPENCHECK_BLOG=on` to serve it anyway (`off` turns it off on
+  any instance; `auto`, the default, keeps it on opencheck.world only).
+- **Analytics.** The server-rendered pages count visits only when
+  `OPENCHECK_GOATCOUNTER_ENDPOINT` names a GoatCounter site other than
+  opencheck.world's. On a named instance the default counts nothing; set
+  your own site's endpoint to count. The single-page app's own counter only
+  ever runs on opencheck.world.
 
 Any host that runs a Docker image works; `backend/Dockerfile` builds the
 image with the frontend inside it.
@@ -107,9 +118,16 @@ its findings are yours, from your sources and your configuration.
 Do say what it is built on. "&lt;Your name&gt;, powered by OpenCheck", with a
 link to the repository, is the form to use.
 
-Today the name OpenCheck appears in the page header, the page titles, the
-share cards and the exports. Changing it means editing those files for now;
-an instance-name setting is the next step of this work.
+Set `OPENCHECK_INSTANCE_NAME` and the instance uses it wherever the name
+is a brand: the page header and footer, the page titles and the titles in
+the link previews, the share cards, and the PDF and Markdown report titles.
+The footer adds "&lt;Your name&gt;, powered by OpenCheck" with a link to the
+repository, and `llms.txt` is headed the same way. Prose that describes the
+software (the about page, the API docs) still says OpenCheck, because it is
+about OpenCheck. `GET /instance` returns what the instance says about
+itself: its name, the powered-by line, which features are on and how many
+sources are registered. The homepage reads its source count from there, so
+adding or removing an adapter changes the figure without editing the page.
 
 ## Licences when you mix sources
 

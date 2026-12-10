@@ -195,7 +195,11 @@ def render_shell(
 def sitemap_xml(frontend: str) -> str:
     """The homepage and every page in ``PAGES``, as one urlset."""
     base = frontend.rstrip("/")
-    urls = [f"{base}/"] + [base + p.path for p in PAGES] + [f"{base}/blog"]
+    from .instance import blog_enabled
+
+    urls = [f"{base}/"] + [base + p.path for p in PAGES]
+    if blog_enabled():
+        urls.append(f"{base}/blog")
     body = "".join(f"<url><loc>{html.escape(u)}</loc></url>" for u in urls)
     return (
         '<?xml version="1.0" encoding="UTF-8"?>'
@@ -211,8 +215,10 @@ def llms_txt(frontend: str, api: str) -> str:
     """
     base = frontend.rstrip("/")
     api = api.rstrip("/")
+    from .instance import powered_by
+
     lines = [
-        "# OpenCheck",
+        f"# {powered_by() or 'OpenCheck'}",
         "",
         "> OpenCheck is a free, open-source tool that shows who owns and "
         "controls a company, and the risk signals around it, by bringing "
@@ -230,8 +236,11 @@ def llms_txt(frontend: str, api: str) -> str:
         f"- [Home]({base}/): search a company by name, LEI or registration number",
     ]
     lines += [f"- [{p.title.removesuffix(' — OpenCheck')}]({base}{p.path}): {p.description}" for p in PAGES]
+    from .instance import blog_enabled
+
+    if blog_enabled():
+        lines.append(f"- [Blog]({base}/blog): articles on beneficial ownership data and OpenCheck")
     lines += [
-        f"- [Blog]({base}/blog): articles on beneficial ownership data and OpenCheck",
         "",
         "## For agents and developers",
         "",

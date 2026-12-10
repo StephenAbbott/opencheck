@@ -652,16 +652,13 @@ registers alone. Things that will be re-derived otherwise:
       the active table = `REGISTRY` minus env-gated bulk-only adapters), and
       refresh the source counts in `README.md` (intro paragraph + adapter-table
       pointer line) and the social card `docs/social/opencheck-social-b.html`
-- [ ] **Frontend homepage source count** — two hard-coded counts, in **two
-      different files**: the hero subline in `frontend/src/App.tsx` ("…from N
-      sources into one ownership graph…") **and** the "How it works" source count in
-      `frontend/src/components/HomePanels.tsx` (`HOW_IT_WORKS_SOURCE_COUNT`, read by
-      the step-3 title "N open sources, in parallel" and the summary panel's figure).
-      Easy to miss — separate from the README/social-card ones. This checklist
-      said both were in `App.tsx` until the `eiti_assessment` adapter went
-      looking for the second one: the step-3 title moved to `HomePanels.tsx`
-      with the homepage-panels extraction and nothing here moved with it.
-      `og_image.py` needs no edit — `_source_count()` reads the REGISTRY.
+- [ ] **Frontend homepage source count** — read from `GET /instance`
+      (`source_count`, the REGISTRY's length) by `lib/instance.ts` since Step 2
+      of the "OpenCheck Out" ticket; the hero subline in `App.tsx` and How it
+      works in `HomePanels.tsx` both call `sourceCount()`. Only the fallback
+      `FALLBACK_SOURCE_COUNT` in `lib/instance.ts` is hard-coded: keep it equal
+      to the registry so the first paint matches. `og_image.py` needs no edit —
+      `_source_count()` reads the REGISTRY.
 - [ ] **Regenerate the OKF bundle** — run `python3 backend/scripts/generate_okf.py`
       and `python3 backend/scripts/generate_okf_viz.py`, then commit the resulting
       `okf/` changes **in the same commit as the adapter**. The CI `okf` job runs
@@ -817,6 +814,33 @@ bundle, under `ares/bundle-v3/`, only when VR returned data).
 - **First-load size is measured**: `frontend/scripts/measure-cold-load.mjs` (cold load, unthrottled and slow 4G). The "Speed up first load" ticket has the before/after tables.
 
 ---
+
+## A provider's own instance names itself (the "OpenCheck Out" ticket, Step 2)
+
+`opencheck/instance.py`, `GET /instance`, `frontend/src/lib/instance.ts`;
+reader's page `docs/run-your-own.md`. Stephen's decisions (9 Dec 2026): a
+reuser never calls its instance OpenCheck; "<name>, powered by OpenCheck" is
+the form. Things that will be re-derived otherwise:
+
+- **`OPENCHECK_INSTANCE_NAME` blank or "OpenCheck" is opencheck.world**, and
+  every default keeps production exactly as it was. Never branch on the
+  hostname; read `instance.is_reference()` / `useInstance().reference`.
+- **The name replaces "OpenCheck" only where it is a brand**: titles,
+  `og:site_name` / `og:title` / `twitter:title`, the header and footer
+  wordmark, the share card, report titles. Prose about the software keeps
+  "OpenCheck". Server HTML is rebranded on the way out by
+  `InstanceBrandMiddleware` (`rebrand_html`), so the parity-pinned title
+  templates (`site_pages.PAGES` ↔ `views.ts`, the `/entity` template) stay
+  as they are in code; the SPA uses `brandTitle()`.
+- **The blog and the GoatCounter default stay with opencheck.world**
+  (`blog_enabled()`, `analytics_endpoint()`): a named instance would
+  otherwise republish Stephen's blog and count its pages on opencheck.world's
+  analytics. A new page or list that links `/blog` checks `blog_enabled()`.
+- **The homepage source count is `GET /instance` → `source_count`**, with
+  `FALLBACK_SOURCE_COUNT` until it answers.
+- Not yet: switching individual sources off (a second Step 2 PR —
+  `REGISTRY["x"]` is indexed directly in several modules), and the BODS
+  publisher name (a decision for Stephen).
 
 ## The blog is Markdown files served by the backend (the blog ticket, 20 Nov 2026)
 

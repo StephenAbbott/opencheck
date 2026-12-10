@@ -27,6 +27,7 @@ import type { CheckMode } from "../lib/checkMode";
 import { MODE_TABS } from "./cdd/ModeTabs";
 import { Icon } from "./ui/Icon";
 import { NEW_FEATURES, NEW_FEATURE_TONES } from "../lib/newFeatures";
+import { sourceCount, useInstance } from "../lib/instance";
 
 /**
  * Curated demo subjects. Since Phase 94 these are live lookups like any
@@ -314,20 +315,19 @@ export function ExampleLeiPicker({
 
 /**
  * The source count said in How it works — the step-3 title and the summary
- * panel's figure read this one constant. The hero subline in App.tsx carries
- * its own copy (see CLAUDE.md's new-adapter checklist).
+ * panel's figure. Read from the backend's registry through /instance
+ * (`lib/instance.ts`), with `FALLBACK_SOURCE_COUNT` until it answers; the
+ * hero subline in App.tsx reads the same value. The summary panel's
+ * figures are each taken from a step's own text.
  */
-const HOW_IT_WORKS_SOURCE_COUNT = 83;
-
-/** The summary panel's figures, each taken from a step's own text. */
-const HOW_IT_WORKS_FIGURES = [
+const howItWorksFigures = (sources: number) => [
   { value: "20", label: "characters in an LEI" },
   { value: "3.4m", label: "companies with one" },
-  { value: String(HOW_IT_WORKS_SOURCE_COUNT), label: "open sources checked" },
+  { value: String(sources), label: "open sources checked" },
   { value: "1", label: "report, as a PDF or raw data" },
 ] as const;
 
-const HOW_IT_WORKS_STEPS = [
+const howItWorksSteps = (sources: number) => [
   {
     num: "1",
     icon: <StepKeyIcon className="h-6 w-6 sm:h-8 sm:w-8" />,
@@ -373,7 +373,7 @@ const HOW_IT_WORKS_STEPS = [
   {
     num: "3",
     icon: <StepNetworkIcon className="h-6 w-6 sm:h-8 sm:w-8" />,
-    title: `${HOW_IT_WORKS_SOURCE_COUNT} open sources, in parallel`,
+    title: `${sources} open sources, in parallel`,
     body: (
       <>
         Each source is queried with the identifier it understands, and the
@@ -463,6 +463,9 @@ export function NewFeatures() {
  * carrying its number, joined by a rail that runs from one disc to the next.
  */
 export function HowItWorks() {
+  const sources = sourceCount(useInstance());
+  const figures = howItWorksFigures(sources);
+  const steps = howItWorksSteps(sources);
   return (
     <section className="mb-10" aria-labelledby="how-it-works-heading">
       <SectionLabel as="p">How it works</SectionLabel>
@@ -479,7 +482,7 @@ export function HowItWorks() {
             found and where each fact came from.
           </p>
           <dl className="grid grid-cols-2 gap-2.5 mt-5">
-            {HOW_IT_WORKS_FIGURES.map((f) => (
+            {figures.map((f) => (
               <div
                 key={f.label}
                 className="flex flex-col-reverse bg-white border border-oo-rule rounded-oo px-3 py-3"
@@ -492,8 +495,8 @@ export function HowItWorks() {
         </div>
 
         <ol>
-          {HOW_IT_WORKS_STEPS.map((step, i) => {
-            const isLast = i === HOW_IT_WORKS_STEPS.length - 1;
+          {steps.map((step, i) => {
+            const isLast = i === steps.length - 1;
             return (
               <li key={step.num} className={`relative flex gap-3 sm:gap-5 ${isLast ? "" : "pb-5"}`}>
                 {/* Rail from this disc down to the next one */}

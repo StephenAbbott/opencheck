@@ -314,7 +314,13 @@ def page_markdown(path: str, frontend: str, api: str) -> str | None:
     writer = _WRITERS.get(norm)
     if writer is None:
         return None
-    return writer(_strip(frontend), _strip(api))
+    f = _strip(frontend)
+    md = writer(f, _strip(api))
+    from .instance import blog_enabled
+
+    if not blog_enabled():
+        md = md.replace(f" · [Blog]({f}/blog)", "")
+    return md
 
 
 def page_html(path: str, frontend: str, api: str) -> str | None:
