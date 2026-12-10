@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 714** — OpenCheck is now packaged in the open Agent Plugins format, and the API page explains how to add it to Gemini Enterprise as a custom MCP server.
+**Latest: Phase 715** — Anyone running their own copy of OpenCheck now has a setup guide and a generated list of every API key, what it unlocks and where to get it.
 
 → [Full development history](docs/status.md)
 
