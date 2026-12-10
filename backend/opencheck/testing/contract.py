@@ -106,6 +106,20 @@ def check_well_formed(plugin: SourcePlugin) -> list[str]:
         problems.append("no sample_local_id: the card cannot be checked")
     if plugin.probe is not None and not callable(getattr(plugin.adapter, plugin.probe.method, None)):
         problems.append(f"the probe calls {plugin.probe.method!r}, which the adapter lacks")
+    # Step 5 (opencheck.proprietary): a licence that says "Proprietary" on an
+    # adapter that does not say proprietary = True would let the data into
+    # every export and saved report.
+    try:
+        license_id = str(plugin.adapter.info.license or "")
+    except Exception:  # noqa: BLE001 - reported by the other checks
+        license_id = ""
+    if license_id.strip().lower() == "proprietary" and not getattr(
+        plugin.adapter, "proprietary", False
+    ):
+        problems.append(
+            "the licence is 'Proprietary' but the adapter does not set proprietary = True, "
+            "so its data would reach exports and saved reports"
+        )
     return problems
 
 

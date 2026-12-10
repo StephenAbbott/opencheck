@@ -338,6 +338,14 @@ class SourceAdapter(ABC):
     #: derived works but not bulk re-publication of the raw data (OpenCorporates).
     republish_raw: ClassVar[bool] = True
 
+    #: A provider's own data, licensed to its customers and not for passing
+    #: on (Step 5 of the "OpenCheck Out" ticket). Shown on the instance's
+    #: pages, ``/lookup`` and MCP answers, and kept out of every export,
+    #: saved report and AI summary unless ``OPENCHECK_SHARE_PROPRIETARY``
+    #: names it (``opencheck.proprietary``). The licence matrix reads it as
+    #: "Proprietary" whatever ``info.license`` says.
+    proprietary: ClassVar[bool] = False
+
     # --- LEI-anchored lookup wiring (self-describing adapters) ------------
     # National-register adapters declare how the lookup pipeline reaches
     # them; the pipeline builds its dispatch tables from the registry, so

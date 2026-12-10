@@ -15,6 +15,7 @@ Every credential, with what it unlocks and where to sign up, is in [API keys](ap
 | `OPENCHECK_BLOG` | `auto` (default: the blog is served on opencheck.world only), `on` or `off`. |
 | `OPENCHECK_SOURCES_ONLY` | Comma-separated source ids: run only these (GLEIF is always kept). Blank (default) runs every source. See [run-your-own.md](run-your-own.md#switching-sources-off). |
 | `OPENCHECK_SOURCES_OFF` | Comma-separated source ids to switch off. GLEIF cannot be; an unknown id stops the app at start-up. |
+| `OPENCHECK_SHARE_PROPRIETARY` | Comma-separated ids of proprietary sources (adapters with `proprietary = True`) to let into exports, saved reports and the AI summary, or `all`. Blank (default) keeps every proprietary source on screen only. An id that is not a proprietary source stops the app at start-up. See [run-your-own.md](run-your-own.md#your-own-data-in-exports). |
 | `COMPANIES_HOUSE_API_KEY` | UK Companies House API key (free; <https://developer.company-information.service.gov.uk/>). |
 | `INPI_USERNAME` | INPI (France) API username for the Registre National des Entreprises. |
 | `INPI_PASSWORD` | INPI (France) API password. |

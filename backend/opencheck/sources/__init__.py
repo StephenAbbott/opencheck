@@ -260,6 +260,18 @@ _RUNNING = _configured_selection()
 SWITCHED_OFF: frozenset[str] = frozenset(ALL_SOURCES) - _RUNNING
 REGISTRY = {sid: adapter for sid, adapter in ALL_SOURCES.items() if sid in _RUNNING}
 
+
+def _check_share_proprietary() -> None:
+    """``OPENCHECK_SHARE_PROPRIETARY`` is read on every export; a wrong id
+    stops the app here, at start-up, rather than on the first download."""
+    from ..config import get_settings
+    from ..proprietary import select_withheld
+
+    select_withheld(REGISTRY, getattr(get_settings(), "share_proprietary", ""))
+
+
+_check_share_proprietary()
+
 # Tell the SourceHit serializer which sources must not have their raw payload
 # redistributed (licence permits derived/BODS output, not bulk raw re-publication).
 from . import base as _base  # noqa: E402

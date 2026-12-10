@@ -45,6 +45,7 @@ from ..licensing import full_matrix
 from ..ratelimit import default_tier, heavy_tier, limiter, lookup_tier
 from ..reporting import PdfUnavailable, build_report_markdown, build_report_pdf
 from ..sources import REGISTRY, SearchKind
+from .. import proprietary as _proprietary
 from .lookup import ReportResponse, _build_report, _lookup_impl
 from .saved_reports import SavedForExport, open_for_export
 
@@ -280,9 +281,11 @@ async def export(
         export_query = _payload_subject(payload)
         kind = SearchKind.ENTITY
     elif lei is not None:
-        payload = await _lookup_impl(
-            lei=lei, deepen_top=LEI_EXPORT_DEEPEN_TOP if deepen_top is None else deepen_top
-        )
+        with _proprietary.making_copy():
+            payload = await _lookup_impl(
+                lei=lei,
+                deepen_top=LEI_EXPORT_DEEPEN_TOP if deepen_top is None else deepen_top,
+            )
         slug = _filename_slug(payload.lei)
         export_query = payload.lei
         if subsidiaries:
@@ -296,9 +299,11 @@ async def export(
         from .lookup import _register_lookup_impl
 
         assert scheme is not None and id is not None
-        payload = await _register_lookup_impl(
-            scheme, id, deepen_top=LEI_EXPORT_DEEPEN_TOP if deepen_top is None else deepen_top
-        )
+        with _proprietary.making_copy():
+            payload = await _register_lookup_impl(
+                scheme, id,
+                deepen_top=LEI_EXPORT_DEEPEN_TOP if deepen_top is None else deepen_top,
+            )
         slug = _filename_slug(_payload_subject(payload) or "export")
         export_query = _payload_subject(payload)
     else:
@@ -306,8 +311,12 @@ async def export(
         payload = await _build_report(
             q, kind, QUERY_EXPORT_DEEPEN_TOP if deepen_top is None else deepen_top
         )
+        payload = _proprietary.withhold_report(payload)
         slug = _filename_slug(q)
         export_query = q
+    # opencheck.proprietary: the payload above left out any proprietary source
+    # the instance does not share; a file that is not a zip says so here.
+    withheld_headers = _proprietary.withheld_headers(payload.withheld_sources)
     stamp = saved.stamp if saved else datetime.now(UTC).strftime("%Y%m%d")
     if saved:
         slug = f"{slug}-saved"
@@ -338,6 +347,7 @@ async def export(
             content=body,
             media_type="application/json",
             headers={
+                **withheld_headers,
                 "Content-Disposition": (
                     f'attachment; filename="opencheck-{slug}-{stamp}.json"'
                 ),
@@ -350,6 +360,7 @@ async def export(
             content=body,
             media_type="application/x-ndjson",
             headers={
+                **withheld_headers,
                 "Content-Disposition": (
                     f'attachment; filename="opencheck-{slug}-{stamp}.jsonl"'
                 ),
@@ -363,6 +374,7 @@ async def export(
             content=body,
             media_type="application/xml",
             headers={
+                **withheld_headers,
                 "Content-Disposition": (
                     f'attachment; filename="opencheck-{slug}-{stamp}.xml"'
                 ),
@@ -375,6 +387,7 @@ async def export(
             content=body,
             media_type="application/x-ndjson",
             headers={
+                **withheld_headers,
                 "Content-Disposition": (
                     f'attachment; filename="opencheck-{slug}-{stamp}-senzing.jsonl"'
                 ),
@@ -387,6 +400,7 @@ async def export(
             content=body,
             media_type="application/x-ndjson",
             headers={
+                **withheld_headers,
                 "Content-Disposition": (
                     f'attachment; filename="opencheck-{slug}-{stamp}-ftm.jsonl"'
                 ),
@@ -411,6 +425,7 @@ async def export(
             content=body,
             media_type="application/trig",
             headers={
+                **withheld_headers,
                 "Content-Disposition": (
                     f'attachment; filename="opencheck-{slug}-{stamp}.trig"'
                 ),
@@ -430,6 +445,7 @@ async def export(
             ).encode("utf-8"),
             media_type="text/plain; charset=utf-8",
             headers={
+                **withheld_headers,
                 "Content-Disposition": (
                     f'attachment; filename="opencheck-{slug}-{stamp}.cypher"'
                 ),
@@ -440,6 +456,7 @@ async def export(
         contributing_ids = sorted({h.source_id for h in payload.hits if not h.is_stub})
         licenses_md = _build_licenses_md(
             contributing_ids=contributing_ids,
+            withheld_sources=payload.withheld_sources,
             license_notices=payload.license_notices,
             licensing=_licensing_for(contributing_ids),
             query=export_query,
@@ -450,6 +467,7 @@ async def export(
             content=body,
             media_type="application/zip",
             headers={
+                **withheld_headers,
                 "Content-Disposition": (
                     f'attachment; filename="opencheck-{slug}-{stamp}-csv.zip"'
                 ),
@@ -460,6 +478,7 @@ async def export(
         contributing_ids = sorted({h.source_id for h in payload.hits if not h.is_stub})
         licenses_md = _build_licenses_md(
             contributing_ids=contributing_ids,
+            withheld_sources=payload.withheld_sources,
             license_notices=payload.license_notices,
             licensing=_licensing_for(contributing_ids),
             query=export_query,
@@ -478,6 +497,7 @@ async def export(
                 "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
             ),
             headers={
+                **withheld_headers,
                 "Content-Disposition": (
                     f'attachment; filename="opencheck-{slug}-{stamp}.xlsx"'
                 ),
@@ -488,6 +508,7 @@ async def export(
         contributing_ids = sorted({h.source_id for h in payload.hits if not h.is_stub})
         licenses_md = _build_licenses_md(
             contributing_ids=contributing_ids,
+            withheld_sources=payload.withheld_sources,
             license_notices=payload.license_notices,
             licensing=_licensing_for(contributing_ids),
             query=export_query,
@@ -498,6 +519,7 @@ async def export(
             content=body,
             media_type="application/zip",
             headers={
+                **withheld_headers,
                 "Content-Disposition": (
                     f'attachment; filename="opencheck-{slug}-{stamp}-bigquery.zip"'
                 ),
@@ -508,6 +530,7 @@ async def export(
         contributing_ids = sorted({h.source_id for h in payload.hits if not h.is_stub})
         licenses_md = _build_licenses_md(
             contributing_ids=contributing_ids,
+            withheld_sources=payload.withheld_sources,
             license_notices=payload.license_notices,
             licensing=_licensing_for(contributing_ids),
             query=export_query,
@@ -518,6 +541,7 @@ async def export(
             content=body,
             media_type="application/zip",
             headers={
+                **withheld_headers,
                 "Content-Disposition": (
                     f'attachment; filename="opencheck-{slug}-{stamp}-aml-ai.zip"'
                 ),
@@ -534,6 +558,7 @@ async def export(
         content=body,
         media_type="application/zip",
         headers={
+                **withheld_headers,
             "Content-Disposition": (
                 f'attachment; filename="opencheck-{slug}-{stamp}.zip"'
             ),
@@ -566,6 +591,10 @@ async def export_network(request: Request, req: ExportNetworkRequest) -> Respons
     # A network assembled by expansion meets the same party from several
     # anchors; publish each statement once (Phase 235).
     bods = unique_statements(req.bods or [])
+    # opencheck.proprietary: the posted network can hold a proprietary
+    # source's statements (the canvas shows them); the file does not.
+    bods, withheld_ids = _proprietary.withhold_statements(bods)
+    withheld_headers = _proprietary.withheld_headers(withheld_ids)
     record_unresolved(bods, "export_network")
     slug = _filename_slug(req.slug or "fullcheck-network")
     stamp = datetime.now(UTC).strftime("%Y%m%d")
@@ -575,7 +604,8 @@ async def export_network(request: Request, req: ExportNetworkRequest) -> Respons
             content=body,
             media_type=media,
             headers={
-                "Content-Disposition": f'attachment; filename="opencheck-{slug}-{stamp}.{ext}"'
+                **withheld_headers,
+                "Content-Disposition": f'attachment; filename="opencheck-{slug}-{stamp}.{ext}"',
             },
         )
 
@@ -601,6 +631,7 @@ async def export_network(request: Request, req: ExportNetworkRequest) -> Respons
         contributing_ids = _network_source_ids(bods)
         licenses_md = _build_licenses_md(
             contributing_ids=contributing_ids,
+            withheld_sources=withheld_ids,
             license_notices=[],
             licensing=assess_licensing(contributing_ids),
             query=slug,
@@ -615,6 +646,7 @@ async def export_network(request: Request, req: ExportNetworkRequest) -> Respons
         contributing_ids = _network_source_ids(bods)
         licenses_md = _build_licenses_md(
             contributing_ids=contributing_ids,
+            withheld_sources=withheld_ids,
             license_notices=[],
             licensing=assess_licensing(contributing_ids),
             query=slug,
@@ -633,6 +665,7 @@ async def export_network(request: Request, req: ExportNetworkRequest) -> Respons
         contributing_ids = _network_source_ids(bods)
         licenses_md = _build_licenses_md(
             contributing_ids=contributing_ids,
+            withheld_sources=withheld_ids,
             license_notices=[],
             licensing=assess_licensing(contributing_ids),
             query=slug,
@@ -647,6 +680,7 @@ async def export_network(request: Request, req: ExportNetworkRequest) -> Respons
         contributing_ids = _network_source_ids(bods)
         licenses_md = _build_licenses_md(
             contributing_ids=contributing_ids,
+            withheld_sources=withheld_ids,
             license_notices=[],
             licensing=assess_licensing(contributing_ids),
             query=slug,
@@ -658,11 +692,14 @@ async def export_network(request: Request, req: ExportNetworkRequest) -> Respons
             "aml-ai.zip",
         )
     # zip
-    body = _build_network_zip(bods, slug=slug, stamp=stamp)
+    body = _build_network_zip(bods, slug=slug, stamp=stamp, withheld_sources=withheld_ids)
     return Response(
         content=body,
         media_type="application/zip",
-        headers={"Content-Disposition": f'attachment; filename="opencheck-{slug}-{stamp}.zip"'},
+        headers={
+            **withheld_headers,
+            "Content-Disposition": f'attachment; filename="opencheck-{slug}-{stamp}.zip"',
+        },
     )
 
 
@@ -790,7 +827,9 @@ def _build_aml_ai_zip(
     return buf.getvalue()
 
 
-def _build_network_zip(bods: list[dict[str, Any]], *, slug: str, stamp: str) -> bytes:
+def _build_network_zip(
+    bods: list[dict[str, Any]], *, slug: str, stamp: str, withheld_sources: list[str] | None = None
+) -> bytes:
     """Bundle a FullCheck network: BODS (json/jsonl/xml) + Senzing + Cypher +
     manifest + LICENSES.md (most-restrictive licence across contributing sources)."""
     contributing_ids = _network_source_ids(bods)
@@ -815,7 +854,13 @@ def _build_network_zip(bods: list[dict[str, Any]], *, slug: str, stamp: str) -> 
         "bods_validation_issues": validate_shape(bods),
         "licensing": licensing.model_dump(),
     }
+    if withheld_sources:
+        manifest["withheld_sources"] = {
+            "source_ids": list(withheld_sources),
+            "note": _proprietary.withheld_note(withheld_sources),
+        }
     licenses_md = _build_licenses_md(
+        withheld_sources=withheld_sources,
         contributing_ids=contributing_ids,
         license_notices=[],
         licensing=licensing,
@@ -906,7 +951,8 @@ async def _report_payload(req: PdfExportRequest) -> tuple[Any, dict[str, Any], S
         saved = await _saved_for_report(req, norm_lei)
         if saved is not None:
             return saved.response, _saved_kwargs(saved), saved
-        payload = await _lookup_impl(lei=norm_lei, deepen_top=req.deepen_top)  # raises 400/404 on bad LEI
+        with _proprietary.making_copy():
+            payload = await _lookup_impl(lei=norm_lei, deepen_top=req.deepen_top)  # raises 400/404 on bad LEI
         return payload, {"narrative": req.narrative, "dispositions": await _resolve_dispositions(req, norm_lei)}, None
     if req.saved_report_id is not None:
         saved = await _saved_for_report(req, None)
@@ -920,7 +966,10 @@ async def _report_payload(req: PdfExportRequest) -> tuple[Any, dict[str, Any], S
             )
         from .lookup import _register_lookup_impl
 
-        payload = await _register_lookup_impl(req.scheme, req.id, deepen_top=req.deepen_top)
+        with _proprietary.making_copy():
+            payload = await _register_lookup_impl(
+                req.scheme, req.id, deepen_top=req.deepen_top
+            )
         return payload, {"narrative": None, "dispositions": None}, None
     raise HTTPException(status_code=400, detail="Give an LEI, a register scheme and id, or a saved_report_id.")
 
@@ -1006,11 +1055,17 @@ async def _discrepancy_note_payload(req: DiscrepancyNoteRequest) -> tuple[Any, S
         saved = await open_for_export(req.saved_report_id, req.lei)
         return saved.response, saved
     if req.lei:
-        return await _lookup_impl(lei=req.lei.strip().upper(), deepen_top=req.deepen_top), None
+        with _proprietary.making_copy():
+            return await _lookup_impl(
+                lei=req.lei.strip().upper(), deepen_top=req.deepen_top
+            ), None
     if req.scheme and req.id:
         from .lookup import _register_lookup_impl
 
-        return await _register_lookup_impl(req.scheme, req.id, deepen_top=req.deepen_top), None
+        with _proprietary.making_copy():
+            return await _register_lookup_impl(
+                req.scheme, req.id, deepen_top=req.deepen_top
+            ), None
     raise HTTPException(status_code=400, detail="Give an LEI, or a register scheme and id.")
 
 
@@ -1155,6 +1210,11 @@ def _build_export_zip(
         "licensing": licensing.model_dump(),
         "errors": payload.errors,
     }
+    if payload.withheld_sources:
+        manifest["withheld_sources"] = {
+            "source_ids": payload.withheld_sources,
+            "note": _proprietary.withheld_note(payload.withheld_sources),
+        }
     if saved is not None:
         manifest["saved_report"] = {
             "report_id": saved.saved["report_id"],
@@ -1168,6 +1228,7 @@ def _build_export_zip(
 
     licenses_md = _build_licenses_md(
         contributing_ids=contributing_ids,
+        withheld_sources=payload.withheld_sources,
         license_notices=payload.license_notices,
         licensing=licensing,
         query=q,
@@ -1213,6 +1274,7 @@ def _build_export_zip(
 def _build_licenses_md(
     *,
     contributing_ids: list[str],
+    withheld_sources: list[str] | None = None,
     license_notices: list[dict[str, str]],
     licensing,
     query: str,
@@ -1236,6 +1298,10 @@ def _build_licenses_md(
         "packages (CSV, BigQuery, AML AI) also carry their own `DATA-DICTIONARY.md`."
     )
     lines.append("")
+    withheld_note = _proprietary.withheld_note(withheld_sources or [])
+    if withheld_note:
+        lines.append(f"> {withheld_note}")
+        lines.append("")
 
     # Compatibility verdict (the licensing assistant, in print form).
     lines.append("## Compatibility")

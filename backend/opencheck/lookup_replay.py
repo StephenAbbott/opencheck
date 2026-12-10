@@ -558,6 +558,7 @@ def fold_lookup_events(lei: str, events: Iterable[LookupEvent]) -> LookupRespons
     fetched_at: str | None = None
     sources_applicable: list[str] = []
     run_completed_at: str | None = None
+    withheld_sources: list[str] = []
 
     for event, payload in events:
         if event == "replayed":
@@ -621,6 +622,9 @@ def fold_lookup_events(lei: str, events: Iterable[LookupEvent]) -> LookupRespons
             oa_screening = payload.get("openaleph_screening") or []
             source_liveness = payload.get("source_liveness") or {}
             graph_shape = payload.get("graph_shape") or {}
+        elif event == "withheld_sources":
+            # opencheck.proprietary: a copy that left proprietary sources out.
+            withheld_sources = list(payload.get("source_ids") or [])
         elif event == "done":
             bods_issues = payload["bods_issues"]
             license_notices = payload["license_notices"]
@@ -688,4 +692,5 @@ def fold_lookup_events(lei: str, events: Iterable[LookupEvent]) -> LookupRespons
         fetched_at=fetched_at,
         sources_applicable=sources_applicable,
         run_completed_at=run_completed_at,
+        withheld_sources=withheld_sources,
     )

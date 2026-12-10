@@ -305,6 +305,9 @@ class BatchResult:
     license_notices: list[dict[str, Any]] = field(default_factory=list)
     #: ``statementId``s that appeared in more than one row's bundle.
     duplicate_statement_count: int = 0
+    #: Proprietary sources left out of the rows (``opencheck.proprietary``):
+    #: the batch download runs inside ``proprietary.making_copy()``.
+    withheld_sources: list[str] = field(default_factory=list)
 
     @property
     def totals(self) -> dict[str, int]:
@@ -358,6 +361,9 @@ async def collect_batch(
         for h in resp.hits or []:
             if not h.is_stub:
                 sources.add(h.source_id)
+        result.withheld_sources = sorted(
+            set(result.withheld_sources) | set(getattr(resp, "withheld_sources", None) or [])
+        )
         for n in resp.license_notices or []:
             key = json.dumps(n, sort_keys=True, default=str)
             notices.setdefault(key, n)

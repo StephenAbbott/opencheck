@@ -75,8 +75,45 @@ otherwise:
 - Contract checks run offline (`testing.contract.offline()` patches
   `socket.connect` / `getaddrinfo`); asserts in an installed package are not
   rewritten, so every check returns problem strings with their own message.
-- Not yet: register-anchored lookups don't call plugins; proprietary
-  licences are Step 5.
+- Not yet: register-anchored lookups don't call plugins.
+
+## A provider's data stays on its instance (the "OpenCheck Out" ticket, Step 5)
+
+`opencheck/proprietary.py`; reader's page `docs/run-your-own.md` § Your own
+data in exports. Stephen's decision (9 Dec 2026): a proprietary source is
+kept out of every export and saved report by default, and the provider opts
+in. Things that will be re-derived otherwise:
+
+- **`SourceAdapter.proprietary`** (the scaffold template and the example
+  plugin set it True). `OPENCHECK_SHARE_PROPRIETARY` (ids or `all`) lets one
+  into copies; a non-proprietary or unknown id stops the app at start-up
+  (`sources._check_share_proprietary`). `proprietary.withheld()` is read on
+  every call; empty on opencheck.world. The licence matrix reads such a
+  source as "Proprietary" (`licensing.source_licensing`).
+- **The line is "a copy that leaves the instance"**, not "an answer": pages,
+  `/lookup`, `/deepen` and MCP answers show everything. Exports (every
+  format, `/export-network`), PDF / Markdown / discrepancy note,
+  `/batch-export`, saved reports and `/narrative` withhold. MCP's export and
+  save tools reach the export and save routes.
+- **Say "this is a copy" with `with proprietary.making_copy():`** around
+  `_lookup_impl` / `_register_lookup_impl` (a ContextVar, so a batch's row
+  tasks inherit it and the tests' fake `_lookup_impl`s need no new keyword).
+  Both then run `withhold_events` before the fold. A saved report calls
+  `withhold_events` on the held events before freezing them, so the hash is
+  of the withheld record. The free-text `/export?q=` has no events:
+  `withhold_report` on the folded `ReportResponse`. `/export-network`:
+  `withhold_statements` on the posted bundle.
+- **`withhold_events` drops, then recomputes**: the source's per-source
+  events, its statements (by `source.opencheckSourceId`), relationships
+  naming a party only it supplied, signals from it or whose evidence
+  mentions a dropped id anywhere, its links / pairs / notices / liveness /
+  disclosure entry; subject profile, verdict, integrated ownership,
+  knowability chain and graph shape are rebuilt from the kept statements.
+  It adds a `withheld_sources` event → `ReportResponse.withheld_sources`,
+  the zip manifest's `withheld_sources`, a `LICENSES.md` line and the
+  `X-OpenCheck-Withheld-Sources` header.
+- A new path that writes a file, a public link or sends lookup data to an
+  outside service must run inside `making_copy()` (or call this module).
 
 ## The blog is Markdown files served by the backend (the blog ticket, 20 Nov 2026)
 

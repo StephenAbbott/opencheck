@@ -91,6 +91,12 @@ class Settings(BaseSettings):
     # id no adapter has stops the app at start-up rather than being ignored.
     sources_only: str = Field(default="", alias="OPENCHECK_SOURCES_ONLY")
     sources_off: str = Field(default="", alias="OPENCHECK_SOURCES_OFF")
+    # Proprietary sources (an adapter that sets ``proprietary = True``) are
+    # kept out of every export, saved report and AI summary
+    # (opencheck/proprietary.py). Comma-separated ids of those the provider
+    # lets into them, or ``all``. A non-proprietary or unknown id stops the
+    # app at start-up.
+    share_proprietary: str = Field(default="", alias="OPENCHECK_SHARE_PROPRIETARY")
 
     # --- SEO entity pages (see opencheck/entity_pages.py) ---
     # Local path of entity_pages.sqlite (built by scripts/build_entity_pages_db.py).

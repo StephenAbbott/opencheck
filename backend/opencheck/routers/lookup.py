@@ -55,6 +55,7 @@ from .. import lei_successor as _lei_successor
 from ..subject_profile import build_subject_profile
 from ..knowability import chain_for_lei as knowability_chain_for_lei
 from .. import integrated_ownership as _integrated_ownership
+from .. import proprietary as _proprietary
 from .. import disclosure as _disclosure
 from ..coverage import source_coverage as _source_coverage
 from .. import sanctions_ownership as _sanctions_ownership
@@ -598,6 +599,11 @@ class ReportResponse(BaseModel):
     #: None when OpenCheck has no per-company address for the register, or for
     #: a payload recorded before this field existed.
     register_record: dict[str, Any] | None = None
+    #: Proprietary sources that took part in the run but are left out of this
+    #: copy — an export, a saved report or an AI summary — because their
+    #: licence does not allow passing their data on (``opencheck.proprietary``,
+    #: ``OPENCHECK_SHARE_PROPRIETARY``). Empty on the instance's own answers.
+    withheld_sources: list[str] = []
 
 
 class LookupResponse(ReportResponse):
@@ -3384,6 +3390,8 @@ async def _register_lookup_impl(
     deepen_top: int = 5,
     refresh: bool = False,
     name: str = "",
+    *,
+    withhold: bool = False,
 ) -> RegisterLookupResponse:
     """Body of ``/lookup-register``, callable in-process (the MCP tool)
     without the rate-limited route — and, like ``_lookup_impl``, charged to
@@ -3403,6 +3411,9 @@ async def _register_lookup_impl(
                 headers={"Retry-After": str(retry)} if retry else None,
             )
         events.append(event)
+    if withhold or _proprietary.is_making_copy():
+        # A copy that leaves the instance (opencheck.proprietary).
+        events = _proprietary.withhold_events(register_subject(hop.scheme, local_id), events)
     return fold_register_lookup_events(hop.scheme, local_id, events)
 
 
@@ -3490,7 +3501,7 @@ async def lookup_register_stream(
 
 
 async def _lookup_impl(
-    lei: str, deepen_top: int = 5, refresh: bool = False
+    lei: str, deepen_top: int = 5, refresh: bool = False, *, withhold: bool = False
 ) -> LookupResponse:
     """Body of ``/lookup``, callable in-process (MCP tools, /narrative,
     /export, layer expansion) without going through the rate-limited route.
@@ -3512,6 +3523,11 @@ async def _lookup_impl(
                 headers={"Retry-After": str(retry)} if retry else None,
             )
         events.append(event)
+    if withhold or _proprietary.is_making_copy():
+        # ``withhold=True``, or ``proprietary.making_copy()``, for a copy that leaves the instance — an export,
+        # a report file, the AI summary — so proprietary sources are left
+        # out of it (opencheck.proprietary). The held run is not touched.
+        events = _proprietary.withhold_events(norm_lei, events)
     return fold_lookup_events(norm_lei, events)
 
 
