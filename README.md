@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 717** — A reuser's instance now shows its own name with "powered by OpenCheck", reads its source count from the registry, and no longer serves OpenCheck's blog or counts visits on opencheck.world.
+**Latest: Phase 718** — A provider running its own copy can now choose which sources run, and the BODS it writes names that instance as its publisher.
 
 → [Full development history](docs/status.md)
 
