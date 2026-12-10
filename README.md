@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 725** — Twenty EU knowability rows were corrected after checking Kyckr's guide to EU beneficial ownership registers against official sources, including Poland's still-public CRBR and new legitimate-interest routes in Spain and Hungary.
+**Latest: Phase 726** — Seven Asia-Pacific knowability rows (Cambodia, Laos, Macao, Mongolia, Palau, Tonga, Vanuatu) were filled from APG reports, with Mongolia's register recorded as public on its own open data portal.
 
 → [Full development history](docs/status.md)
 
