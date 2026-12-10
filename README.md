@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 713** — The United States knowability row now notes that the District of Columbia's biennial report names holders above 10%, and cites the FATF mutual evaluation of December 2026.
+**Latest: Phase 714** — OpenCheck is now packaged in the open Agent Plugins format, and the API page explains how to add it to Gemini Enterprise as a custom MCP server.
 
 → [Full development history](docs/status.md)
 
