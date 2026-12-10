@@ -25,6 +25,12 @@ import pytest
 # opencheck.config is imported. No fixture wrapping needed.
 os.environ.setdefault("OPENCHECK_DISABLE_DOTENV", "1")
 
+# Source plugins (opencheck/plugins.py) are not discovered: a provider's
+# package installed in a developer's environment must never change what this
+# suite finds. Assigned, not defaulted, for the same reason. Tests of the
+# loader build their entry points themselves, or run a subprocess.
+os.environ["OPENCHECK_LOAD_PLUGINS"] = "0"
+
 # Rate limiting is off for the whole suite: tests hammer the same endpoints
 # from the same fake client and would otherwise trip the per-IP budgets.
 # tests/test_rate_limit.py re-enables the limiter per-fixture (by flipping

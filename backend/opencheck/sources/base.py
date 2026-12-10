@@ -67,6 +67,47 @@ class LookupDeriver:
     normalise: Callable[[str], str]
 
 
+@dataclass(frozen=True)
+class RegistrationKey:
+    """A company's register number as the lookup knows it, for a provider
+    that answers for many countries (Step 4 of the "OpenCheck Out" ticket).
+
+    A national adapter declares the one RA code it reads (``lookup_derivers``).
+    A provider such as Kyckr takes a country and a number for any country, so
+    it declares ``lookup_by_registration`` instead and receives this: the
+    anchor's country and subdivision, the RA code and the number GLEIF filed,
+    and every key the lookup derived (``gb_coh``, ``no_orgnr``…, normalised by
+    OpenCheck's own adapters). ``local_id`` is what ``fetch`` is called with,
+    and what a later re-fetch (``/deepen``) passes back on its own.
+    """
+
+    country: str
+    number: str
+    subdivision: str = ""
+    ra_code: str = ""
+    lei: str = ""
+    legal_name: str = ""
+    derived: tuple[tuple[str, str], ...] = ()
+
+    @property
+    def local_id(self) -> str:
+        """``<country>:<number>``, the one string ``fetch`` must accept."""
+        return f"{self.country}:{self.number}"
+
+    def derived_value(self, key: str) -> str | None:
+        """One derived key (``gb_coh``), or None when the lookup has none."""
+        return dict(self.derived).get(key)
+
+
+def parse_registration_local_id(local_id: str) -> tuple[str, str]:
+    """``("GB", "00102498")`` from ``"GB:00102498"``; ValueError otherwise."""
+    country, sep, number = (local_id or "").partition(":")
+    country, number = country.strip().upper(), number.strip()
+    if not sep or len(country) != 2 or not country.isalpha() or not number:
+        raise ValueError(f"not a <country>:<number> id: {local_id!r}")
+    return country, number
+
+
 class SearchKind(str, Enum):
     """What a user is searching for."""
 
@@ -315,6 +356,19 @@ class SourceAdapter(ABC):
 
     #: Whether ``fetch()`` should receive ``legal_name=`` from the anchor.
     lookup_pass_legal_name: ClassVar[bool] = False
+
+    #: A provider that answers for many countries on a country and a register
+    #: number (Step 4 of the "OpenCheck Out" ticket). The lookup calls
+    #: ``fetch(key.local_id, registration=key)`` with a ``RegistrationKey``
+    #: for every anchor whose GLEIF record files a register number, in any
+    #: country — or only those in ``registration_countries`` when it is set.
+    #: A re-fetch (``/deepen``) calls ``fetch(local_id)`` alone, so ``fetch``
+    #: must read ``<country>:<number>`` without the key.
+    lookup_by_registration: ClassVar[bool] = False
+
+    #: ISO 3166-1 alpha-2 countries a ``lookup_by_registration`` provider
+    #: covers. Empty means every country.
+    registration_countries: ClassVar[frozenset[str]] = frozenset()
 
     #: Whether ``fetch()`` keeps a ``legal_name`` it is given for later calls
     #: (KvK, whose open data carries no name). Such a ``fetch`` takes

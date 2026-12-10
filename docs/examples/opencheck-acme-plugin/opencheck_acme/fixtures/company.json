@@ -1,0 +1,31 @@
+{
+  "id": "acme-gb-00102498",
+  "name": "Example Holdings Limited",
+  "lei": "",
+  "country": "GB",
+  "number": "00102498",
+  "status": "active",
+  "incorporated_on": "1909-04-14",
+  "dissolved_on": null,
+  "updated_at": "2026-11-30",
+  "address": {"line": "1 Example Street, London", "country": "GB"},
+  "shareholders": [
+    {
+      "id": "sh-1",
+      "kind": "company",
+      "name": "Example Parent B.V.",
+      "country": "NL",
+      "number": "12345678",
+      "share_percent": 75.0,
+      "since": "2019-06-01"
+    },
+    {
+      "id": "sh-2",
+      "kind": "person",
+      "name": "Jane Example",
+      "nationality": "GB",
+      "share_percent": 25.0,
+      "since": "2019-06-01"
+    }
+  ]
+}

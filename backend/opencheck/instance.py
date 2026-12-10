@@ -146,6 +146,7 @@ def published_here(statement: Any) -> bool:
 
 def describe() -> dict[str, Any]:
     """The body of ``GET /instance``."""
+    from . import plugins as _plugins
     from .sources import ALL_SOURCES, REGISTRY, SWITCHED_OFF
 
     return {
@@ -161,6 +162,9 @@ def describe() -> dict[str, Any]:
         "sources_switched_off": [
             {"id": sid, "name": ALL_SOURCES[sid].info.name} for sid in sorted(SWITCHED_OFF)
         ],
+        # Sources this instance runs from an installed package rather than
+        # OpenCheck's own code (Step 4, ``opencheck/plugins.py``).
+        "source_plugins": _plugins.describe(),
     }
 
 

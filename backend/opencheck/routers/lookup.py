@@ -17,6 +17,7 @@ from sse_starlette.sse import EventSourceResponse
 
 from .. import __version__
 from .. import bods as _bods
+from .. import plugins as _plugins
 from .. import identifiers
 from .. import degradation as _degradation
 from .. import outbound_rate as _outbound_rate
@@ -109,6 +110,8 @@ from .hit_builders import (  # noqa: F401
     _EITI_IDENTIFIER_KEY_BY_COUNTRY,
     _LookupCtx,
     _PERSON_CAPABLE_SOURCES,
+    _REGISTRATION_SOURCES,
+    _REGISTRATION_SOURCE_INDEX,
     _REGISTRY_SOURCES,
     _REGISTRY_SOURCE_INDEX,
     _RegistrySource,
@@ -170,6 +173,7 @@ from .hit_builders import (  # noqa: F401
     _extract_edgar_cik,
     _hit,
     _local_id_for,
+    registration_key as _registration_key,
 )
 
 # Phase 246: the replay cache, the pipeline gate, the flights and the fold live
@@ -244,7 +248,11 @@ def _mapper_for(source_id: str) -> Any | None:
     Adding ``map_<name>()`` to bods/mapper.py (exported via bods/__init__)
     is all it takes to wire a mapper — there is no hand-maintained dict.
     """
-    return getattr(_bods, f"map_{source_id}", None)
+    mapper = getattr(_bods, f"map_{source_id}", None)
+    if mapper is None:
+        # A source shipped as a plugin (opencheck/plugins.py) brings its own.
+        mapper = _plugins.mapper_for(source_id)
+    return mapper
 
 async def _fetch_with_provenance(
     adapter: Any, hit_id: str, **kwargs: Any
@@ -1250,6 +1258,24 @@ def _dispatch(ctx: _LookupCtx, only: str | None = None) -> list[tuple[str, Any]]
             tasks.append((spec.source_id, adapter.fetch(local_id, legal_name=ctx.legal_name)))
         else:
             tasks.append((spec.source_id, adapter.fetch(local_id)))
+    # A provider that answers for any country on a country and a register
+    # number (``lookup_by_registration``, Step 4 of the "OpenCheck Out"
+    # ticket): one key built from the anchor, carrying every derived number.
+    for spec in _REGISTRATION_SOURCES:
+        if not _want(spec.source_id):
+            continue
+        reg_adapter: Any = REGISTRY.get(spec.source_id)
+        key = _registration_key(ctx, reg_adapter) if reg_adapter is not None else None
+        if key is None:
+            continue
+        tasks.append((
+            spec.source_id,
+            reg_adapter.fetch(
+                key.local_id,
+                registration=key,
+                **_legal_name_kwargs(reg_adapter, ctx.legal_name),
+            ),
+        ))
     oc_adapter = REGISTRY.get("opencorporates")
     if ctx.ocid and oc_adapter is not None and _want("opencorporates"):
         tasks.append(("opencorporates", oc_adapter.fetch(
@@ -1692,6 +1718,10 @@ def _build_result_hit(source_id: str, result: Any, ctx: _LookupCtx) -> SourceHit
         return _bh_wikidata(result, ctx) if ctx.qid else None
     if source_id == "bods_gleif":
         return _bh_bods_gleif(result, ctx)
+    reg_spec = _REGISTRATION_SOURCE_INDEX.get(source_id)
+    if reg_spec is not None:
+        key = _registration_key(ctx, REGISTRY.get(source_id))
+        return reg_spec.build(result, key.local_id, ctx) if key is not None else None
     spec = _REGISTRY_SOURCE_INDEX.get(source_id)
     if spec is None:
         return None

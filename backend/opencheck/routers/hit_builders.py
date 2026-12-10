@@ -36,6 +36,8 @@ from ..findings import (
 from ..provenance import Provenance
 from ..ui_dates import ui_date
 from ..sources import REGISTRY, SearchKind, SourceHit
+from ..sources.base import RegistrationKey
+from .. import plugins as _plugins
 from ..bods.ch_filings import documents as ch_documents
 from ..sources.borme import documents as borme_documents
 from ..sources.brreg_accounts import documents as brreg_documents
@@ -1875,7 +1877,9 @@ def _collect_registry_sources() -> list[_RegistrySource]:
         keys = adapter.lookup_keys()
         if not keys:
             continue
-        builder = globals().get(f"_bh_{source_id}")
+        builder = globals().get(f"_bh_{source_id}") or _plugins.hit_builder_for(
+            source_id
+        )
         if builder is None:
             raise RuntimeError(
                 f"adapter {source_id!r} declares lookup keys {keys} but "
@@ -1893,6 +1897,63 @@ _REGISTRY_SOURCE_INDEX: dict[str, _RegistrySource] = {
     s.source_id: s for s in _REGISTRY_SOURCES
 }
 
+
+def _collect_registration_sources() -> list[_RegistrySource]:
+    """Providers reached on a country and a register number, for any country
+    (``lookup_by_registration``, Step 4 of the "OpenCheck Out" ticket). Their
+    ``derived_keys`` are empty: the key is built per lookup by
+    :func:`registration_key`, not read from one derived identifier."""
+    specs: list[_RegistrySource] = []
+    for source_id, adapter in REGISTRY.items():
+        if not getattr(adapter, "lookup_by_registration", False):
+            continue
+        builder = globals().get(f"_bh_{source_id}") or _plugins.hit_builder_for(
+            source_id
+        )
+        if builder is None:
+            raise RuntimeError(
+                f"adapter {source_id!r} declares lookup_by_registration but has "
+                "no hit builder"
+            )
+        specs.append(
+            _RegistrySource(source_id, (), adapter.lookup_pass_legal_name, builder)
+        )
+    return specs
+
+
+_REGISTRATION_SOURCES: list[_RegistrySource] = _collect_registration_sources()
+
+_REGISTRATION_SOURCE_INDEX: dict[str, _RegistrySource] = {
+    s.source_id: s for s in _REGISTRATION_SOURCES
+}
+
+
+def registration_key(ctx: _LookupCtx, adapter: Any | None = None) -> RegistrationKey | None:
+    """The anchor's register number as a ``RegistrationKey``, or None when
+    GLEIF files none, the country is not a two-letter code, or ``adapter``
+    does not cover the country (``registration_countries``)."""
+    number = (ctx.registered_as or "").strip()
+    jurisdiction = (ctx.jurisdiction or "").strip().upper()
+    country = jurisdiction.split("-", 1)[0]
+    if not number or len(country) != 2 or not country.isalpha():
+        return None
+    covered: frozenset[str] = (
+        getattr(adapter, "registration_countries", frozenset()) if adapter else frozenset()
+    )
+    if covered and country not in covered:
+        return None
+    return RegistrationKey(
+        country=country,
+        number=number,
+        subdivision=jurisdiction if "-" in jurisdiction else "",
+        ra_code=(ctx.registered_at or "").strip().upper(),
+        lei=ctx.lei,
+        legal_name=ctx.legal_name or "",
+        derived=tuple(sorted(
+            (k, str(v)) for k, v in ctx.derived.items() if isinstance(v, str)
+        )),
+    )
+
 # Official company registers emit officers / PSCs / beneficial owners into the
 # entity bundle; OpenCorporates likewise contributes officer person statements.
 # These "person-capable" sources are always deepened, even past the deepen_top
@@ -1901,7 +1962,9 @@ _REGISTRY_SOURCE_INDEX: dict[str, _RegistrySource] = {
 # (OpenSanctions, OpenAleph, EveryPolitician) are deliberately NOT here: they
 # have no registry hit builder, can be numerous/slow, and are not authoritative
 # registers.
-_PERSON_CAPABLE_SOURCES: frozenset[str] = frozenset(_REGISTRY_SOURCE_INDEX) | {
+_PERSON_CAPABLE_SOURCES: frozenset[str] = frozenset(_REGISTRY_SOURCE_INDEX) | frozenset(
+    _REGISTRATION_SOURCE_INDEX
+) | {
     "opencorporates",
     # Wikidata is not a company register but carries person identity data
     # (Q-ids, the identifier spine for people) and contributes person records
