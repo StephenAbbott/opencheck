@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 721** — The Climate & ESG tab now shows NRGI's figures for national oil companies (revenue, transfers to government, production, reserves and audit) as a context card, never as ownership.
+**Latest: Phase 722** — The NRGI national oil company card now reaches 40 of NRGI's 71 companies, after Stephen accepted three reviewed matches and found ENOC's LEI.
 
 → [Full development history](docs/status.md)
 
