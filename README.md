@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 722** — The NRGI national oil company card now reaches 40 of NRGI's 71 companies, after Stephen accepted three reviewed matches and found ENOC's LEI.
+**Latest: Phase 723** — OpenCheck's MCP answers now say how many fresh checks are left and when the next frees, and CLAUDE.md keeps only the cross-cutting rules, with per-area notes moved to docs/dev-notes.
 
 → [Full development history](docs/status.md)
 
