@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 712** — The Dominican Republic's public procurement agency (DGCP) is a new source, showing a company's public contracts and its standing in the state supplier register, with a debarment signal for current debarments only.
+**Latest: Phase 713** — The United States knowability row now notes that the District of Columbia's biennial report names holders above 10%, and cites the FATF mutual evaluation of December 2026.
 
 → [Full development history](docs/status.md)
 
