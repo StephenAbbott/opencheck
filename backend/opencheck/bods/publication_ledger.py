@@ -64,6 +64,8 @@ unique.
 
 from __future__ import annotations
 
+from .. import instance as _instance
+
 import json
 import re
 import sqlite3
@@ -119,7 +121,9 @@ _OWN_ID = re.compile(r"^opencheck-[0-9a-f]{24}$")
 _COLUMN_FIELDS = frozenset(
     {"statementId", "recordId", "recordStatus", "recordType", "publicationDetails", "annotations"}
 )
-_PUBLISHER = {"bodsVersion": "0.4", "publisher": {"name": "OpenCheck"}}
+def _publication() -> dict[str, Any]:
+    """The publication block a ledger statement falls back to."""
+    return {"bodsVersion": "0.4", "publisher": _instance.publisher()}
 
 
 def _key(value: str) -> bytes | str:
@@ -304,7 +308,7 @@ class Edition:
         out["statementId"] = series_statement_id(
             record_id, out.get("recordDetails"), status, self.edition
         )
-        publication = dict(out.get("publicationDetails") or _PUBLISHER)
+        publication = dict(out.get("publicationDetails") or _publication())
         publication["publicationDate"] = self.edition
         out["publicationDetails"] = publication
         return out
@@ -648,7 +652,7 @@ class PublicationLedger:
                 "recordType": row["record_type"],
                 "recordStatus": row["status"],
                 **body,
-                "publicationDetails": {**_PUBLISHER, "publicationDate": _iso(row["last_edition"])},
+                "publicationDetails": {**_publication(), "publicationDate": _iso(row["last_edition"])},
             }
 
 

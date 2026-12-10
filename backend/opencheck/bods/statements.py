@@ -28,6 +28,8 @@ Reference: https://standard.openownership.org/en/0.4.0/
 
 from __future__ import annotations
 
+from .. import instance as _instance
+
 import hashlib
 import json
 import re
@@ -433,7 +435,9 @@ def _publication_details_block(publication_date: str | None = None) -> dict[str,
     return {
         "bodsVersion": "0.4",
         "publicationDate": publication_date or _today(),
-        "publisher": {"name": "OpenCheck"},
+        # The instance's own name (Stephen, 10 Dec 2026): "OpenCheck" on the
+        # reference instance, a provider's own name on its copy.
+        "publisher": _instance.publisher(),
     }
 
 

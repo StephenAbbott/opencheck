@@ -84,6 +84,13 @@ class Settings(BaseSettings):
     # Stephen's blog (/blog): auto = served under the name OpenCheck only;
     # on / off to choose. A reuser's instance does not republish it by default.
     blog_mode: str = Field(default="auto", alias="OPENCHECK_BLOG")
+    # Which sources this instance runs (opencheck/sources/__init__.py,
+    # ``select_sources``). Comma-separated source ids. ``OPENCHECK_SOURCES_ONLY``
+    # names the only sources to run (blank = all); ``OPENCHECK_SOURCES_OFF``
+    # switches sources off. GLEIF is the anchor and cannot be switched off; an
+    # id no adapter has stops the app at start-up rather than being ignored.
+    sources_only: str = Field(default="", alias="OPENCHECK_SOURCES_ONLY")
+    sources_off: str = Field(default="", alias="OPENCHECK_SOURCES_OFF")
 
     # --- SEO entity pages (see opencheck/entity_pages.py) ---
     # Local path of entity_pages.sqlite (built by scripts/build_entity_pages_db.py).

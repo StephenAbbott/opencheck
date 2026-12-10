@@ -3,9 +3,20 @@
 Each module in this package exposes an adapter that implements
 ``SourceAdapter``. Adapters are registered in ``REGISTRY`` for discovery
 by the FastAPI app.
+
+``REGISTRY`` holds the sources this instance runs; ``ALL_SOURCES`` every
+adapter the code has. They differ only when ``OPENCHECK_SOURCES_ONLY`` or
+``OPENCHECK_SOURCES_OFF`` is set (a provider's own instance, Step 2 of the
+"OpenCheck Out" ticket). A switched-off source is absent from ``REGISTRY``, so
+everything that reads the registry — dispatch, search, the derivers, register
+hops, ``/sources``, the counts — leaves it out by construction. Read a source
+with ``REGISTRY.get(id)`` and handle ``None``; ``REGISTRY[id]`` is only safe for
+GLEIF (``REQUIRED_SOURCES``).
 """
 
 from __future__ import annotations
+
+from collections.abc import Iterable
 
 from .abr_australia import AbrAustraliaAdapter
 from .anaf_romania import AnafRomaniaAdapter
@@ -178,12 +189,69 @@ REGISTRY: dict[str, SourceAdapter] = {
     "zefix": ZefixAdapter(),
 }
 
+#: Every adapter the code has, whether or not this instance runs it.
+ALL_SOURCES: dict[str, SourceAdapter] = dict(REGISTRY)
+
+#: Sources an instance may never switch off: GLEIF anchors every lookup.
+REQUIRED_SOURCES: frozenset[str] = frozenset({"gleif"})
+
+
+class SourceSelectionError(ValueError):
+    """``OPENCHECK_SOURCES_ONLY`` / ``OPENCHECK_SOURCES_OFF`` named something
+    the code cannot do. Raised at start-up: a typo must never quietly leave a
+    source running, or switch one off nobody meant to."""
+
+
+def _ids(value: str | None) -> list[str]:
+    return [part.strip() for part in (value or "").split(",") if part.strip()]
+
+
+def select_sources(
+    available: Iterable[str], *, only: str | None = "", off: str | None = ""
+) -> frozenset[str]:
+    """The source ids this instance runs (the instance-settings ticket,
+    Step 2). ``only`` blank = every available source; ``off`` is taken away
+    after. An unknown id, or switching GLEIF off, raises."""
+    known = set(available)
+    only_ids, off_ids = _ids(only), _ids(off)
+    unknown = sorted({sid for sid in only_ids + off_ids if sid not in known})
+    if unknown:
+        raise SourceSelectionError(
+            "No source has the id " + ", ".join(repr(sid) for sid in unknown)
+            + " (OPENCHECK_SOURCES_ONLY / OPENCHECK_SOURCES_OFF). "
+            "GET /sources on a default instance lists every id."
+        )
+    chosen = set(only_ids) | set(REQUIRED_SOURCES) if only_ids else set(known)
+    refused = sorted(set(off_ids) & set(REQUIRED_SOURCES))
+    if refused:
+        raise SourceSelectionError(
+            ", ".join(refused) + " cannot be switched off: GLEIF anchors every lookup."
+        )
+    return frozenset(chosen - set(off_ids))
+
+
+def _configured_selection() -> frozenset[str]:
+    from ..config import get_settings
+
+    settings = get_settings()
+    return select_sources(
+        ALL_SOURCES,
+        only=getattr(settings, "sources_only", ""),
+        off=getattr(settings, "sources_off", ""),
+    )
+
+
+_RUNNING = _configured_selection()
+#: The sources this instance has switched off, named on ``GET /instance``.
+SWITCHED_OFF: frozenset[str] = frozenset(ALL_SOURCES) - _RUNNING
+REGISTRY = {sid: adapter for sid, adapter in ALL_SOURCES.items() if sid in _RUNNING}
+
 # Tell the SourceHit serializer which sources must not have their raw payload
 # redistributed (licence permits derived/BODS output, not bulk raw re-publication).
 from . import base as _base  # noqa: E402
 
 _base.RAW_SUPPRESSED_SOURCE_IDS = frozenset(
-    sid for sid, adapter in REGISTRY.items() if not adapter.republish_raw
+    sid for sid, adapter in ALL_SOURCES.items() if not adapter.republish_raw
 )
 
 #: Display names for source ids that are not registered adapters but do reach
@@ -207,7 +275,8 @@ def source_display_name(source_id: str) -> str:
 
     Falls back to the id, which is at least true, rather than to a guess.
     """
-    info = getattr(REGISTRY.get(source_id), "info", None)
+    # ALL_SOURCES: a saved report may name a source this instance switched off.
+    info = getattr(ALL_SOURCES.get(source_id), "info", None)
     name = getattr(info, "name", None)
     if isinstance(name, str) and name:
         return name
@@ -215,7 +284,9 @@ def source_display_name(source_id: str) -> str:
 
 
 __all__ = [
+    "ALL_SOURCES",
     "REGISTRY",
+    "SWITCHED_OFF",
     "SearchKind",
     "SourceAdapter",
     "SourceHit",

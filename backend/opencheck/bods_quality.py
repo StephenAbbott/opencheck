@@ -124,6 +124,8 @@ baseline is reported as "no comparison", never as "nothing changed".
 
 from __future__ import annotations
 
+from . import instance as _instance
+
 import json
 import os
 import tempfile
@@ -200,8 +202,8 @@ def _day(value: Any) -> str | None:
 
 
 def _published_by_opencheck(statement: Mapping[str, Any]) -> bool:
-    publisher = (statement.get("publicationDetails") or {}).get("publisher") or {}
-    return str(publisher.get("name") or "").startswith("OpenCheck")
+    # This instance's own statements, whatever it is called (instance.py).
+    return _instance.published_here(statement)
 
 
 def _dates_in(statement: Mapping[str, Any]) -> list[tuple[str, str]]:

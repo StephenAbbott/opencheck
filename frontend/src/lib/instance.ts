@@ -16,6 +16,8 @@ export type InstanceSettings = {
   project_url: string;
   features: { blog: boolean; analytics: boolean };
   source_count: number | null;
+  /** Sources this instance chose not to run (OPENCHECK_SOURCES_OFF). */
+  sources_switched_off: { id: string; name: string }[];
 };
 
 export const REFERENCE_NAME = "OpenCheck";
@@ -31,6 +33,7 @@ export const DEFAULT_INSTANCE: InstanceSettings = {
   project_url: "https://github.com/StephenAbbott/opencheck",
   features: { blog: true, analytics: true },
   source_count: null,
+  sources_switched_off: [],
 };
 
 let current: InstanceSettings = DEFAULT_INSTANCE;
@@ -75,6 +78,14 @@ export function parseInstance(body: unknown): InstanceSettings {
       typeof b.source_count === "number" && Number.isInteger(b.source_count) && b.source_count > 0
         ? b.source_count
         : null,
+    sources_switched_off: Array.isArray(b.sources_switched_off)
+      ? b.sources_switched_off.flatMap((s: unknown) => {
+          const r = (s && typeof s === "object" ? s : {}) as Record<string, unknown>;
+          return typeof r.id === "string" && r.id
+            ? [{ id: r.id, name: typeof r.name === "string" && r.name ? r.name : r.id }]
+            : [];
+        })
+      : [],
   };
 }
 
@@ -94,6 +105,19 @@ export async function loadInstance(): Promise<void> {
 export function brandTitle(title: string, instance: InstanceSettings = current): string {
   if (instance.reference) return title;
   return title.replace(/\bOpenCheck\b/g, instance.name);
+}
+
+/** The Sources page's sentence for sources this instance does not run, or
+ *  null. Said, never hidden: a reader must be able to tell "this instance
+ *  does not ask that source" from "the source had nothing". */
+export function switchedOffSentence(instance: InstanceSettings = current): string | null {
+  const off = instance.sources_switched_off;
+  if (off.length === 0) return null;
+  const names = off.map((s) => s.name);
+  const list =
+    names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+  const them = off.length === 1 ? "it" : "them";
+  return `${instance.name} has switched off ${off.length === 1 ? "one source" : `${off.length} sources`} that OpenCheck can read: ${list}. Its reports never ask ${them}.`;
 }
 
 export function sourceCount(instance: InstanceSettings = current): number {

@@ -97,9 +97,56 @@ def site_host() -> str:
     return host.rstrip("/") or "opencheck.world"
 
 
+#: The reference instance's address, written as the ``uri`` of the party
+#: that publishes and annotates its statements.
+REFERENCE_URI = "https://opencheck.world"
+
+
+def publisher() -> dict[str, str]:
+    """``publicationDetails.publisher`` for a statement this instance makes.
+
+    Stephen's decision (10 Dec 2026): a reuser's BODS names the reuser's
+    instance, never OpenCheck. The reference instance's stays
+    ``{"name": "OpenCheck"}`` exactly as before.
+    """
+    return {"name": name()}
+
+
+def party() -> dict[str, str]:
+    """The instance as the author of an annotation (``createdBy``) or the
+    party asserting an assembled record (``assertedBy``).
+
+    The reference instance is ``{"name": "OpenCheck", "uri":
+    "https://opencheck.world"}``, as before. A named instance gives its own
+    ``OPENCHECK_FRONTEND_ORIGIN`` as the uri, and none while that still names
+    opencheck.world: its statements must not point at Stephen's site.
+    """
+    if is_reference():
+        return {"name": REFERENCE_NAME, "uri": REFERENCE_URI}
+    origin = (getattr(_settings(), "frontend_origin", "") or "").strip().rstrip("/")
+    if not origin or origin.startswith("*") or origin == REFERENCE_URI:
+        return {"name": name()}
+    return {"name": name(), "uri": origin}
+
+
+def published_here(statement: Any) -> bool:
+    """Whether ``statement`` is one this software published, not another
+    publisher's (Open Ownership's bundles, the OECD's MEIP statements).
+
+    Keyed on the publisher name: this instance's name, or any name starting
+    "OpenCheck" — the reference instance's, and what a copy wrote before it
+    set a name of its own (saved reports and caches keep those statements).
+    """
+    if not isinstance(statement, dict):
+        return False
+    publisher_ = (statement.get("publicationDetails") or {}).get("publisher") or {}
+    published = str(publisher_.get("name") or "") if isinstance(publisher_, dict) else ""
+    return bool(published) and (published == name() or published.startswith(REFERENCE_NAME))
+
+
 def describe() -> dict[str, Any]:
     """The body of ``GET /instance``."""
-    from .sources import REGISTRY
+    from .sources import ALL_SOURCES, REGISTRY, SWITCHED_OFF
 
     return {
         "name": name(),
@@ -109,6 +156,11 @@ def describe() -> dict[str, Any]:
         "frontend_origin": str(getattr(_settings(), "frontend_origin", "") or ""),
         "features": {"blog": blog_enabled(), "analytics": bool(analytics_endpoint())},
         "source_count": len(REGISTRY),
+        # What this instance chose not to run (OPENCHECK_SOURCES_ONLY / _OFF),
+        # so a reader can tell "not asked here" from "asked, nothing found".
+        "sources_switched_off": [
+            {"id": sid, "name": ALL_SOURCES[sid].info.name} for sid in sorted(SWITCHED_OFF)
+        ],
     }
 
 
