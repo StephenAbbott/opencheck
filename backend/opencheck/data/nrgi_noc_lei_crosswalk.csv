@@ -8,7 +8,7 @@ CNPC,CNPC,China,3003004HNTGCYVG6A618,中国石油天然气集团有限公司,acc
 CUPET,CUPET,Cuba,,,no_lei,,no LEI found in GLEIF (10 Dec 2026)
 EGPC,EGPC,Egypt,,,no_lei,,no LEI found in GLEIF (10 Dec 2026)
 ENH,ENH,Mozambique,,,no_lei,,no LEI found in GLEIF (10 Dec 2026)
-ENOC,ENOC,United Arab Emirates,,,no_lei,,no LEI found in GLEIF (10 Dec 2026)
+ENOC,ENOC,United Arab Emirates,549300KRUGBQ63N03U08,EMIRATES NATIOAL OIL COMPANY LIMITED (ENOC) LLC,accepted,reviewed,found by Stephen (10 Dec 2026); GLEIF files the legal name with the typo NATIOAL
 ETAP,ETAP,Tunisia,,,no_lei,,no LEI found in GLEIF (10 Dec 2026)
 Ecopetrol,Ecopetrol,Colombia,254900IDGKCJICKBPA66,Ecopetrol S.A.,accepted,reviewed,
 Equinor,Statoil,Norway,OW6OFBNCKXC4US5C7523,EQUINOR ASA,accepted,reviewed,NRGI id Statoil
@@ -22,14 +22,14 @@ KazMunayGas,KMG,Kazakhstan,2138001H1M69RFJCSH88,"АКЦИОНЕРНОЕ ОБЩЕ
 MOGE,MOGEEITI,Myanmar,,,no_lei,,no LEI found in GLEIF (10 Dec 2026)
 NAMCOR,NAMCOR,Namibia,549300PUO5O5KEN7JP03,NATIONAL PETROLEUM CORPORATION OF NAMIBIA (PROPRIETARY) LIMITED,accepted,reviewed,
 NIOC,NIOC,Iran,,,no_lei,,no LEI found in GLEIF (10 Dec 2026)
-NNPC,NNPCEITI,Nigeria,9845007375EBB04C6F49,NIGERIAN NATIONAL PETROLEUM COMPANY LIMITED,review,reviewed,"NNPC Limited succeeded NNPC Corporation in 2021-22, so earlier figures are the corporation's; awaiting Stephen"
+NNPC,NNPCEITI,Nigeria,9845007375EBB04C6F49,NIGERIAN NATIONAL PETROLEUM COMPANY LIMITED,accepted,reviewed,"NNPC Limited succeeded NNPC Corporation in 2021-22, so earlier figures are the corporation's; accepted by Stephen (10 Dec 2026)"
 NOC Libya,NOCLibya,Libya,,,no_lei,,no LEI found in GLEIF (10 Dec 2026)
 NOCAL,NOCAL,Liberia,,,no_lei,,no LEI found in GLEIF (10 Dec 2026)
 Naftogaz,Naftogaz,Ukraine,8945000AGPSZJTCNF244,"Акціонерне товариство ""Національна акціонерна компанія «Нафтогаз України»",accepted,reviewed,
 National Oil Kenya,NOCK,Kenya,,,no_lei,,no LEI found in GLEIF (10 Dec 2026)
 Nilepet,Nilepet,South Sudan,,,no_lei,,no LEI found in GLEIF (10 Dec 2026)
 ONGC,ONGC,India,335800FPDZ9MRSNO7N41,OIL AND NATURAL GAS CORPORATION LIMITED,accepted,reviewed,
-OOC,OOC,Oman,549300YK417GKI6EQ392,OQ SAOC,review,reviewed,"GLEIF other name Oman Oil Company S.A.O.C, but NRGI's company link points to Oman Oil Marketing (oomco.com); awaiting Stephen"
+OOC,OOC,Oman,549300YK417GKI6EQ392,OQ SAOC,accepted,reviewed,GLEIF other name Oman Oil Company S.A.O.C; NRGI's company link points to Oman Oil Marketing (oomco.com); accepted by Stephen (10 Dec 2026)
 Orsted,DONG_Energy,Denmark,W9NG6WMZIYEU8VEDOG48,ØRSTED A/S,accepted,reviewed,GLEIF other name DONG ENERGY A/S; NRGI id DONG_Energy
 PCJ,PCJ,Jamaica,,,no_lei,,no LEI found in GLEIF (10 Dec 2026)
 PDVSA,PDVSA,Venezuela,549300YWR8TN1OFD4P06,Petróleos de Venezuela S.A.,accepted,reviewed,
@@ -44,7 +44,7 @@ PetroVietnam,PetroVietnam,Vietnam,,,no_lei,,no LEI found in GLEIF (10 Dec 2026)
 Petroamazonas,Petroamazonas,Ecuador,635400RW6UKSXH17EB06,La Empresa Pública de Exploración y Explotación de Hidrocarburos Petroamazonas EP,accepted,reviewed,
 Petrobangla,PetroBangla,Bangladesh,,,no_lei,,no LEI found in GLEIF (10 Dec 2026)
 Petrobras,Petrobras,Brazil,5493000J801JZRCMFE49,PETROLEO BRASILEIRO S A PETROBRAS,accepted,reviewed,
-Petroci,PetroCiEITI,Cote d'Ivoire,2549006F5RHOZ4KX4P32,Petroci Holding,review,reviewed,NRGI's figures may be the holding or an operating subsidiary; awaiting Stephen
+Petroci,PetroCiEITI,Cote d'Ivoire,2549006F5RHOZ4KX4P32,Petroci Holding,accepted,reviewed,NRGI's figures may be the holding or an operating subsidiary; accepted by Stephen (10 Dec 2026)
 Petroecuador,Petroecuador,Ecuador,4469000001EM9MMF8K86,EMPRESA PUBLICA DE HIDROCARBUROS DEL ECUADOR EP PETROECUADOR,accepted,reviewed,
 PetroleumBrunei,PetroleumBrunei,Brunei,,,no_lei,,no LEI found in GLEIF (10 Dec 2026)
 Petronas,Petronas,Malaysia,5493003RZQYJM7QGNE15,PETROLIAM NASIONAL BERHAD (PETRONAS),accepted,reviewed,
