@@ -118,3 +118,20 @@ def test_share_pages_stay_out_of_search_results(client: TestClient) -> None:
 
     src = Path(share.__file__).read_text(encoding="utf-8")
     assert src.count('<meta name="robots" content="noindex') == 2
+
+
+def test_the_page_text_is_hidden_from_a_browser_that_runs_javascript() -> None:
+    """The text inside ``#root`` is for readers that run no JavaScript. A
+    browser that does must not show it before the app mounts (the homepage
+    flashed it on refresh), so the head hides it before the body is parsed,
+    and shows it again only if the app never mounts."""
+    out = site_pages.render_shell(INDEX_HTML, "/", SITE)
+    assert out is not None
+    head, body = out.split("</head>", 1)
+    assert ".oc-js .oc-static{display:none}" in head
+    assert "classList.add('oc-js')" in head
+    assert "classList.remove('oc-js')" in head
+    assert str(site_pages.STATIC_REVEAL_AFTER_MS) in head
+    # Hidden by a class only: the text itself is still in the HTML.
+    assert '<div class="oc-static"><h1>OpenCheck</h1>' in body
+    assert "<noscript" not in body

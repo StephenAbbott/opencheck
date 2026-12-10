@@ -123,10 +123,29 @@ _HEAD_TAGS: tuple[tuple[str, str], ...] = (
 #: inside it for readers that run no JavaScript (React's createRoot replaces it).
 ROOT_DIV = '<div id="root"></div>'
 
-#: Plain styling for that text, so the moment before the app mounts reads as a
-#: page rather than unstyled markup. Scoped to the one class.
+#: How long a browser that runs JavaScript keeps the page's text hidden while
+#: waiting for the app to mount. Past it the app has most likely failed to
+#: load, and the text is better than a blank page.
+STATIC_REVEAL_AFTER_MS = 10000
+
+#: Hides the page's text from a browser that runs JavaScript, before the body
+#: is parsed, so a person never sees it flash before the app replaces it (the
+#: homepage-refresh flash, 9 Dec 2026). A reader that runs no JavaScript (an
+#: agent's fetcher, a crawler reading the HTML) never runs it, so the text is
+#: still the page to them; Googlebot runs it and indexes the app, which says
+#: the same. If the app has not mounted in ``STATIC_REVEAL_AFTER_MS`` the text
+#: is shown after all.
+_STATIC_HIDE_SCRIPT = (
+    "<script>(function(d){d.classList.add('oc-js');setTimeout(function(){"
+    "if(document.querySelector('#root>.oc-static'))d.classList.remove('oc-js')}"
+    f",{STATIC_REVEAL_AFTER_MS})}})(document.documentElement)</script>"
+)
+
+#: Plain styling for that text, for a reader that sees it (no JavaScript, or
+#: an app that failed to load). Scoped to the one class.
 _STATIC_STYLE = (
-    "<style>.oc-static{max-width:48rem;margin:2rem auto;padding:0 1rem;"
+    "<style>.oc-js .oc-static{display:none}"
+    ".oc-static{max-width:48rem;margin:2rem auto;padding:0 1rem;"
     "font-family:system-ui,sans-serif;line-height:1.55;color:#1c2333}"
     ".oc-static table{border-collapse:collapse;font-size:.9rem}"
     ".oc-static td,.oc-static th{border-top:1px solid #e3e6ee;padding:.25rem .5rem;text-align:left}</style>"
@@ -164,6 +183,7 @@ def render_shell(
         f'<link rel="alternate" type="text/markdown" href="{md_href}" />'
         + site_markdown.json_ld_script(norm, frontend, api)
         + _STATIC_STYLE
+        + _STATIC_HIDE_SCRIPT
     )
     out = out.replace("</head>", head_extra + "</head>", 1)
     body = site_markdown.page_html(norm, frontend, api) or ""
