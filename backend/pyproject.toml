@@ -77,6 +77,12 @@ dependencies = [
     "pyyaml>=6",
 ]
 
+# OpenCheck's pytest plugin: the contract tests a source plugin's package runs
+# (`pytest --opencheck-contract`, docs/source-plugins.md). Installed with
+# OpenCheck; it adds options and nothing else unless they are used.
+[project.entry-points.pytest11]
+opencheck = "opencheck.testing.pytest_plugin"
+
 [project.optional-dependencies]
 bods = [
     # Phase 1+: pulled in when the BODS mapper comes online.

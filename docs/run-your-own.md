@@ -182,6 +182,13 @@ registers it; [adding-a-source.md](adding-a-source.md) walks through what
 it writes, the three parts you replace and the rules the rest of OpenCheck
 relies on, with a worked example in [examples/acme_data/](examples/acme_data/).
 
+Or keep your sources out of OpenCheck's code: publish them as a Python
+package with an `opencheck.sources` entry point, install it beside OpenCheck,
+and they run with the rest. [source-plugins.md](source-plugins.md) explains
+the entry point, the country + number lookup and the contract tests your
+package runs, with an example package in
+[examples/opencheck-acme-plugin/](examples/opencheck-acme-plugin/).
+
 ## Keeping up with changes
 
 OpenCheck changes most days. Merge from `main` often, run

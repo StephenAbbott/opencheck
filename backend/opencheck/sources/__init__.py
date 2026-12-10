@@ -191,8 +191,20 @@ REGISTRY: dict[str, SourceAdapter] = {
     "zefix": ZefixAdapter(),
 }
 
+# Sources a provider ships as its own package (Step 4 of the "OpenCheck Out"
+# ticket, ``opencheck/plugins.py``): read from the ``opencheck.sources``
+# entry points, checked, and taken in beside the built-in adapters. A plugin
+# that cannot load, or reuses an id, stops the app here.
+from .. import plugins as _plugins  # noqa: E402
+
+_PLUGINS = _plugins.load_plugins(REGISTRY)
+_plugins.install(_PLUGINS)
+REGISTRY.update({sid: plugin.adapter for sid, plugin in _PLUGINS.items()})
+
 #: Every adapter the code has, whether or not this instance runs it.
 ALL_SOURCES: dict[str, SourceAdapter] = dict(REGISTRY)
+#: The source ids that came from an installed plugin, not from OpenCheck.
+PLUGIN_SOURCES: frozenset[str] = frozenset(_PLUGINS)
 
 #: Sources an instance may never switch off: GLEIF anchors every lookup.
 REQUIRED_SOURCES: frozenset[str] = frozenset({"gleif"})
@@ -287,6 +299,7 @@ def source_display_name(source_id: str) -> str:
 
 __all__ = [
     "ALL_SOURCES",
+    "PLUGIN_SOURCES",
     "REGISTRY",
     "SWITCHED_OFF",
     "SearchKind",

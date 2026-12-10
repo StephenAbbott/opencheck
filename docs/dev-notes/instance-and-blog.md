@@ -43,6 +43,41 @@ the form. Things that will be re-derived otherwise:
   not Open Ownership's or the OECD's" is `instance.published_here(stmt)` —
   never `publisher.name.startswith("OpenCheck")` again.
 
+## A provider's sources can be their own package (the "OpenCheck Out" ticket, Step 4)
+
+`opencheck/plugins.py`, `opencheck/testing/` (contract checks + the pytest
+plugin `opencheck.testing.pytest_plugin`, registered under `pytest11`),
+`RegistrationKey` / `lookup_by_registration` in `sources/base.py`,
+`registration_key` + `_REGISTRATION_SOURCES` in `routers/hit_builders.py`;
+reader's page `docs/source-plugins.md`, example package
+`docs/examples/opencheck-acme-plugin/`. Things that will be re-derived
+otherwise:
+
+- **Entry-point group `opencheck.sources`**, name = source id, value a
+  `SourcePlugin` (or a callable returning one). Loaded in `sources/__init__.py`
+  after the REGISTRY literal and before `select_sources`, so
+  `OPENCHECK_SOURCES_OFF` works on a plugin. `install()` adds the name to
+  `SOURCE_NAMES`, reassigns `OFFICIAL_REGISTER_SOURCES` and adds the probe.
+  `_mapper_for` and the hit-builder collection fall back to the plugin's.
+- **A plugin that cannot load stops the app**; so does an id clash with a
+  built-in or between two packages. Failures are scrubbed.
+- **The suite never loads plugins**: `conftest.py` sets
+  `OPENCHECK_LOAD_PLUGINS=0` (assignment, not setdefault). Tests of an
+  installed plugin run in a subprocess with a fake dist-info on the path
+  (`test_source_plugins.py`).
+- **Country + number for every covered country**: `lookup_by_registration`
+  + `registration_countries`. The key is built from the anchor's
+  `registered_as` and jurisdiction (subdivision kept), local id
+  `<COUNTRY>:<number as GLEIF files it>`, `derived` = every derived number.
+  `fetch` must also work from the local id alone (deepen, retry).
+- **`SourceHit.is_stub` defaults to True** — a plugin's card and search hits
+  set it False; the contract's `hit_builder` check fails otherwise.
+- Contract checks run offline (`testing.contract.offline()` patches
+  `socket.connect` / `getaddrinfo`); asserts in an installed package are not
+  rewritten, so every check returns problem strings with their own message.
+- Not yet: register-anchored lookups don't call plugins; proprietary
+  licences are Step 5.
+
 ## The blog is Markdown files served by the backend (the blog ticket, 20 Nov 2026)
 
 `data/blog/posts/*.md` + `data/blog/media/`, `opencheck/blog.py`,

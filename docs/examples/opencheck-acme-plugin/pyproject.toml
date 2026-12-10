@@ -1,0 +1,35 @@
+# An example source plugin for OpenCheck (docs/source-plugins.md).
+#
+# Installed beside OpenCheck (`uv pip install -e docs/examples/opencheck-acme-plugin`
+# from backend/), it adds the source `acme_registry` to that instance without
+# editing OpenCheck. Copy this folder to start your own package.
+
+[project]
+name = "opencheck-acme-plugin"
+version = "0.1.0"
+description = "Example OpenCheck source plugin: Acme Registry Data, company records for several countries."
+requires-python = ">=3.11"
+license = { text = "MIT" }
+# OpenCheck itself is the one dependency; pin the release you test against.
+dependencies = ["opencheck"]
+
+[project.optional-dependencies]
+test = ["pytest>=8", "pytest-asyncio>=0.23", "respx>=0.21"]
+
+# The one line that makes this a plugin: the entry point's name is the source
+# id, and it names the SourcePlugin (opencheck_acme/__init__.py).
+[project.entry-points."opencheck.sources"]
+acme_registry = "opencheck_acme:plugin"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["opencheck_acme"]
+
+[tool.setuptools.package-data]
+opencheck_acme = ["fixtures/*.json"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"

@@ -11,6 +11,9 @@ as written. `backend/tests/test_new_source_scaffold.py` checks the example
 still matches what the command writes, and that a source written by it passes
 the whole registry's tests.
 
+To keep your source out of OpenCheck's code altogether, ship it as its own
+Python package instead: [source-plugins.md](source-plugins.md).
+
 ## 1. Run the scaffold
 
 From `backend/`:
@@ -105,10 +108,11 @@ Check the codes against real GLEIF records first (`registeredAt.id` on
 `lei-records` filtered by `entity.legalAddress.country`), never against the
 registration authority list alone.
 
-**Not yet possible: one source for many countries' numbers.** A provider
-that takes "country + number" for every country has no clean path today.
-It can be keyed on the LEI. The plugin step of this work (adapters as
-installable packages) adds a way to receive every derived register number.
+**One source for many countries' numbers.** A provider that takes
+"country + number" for every country it covers ships its source as a package
+and sets `lookup_by_registration`: the lookup then hands it the country, the
+number as GLEIF files it and every register number OpenCheck derived. See
+[source-plugins.md](source-plugins.md) § 2.
 
 ## 3. The three parts you replace
 
