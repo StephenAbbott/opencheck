@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 719** — The Austria knowability row now links the Finance Ministry's online application for legitimate interest access to the register of beneficial owners.
+**Latest: Phase 720** — A scaffold, a guide and a worked example let a data provider running its own instance add its API as a source.
 
 → [Full development history](docs/status.md)
 
