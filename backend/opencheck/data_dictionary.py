@@ -1741,7 +1741,11 @@ def render_markdown() -> str:
         "Each tool, what it does and the top-level keys of the object it returns, read "
         "from `opencheck/mcp/server.py` and the shaping functions it delegates to. Keys "
         "shared with the API carry the meaning given above; `hint` is a sentence for the "
-        "calling agent. [MCP server](mcp-server.md) covers transport and tiers."
+        "calling agent. [MCP server](mcp-server.md) covers transport and tiers. The "
+        "tools that can spend the lookup budget also add `budget` to every answer, "
+        "errors included: `fresh_checks_left`, `fresh_checks_per_window` and "
+        "`window_s` for the tightest window, `next_check_frees_in_s` and "
+        "`repeat_free_minutes` (left out when no budget is charged)."
     )
     w("")
     for tool in harvest_mcp_tools():

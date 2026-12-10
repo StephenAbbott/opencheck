@@ -18,8 +18,10 @@ ask for it and still serves 2025-11-25 clients through the old handshake.
 
 from __future__ import annotations
 
+import functools
 import json
-from typing import Any
+from collections.abc import Awaitable, Callable
+from typing import Any, TypeVar
 
 from fastapi import HTTPException
 from mcp.server.caching import CacheHint
@@ -28,6 +30,7 @@ from mcp.server.transport_security import TransportSecuritySettings
 from mcp.types import ToolAnnotations
 
 from .. import __version__
+from .. import lookup_budget
 from . import shaping
 from .skills import Skills
 from .tasks import Tasks
@@ -86,8 +89,10 @@ Cost. opencheck_lookup, opencheck_register_lookup, opencheck_export_bods, \
 opencheck_owners, opencheck_ownership_map, opencheck_batch_lookup, \
 opencheck_save_report and opencheck_discrepancy_note each spend the shared \
 per-address lookup budget (ten fresh checks a minute; a repeat within 15 \
-minutes is free). The other tools do not. A 429 with retry_after_s means wait \
-that long and then retry, never at once.
+minutes is free). The other tools do not. Their answers carry budget: \
+fresh_checks_left and next_check_frees_in_s, so pace a list by it rather than \
+running into the limit. A 429 with retry_after_s means wait that long and then \
+retry, never at once.
 
 Skills. A client that reads MCP skills can load opencheck-due-diligence, \
 reading-opencheck-results and opencheck-ownership-questions for the longer \
@@ -143,6 +148,44 @@ _READS_LOCAL = ToolAnnotations(read_only_hint=True, open_world_hint=False)
 _SAVES = ToolAnnotations(
     read_only_hint=False, destructive_hint=False, idempotent_hint=False, open_world_hint=True
 )
+
+
+# The budget block (the "Unhobbling agent harnesses" ticket, 10 Dec 2026). A
+# tool that can start a fresh lookup says, in every answer, what is left of
+# the caller's lookup budget: fresh checks left in the window, seconds until
+# the next one frees, and how long a repeat is free. Before, an agent met the
+# limit only as a 429 and had to guess how to pace a list of companies. Left
+# out when nothing is charged (no client, or limiting off), so it never states
+# a limit that does not apply.
+_F = TypeVar("_F", bound=Callable[..., Awaitable[Any]])
+
+
+def _add_budget(result: Any) -> Any:
+    block = lookup_budget.status()
+    if block is None:
+        return result
+    if isinstance(result, dict):
+        result.setdefault("budget", block)
+    elif isinstance(result, list) and result and getattr(result[0], "type", None) == "text":
+        # opencheck_ownership_map answers in content blocks; the JSON one is first.
+        try:
+            obj = json.loads(result[0].text)
+        except (TypeError, ValueError):
+            return result
+        if isinstance(obj, dict):
+            obj.setdefault("budget", block)
+            result[0] = result[0].model_copy(
+                update={"text": json.dumps(obj, ensure_ascii=False)}
+            )
+    return result
+
+
+def _with_budget(fn: _F) -> _F:
+    @functools.wraps(fn)
+    async def wrapper(*args: Any, **kwargs: Any) -> Any:
+        return _add_budget(await fn(*args, **kwargs))
+
+    return wrapper  # type: ignore[return-value]
 
 
 def _err(exc: HTTPException) -> dict[str, Any]:
@@ -256,6 +299,7 @@ async def opencheck_resolve_national_id(
 
 
 @mcp.tool(annotations=_READS)
+@_with_budget
 async def opencheck_lookup(lei: str, deepen_top: int = 5) -> dict[str, Any]:
     """Run customer due diligence on a legal entity by its LEI.
 
@@ -278,6 +322,7 @@ async def opencheck_lookup(lei: str, deepen_top: int = 5) -> dict[str, Any]:
 
 
 @mcp.tool(annotations=_READS)
+@_with_budget
 async def opencheck_register_lookup(
     scheme: str, id: str, deepen_top: int = 5, name: str = ""
 ) -> dict[str, Any]:
@@ -313,6 +358,7 @@ async def opencheck_register_lookup(
 
 
 @mcp.tool(annotations=_READS)
+@_with_budget
 async def opencheck_batch_lookup(leis: list[str], deepen_top: int = 5) -> dict[str, Any]:
     """Screen a list of companies by LEI — one compact row per company.
 
@@ -387,6 +433,7 @@ INLINE_HARD_MAX = 5000
 
 
 @mcp.tool(annotations=_READS)
+@_with_budget
 async def opencheck_export_bods(
     lei: str,
     format: str = "json",
@@ -631,6 +678,7 @@ def _depth_error(depth: int) -> dict[str, Any] | None:
 
 
 @mcp.tool(annotations=_READS)
+@_with_budget
 async def opencheck_owners(
     lei: str,
     threshold: float | None = None,
@@ -719,6 +767,7 @@ async def opencheck_owners(
 # with "Unable to serialize unknown type". Unstructured, the list is returned
 # as the content blocks themselves: the JSON text and the SVG image.
 @mcp.tool(structured_output=False, annotations=_READS)
+@_with_budget
 async def opencheck_ownership_map(
     lei: str, source: str | None = None, depth: int = 1, deepen_top: int = 5
 ) -> list[Any]:
@@ -900,6 +949,7 @@ MCP_RELATIONS_SHOWN = 100
 
 
 @mcp.tool(annotations=_SAVES)
+@_with_budget
 async def opencheck_save_report(lei: str, deepen_top: int = 5) -> dict[str, Any]:
     """Keep a check of an LEI as a saved report: a link to exactly what
     OpenCheck found, on this date, that does not change afterwards.
@@ -1044,6 +1094,7 @@ def _license_notice(adapter: Any) -> dict[str, str] | None:
 
 
 @mcp.tool(annotations=_READS)
+@_with_budget
 async def opencheck_discrepancy_note(
     lei: str | None = None, scheme: str | None = None, id: str | None = None, deepen_top: int = 5
 ) -> dict[str, Any]:
