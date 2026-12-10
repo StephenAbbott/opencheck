@@ -8,11 +8,11 @@
 #   1. Push this repo to GitHub (or connect it to Render directly).
 #   2. In Render dashboard → New → Blueprint, point at this repo.
 #      Render will create both services automatically.
-#   3. Set the secret env vars below in the Render dashboard:
-#        COMPANIES_HOUSE_API_KEY
-#        OPENSANCTIONS_API_KEY
-#        OPENCORPORATES_API_KEY
-#        OPENALEPH_API_KEY  (optional)
+#   3. Set the secret env vars in the Render dashboard (the `sync: false`
+#      entries below). docs/api-keys.md lists every key, what it unlocks
+#      and how to get it; none is required to start.
+#      Running your own instance from this Blueprint: docs/run-your-own.md
+#      (change the domains, the service names and the release URLs first).
 #   4. Once the backend service is deployed, copy its URL
 #      (e.g. https://api.opencheck.world) and set it as
 #      VITE_API_BASE_URL on the frontend static site, then trigger
