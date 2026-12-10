@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 720** — A scaffold, a guide and a worked example let a data provider running its own instance add its API as a source.
+**Latest: Phase 721** — The Climate & ESG tab now shows NRGI's figures for national oil companies (revenue, transfers to government, production, reserves and audit) as a context card, never as ownership.
 
 → [Full development history](docs/status.md)
 
