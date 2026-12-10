@@ -243,7 +243,7 @@ def test_committed_crosswalk_is_well_formed():
     assert len(rows) == 71
     assert {r["decision"] for r in rows} <= {"accepted", "review", "no_lei"}
     accepted = [r for r in rows if r["decision"] == "accepted"]
-    assert len(accepted) == 36
+    assert len(accepted) == 40
     for r in accepted:
         assert len(r["lei"]) == 20 and r["gleif_name"] and r["method"] in nrgi_noc.MATCH_BASIS
     assert len({r["nrgi_company"] for r in rows}) == 71
