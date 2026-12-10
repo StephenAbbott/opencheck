@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 726** — Seven Asia-Pacific knowability rows (Cambodia, Laos, Macao, Mongolia, Palau, Tonga, Vanuatu) were filled from APG reports, with Mongolia's register recorded as public on its own open data portal.
+**Latest: Phase 727** — A source marked proprietary is shown on the instance but left out of every export, saved report and AI summary unless OPENCHECK_SHARE_PROPRIETARY names it.
 
 → [Full development history](docs/status.md)
 
