@@ -622,6 +622,17 @@ registers alone. Things that will be re-derived otherwise:
 
 ### Checklist for a new adapter
 
+`backend/scripts/new_source.py <id> --name "<Name>"` writes the adapter,
+schema, mapper, hit builder, tests and fixture from
+`scripts/source_template/` and makes the registration edits below (registry,
+exports, `SOURCE_NAMES`, config, credentials, `.env.example`, probe,
+`field_sources.NOT_IN_TABLE` when no country, `FALLBACK_SOURCE_COUNT`).
+Reader's guide `docs/adding-a-source.md`; the committed output for a fictional
+source is `docs/examples/acme_data/`, pinned to the templates by
+`tests/test_new_source_scaffold.py` — change a template, regenerate the
+example (`python3 scripts/new_source.py --write-example`). Use it for a
+provider's source; a source of OpenCheck's own still needs every item below.
+
 - [ ] `sources/<name>.py` — adapter class with `lookup_derivers` /
       `lookup_pass_legal_name` declared on the class
 - [ ] `sources/schemas/<name>.py` — Pydantic bundle schema
