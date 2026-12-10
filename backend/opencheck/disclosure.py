@@ -107,6 +107,7 @@ DISCLOSES: dict[str, tuple[str, ...]] = {
     "ur_latvia": ("beneficial_owners", "shareholders"),
     "rpvs_slovakia": ("beneficial_owners",),
     "cac_nigeria": ("beneficial_owners",),
+    "burtgel_mongolia": ("beneficial_owners", "shareholders"),
     "dlcp_dc": ("beneficial_owners",),
     "eiti_bo": ("beneficial_owners",),
     "gleif": ("parent",),

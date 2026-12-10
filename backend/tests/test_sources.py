@@ -122,6 +122,9 @@ _IDENTIFIER_KEYED = {
     # rues_colombia: name search is a live SODA query; with live calls off
     # (as here) it returns nothing and has no stub tier — the ny_dos case.
     "rues_colombia",
+    # burtgel_mongolia: name search is a live, Cyrillic-only query with no
+    # stub tier; with live calls off it returns nothing (the rues case).
+    "burtgel_mongolia",
     # ct_sots: reached from the business ID GLEIF files under RA000600; no
     # name search (the ny_dos case).
     "ct_sots",

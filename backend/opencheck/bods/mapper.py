@@ -818,6 +818,21 @@ from .mappers.us_ct import (  # noqa: F401  (re-exported, the Connecticut wiring
     ct_principal_record_id,
     map_ct_sots,
 )
+from .mappers.mongolia import (  # noqa: F401  (re-exported, the Mongolia wiring)
+    MN_NATIONALITY_CODES,
+    MN_STATUS_LIVE,
+    MN_STATUS_PENDING,
+    MN_STATUS_TERMINAL,
+    _MN_ACTIVE,
+    _MN_SOURCE,
+    _ROLE_WORDS,
+    _mn_interest,
+    _mn_is_ended,
+    _mn_party_register_number,
+    _mn_register_identifiers,
+    map_burtgel_mongolia,
+    mn_nationality,
+)
 
 
 def ch_person_statement_id(company_number: str, officer: dict[str, Any]) -> str:
@@ -1164,10 +1179,20 @@ JP_JCN_SCHEME_NAME = "National Tax Agency Corporate Number Publication Site (Jap
 #: no FullCheck register hop is built from them.
 _ES_RA_CODES: frozenset[str] = frozenset({"RA000533", "RA000780", "RA000535"})
 
+#: Mongolian registration authorities (the Mongolia wiring, 10 Dec 2026): the
+#: State Registration Office (RA000454) and the Financial Regulatory Commission
+#: (RA000952). Both file the 7-digit register number for most records and the
+#: 10-digit state registration number for some, so ``MN-REG`` is asserted only
+#: for seven digits and ``MN-SRN`` for ten; anything else keeps the RA code.
+_MN_RA_CODES: frozenset[str] = frozenset({"RA000454", "RA000952"})
+MN_REG_SCHEME = "MN-REG"
+MN_SRN_SCHEME = "MN-SRN"
+
 #: RA codes whose scheme is decided by the value, not the code (Phase 280) —
 #: so they are absent from ``_GLEIF_RA_TO_ORG_ID`` on purpose.
 _GLEIF_VALUE_SCHEMED_RA: frozenset[str] = (
     _CL_RA_CODES | _CO_RA_CODES | _AR_RA_CODES | _PE_RA_CODES | _JP_RA_CODES | _ES_RA_CODES
+    | _MN_RA_CODES
 )
 
 
@@ -1248,6 +1273,15 @@ def gleif_registration_scheme(
         return PE_RUC_SCHEME, PE_RUC_SCHEME_NAME
     if ra in _JP_RA_CODES and japanese_corporate_number(registered_as):
         return JP_JCN_SCHEME, JP_JCN_SCHEME_NAME
+    if ra in _MN_RA_CODES and re.fullmatch(r"\d{7}|\d{10}", registered_as or ""):
+        from ..sources.burtgel_mongolia import (
+            MN_REG_SCHEME_NAME,
+            MN_SRN_SCHEME_NAME,
+        )
+
+        if len(registered_as) == 7:
+            return MN_REG_SCHEME, MN_REG_SCHEME_NAME
+        return MN_SRN_SCHEME, MN_SRN_SCHEME_NAME
     if ra in _GLEIF_RA_TO_ORG_ID:
         return _GLEIF_RA_TO_ORG_ID[ra]
     jur = (jurisdiction_code or "").strip().upper()

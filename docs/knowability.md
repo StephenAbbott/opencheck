@@ -2629,7 +2629,7 @@ Data generated 2026-12-10T21:10:42+00:00; sentences rendered as of 2026-12-10. *
 
 ### Mongolia (MN) — **unverified draft**
 
-> State Registry of Legal Entities, General Authority for State Registration (Улсын бүртгэлийн ерөнхий газар); ultimate owners published on its open data portal is open to the public (current arrangement since 1 May 2022). OpenCheck reads no Mongolia register, so an owner absent from this report says nothing about what Mongolia holds.
+> State Registry of Legal Entities, General Authority for State Registration (Улсын бүртгэлийн ерөнхий газар); ultimate owners published on its open data portal is open to the public (current arrangement since 1 May 2022). OpenCheck reads beneficial owners from Mongolia — General Authority for State Registration.
 
 | Field | Value |
 |---|---|
@@ -2644,7 +2644,7 @@ Data generated 2026-12-10T21:10:42+00:00; sentences rendered as of 2026-12-10. *
 | Verification | — |
 | 6AMLD LIA / BORIS | — / — |
 | Next FATF/FSRB assessment | APG; onsite —; plenary — |
-| OpenCheck reads | *no adapter for this jurisdiction* |
+| OpenCheck reads | `burtgel_mongolia` (BO) |
 | Notes | BO information is filed with the state registrar at registration and kept updated; published on opendata.burtgel.gov.mn (search, free CSV under CC BY 4.0, keyed API). APG re-rated R.24 LC in the October 2019 FUR; remaining gaps were no risk assessment by type of legal person and no monitoring of foreign assistance. The registrar revised the BO application form by Order A/130 of 2024 (Mongolia's update in the February 2025 FUR). |
 
 ### Montenegro (ME) — **unverified draft**

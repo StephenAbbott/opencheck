@@ -55,6 +55,8 @@ from .dlcp_dc import (
 )
 from ..identifiers import colombian_nit as _colombian_nit
 from .rues_colombia import CO_RA_CODES as _CO_RA_CODES
+from .burtgel_mongolia import MN_RA_CODES as _MN_RA_CODES
+from .burtgel_mongolia import normalise_mn_number as _normalise_mn_number
 from .pa_dos import (
     PA_DOS_RA_CODE as _PA_DOS_RA_CODE,
     normalise_filing_number as _normalise_pa_filing_number,
@@ -1323,6 +1325,18 @@ class GleifAdapter(SourceAdapter):
                 nit = _colombian_nit(registered_as)
                 if nit:
                     identifiers["co_nit"] = nit
+            # Mongolian register number (7 digits) or state registration
+            # number (10) — ``mn_reg`` / ``mn_state_reg``, so the reconciler
+            # can bridge GLEIF ↔ the state register (the Mongolia wiring).
+            if registered_at_id in _MN_RA_CODES:
+                try:
+                    mn_number = _normalise_mn_number(registered_as)
+                except ValueError:
+                    mn_number = ""
+                if len(mn_number) == 7:
+                    identifiers["mn_reg"] = mn_number
+                elif len(mn_number) == 10:
+                    identifiers["mn_state_reg"] = mn_number
             # Brazilian CNPJ — expose as ``br_cnpj`` so the reconciler can
             # bridge GLEIF ↔ Receita Federal CNPJ register.
             if registered_at_id == _BR_RA_CODE:

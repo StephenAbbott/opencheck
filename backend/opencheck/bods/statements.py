@@ -774,6 +774,7 @@ SOURCE_NAMES: dict[str, str] = {
     "registro_sociedades_argentina": "Registro Nacional de Sociedades and Inspección General de Justicia (Argentina, Ministerio de Justicia)",
     "oece_rnp": "OECE — Registro Nacional de Proveedores, declared legal make-up of suppliers (Peru)",
     "sii_chile": "SII company lists and Registro de Empresas y Sociedades (Chile)",
+    "burtgel_mongolia": "Mongolia — General Authority for State Registration",
     "bg_tr": "Commercial Register and Register of Non-Profit Legal Entities (Registry Agency, Bulgaria)",
     "edr_ukraine": "ЄДР — Unified State Register of Legal Entities, Individual Entrepreneurs and Public Organisations (Ministry of Justice of Ukraine)",
     "cnpj_brazil": "Receita Federal — CNPJ register (Brazil)",
@@ -894,6 +895,7 @@ OFFICIAL_REGISTER_SOURCES: frozenset[str] = frozenset({
     "ur_latvia",
     "ares",
     "zefix",
+    "burtgel_mongolia",
 })
 
 
@@ -1088,6 +1090,7 @@ _BO_ASSERTING_SOURCES: frozenset[str] = frozenset({
     "cac_nigeria",      # CAC Persons with Significant Control register
     "ariregister",      # Estonian register files BO alongside shareholders
     "dlcp_dc",          # DC biennial-report owner/controller disclosure (§ 29-102.11(a)(6))
+    "burtgel_mongolia", # Mongolian state register's ultimate owners (эцсийн өмчлөгч)
 })
 
 

@@ -1733,6 +1733,21 @@ PROBES: dict[str, SourceProbe] = {
             "data 'Placeholder' the day the source was switched on."
         ),
     ),
+    "burtgel_mongolia": _p(
+        tier="live",
+        subject="Golomt Bank (Mongolia)",
+        args=("2075377",),
+        anchor_lei="549300QLH7BRA4EIZO16",
+        expect_fields=("entity", "relationships"),
+        bods_mapper="map_burtgel_mongolia",
+        notes=(
+            "Golomt Bank's 7-digit register number, which GLEIF files under "
+            "RA000454 for its ISSUED LEI: an active company with beneficial "
+            "owners, officers and shareholders on file (10 Dec 2026). "
+            "``expect_fields`` asserts the relationships, so the register "
+            "dropping them from the anonymous tier turns the probe red."
+        ),
+    ),
 }
 
 

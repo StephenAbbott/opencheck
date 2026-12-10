@@ -342,8 +342,9 @@ def opencheck_reads(code: str) -> list[SourceRead]:
     """Every registered adapter whose ``SourceInfo.country`` is *code*.
 
     ``reads_beneficial_owners`` is true when ``bo_regimes`` records at least
-    one record kind the adapter asserts as a beneficial ownership declaration
-    — the only ground on which the sentence may say that OpenCheck reads
+    one record kind the adapter asserts as a beneficial ownership declaration,
+    or passes through with the register's own flag (``copy_verbatim``, as
+    Mongolia's ultimate-owner rows do) — the only ground on which the sentence may say that OpenCheck reads
     beneficial owners rather than officers or shareholders.
     """
     from .bods.bo_regimes import REGIMES
@@ -358,7 +359,7 @@ def opencheck_reads(code: str) -> list[SourceRead]:
             continue
         regime = REGIMES.get(source_id)
         reads_bo = bool(regime) and any(
-            policy == "assert_true" for policy in regime.record_kinds.values()
+            policy in ("assert_true", "copy_verbatim") for policy in regime.record_kinds.values()
         )
         out.append(
             SourceRead(

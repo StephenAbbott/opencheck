@@ -56,6 +56,7 @@ IDENTIFIER_LABELS: dict[str, str] = {
     "lt_code": "Lithuanian company code",
     "lv_regcode": "Latvian registration number",
     "md_idno": "Moldovan IDNO",
+    "mn_reg": "Mongolian register number (or state registration number)",
     "mt_crn": "Maltese company number",
     "no_orgnr": "Norwegian organisation number",
     "nz_company_number": "New Zealand company number",

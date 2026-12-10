@@ -609,6 +609,60 @@ _add(BORegime(
 ))
 
 _add(BORegime(
+    source_id="burtgel_mongolia",
+    jurisdiction="Mongolia",
+    jurisdiction_code="MN",
+    register_name=(
+        "State Registry of Legal Entities, General Authority for State "
+        "Registration (Улсын бүртгэлийн ерөнхий газар), opendata.burtgel.gov.mn"
+    ),
+    regime_kind="bo_register",
+    legal_basis=(
+        "Law on State Registration of Legal Entities, art. 10.1.14 (beneficial "
+        "owner information registered) and art. 9 (kept up to date)",
+        "General Law on State Registration, arts 14.4, 16.1.7, 19.4.1 "
+        "(accuracy and verification)",
+        "December 2021 amendments to the Law on State Registration and the Law "
+        "on Transparency of Public Information (public access from 1 May 2022)",
+    ),
+    bo_definition=(
+        "Ultimate owner (эцсийн өмчлөгч): the natural person who ultimately "
+        "owns or controls the legal entity, filed with the state registrar at "
+        "registration and on change. The register publishes no percentage and "
+        "no nature of control beyond direct or indirect."
+    ),
+    threshold_wording=None,
+    threshold_operator=None,
+    threshold_value=None,
+    reporting_basis=(
+        "Ultimate owners filed with the registrar and published per company "
+        "with the chain of legal entities above them (``sequence``); the "
+        "register flags people only"
+    ),
+    natural_person_only=True,
+    fallback=None,
+    record_kinds={
+        "mn_beneficialOwner": "copy_verbatim",   # the register's own flag
+        "mn_shareholderOrMember": "omit",        # registered holding
+        "mn_founder": "omit",                    # founder's holding
+        "mn_governingBody": "omit",              # board
+        "mn_executive": "omit",                  # management
+    },
+    notes=(
+        "The register's own beneficialOwnershipOrControl is passed through on "
+        "ultimate-owner rows: true on people, false on the legal entities on "
+        "the chain (Stephen, 10 Dec 2026)",
+        "The statutory threshold is not recorded here: not yet read from the "
+        "AML/CFT law, so no threshold is stated",
+    ),
+    sources=(
+        "https://opendata.burtgel.gov.mn/",
+    ),
+    last_verified="2026-12-10",
+    review_status="draft",
+))
+
+_add(BORegime(
     source_id="dlcp_dc",
     jurisdiction="United States — District of Columbia",
     jurisdiction_code="US-DC",

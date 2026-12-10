@@ -1,0 +1,1179 @@
+{
+ "entity": {
+  "recordId": "mn-le-2072572",
+  "statementId": "fbebc92b44efa79e2033d07c6d830fce71d3514d26f358c32df8fcf68d11e0ba",
+  "statementDate": "2026-12-11",
+  "recordStatus": "new",
+  "entityType": "registeredEntity",
+  "entityTypeDetails": "ХХК /ГХО/",
+  "name": "Мобиком корпораци",
+  "jurisdictionName": "Mongolia",
+  "jurisdictionCode": "MN",
+  "registerNumber": "2072572",
+  "stateRegNumber": "9019005111",
+  "foundingDate": "2005-12-01",
+  "registeredAddress": "Улаанбаатар, Сүхбаатар, 1-р хороо, юнеско, МПМ цогцолбор",
+  "status": "Хэвийн",
+  "registryUnit": "Улаанбаатар",
+  "profitType": "Ашгийн төлөө",
+  "companyTypeName": "ХХК /ГХО/",
+  "companyTypeFullName": "Гадаадын хөрөнгө оруулалттай хязгаарлагдмал хариуцлагатай компани",
+  "ownershipType": "Хувийн / Хамтарсан /",
+  "founderCount": 3
+ },
+ "identifiers": [
+  {
+   "id": "2072572",
+   "schemeName": "Хуулийн этгээдийн регистрийн дугаар (MN)"
+  },
+  {
+   "id": "9019005111",
+   "schemeName": "Улсын бүртгэлийн дугаар (MN)"
+  }
+ ],
+ "addresses": [
+  {
+   "entityName": "Мобиком корпораци",
+   "companyTypeName": "ХХК /ГХО/",
+   "status": "Идэвхтэй",
+   "addressType": "Байр хороолол",
+   "city": "Улаанбаатар",
+   "district": "Сүхбаатар",
+   "khoroo": "1-р хороо",
+   "street": "юнеско",
+   "door": "МПМ цогцолбор",
+   "fullAddress": "Улаанбаатар, Сүхбаатар, 1-р хороо, юнеско, МПМ цогцолбор",
+   "registeredDate": "2019-06-21"
+  }
+ ],
+ "relationships": [
+  {
+   "recordId": "mn-rel-8e459f481825799cf100dceaac3a071c4df944a2",
+   "recordStatus": "new",
+   "interestedParty": "mn-person-d3980ff62489de77b74ad83038ffa4ebd35e480292a279138e106197702ee9a9",
+   "role": "beneficialOwner",
+   "roleName": "Эцсийн өмчлөгч",
+   "category": "Иргэн",
+   "status": "Идэвхтэй",
+   "sequence": "1.1",
+   "partyName": "Test Person Bat 1",
+   "partyType": "person",
+   "interests": [
+    {
+     "idx": 1,
+     "type": "otherInfluenceOrControl",
+     "directOrIndirect": "indirect",
+     "beneficialOwnershipOrControl": true,
+     "startDate": "2026-05-26"
+    }
+   ]
+  },
+  {
+   "recordId": "mn-rel-2691791d5d114379bf3fbab509fc0c8b6f3012e5",
+   "recordStatus": "new",
+   "interestedParty": "mn-le-x3086dd9444e2bb860b900cabd79c84c4828769d1",
+   "role": "beneficialOwner",
+   "roleName": "Эцсийн өмчлөгч",
+   "category": "Хуулийн этгээд",
+   "status": "Идэвхтэй",
+   "sequence": "1",
+   "partyName": "KDDI overseas Holdings b.v",
+   "partyType": "entity",
+   "partyRegisterNumber": "2072572",
+   "interests": [
+    {
+     "idx": 1,
+     "type": "otherInfluenceOrControl",
+     "directOrIndirect": "direct",
+     "beneficialOwnershipOrControl": false,
+     "startDate": "2026-05-26"
+    }
+   ]
+  },
+  {
+   "recordId": "mn-rel-ec1a3722691d97c4ab8d5bce98999e910030029d",
+   "recordStatus": "closed",
+   "interestedParty": "mn-le-x3086dd9444e2bb860b900cabd79c84c4828769d1",
+   "role": "beneficialOwner",
+   "roleName": "Эцсийн өмчлөгч",
+   "category": "Хуулийн этгээд",
+   "status": "Идэвхгүй",
+   "sequence": "3",
+   "partyName": "KDDI overseas Holdings b.v",
+   "partyType": "entity",
+   "partyRegisterNumber": "2072572",
+   "interests": [
+    {
+     "idx": 1,
+     "type": "otherInfluenceOrControl",
+     "directOrIndirect": "indirect",
+     "beneficialOwnershipOrControl": false,
+     "startDate": "2024-07-22",
+     "endDate": "2026-05-26"
+    }
+   ]
+  },
+  {
+   "recordId": "mn-rel-bc16d686521e33288ae2b8aa3c12cfbcad0dd36c",
+   "recordStatus": "closed",
+   "interestedParty": "mn-person-cfd567bc56e7e6c98f1b7deaf5b42c4cc9244189f29363902cc0faabe53256e6",
+   "role": "beneficialOwner",
+   "roleName": "Эцсийн өмчлөгч",
+   "category": "Иргэн",
+   "status": "Идэвхгүй",
+   "sequence": "2",
+   "partyName": "Test Person Dorj 2",
+   "partyType": "person",
+   "interests": [
+    {
+     "idx": 1,
+     "type": "otherInfluenceOrControl",
+     "directOrIndirect": "indirect",
+     "beneficialOwnershipOrControl": true,
+     "startDate": "2020-10-05",
+     "endDate": "2024-07-22"
+    }
+   ]
+  },
+  {
+   "recordId": "mn-rel-1ba98529371d41471f2e7fe8532c8830680b4788",
+   "recordStatus": "closed",
+   "interestedParty": "mn-person-316677d3388e3a972986631e80bffa14ce2514b221f7621eb997fff4589c7c8b",
+   "role": "beneficialOwner",
+   "roleName": "Эцсийн өмчлөгч",
+   "category": "Иргэн",
+   "status": "Идэвхгүй",
+   "sequence": "3.1",
+   "partyName": "Test Person Saraa 3",
+   "partyType": "person",
+   "interests": [
+    {
+     "idx": 1,
+     "type": "otherInfluenceOrControl",
+     "directOrIndirect": "indirect",
+     "beneficialOwnershipOrControl": true,
+     "startDate": "2024-07-22",
+     "endDate": "2026-05-26"
+    }
+   ]
+  },
+  {
+   "recordId": "mn-rel-99196499737d56fa69b4ea9257fbe13ab44ce240",
+   "recordStatus": "new",
+   "interestedParty": "mn-person-4313f5ade1313647e0deb83915f85787fd91ae0e97986823f2315f547fc10d0c",
+   "role": "executive",
+   "roleName": "Гүйцэтгэх удирдлага",
+   "category": "Иргэн",
+   "status": "Идэвхтэй",
+   "positionName": "Гүйцэтгэх захирал",
+   "partyName": "Test Person Tuya 4",
+   "partyType": "person",
+   "interests": [
+    {
+     "idx": 1,
+     "type": "seniorManagingOfficial",
+     "beneficialOwnershipOrControl": false,
+     "details": "Гүйцэтгэх захирал",
+     "startDate": "2026-04-01"
+    }
+   ]
+  },
+  {
+   "recordId": "mn-rel-4159dfdd81ba54f263a22e74a528d86682ac7ec7",
+   "recordStatus": "closed",
+   "interestedParty": "mn-person-bccb084c73f6fcc1aab8a72141269d75466e13f0f5c43822d9452fd060704de4",
+   "role": "executive",
+   "roleName": "Гүйцэтгэх удирдлага",
+   "category": "Иргэн",
+   "status": "Идэвхгүй",
+   "positionName": "Ерөнхий захирал",
+   "partyName": "Test Person Gerel 5",
+   "partyType": "person",
+   "interests": [
+    {
+     "idx": 1,
+     "type": "seniorManagingOfficial",
+     "beneficialOwnershipOrControl": false,
+     "details": "Ерөнхий захирал",
+     "startDate": "2017-04-18",
+     "endDate": "2022-04-22"
+    }
+   ]
+  },
+  {
+   "recordId": "mn-rel-78dd85559c0959684ade7535b569bec6b4f6732a",
+   "recordStatus": "closed",
+   "interestedParty": "mn-person-c465e5681b8373f133433ca199130ff4a557ae8ee3f983bd030e8693b7a1258b",
+   "role": "executive",
+   "roleName": "Гүйцэтгэх удирдлага",
+   "category": "Иргэн",
+   "status": "Идэвхгүй",
+   "positionName": "Гүйцэтгэх захирал",
+   "partyName": "Test Person Anu 6",
+   "partyType": "person",
+   "interests": [
+    {
+     "idx": 1,
+     "type": "seniorManagingOfficial",
+     "beneficialOwnershipOrControl": false,
+     "details": "Гүйцэтгэх захирал",
+     "startDate": "2022-04-22",
+     "endDate": "2024-08-21"
+    }
+   ]
+  },
+  {
+   "recordId": "mn-rel-8ffa1421717781d90d035ae9a7a0b465be4c72dd",
+   "recordStatus": "closed",
+   "interestedParty": "mn-person-2730682ece08a25b33506ddcaf4a079323589c5c2646be07d72c60fac4196c73",
+   "role": "executive",
+   "roleName": "Гүйцэтгэх удирдлага",
+   "category": "Иргэн",
+   "status": "Идэвхгүй",
+   "positionName": "Гүйцэтгэх захирал",
+   "partyName": "Test Person Bold 7",
+   "partyType": "person",
+   "interests": [
+    {
+     "idx": 1,
+     "type": "seniorManagingOfficial",
+     "beneficialOwnershipOrControl": false,
+     "details": "Гүйцэтгэх захирал",
+     "startDate": "2024-08-21",
+     "endDate": "2026-04-01"
+    }
+   ]
+  },
+  {
+   "recordId": "mn-rel-9f467ef6fe3728370a0d5f74de75d05d94894a08",
+   "recordStatus": "new",
+   "interestedParty": "mn-le-хоосон@28699468",
+   "role": "founder",
+   "roleName": "Үүсгэн байгуулагч",
+   "category": "Хуулийн этгээд",
+   "status": "Идэвхтэй",
+   "partyName": "migration-р хоосон ирсэн",
+   "partyType": "entity",
+   "partyRegisterNumber": "хоосон@28699468",
+   "interests": [
+    {
+     "idx": 1,
+     "type": "shareholding",
+     "directOrIndirect": "direct",
+     "beneficialOwnershipOrControl": false,
+     "details": "Үүсгэн байгуулагч",
+     "startDate": "2005-12-01"
+    }
+   ]
+  },
+  {
+   "recordId": "mn-rel-263bd9dd4ae6994d906fb2a3006926576c7f6062",
+   "recordStatus": "new",
+   "interestedParty": "mn-person-bf4a250b1bb2cbc7c20ba372553088c9309c1296abce92f6f1d3ed313dae1668",
+   "role": "founder",
+   "roleName": "Үүсгэн байгуулагч",
+   "category": "Иргэн",
+   "status": "Идэвхтэй",
+   "partyName": "Test Person Nomin 8",
+   "partyType": "person",
+   "interests": [
+    {
+     "idx": 1,
+     "type": "shareholding",
+     "directOrIndirect": "direct",
+     "beneficialOwnershipOrControl": false,
+     "details": "Үүсгэн байгуулагч",
+     "startDate": "2005-12-01"
+    }
+   ]
+  },
+  {
+   "recordId": "mn-rel-2246a91f0ed6b8f35d8b40207df139d77208dd18",
+   "recordStatus": "new",
+   "interestedParty": "mn-le-2095963",
+   "role": "founder",
+   "roleName": "Үүсгэн байгуулагч",
+   "category": "Хуулийн этгээд",
+   "status": "Идэвхтэй",
+   "partyName": "Ньюком",
+   "partyType": "entity",
+   "partyRegisterNumber": "2095963",
+   "interests": [
+    {
+     "idx": 1,
+     "type": "shareholding",
+     "directOrIndirect": "direct",
+     "beneficialOwnershipOrControl": false,
+     "details": "Үүсгэн байгуулагч",
+     "startDate": "2005-12-01"
+    }
+   ]
+  },
+  {
+   "recordId": "mn-rel-4346dddf65e0c10553795d6c822ab2ad3006e1e3",
+   "recordStatus": "new",
+   "interestedParty": "mn-person-d3980ff62489de77b74ad83038ffa4ebd35e480292a279138e106197702ee9a9",
+   "role": "governingBody",
+   "roleName": "Эрх барих этгээд",
+   "category": "Иргэн",
+   "status": "Идэвхтэй",
+   "positionName": "ТУЗ-ийн дарга",
+   "partyName": "Test Person Bat 1",
+   "partyType": "person",
+   "interests": [
+    {
+     "idx": 1,
+     "type": "boardMember",
+     "beneficialOwnershipOrControl": false,
+     "details": "ТУЗ-ийн дарга",
+     "startDate": "2026-05-26"
+    }
+   ]
+  },
+  {
+   "recordId": "mn-rel-533998bbb7ea2738f9919bde509d49e45ca17fb8",
+   "recordStatus": "new",
+   "interestedParty": "mn-person-50f3914cf18e4b7f6773db9f9ff7ba256a4e6f5ad49934b416c9ff10e03b0606",
+   "role": "governingBody",
+   "roleName": "Эрх барих этгээд",
+   "category": "Иргэн",
+   "status": "Идэвхтэй",
+   "positionName": "Гишүүн",
+   "partyName": "Test Person Erdene 9",
+   "partyType": "person",
+   "interests": [
+    {
+     "idx": 1,
+     "type": "boardMember",
+     "beneficialOwnershipOrControl": false,
+     "details": "Гишүүн",
+     "startDate": "2026-11-23"
+    }
+   ]
+  },
+  {
+   "recordId": "mn-rel-2631f4fed58ae0673f09c17f85dce60c379849c8",
+   "recordStatus": "new",
+   "interestedParty": "mn-person-e57b62d9d50576bf163e854cff0d3130c695a2280cb1c91853b946ddb77c1432",
+   "role": "governingBody",
+   "roleName": "Эрх барих этгээд",
+   "category": "Иргэн",
+   "status": "Идэвхтэй",
+   "positionName": "Гишүүн",
+   "partyName": "Test Person Oyun 10",
+   "partyType": "person",
+   "interests": [
+    {
+     "idx": 1,
+     "type": "boardMember",
+     "beneficialOwnershipOrControl": false,
+     "details": "Гишүүн",
+     "startDate": "2026-05-26"
+    }
+   ]
+  },
+  {
+   "recordId": "mn-rel-a33fef7e36880a99ba0be19148af5357baf9253d",
+   "recordStatus": "new",
+   "interestedParty": "mn-person-4313f5ade1313647e0deb83915f85787fd91ae0e97986823f2315f547fc10d0c",
+   "role": "governingBody",
+   "roleName": "Эрх барих этгээд",
+   "category": "Иргэн",
+   "status": "Идэвхтэй",
+   "positionName": "Гишүүн",
+   "partyName": "Test Person Tuya 4",
+   "partyType": "person",
+   "interests": [
+    {
+     "idx": 1,
+     "type": "boardMember",
+     "beneficialOwnershipOrControl": false,
+     "details": "Гишүүн",
+     "startDate": "2026-05-19"
+    }
+   ]
+  },
+  {
+   "recordId": "mn-rel-fe9412e0e7c3e1cd9045ff891d4d79acab95a698",
+   "recordStatus": "new",
+   "interestedParty": "mn-person-681c713ac954cdc6005c6d498109ae29caf1183b7b023b047b1ce59db99741b9",
+   "role": "governingBody",
+   "roleName": "Эрх барих этгээд",
+   "category": "Иргэн",
+   "status": "Идэвхтэй",
+   "positionName": "Гишүүн",
+   "partyName": "Test Person Tamir 11",
+   "partyType": "person",
+   "interests": [
+    {
+     "idx": 1,
+     "type": "boardMember",
+     "beneficialOwnershipOrControl": false,
+     "details": "Гишүүн",
+     "startDate": "2024-07-22"
+    }
+   ]
+  },
+  {
+   "recordId": "mn-rel-d7d77dbb6b5d848843db14c088111f090ff232c8",
+   "recordStatus": "closed",
+   "interestedParty": "mn-person-f989b2c2bcf348bf967639445fba270accb4767ebac1fb1ab977006cff3e5f99",
+   "role": "governingBody",
+   "roleName": "Эрх барих этгээд",
+   "category": "Иргэн",
+   "status": "Идэвхгүй",
+   "positionName": "Гишүүн",
+   "partyName": "Test Person Khulan 12",
+   "partyType": "person",
+   "interests": [
+    {
+     "idx": 1,
+     "type": "boardMember",
+     "beneficialOwnershipOrControl": false,
+     "details": "Гишүүн",
+     "startDate": "2024-07-22",
+     "endDate": "2026-05-19"
+    }
+   ]
+  },
+  {
+   "recordId": "mn-rel-f652c863e2af91f724c24185869b686cb5761f83",
+   "recordStatus": "closed",
+   "interestedParty": "mn-person-c465e5681b8373f133433ca199130ff4a557ae8ee3f983bd030e8693b7a1258b",
+   "role": "governingBody",
+   "roleName": "Эрх барих этгээд",
+   "category": "Иргэн",
+   "status": "Идэвхгүй",
+   "positionName": "Гишүүн",
+   "partyName": "Test Person Anu 6",
+   "partyType": "person",
+   "interests": [
+    {
+     "idx": 1,
+     "type": "boardMember",
+     "beneficialOwnershipOrControl": false,
+     "details": "Гишүүн",
+     "startDate": "2022-04-22",
+     "endDate": "2026-05-19"
+    }
+   ]
+  },
+  {
+   "recordId": "mn-rel-dabd77599169df714cfe670c02f0fef7e7de780a",
+   "recordStatus": "closed",
+   "interestedParty": "mn-person-316677d3388e3a972986631e80bffa14ce2514b221f7621eb997fff4589c7c8b",
+   "role": "governingBody",
+   "roleName": "Эрх барих этгээд",
+   "category": "Иргэн",
+   "status": "Идэвхгүй",
+   "positionName": "ТУЗ-ийн дарга",
+   "partyName": "Test Person Saraa 3",
+   "partyType": "person",
+   "interests": [
+    {
+     "idx": 1,
+     "type": "boardMember",
+     "beneficialOwnershipOrControl": false,
+     "details": "ТУЗ-ийн дарга",
+     "startDate": "2024-07-22",
+     "endDate": "2026-05-19"
+    }
+   ]
+  },
+  {
+   "recordId": "mn-rel-b80769aa9d1788049b80aaf355d3a97eb0d8c507",
+   "recordStatus": "closed",
+   "interestedParty": "mn-person-316677d3388e3a972986631e80bffa14ce2514b221f7621eb997fff4589c7c8b",
+   "role": "governingBody",
+   "roleName": "Эрх барих этгээд",
+   "category": "Иргэн",
+   "status": "Идэвхгүй",
+   "positionName": "Гишүүн",
+   "partyName": "Test Person Saraa 3",
+   "partyType": "person",
+   "interests": [
+    {
+     "idx": 1,
+     "type": "boardMember",
+     "beneficialOwnershipOrControl": false,
+     "details": "Гишүүн",
+     "startDate": "2022-04-22",
+     "endDate": "2024-07-22"
+    }
+   ]
+  },
+  {
+   "recordId": "mn-rel-cf065ffa55a1659581007ee727146436ed11ccc0",
+   "recordStatus": "closed",
+   "interestedParty": "mn-person-316677d3388e3a972986631e80bffa14ce2514b221f7621eb997fff4589c7c8b",
+   "role": "governingBody",
+   "roleName": "Эрх барих этгээд",
+   "category": "Иргэн",
+   "status": "Идэвхгүй",
+   "positionName": "ТУЗ-ийн дарга",
+   "partyName": "Test Person Saraa 3",
+   "partyType": "person",
+   "interests": [
+    {
+     "idx": 1,
+     "type": "boardMember",
+     "beneficialOwnershipOrControl": false,
+     "details": "ТУЗ-ийн дарга",
+     "startDate": "2024-07-22",
+     "endDate": "2024-07-22"
+    }
+   ]
+  },
+  {
+   "recordId": "mn-rel-38634992e718a1810c926bd4246713d985af059d",
+   "recordStatus": "closed",
+   "interestedParty": "mn-person-fc129971a39bc80b6bf45ff20618ea814ff3275e0e0a4bd4c82cf96ddf7f4118",
+   "role": "governingBody",
+   "roleName": "Эрх барих этгээд",
+   "category": "Иргэн",
+   "status": "Идэвхгүй",
+   "positionName": "Гишүүн",
+   "partyName": "Test Person Ganaa 13",
+   "partyType": "person",
+   "interests": [
+    {
+     "idx": 1,
+     "type": "boardMember",
+     "beneficialOwnershipOrControl": false,
+     "details": "Гишүүн",
+     "startDate": "2025-06-13",
+     "endDate": "2026-11-23"
+    }
+   ]
+  },
+  {
+   "recordId": "mn-rel-5257e25b768c6d10bae4c6b50f46af6972237621",
+   "recordStatus": "closed",
+   "interestedParty": "mn-person-a01407b179ccff31a1982f12248cf51b33f2e3eb30a5be9dda462ae0ae544c8f",
+   "role": "governingBody",
+   "roleName": "Эрх барих этгээд",
+   "category": "Иргэн",
+   "status": "Идэвхгүй",
+   "positionName": "Гишүүн",
+   "partyName": "Test Person Zaya 14",
+   "partyType": "person",
+   "interests": [
+    {
+     "idx": 1,
+     "type": "boardMember",
+     "beneficialOwnershipOrControl": false,
+     "details": "Гишүүн",
+     "startDate": "2022-04-22",
+     "endDate": "2024-07-22"
+    }
+   ]
+  },
+  {
+   "recordId": "mn-rel-a19fd905f40c51eae82a36b491aec68ab0983df7",
+   "recordStatus": "closed",
+   "interestedParty": "mn-person-69d6081898f541bf9a5035210b85941787969efad3a0b7ce90a35ea765ba105a",
+   "role": "governingBody",
+   "roleName": "Эрх барих этгээд",
+   "category": "Иргэн",
+   "status": "Идэвхгүй",
+   "positionName": "ТУЗ-ийн дарга",
+   "partyName": "Test Person Bat 15",
+   "partyType": "person",
+   "interests": [
+    {
+     "idx": 1,
+     "type": "boardMember",
+     "beneficialOwnershipOrControl": false,
+     "details": "ТУЗ-ийн дарга",
+     "startDate": "2022-05-31",
+     "endDate": "2024-07-22"
+    }
+   ]
+  },
+  {
+   "recordId": "mn-rel-e5601c1d78b7d6cacc5d2b24afc85529637bd7c6",
+   "recordStatus": "closed",
+   "interestedParty": "mn-person-69d6081898f541bf9a5035210b85941787969efad3a0b7ce90a35ea765ba105a",
+   "role": "governingBody",
+   "roleName": "Эрх барих этгээд",
+   "category": "Иргэн",
+   "status": "Идэвхгүй",
+   "positionName": "Гишүүн",
+   "partyName": "Test Person Bat 15",
+   "partyType": "person",
+   "interests": [
+    {
+     "idx": 1,
+     "type": "boardMember",
+     "beneficialOwnershipOrControl": false,
+     "details": "Гишүүн",
+     "startDate": "2022-04-22",
+     "endDate": "2022-05-31"
+    }
+   ]
+  },
+  {
+   "recordId": "mn-rel-4aca413e67cc187297bfa55766851fedc9cdf864",
+   "recordStatus": "closed",
+   "interestedParty": "mn-person-9339da8189d4583327cd263414a77840b16e2c2cec13f2d95f83a582d47daca8",
+   "role": "governingBody",
+   "roleName": "Эрх барих этгээд",
+   "category": "Иргэн",
+   "status": "Идэвхгүй",
+   "positionName": "Гишүүн",
+   "partyName": "Test Person Dorj 16",
+   "partyType": "person",
+   "interests": [
+    {
+     "idx": 1,
+     "type": "boardMember",
+     "beneficialOwnershipOrControl": false,
+     "details": "Гишүүн",
+     "startDate": "2022-04-22",
+     "endDate": "2024-07-22"
+    }
+   ]
+  },
+  {
+   "recordId": "mn-rel-cafe556baba903d61f84102ba88217aa3eedccc8",
+   "recordStatus": "new",
+   "interestedParty": "mn-person-823c84bb1c1353d33ec09e8b8a1381434d4dcd64b5c54c61b031832f1e7279af",
+   "role": "shareholderOrMember",
+   "roleName": "Хувьцаа эзэмшигч / Гишүүн",
+   "category": "Иргэн",
+   "status": "Идэвхтэй",
+   "partyName": "Test Person Saraa 17",
+   "partyType": "person",
+   "interests": [
+    {
+     "idx": 1,
+     "type": "shareholding",
+     "directOrIndirect": "direct",
+     "beneficialOwnershipOrControl": false,
+     "details": "Энгийн хувьцаа / хувь оролцоо",
+     "startDate": "2018-07-19"
+    },
+    {
+     "idx": 2,
+     "type": "shareholding",
+     "directOrIndirect": "direct",
+     "beneficialOwnershipOrControl": false,
+     "details": "Давуу эрхийн хувьцаа",
+     "startDate": "2018-07-19"
+    }
+   ]
+  },
+  {
+   "recordId": "mn-rel-279c98316e2471ef47c63186fcb36779cf3ce8d5",
+   "recordStatus": "new",
+   "interestedParty": "mn-le-2095963",
+   "role": "shareholderOrMember",
+   "roleName": "Хувьцаа эзэмшигч / Гишүүн",
+   "category": "Хуулийн этгээд",
+   "status": "Идэвхтэй",
+   "partyName": "Ньюком",
+   "partyType": "entity",
+   "partyRegisterNumber": "2095963",
+   "interests": [
+    {
+     "idx": 1,
+     "type": "shareholding",
+     "directOrIndirect": "direct",
+     "beneficialOwnershipOrControl": false,
+     "details": "Энгийн хувьцаа / хувь оролцоо",
+     "startDate": "2016-03-22"
+    },
+    {
+     "idx": 2,
+     "type": "shareholding",
+     "directOrIndirect": "direct",
+     "beneficialOwnershipOrControl": false,
+     "details": "Давуу эрхийн хувьцаа",
+     "startDate": "2016-03-22"
+    }
+   ]
+  },
+  {
+   "recordId": "mn-rel-a995ac3ba061b85859d397a30de20a83e3d04bbc",
+   "recordStatus": "closed",
+   "interestedParty": "mn-le-хоосон@27731136",
+   "role": "shareholderOrMember",
+   "roleName": "Хувьцаа эзэмшигч / Гишүүн",
+   "category": "Хуулийн этгээд",
+   "status": "Идэвхгүй",
+   "partyName": "migration-р хоосон ирсэн",
+   "partyType": "entity",
+   "partyRegisterNumber": "хоосон@27731136",
+   "interests": [
+    {
+     "idx": 1,
+     "type": "shareholding",
+     "directOrIndirect": "direct",
+     "beneficialOwnershipOrControl": false,
+     "details": "Энгийн хувьцаа / хувь оролцоо",
+     "startDate": "2005-12-01",
+     "endDate": "2005-12-01"
+    }
+   ]
+  },
+  {
+   "recordId": "mn-rel-1822d62fae34edea9273f9fb58b2b9cd8d2c4fe9",
+   "recordStatus": "closed",
+   "interestedParty": "mn-le-хоосон@28620134",
+   "role": "shareholderOrMember",
+   "roleName": "Хувьцаа эзэмшигч / Гишүүн",
+   "category": "Хуулийн этгээд",
+   "status": "Идэвхгүй",
+   "partyName": "migration-р хоосон ирсэн",
+   "partyType": "entity",
+   "partyRegisterNumber": "хоосон@28620134",
+   "interests": [
+    {
+     "idx": 1,
+     "type": "shareholding",
+     "directOrIndirect": "direct",
+     "beneficialOwnershipOrControl": false,
+     "details": "Энгийн хувьцаа / хувь оролцоо",
+     "startDate": "2008-09-12",
+     "endDate": "2008-09-12"
+    }
+   ]
+  },
+  {
+   "recordId": "mn-rel-b335b253f66115114cf650115d57ceb27bf2a4d8",
+   "recordStatus": "closed",
+   "interestedParty": "mn-le-хоосон@27436698",
+   "role": "shareholderOrMember",
+   "roleName": "Хувьцаа эзэмшигч / Гишүүн",
+   "category": "Хуулийн этгээд",
+   "status": "Идэвхгүй",
+   "partyName": "migration-р хоосон ирсэн",
+   "partyType": "entity",
+   "partyRegisterNumber": "хоосон@27436698",
+   "interests": [
+    {
+     "idx": 1,
+     "type": "shareholding",
+     "directOrIndirect": "direct",
+     "beneficialOwnershipOrControl": false,
+     "details": "Энгийн хувьцаа / хувь оролцоо",
+     "startDate": "2008-03-31",
+     "endDate": "2008-03-31"
+    }
+   ]
+  },
+  {
+   "recordId": "mn-rel-952a7bc98f74ad38c3e9b659cec202b5356a5ddf",
+   "recordStatus": "closed",
+   "interestedParty": "mn-le-хоосон@27598645",
+   "role": "shareholderOrMember",
+   "roleName": "Хувьцаа эзэмшигч / Гишүүн",
+   "category": "Хуулийн этгээд",
+   "status": "Идэвхгүй",
+   "partyName": "migration-р хоосон ирсэн",
+   "partyType": "entity",
+   "partyRegisterNumber": "хоосон@27598645",
+   "interests": [
+    {
+     "idx": 1,
+     "type": "shareholding",
+     "directOrIndirect": "direct",
+     "beneficialOwnershipOrControl": false,
+     "details": "Энгийн хувьцаа / хувь оролцоо",
+     "startDate": "2006-08-16",
+     "endDate": "2006-08-16"
+    }
+   ]
+  },
+  {
+   "recordId": "mn-rel-60b2a5d3dd797f6e99a687f565d91e3f9555b7a1",
+   "recordStatus": "closed",
+   "interestedParty": "mn-le-хоосон@28368441",
+   "role": "shareholderOrMember",
+   "roleName": "Хувьцаа эзэмшигч / Гишүүн",
+   "category": "Хуулийн этгээд",
+   "status": "Идэвхгүй",
+   "partyName": "migration-р хоосон ирсэн",
+   "partyType": "entity",
+   "partyRegisterNumber": "хоосон@28368441",
+   "interests": [
+    {
+     "idx": 1,
+     "type": "shareholding",
+     "directOrIndirect": "direct",
+     "beneficialOwnershipOrControl": false,
+     "details": "Энгийн хувьцаа / хувь оролцоо",
+     "startDate": "2006-02-13",
+     "endDate": "2006-02-13"
+    }
+   ]
+  },
+  {
+   "recordId": "mn-rel-cb7d059f125c0446a8797b3f56ef59da6045830f",
+   "recordStatus": "closed",
+   "interestedParty": "mn-person-823c84bb1c1353d33ec09e8b8a1381434d4dcd64b5c54c61b031832f1e7279af",
+   "role": "shareholderOrMember",
+   "roleName": "Хувьцаа эзэмшигч / Гишүүн",
+   "category": "Иргэн",
+   "status": "Идэвхгүй",
+   "partyName": "Test Person Saraa 17",
+   "partyType": "person",
+   "interests": [
+    {
+     "idx": 1,
+     "type": "shareholding",
+     "directOrIndirect": "direct",
+     "beneficialOwnershipOrControl": false,
+     "details": "Энгийн хувьцаа / хувь оролцоо",
+     "startDate": "2010-03-25",
+     "endDate": "2010-03-25"
+    }
+   ]
+  },
+  {
+   "recordId": "mn-rel-4152dbbc38cdfe1807d0a135728013e3888e9328",
+   "recordStatus": "closed",
+   "interestedParty": "mn-person-823c84bb1c1353d33ec09e8b8a1381434d4dcd64b5c54c61b031832f1e7279af",
+   "role": "shareholderOrMember",
+   "roleName": "Хувьцаа эзэмшигч / Гишүүн",
+   "category": "Иргэн",
+   "status": "Идэвхгүй",
+   "partyName": "Test Person Saraa 17",
+   "partyType": "person",
+   "interests": [
+    {
+     "idx": 1,
+     "type": "shareholding",
+     "directOrIndirect": "direct",
+     "beneficialOwnershipOrControl": false,
+     "details": "Энгийн хувьцаа / хувь оролцоо",
+     "startDate": "2015-12-17",
+     "endDate": "2015-12-17"
+    }
+   ]
+  },
+  {
+   "recordId": "mn-rel-ee13cb85d2af9889e46dcf5b3b9ea678fc5b39de",
+   "recordStatus": "closed",
+   "interestedParty": "mn-person-823c84bb1c1353d33ec09e8b8a1381434d4dcd64b5c54c61b031832f1e7279af",
+   "role": "shareholderOrMember",
+   "roleName": "Хувьцаа эзэмшигч / Гишүүн",
+   "category": "Иргэн",
+   "status": "Идэвхгүй",
+   "partyName": "Test Person Saraa 17",
+   "partyType": "person",
+   "interests": [
+    {
+     "idx": 1,
+     "type": "shareholding",
+     "directOrIndirect": "direct",
+     "beneficialOwnershipOrControl": false,
+     "details": "Энгийн хувьцаа / хувь оролцоо",
+     "startDate": "2016-03-22",
+     "endDate": "2016-03-22"
+    }
+   ]
+  },
+  {
+   "recordId": "mn-rel-15fcda6f539eba9ccc2dcaee27e835f646f5bbae",
+   "recordStatus": "closed",
+   "interestedParty": "mn-person-bf4a250b1bb2cbc7c20ba372553088c9309c1296abce92f6f1d3ed313dae1668",
+   "role": "shareholderOrMember",
+   "roleName": "Хувьцаа эзэмшигч / Гишүүн",
+   "category": "Иргэн",
+   "status": "Идэвхгүй",
+   "partyName": "Test Person Nomin 8",
+   "partyType": "person",
+   "interests": [
+    {
+     "idx": 1,
+     "type": "shareholding",
+     "directOrIndirect": "direct",
+     "beneficialOwnershipOrControl": false,
+     "details": "Энгийн хувьцаа / хувь оролцоо",
+     "startDate": "2005-12-01",
+     "endDate": "2005-12-01"
+    }
+   ]
+  },
+  {
+   "recordId": "mn-rel-b4f394768ae2253f065eecedcc27797596588bcb",
+   "recordStatus": "closed",
+   "interestedParty": "mn-person-bf4a250b1bb2cbc7c20ba372553088c9309c1296abce92f6f1d3ed313dae1668",
+   "role": "shareholderOrMember",
+   "roleName": "Хувьцаа эзэмшигч / Гишүүн",
+   "category": "Иргэн",
+   "status": "Идэвхгүй",
+   "partyName": "Test Person Nomin 8",
+   "partyType": "person",
+   "interests": [
+    {
+     "idx": 1,
+     "type": "shareholding",
+     "directOrIndirect": "direct",
+     "beneficialOwnershipOrControl": false,
+     "details": "Энгийн хувьцаа / хувь оролцоо",
+     "startDate": "2006-08-16",
+     "endDate": "2006-08-16"
+    }
+   ]
+  },
+  {
+   "recordId": "mn-rel-0d55ad3668b48e4d74d01d9441a97749dc76e840",
+   "recordStatus": "closed",
+   "interestedParty": "mn-person-bf4a250b1bb2cbc7c20ba372553088c9309c1296abce92f6f1d3ed313dae1668",
+   "role": "shareholderOrMember",
+   "roleName": "Хувьцаа эзэмшигч / Гишүүн",
+   "category": "Иргэн",
+   "status": "Идэвхгүй",
+   "partyName": "Test Person Nomin 8",
+   "partyType": "person",
+   "interests": [
+    {
+     "idx": 1,
+     "type": "shareholding",
+     "directOrIndirect": "direct",
+     "beneficialOwnershipOrControl": false,
+     "details": "Энгийн хувьцаа / хувь оролцоо",
+     "startDate": "2006-02-13",
+     "endDate": "2006-02-13"
+    }
+   ]
+  },
+  {
+   "recordId": "mn-rel-871ab13f741125173c4cc7b9bb846f83b2f6d0d3",
+   "recordStatus": "closed",
+   "interestedParty": "mn-person-33a1dee9876224d45b09ecfda3e6f6bbd0dcb8d4f56b4d44c2870012a9b4971c",
+   "role": "shareholderOrMember",
+   "roleName": "Хувьцаа эзэмшигч / Гишүүн",
+   "category": "Иргэн",
+   "status": "Идэвхгүй",
+   "partyName": "Test Person Tuya 18",
+   "partyType": "person",
+   "interests": [
+    {
+     "idx": 1,
+     "type": "shareholding",
+     "directOrIndirect": "direct",
+     "beneficialOwnershipOrControl": false,
+     "details": "Энгийн хувьцаа / хувь оролцоо",
+     "startDate": "2016-03-22",
+     "endDate": "2016-03-22"
+    }
+   ]
+  },
+  {
+   "recordId": "mn-rel-b37e4326132799ef6c6405003884f797c96d4d1f",
+   "recordStatus": "closed",
+   "interestedParty": "mn-person-33a1dee9876224d45b09ecfda3e6f6bbd0dcb8d4f56b4d44c2870012a9b4971c",
+   "role": "shareholderOrMember",
+   "roleName": "Хувьцаа эзэмшигч / Гишүүн",
+   "category": "Иргэн",
+   "status": "Идэвхгүй",
+   "partyName": "Test Person Tuya 18",
+   "partyType": "person",
+   "interests": [
+    {
+     "idx": 1,
+     "type": "shareholding",
+     "directOrIndirect": "direct",
+     "beneficialOwnershipOrControl": false,
+     "details": "Энгийн хувьцаа / хувь оролцоо",
+     "startDate": "2008-03-31",
+     "endDate": "2008-03-31"
+    }
+   ]
+  },
+  {
+   "recordId": "mn-rel-652940945a146bc88753a4dc60af850a780ceeb7",
+   "recordStatus": "closed",
+   "interestedParty": "mn-person-33a1dee9876224d45b09ecfda3e6f6bbd0dcb8d4f56b4d44c2870012a9b4971c",
+   "role": "shareholderOrMember",
+   "roleName": "Хувьцаа эзэмшигч / Гишүүн",
+   "category": "Иргэн",
+   "status": "Идэвхгүй",
+   "partyName": "Test Person Tuya 18",
+   "partyType": "person",
+   "interests": [
+    {
+     "idx": 1,
+     "type": "shareholding",
+     "directOrIndirect": "direct",
+     "beneficialOwnershipOrControl": false,
+     "details": "Энгийн хувьцаа / хувь оролцоо",
+     "startDate": "2008-09-12",
+     "endDate": "2008-09-12"
+    }
+   ]
+  },
+  {
+   "recordId": "mn-rel-65a245125b79e0433e71a90cc61b57552b874162",
+   "recordStatus": "closed",
+   "interestedParty": "mn-le-2095963",
+   "role": "shareholderOrMember",
+   "roleName": "Хувьцаа эзэмшигч / Гишүүн",
+   "category": "Хуулийн этгээд",
+   "status": "Идэвхгүй",
+   "partyName": "Ньюком",
+   "partyType": "entity",
+   "partyRegisterNumber": "2095963",
+   "interests": [
+    {
+     "idx": 1,
+     "type": "shareholding",
+     "directOrIndirect": "direct",
+     "beneficialOwnershipOrControl": false,
+     "details": "Энгийн хувьцаа / хувь оролцоо",
+     "startDate": "2008-09-12",
+     "endDate": "2008-09-12"
+    }
+   ]
+  },
+  {
+   "recordId": "mn-rel-79afe0498c87ff02c43c6056cc2a8c450af43dc0",
+   "recordStatus": "closed",
+   "interestedParty": "mn-le-2095963",
+   "role": "shareholderOrMember",
+   "roleName": "Хувьцаа эзэмшигч / Гишүүн",
+   "category": "Хуулийн этгээд",
+   "status": "Идэвхгүй",
+   "partyName": "Ньюком",
+   "partyType": "entity",
+   "partyRegisterNumber": "2095963",
+   "interests": [
+    {
+     "idx": 1,
+     "type": "shareholding",
+     "directOrIndirect": "direct",
+     "beneficialOwnershipOrControl": false,
+     "details": "Энгийн хувьцаа / хувь оролцоо",
+     "startDate": "2006-02-13",
+     "endDate": "2006-02-13"
+    }
+   ]
+  },
+  {
+   "recordId": "mn-rel-c0159901b92501b6f59578079be1b8cedd81482a",
+   "recordStatus": "closed",
+   "interestedParty": "mn-le-2095963",
+   "role": "shareholderOrMember",
+   "roleName": "Хувьцаа эзэмшигч / Гишүүн",
+   "category": "Хуулийн этгээд",
+   "status": "Идэвхгүй",
+   "partyName": "Ньюком",
+   "partyType": "entity",
+   "partyRegisterNumber": "2095963",
+   "interests": [
+    {
+     "idx": 1,
+     "type": "shareholding",
+     "directOrIndirect": "direct",
+     "beneficialOwnershipOrControl": false,
+     "details": "Энгийн хувьцаа / хувь оролцоо",
+     "startDate": "2006-08-16",
+     "endDate": "2006-08-16"
+    }
+   ]
+  },
+  {
+   "recordId": "mn-rel-f58e910c568453da9e52d70ec65d81851c0d73a1",
+   "recordStatus": "closed",
+   "interestedParty": "mn-le-2095963",
+   "role": "shareholderOrMember",
+   "roleName": "Хувьцаа эзэмшигч / Гишүүн",
+   "category": "Хуулийн этгээд",
+   "status": "Идэвхгүй",
+   "partyName": "Ньюком",
+   "partyType": "entity",
+   "partyRegisterNumber": "2095963",
+   "interests": [
+    {
+     "idx": 1,
+     "type": "shareholding",
+     "directOrIndirect": "direct",
+     "beneficialOwnershipOrControl": false,
+     "details": "Энгийн хувьцаа / хувь оролцоо",
+     "startDate": "2008-03-31",
+     "endDate": "2008-03-31"
+    }
+   ]
+  },
+  {
+   "recordId": "mn-rel-2270b1b5df1e0ac6a1a2dce1d4cd51ddd0dd9d30",
+   "recordStatus": "closed",
+   "interestedParty": "mn-le-2095963",
+   "role": "shareholderOrMember",
+   "roleName": "Хувьцаа эзэмшигч / Гишүүн",
+   "category": "Хуулийн этгээд",
+   "status": "Идэвхгүй",
+   "partyName": "Ньюком",
+   "partyType": "entity",
+   "partyRegisterNumber": "2095963",
+   "interests": [
+    {
+     "idx": 1,
+     "type": "shareholding",
+     "directOrIndirect": "direct",
+     "beneficialOwnershipOrControl": false,
+     "details": "Энгийн хувьцаа / хувь оролцоо",
+     "startDate": "2005-12-01",
+     "endDate": "2005-12-01"
+    }
+   ]
+  },
+  {
+   "recordId": "mn-rel-f4f422fc0598ace97a2499aafce880a8aa88db02",
+   "recordStatus": "closed",
+   "interestedParty": "mn-le-2095963",
+   "role": "shareholderOrMember",
+   "roleName": "Хувьцаа эзэмшигч / Гишүүн",
+   "category": "Хуулийн этгээд",
+   "status": "Идэвхгүй",
+   "partyName": "Ньюком",
+   "partyType": "entity",
+   "partyRegisterNumber": "2095963",
+   "interests": [
+    {
+     "idx": 1,
+     "type": "shareholding",
+     "directOrIndirect": "direct",
+     "beneficialOwnershipOrControl": false,
+     "details": "Энгийн хувьцаа / хувь оролцоо",
+     "startDate": "2015-06-16",
+     "endDate": "2015-06-16"
+    }
+   ]
+  },
+  {
+   "recordId": "mn-rel-da323be7b6d209abdc68d68461c4e3c66e5ead00",
+   "recordStatus": "closed",
+   "interestedParty": "mn-le-2095963",
+   "role": "shareholderOrMember",
+   "roleName": "Хувьцаа эзэмшигч / Гишүүн",
+   "category": "Хуулийн этгээд",
+   "status": "Идэвхгүй",
+   "partyName": "Ньюком",
+   "partyType": "entity",
+   "partyRegisterNumber": "2095963",
+   "interests": [
+    {
+     "idx": 1,
+     "type": "shareholding",
+     "directOrIndirect": "direct",
+     "beneficialOwnershipOrControl": false,
+     "details": "Энгийн хувьцаа / хувь оролцоо",
+     "startDate": "2015-12-17",
+     "endDate": "2015-12-17"
+    }
+   ]
+  }
+ ],
+ "activities": [],
+ "branches": [],
+ "bans": [],
+ "reorganisations": [],
+ "closures": [],
+ "deregistrations": [],
+ "holdings": [],
+ "holdingsTotal": 0
+}

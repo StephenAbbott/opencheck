@@ -342,6 +342,15 @@ OpenCheck's own source code is MIT-licensed (see [`LICENSE`](LICENSE)).
 - **Changes made:** OpenCheck selects named columns only (never `num_identificacion_representante_legal` or a natural person's name columns), keeps legal-person rows, picks the current row among a company's matrículas, cuts the razón social where it starts listing alternative names (the full text is kept in an annotation), and maps the legal representative by name and role. Dates are reformatted to ISO 8601.
 - **Entry point:** `co_rues` derived from GLEIF RA codes `RA000093`–`RA000150` and `RA000848` (a NIT with a valid DIAN check digit, or a matrícula that is then name-gated). Optional `SOCRATA_APP_TOKEN` lifts Socrata's shared per-IP throttle.
 
+## Mongolia — General Authority for State Registration (Улсын бүртгэлийн ерөнхий газар)
+
+- **Data:** Mongolia's legal-entity register — name, register number and state registration number, legal form, founding date, registered address and status — with each company's ultimate owners (эцсийн өмчлөгч), founders, shareholders and officers, active and ended. People are named and identified by the register's pseudonymous id; the national register number is replaced by a hash and no birth date or ID number is published.
+- **Source:** the open data portal of the General Authority for State Registration, <https://opendata.burtgel.gov.mn/>, read through its keyless API (`/api/v1/entity`, `/api/v1/person`, `/api/v1/entities`); refreshed daily by the authority.
+- **License:** **Creative Commons Attribution 4.0 International** (<https://creativecommons.org/licenses/by/4.0/>), stated on the portal's downloads page and in its API's own `/api/v1/stats` answer.
+- **Attribution:** "Contains data from the General Authority for State Registration of Mongolia (Улсын бүртгэлийн ерөнхий газар), opendata.burtgel.gov.mn, CC BY 4.0."
+- **Changes made:** OpenCheck maps the portal's JSON to BODS v0.4 statements, keeping its interest types, direct or indirect, dates and beneficial ownership flags as published. Parties the register's data migration left empty are dropped; officers who have left are not carried; founders and shareholders are cut to the first 50 (active first); status words are given in English beside the Mongolian; nationalities are coded to ISO 3166 only where the register's name clearly names one country.
+- **Entry point:** `mn_reg` derived from GLEIF RA codes `RA000454` and `RA000952` (a 7-digit register number, or a 10-digit state registration number resolved through the register's search). `MN-REG` / `MN-SRN` for a company with no LEI.
+
 ## Florida — Department of State, Division of Corporations (Sunbiz)
 
 - **Data:** corporations, limited liability companies, limited partnerships and foreign qualifications filed in Florida — name, status, filing type, file date, FEI number, principal and mailing address, registered agent, annual reports, up to six officers (name, title, city and state), and the events that dissolved, revoked, renamed or merged them. No shareholders or beneficial owners are published.

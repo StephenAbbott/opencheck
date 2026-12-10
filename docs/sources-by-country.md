@@ -398,6 +398,18 @@ CVR — Det Centrale Virksomhedsregister also names fully liable partners (fuldt
 | Parent company (accounting consolidation) | — no OpenCheck source |
 | Changes over time | — no OpenCheck source |
 
+### Mongolia (MN)
+
+| Field | Sources |
+|---|---|
+| Name, number, legal form and address | Mongolia — General Authority for State Registration (`burtgel_mongolia`; read live; CC-BY-4.0) |
+| Register status | Mongolia — General Authority for State Registration (`burtgel_mongolia`; read live; CC-BY-4.0) |
+| Officers and directors | Mongolia — General Authority for State Registration (`burtgel_mongolia`; read live; CC-BY-4.0) |
+| Shareholders and registered holders | Mongolia — General Authority for State Registration (`burtgel_mongolia`; read live; CC-BY-4.0) |
+| Beneficial owners | Mongolia — General Authority for State Registration (`burtgel_mongolia`; read live; CC-BY-4.0) |
+| Parent company (accounting consolidation) | — no OpenCheck source |
+| Changes over time | — no OpenCheck source |
+
 ### Malta (MT)
 
 | Field | Sources |

@@ -1,0 +1,19 @@
+{
+ "page": 1,
+ "pageSize": 20,
+ "total": 1,
+ "items": [
+  {
+   "recordId": "mn-le-2072572",
+   "name": "Мобиком корпораци",
+   "registerNumber": "2072572",
+   "stateRegNumber": "9019005111",
+   "entityType": "registeredEntity",
+   "entityTypeDetails": "ХХК /ГХО/",
+   "companyTypeName": "ХХК /ГХО/",
+   "status": "Хэвийн",
+   "foundingDate": "2005-12-01",
+   "registeredAddress": "Улаанбаатар, Сүхбаатар, 1-р хороо, юнеско, МПМ цогцолбор"
+  }
+ ]
+}
