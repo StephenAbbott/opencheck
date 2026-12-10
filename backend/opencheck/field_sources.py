@@ -139,6 +139,7 @@ NOT_IN_TABLE: frozenset[str] = frozenset(
         "find_tender_uk",
         "kimdis_greece",
         "mtender_moldova",
+        "nrgi_noc",
         "opensanctions",
         "prozorro_ukraine",
         "ted_eu",

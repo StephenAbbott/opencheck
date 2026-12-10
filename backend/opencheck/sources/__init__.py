@@ -58,6 +58,7 @@ from .eiti_bo import EitiBoAdapter
 from .eiti_soe import EitiSoeAdapter
 from .eiti_zambia import EitiZambiaAdapter
 from .estma import EstmaAdapter
+from .nrgi_noc import NrgiNocAdapter
 from .everypolitician import EveryPoliticianAdapter
 from .firmenbuch import FirmenbuchAdapter
 from .kimdis_greece import KimdisGreeceAdapter
@@ -139,6 +140,7 @@ REGISTRY: dict[str, SourceAdapter] = {
     "eiti_soe": EitiSoeAdapter(),
     "eiti_zambia": EitiZambiaAdapter(),
     "estma": EstmaAdapter(),
+    "nrgi_noc": NrgiNocAdapter(),
     "firmenbuch": FirmenbuchAdapter(),
     "gemi_greece": GemiGreeceAdapter(),
     "kimdis_greece": KimdisGreeceAdapter(),

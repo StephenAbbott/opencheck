@@ -1690,6 +1690,25 @@ PROBES: dict[str, SourceProbe] = {
             "crosswalk opencheck/data/estma_lei_crosswalk.csv."
         ),
     ),
+    "nrgi_noc": _p(
+        # Committed to the repository, like eiti_zambia: no download, no live path.
+        tier="curated",
+        subject="Equinor ASA (NRGI: Equinor)",
+        method="fetch_by_lei",
+        args=("OW6OFBNCKXC4US5C7523",),
+        expect_fields=("lei", "companies", "latest_year", "edition"),
+        expect_liveness=frozenset({"snapshot"}),
+        anchor_lei="OW6OFBNCKXC4US5C7523",
+        # NRGI publishes about once a year and the extract is committed;
+        # past fifteen months a rebuild is due.
+        snapshot_max_age_days=460,
+        bods_mapper="map_nrgi_noc",
+        notes=(
+            "NRGI National Oil Company Database, from the committed extract "
+            "opencheck/data/nrgi_noc.json.gz. LEI-keyed through the reviewed "
+            "crosswalk opencheck/data/nrgi_noc_lei_crosswalk.csv."
+        ),
+    ),
     "bce_belgium": _p(
         tier="index",
         subject="Proximus (BE 0202.239.951)",

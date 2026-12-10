@@ -231,6 +231,11 @@ from .mappers.estma import (  # noqa: F401  (re-exported)
     _estma_year_span,
     map_estma,
 )
+from .mappers.nrgi_noc import (  # noqa: F401  (re-exported)
+    NRGI_HOMEPAGE,
+    map_nrgi_noc,
+    nrgi_year_span,
+)
 from .mappers.wikirate import (  # noqa: F401  (re-exported, Phase 246)
     _WIKIRATE_IDENTIFIER_SCHEMES,
     map_wikirate,

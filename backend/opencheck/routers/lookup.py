@@ -142,6 +142,7 @@ from .hit_builders import (  # noqa: F401
     _bh_eiti_soe,
     _bh_eiti_zambia,
     _bh_estma,
+    _bh_nrgi_noc,
     _bh_firmenbuch,
     _bh_gemi_greece,
     _bh_inpi,
@@ -1380,6 +1381,17 @@ def _dispatch(ctx: _LookupCtx, only: str | None = None) -> list[tuple[str, Any]]
         and _offline_index_covers(estma_adapter, ctx.lei)
     ):
         tasks.append(("estma", estma_adapter.fetch_by_lei(ctx.lei)))
+    # NRGI National Oil Company Database — national oil companies' finances
+    # and transfers to government. LEI-keyed through the reviewed crosswalk
+    # (NRGI names companies by a short name); the extract is committed.
+    nrgi_adapter = REGISTRY.get("nrgi_noc")
+    if (
+        nrgi_adapter is not None
+        and hasattr(nrgi_adapter, "fetch_by_lei")
+        and _want("nrgi_noc")
+        and _offline_index_covers(nrgi_adapter, ctx.lei)
+    ):
+        tasks.append(("nrgi_noc", nrgi_adapter.fetch_by_lei(ctx.lei)))
     # EITI Company Assessment — LEI-keyed offline match against the committed
     # snapshot of EITI's assessment of its supporting companies. A hit means
     # the LEI is one of the ~99 companies EITI assesses; the bundle carries
@@ -1623,6 +1635,8 @@ def _build_result_hit(source_id: str, result: Any, ctx: _LookupCtx) -> SourceHit
         return _bh_eiti_zambia(result, ctx) if result.get("lei") else None
     if source_id == "estma":
         return _bh_estma(result, ctx) if result.get("entities") else None
+    if source_id == "nrgi_noc":
+        return _bh_nrgi_noc(result, ctx) if result.get("companies") else None
     if source_id == "wikirate":
         return _bh_wikirate(result, ctx) if result.get("card_id") else None
     if source_id == "ted_eu":

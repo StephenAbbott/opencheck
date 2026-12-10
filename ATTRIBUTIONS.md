@@ -772,6 +772,14 @@ OpenCheck's own source code is MIT-licensed (see [`LICENSE`](LICENSE)).
 - **Entry point:** subject LEI matched against the committed, hand-reviewed crosswalk `backend/opencheck/data/estma_lei_crosswalk.csv` (the ESTMA file carries no LEI or business number)
 - **Category:** ESG — asserts only the ESTMA entity ID (`ca_estma_id`, BODS scheme `CA-ESTMA`); the LEI is carried as an annotation, never an identifier
 
+## NRGI National Oil Company Database (Natural Resource Governance Institute)
+
+- **Data:** Comparable financial, fiscal-transfer, production and reporting indicators for 71 national oil companies, 2011–2025, from <https://www.nationaloilcompanydata.org/> (one keyless CSV at `/api/export`). `backend/scripts/build_nrgi_noc.py` keeps the indicators the Climate & ESG card shows in the committed `backend/opencheck/data/nrgi_noc.json.gz`; rebuilt by hand when NRGI publishes a new edition (current: December 2025).
+- **License:** CC BY-SA 4.0 — <https://creativecommons.org/licenses/by-sa/4.0/> (share-alike); terms of use <https://www.nationaloilcompanydata.org/legal/terms-of-use>. NRGI says the data is not intended for use in investment decisions and gives no warranty.
+- **Attribution:** "Natural Resource Governance Institute, National Oil Company Database" (NRGI's own citation)
+- **Entry point:** subject LEI matched against the committed, hand-reviewed crosswalk `backend/opencheck/data/nrgi_noc_lei_crosswalk.csv` (NRGI names companies by a short name and carries no LEI)
+- **Category:** ESG — asserts no identifier; the LEI is carried as an annotation. No ownership or state share is read into inclusion in NRGI's list.
+
 ## Wikirate
 
 - **Data:** Open, community-researched corporate ESG metric answers (environment, human rights, supply chains, governance) from metric designers such as the World Benchmarking Alliance, Net Zero Tracker, Fashion Revolution and the Business & Human Rights Resource Centre. OpenCheck shows the total number of data points plus a sample of the most recent researched answers (sorted most-recent-year-first) and links out to wikirate.org for the full record. Wikirate Company cards independently publish LEI, Wikidata QID, OpenCorporates ID, UK company number, SEC CIK, ABN/ACN and ISIN identifiers, making Wikirate a strong cross-source corroborator. Wikirate is a GODIN member.

@@ -1761,6 +1761,48 @@ def finding_estma(bundle: dict[str, Any]) -> str | None:
 
 
 # --------------------------------------------------------------------------
+# NRGI National Oil Company Database
+# --------------------------------------------------------------------------
+
+
+def finding_nrgi_noc(bundle: dict[str, Any]) -> str | None:
+    """One sentence for NRGI's National Oil Company Database.
+
+    Says that NRGI lists the company and for which years it has figures, then
+    what the latest year's report says about audit. No amount: NRGI's figures
+    are its own conversions and derivations and stay on the card, labelled.
+    Inclusion in NRGI's list is not ownership, so no owner or state share is
+    said (rule 1).
+    """
+    if not bundle or bundle.get("is_stub"):
+        return None
+    companies = bundle.get("companies") or []
+    if not companies:
+        return None
+    company = companies[0]
+    years = company.get("years") or []
+    if not years:
+        return None
+    from .bods.mappers.nrgi_noc import nrgi_year_span
+
+    span = nrgi_year_span([y.get("year") or "" for y in years])
+    clauses: list[str | None] = [
+        f"National oil company in NRGI's database, figures for {span}"
+    ]
+    latest = years[0]
+    if "transfers_total" in (latest.get("figures") or {}):
+        clauses.append(f"transfers to government stated for {latest['year']}")
+    audited = (latest.get("answers") or {}).get("audited")
+    if audited is True:
+        clauses.append(f"{latest['year']} report externally audited")
+    elif audited is False:
+        clauses.append(f"{latest['year']} report not externally audited")
+    if len(companies) > 1:
+        clauses.append(f"{plural(len(companies) - 1, 'other NRGI entry', 'other NRGI entries')} linked")
+    return clauses_to_sentence(clauses, sep="; ")
+
+
+# --------------------------------------------------------------------------
 # Hong Kong Companies Registry
 # --------------------------------------------------------------------------
 

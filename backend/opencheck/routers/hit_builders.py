@@ -2176,6 +2176,31 @@ def _bh_estma(r: dict, ctx: _LookupCtx) -> SourceHit:
     )
 
 
+
+def _bh_nrgi_noc(r: dict, ctx: _LookupCtx) -> SourceHit:
+    """NRGI National Oil Company Database card — the summary is a fragment.
+
+    NRGI publishes no identifier, so nothing is asserted; the LEI is
+    OpenCheck's reviewed name match.
+    """
+    from ..findings import finding_nrgi_noc
+    from ..bods.mappers.nrgi_noc import nrgi_year_span
+
+    companies = r.get("companies") or []
+    first = companies[0] if companies else {}
+    parts = ["NRGI national oil company"]
+    span = nrgi_year_span([str(y.get("year")) for c in companies for y in c.get("years") or [] if y.get("year")])
+    if span:
+        parts.append(span)
+    return _hit(
+        "nrgi_noc", ctx.lei,
+        name=first.get("name") or ctx.legal_name or ctx.lei,
+        summary=" · ".join(parts),
+        finding=finding_nrgi_noc(r),
+        identifiers={},
+        raw=r,
+    )
+
 def _psc_filings_phrase(pscs: list[dict]) -> str:
     """Say "N PSC filings", plus "· M current" when some are not — shared by
     the cac_nigeria and eiti_bo cards so one report cannot count them two ways.

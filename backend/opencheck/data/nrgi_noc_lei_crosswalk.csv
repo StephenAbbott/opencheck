@@ -1,0 +1,72 @@
+nrgi_company,nrgi_id,country,lei,gleif_name,decision,method,note
+ADNOC,ADNOC,United Arab Emirates,5493009O1JMLWDLTIC26,Abu Dhabi National Oil Company,accepted,reviewed,
+BAPCO,BAPCO,Bahrain,213800P3BB6TUHPWHQ56,شركة نفط البحرين ش.م.ب-مقفلة,accepted,reviewed,
+Basra Oil Company,SOC,Iraq,,,no_lei,,no LEI found in GLEIF (10 Dec 2026)
+CNOOC,CNOOC,China,300300AY5BEBCYDR2F31,中国海洋石油集团有限公司,accepted,reviewed,the parent group; CNOOC Limited is listed separately
+CNOOC Limited,CNOOC_Ltd,China,549300XIVJCBIGMRUD48,CNOOC LIMITED,accepted,reviewed,
+CNPC,CNPC,China,3003004HNTGCYVG6A618,中国石油天然气集团有限公司,accepted,reviewed,the parent group; PetroChina is listed separately
+CUPET,CUPET,Cuba,,,no_lei,,no LEI found in GLEIF (10 Dec 2026)
+EGPC,EGPC,Egypt,,,no_lei,,no LEI found in GLEIF (10 Dec 2026)
+ENH,ENH,Mozambique,,,no_lei,,no LEI found in GLEIF (10 Dec 2026)
+ENOC,ENOC,United Arab Emirates,,,no_lei,,no LEI found in GLEIF (10 Dec 2026)
+ETAP,ETAP,Tunisia,,,no_lei,,no LEI found in GLEIF (10 Dec 2026)
+Ecopetrol,Ecopetrol,Colombia,254900IDGKCJICKBPA66,Ecopetrol S.A.,accepted,reviewed,
+Equinor,Statoil,Norway,OW6OFBNCKXC4US5C7523,EQUINOR ASA,accepted,reviewed,NRGI id Statoil
+GEPetrol,GEPetrol,Equatorial Guinea,,,no_lei,,no LEI found in GLEIF (10 Dec 2026)
+GNPC,GNPC,Ghana,,,no_lei,,no LEI found in GLEIF (10 Dec 2026)
+Gabon Oil Company,GabonOC,Gabon,,,no_lei,,no LEI found in GLEIF (10 Dec 2026)
+Gazprom,Gazprom,Russia,213800FD9J2IHTA7YX78,"ПУБЛИЧНОЕ АКЦИОНЕРНОЕ ОБЩЕСТВО ""ГАЗПРОМ""",accepted,reviewed,
+IPIC,IPIC,United Arab Emirates,213800JZBJ5AJWZ3N969,شركة الإستثمارات البترولية الدولية (ايبيك),accepted,reviewed,merged into Mubadala Investment Company in 2017; the LEI is IPIC's own
+KPC,KPC,Kuwait,,,no_lei,,no LEI found in GLEIF (10 Dec 2026)
+KazMunayGas,KMG,Kazakhstan,2138001H1M69RFJCSH88,"АКЦИОНЕРНОЕ ОБЩЕСТВО ""НАЦИОНАЛЬНАЯ КОМПАНИЯ ""КАЗМУНАЙГАЗ""",accepted,reviewed,
+MOGE,MOGEEITI,Myanmar,,,no_lei,,no LEI found in GLEIF (10 Dec 2026)
+NAMCOR,NAMCOR,Namibia,549300PUO5O5KEN7JP03,NATIONAL PETROLEUM CORPORATION OF NAMIBIA (PROPRIETARY) LIMITED,accepted,reviewed,
+NIOC,NIOC,Iran,,,no_lei,,no LEI found in GLEIF (10 Dec 2026)
+NNPC,NNPCEITI,Nigeria,9845007375EBB04C6F49,NIGERIAN NATIONAL PETROLEUM COMPANY LIMITED,review,reviewed,"NNPC Limited succeeded NNPC Corporation in 2021-22, so earlier figures are the corporation's; awaiting Stephen"
+NOC Libya,NOCLibya,Libya,,,no_lei,,no LEI found in GLEIF (10 Dec 2026)
+NOCAL,NOCAL,Liberia,,,no_lei,,no LEI found in GLEIF (10 Dec 2026)
+Naftogaz,Naftogaz,Ukraine,8945000AGPSZJTCNF244,"Акціонерне товариство ""Національна акціонерна компанія «Нафтогаз України»",accepted,reviewed,
+National Oil Kenya,NOCK,Kenya,,,no_lei,,no LEI found in GLEIF (10 Dec 2026)
+Nilepet,Nilepet,South Sudan,,,no_lei,,no LEI found in GLEIF (10 Dec 2026)
+ONGC,ONGC,India,335800FPDZ9MRSNO7N41,OIL AND NATURAL GAS CORPORATION LIMITED,accepted,reviewed,
+OOC,OOC,Oman,549300YK417GKI6EQ392,OQ SAOC,review,reviewed,"GLEIF other name Oman Oil Company S.A.O.C, but NRGI's company link points to Oman Oil Marketing (oomco.com); awaiting Stephen"
+Orsted,DONG_Energy,Denmark,W9NG6WMZIYEU8VEDOG48,ØRSTED A/S,accepted,reviewed,GLEIF other name DONG ENERGY A/S; NRGI id DONG_Energy
+PCJ,PCJ,Jamaica,,,no_lei,,no LEI found in GLEIF (10 Dec 2026)
+PDVSA,PDVSA,Venezuela,549300YWR8TN1OFD4P06,Petróleos de Venezuela S.A.,accepted,reviewed,
+PNOC,PNOC,Philippines,,,no_lei,,no LEI found in GLEIF (10 Dec 2026)
+PTT,PTT,Thailand,549300QOGMPTKB6W7G56,บริษัท ปตท. จำกัด (มหาชน),accepted,reviewed,
+Pemex,Pemex,Mexico,549300CAZKPF4HKMPX17,PETROLEOS MEXICANOS EPE,accepted,reviewed,
+Pertamina,Pertamina,Indonesia,254900NDAKGNZ2IBBL45,Pt Pertamina (Persero),accepted,reviewed,
+Perupetro,Perupetro,Peru,,,no_lei,,no LEI found in GLEIF (10 Dec 2026)
+PetroChina,PetroChina,China,529900RPY4YG47TRSV05,PetroChina Company Limited,accepted,reviewed,
+PetroSA,PetroSA,South Africa,,,no_lei,,no LEI found in GLEIF (10 Dec 2026)
+PetroVietnam,PetroVietnam,Vietnam,,,no_lei,,no LEI found in GLEIF (10 Dec 2026)
+Petroamazonas,Petroamazonas,Ecuador,635400RW6UKSXH17EB06,La Empresa Pública de Exploración y Explotación de Hidrocarburos Petroamazonas EP,accepted,reviewed,
+Petrobangla,PetroBangla,Bangladesh,,,no_lei,,no LEI found in GLEIF (10 Dec 2026)
+Petrobras,Petrobras,Brazil,5493000J801JZRCMFE49,PETROLEO BRASILEIRO S A PETROBRAS,accepted,reviewed,
+Petroci,PetroCiEITI,Cote d'Ivoire,2549006F5RHOZ4KX4P32,Petroci Holding,review,reviewed,NRGI's figures may be the holding or an operating subsidiary; awaiting Stephen
+Petroecuador,Petroecuador,Ecuador,4469000001EM9MMF8K86,EMPRESA PUBLICA DE HIDROCARBUROS DEL ECUADOR EP PETROECUADOR,accepted,reviewed,
+PetroleumBrunei,PetroleumBrunei,Brunei,,,no_lei,,no LEI found in GLEIF (10 Dec 2026)
+Petronas,Petronas,Malaysia,5493003RZQYJM7QGNE15,PETROLIAM NASIONAL BERHAD (PETRONAS),accepted,reviewed,
+Petrotrin,Petrotrin,Trinidad and Tobago,2549008LZA1JWTQ5X106,PETROLEUM COMPANY OF TRINIDAD AND TOBAGO LIMITED,accepted,reviewed,
+Qatar Energy,QatarP,Qatar,254900QTESJKJ3P87J26,قطر للطاقة,accepted,reviewed,GLEIF other names QatarEnergy and Qatar Petroleum; NRGI id QatarP
+Rosneft,Rosneft,Russia,253400JT3MQWNDKMJE44,"публичное акционерное общество ""Нефтяная компания ""Роснефть""",accepted,reviewed,
+SHT,SHTEITI,Chad,,,no_lei,,no LEI found in GLEIF (10 Dec 2026)
+SNH,SNH,Cameroon,549300EIBJIWEBG8ZK62,SOCIETE NATIONALE DES HYDROCARBURES,accepted,reviewed,
+SNPC,SNPCEITI,Congo (Rep.),,,no_lei,,no LEI found in GLEIF (10 Dec 2026)
+SOCAR,Socar,Azerbaijan,2549002HARR1VE257O76,Azərbaycan Dövlət Neft Şirkəti,accepted,reviewed,
+Saudi Aramco,SaudiAramco,Saudi Arabia,5586006WD91QHB7J4X50,Saudi Arabian Oil Company,accepted,reviewed,
+Sinopec Corp,Sinopec_Corp,China,529900A2OB24EZ5B3J19,China Petroleum & Chemical Corporation,accepted,reviewed,
+Sinopec Group,Sinopec_Group,China,2138009UNXTD8EYS5M35,中国石油化工集团有限公司,accepted,reviewed,the parent group; Sinopec Corp is listed separately
+Sonahydroc,CoHydroEITI,Dem. Rep. of Congo,,,no_lei,,no LEI found in GLEIF (10 Dec 2026)
+Sonangol,Sonangol,Angola,254900JSN3Z8XJUIC270,"Sociedade Nacional de Combustíveis de Angola, Empresa Pública – Sonangol, E.P.",accepted,reviewed,
+Sonatrach,Sonatrach,Algeria,213800NI74QTT3F18469,SONATRACH,accepted,reviewed,
+Staatsolie,Staatsolie,Suriname,254900R015RJG4RZ5G47,Staatsolie Maatschappij Suriname N.V.,accepted,reviewed,
+Sudapet,Sudapet,Sudan,,,no_lei,,no LEI found in GLEIF (10 Dec 2026)
+TAQA,TAQA,United Arab Emirates,213800UNJSVQFNUYYW03,شركة أبوظبى الوطنية للطاقة - ش م ع,accepted,reviewed,GLEIF files the Arabic legal name (Abu Dhabi National Energy Company PJSC)
+TPDC,TPDC,Tanzania,,,no_lei,,no LEI found in GLEIF (10 Dec 2026)
+Timor GAP,TIMORGAP,Timor-Leste,,,no_lei,,no LEI found in GLEIF (10 Dec 2026)
+Turkmengaz,Turkmengaz,Turkmenistan,,,no_lei,,no LEI found in GLEIF (10 Dec 2026)
+YOGC,YOGC,Yemen,,,no_lei,,no LEI found in GLEIF (10 Dec 2026)
+YPF,YPF,Argentina,5493003N7447U18U5U53,YPF Sociedad Anonima,accepted,reviewed,
+YPFB,YPFB,Bolivia,,,no_lei,,no LEI found in GLEIF (10 Dec 2026)
