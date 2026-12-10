@@ -177,6 +177,11 @@ Things to know:
 - `OPENCHECK_LOAD_PLUGINS=0` turns discovery off. OpenCheck's own test suite
   sets it, so an installed plugin never changes OpenCheck's test results.
 - `OPENCHECK_SOURCES_OFF=acme_registry` switches it off like any source.
+- **Set `proprietary = True` on the adapter** if your data is not for passing
+  on. It is then left out of every export, saved report and AI summary
+  unless `OPENCHECK_SHARE_PROPRIETARY` names it
+  ([run-your-own.md](run-your-own.md#your-own-data-in-exports)). The contract's
+  first check fails a plugin whose licence is "Proprietary" without it.
 - For the weekly source-health sweep, add your key as a repository secret
   **and** pass it in the sweep step's `env` in `.github/workflows/source-health.yml`.
 
@@ -184,10 +189,5 @@ Things to know:
 
 - **Lookups anchored on a register number with no LEI** (`/lookup-register`)
   do not call a plugin.
-- **Licences.** Your `info.license` is shown and an unrecognised one reads
-  "verify terms before re-use", but a proprietary source is not yet held out
-  of exports and saved reports by default. That is the next step of this work;
-  until it ships, set `republish_raw = False` on the adapter and check what
-  your instance exports.
 - The generated docs (`docs/api-keys.md`, the OKF bundle) describe
   OpenCheck's own sources only.

@@ -194,11 +194,13 @@ Set `license` and `attribution` in `info` to your own terms. A licence
 OpenCheck does not recognise reads as "verify before re-use" in every
 export's `LICENSES.md`.
 
-**Not yet done.** Your BODS statements still leave in exports, saved
-reports and the MCP server like every other source's. Keeping a
-proprietary source out of every export by default, with an opt-in, is the
-next step of this work. Until it lands, run a source whose data you
-cannot redistribute only on an instance whose exports you control.
+`proprietary = True` in the template, too: your data is shown on your
+instance's pages, its API and its MCP answers, and left out of every
+export, saved report and AI summary, unless you name the source in
+`OPENCHECK_SHARE_PROPRIETARY`. The licence matrix reads the source as
+"Proprietary". Set it to false only for data anyone may redistribute.
+[Running your own instance](run-your-own.md#your-own-data-in-exports)
+says exactly what is left out.
 
 ## 6. Keys, health checks and switching sources off
 

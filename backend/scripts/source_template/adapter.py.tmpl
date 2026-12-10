@@ -100,6 +100,13 @@ __LOOKUP_WIRING__
     #: in place of the raw record. Set True only if your licence allows it.
     republish_raw = False
 
+    #: Your data is licensed to your customers, not for passing on: it is
+    #: shown on your instance's pages, its API and MCP answers, and left out
+    #: of every export, saved report and AI summary unless
+    #: OPENCHECK_SHARE_PROPRIETARY names this source. Set False only for
+    #: data anyone may redistribute.
+    proprietary = True
+
     def __init__(self) -> None:
         self._cache = Cache()
 

@@ -569,6 +569,7 @@ def save_from_replay(
     ``run_completed_at``. Returns the public metadata plus ``manage_token`` —
     the only time that token is seen."""
     from .dispositions import load_dispositions
+    from .proprietary import withhold_events
     from .routers.lookup import replay_entry
     from .routers.narrative import held_narrative
 
@@ -633,7 +634,10 @@ def save_from_replay(
         deepen_top=deepen_top,
         run_completed_at=entry.fetched_at,
         saved_at=_iso(saved),
-        events=list(entry.events),
+        # opencheck.proprietary: a saved report is a link anyone holding it
+        # can read, so a proprietary source the instance does not share is
+        # left out before the events are frozen and hashed.
+        events=withhold_events(norm_lei, entry.events),
         narrative=narrative,
         dispositions=dispositions,
     )

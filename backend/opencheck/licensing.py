@@ -402,6 +402,19 @@ _CANONICAL: dict[str, LicenseTerms] = {
         commercial="conditional", attribution=True, share_alike=False, redistribution="conditional",
         summary="Free re-use with notification; commercial use requires an agreement with KBO/BCE.",
     ),
+    # A data provider's own source on its own instance (Step 5 of the
+    # "OpenCheck Out" ticket, ``opencheck.proprietary``): licensed to the
+    # provider's customers, never passed on. An adapter with
+    # ``proprietary = True`` is read as this whatever its ``license`` says.
+    "proprietary": _terms(
+        "Proprietary", "Proprietary (the data provider's own terms)",
+        commercial="conditional", attribution=True, share_alike=False, redistribution="no",
+        summary=(
+            "The data provider's own data, under its terms with you. Not for "
+            "redistribution; left out of exports and saved reports unless the "
+            "instance shares it."
+        ),
+    ),
     "per-collection": _terms(
         "per-collection", "Per-collection (varies)",
         commercial="conditional", attribution=True, share_alike=False, redistribution="conditional",
@@ -468,8 +481,11 @@ def source_licensing(source_id: str) -> SourceLicensing | None:
     if adapter is None:
         return None
     info = adapter.info
+    terms = classify(info.license)
+    if getattr(adapter, "proprietary", False) and terms.redistribution != "no":
+        terms = classify("proprietary")
     return SourceLicensing(
-        source_id=info.id, name=info.name, license=info.license, terms=classify(info.license)
+        source_id=info.id, name=info.name, license=info.license, terms=terms
     )
 
 

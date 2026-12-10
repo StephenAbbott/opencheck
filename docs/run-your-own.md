@@ -169,9 +169,49 @@ means your reports raise nothing from it: say so to your readers.
   for anyone without an OpenSanctions commercial licence. A commercial
   instance needs that licence, or should leave `OPENSANCTIONS_API_KEY` unset.
 - **Your own data**: if you add a source of your own (see below), its licence
-  is yours to state. OpenCheck's exports and saved reports copy what a lookup
-  shows; until the controls for private sources exist, assume anything your
-  source returns can leave your instance in a download.
+  is yours to state. Mark it proprietary and it stays on your instance
+  (next section).
+
+## Your own data in exports
+
+An adapter that sets `proprietary = True` (the scaffold and the example
+plugin do) is a proprietary source. Your users see its data everywhere on
+your instance: the pages, `/lookup` and the other JSON answers, and the MCP
+server's answers. What is left out is every **copy** that leaves the
+instance:
+
+- `/export` in every format, and `/export-network` (the FullCheck canvas);
+- the PDF, Markdown and discrepancy-note reports;
+- `/batch-export`;
+- a saved report, which is a link anyone holding it can read: the source
+  is removed before the report is frozen and hashed, so its page, its JSON
+  and its exports are all without it;
+- the AI summary (`/narrative`), whose evidence goes to an outside model.
+
+MCP's `opencheck_export_bods` and `opencheck_save_report` reach the same
+export and save paths, so they leave it out too.
+
+Leaving a source out means its cards, its BODS statements, the
+relationships that name a party only it supplied, every risk signal that
+comes from it or points at one of its statements, its cross-source links
+and its licence notices. The subject profile, the verdict sentence, the
+integrated ownership figures and the graph counts are worked out again
+from what is left, so none of them repeats what the source said. The copy
+says what was left out: `withheld_sources` in the JSON, a `withheld_sources`
+entry in a zip's `manifest.json` and a line in its `LICENSES.md`, and an
+`X-OpenCheck-Withheld-Sources` header on a single-file download.
+
+To let a proprietary source into these copies, name it:
+
+- `OPENCHECK_SHARE_PROPRIETARY=acme_registry` (comma-separated ids), or
+  `all` for every proprietary source.
+
+An id that is not a proprietary source on your instance stops it at
+start-up. `GET /instance` lists your proprietary sources under
+`proprietary_sources`, each with `in_exports` true or false. The licence
+matrix shows each as "Proprietary".
+
+Nothing on opencheck.world is proprietary, so none of this changes it.
 
 ## Adding your own source
 

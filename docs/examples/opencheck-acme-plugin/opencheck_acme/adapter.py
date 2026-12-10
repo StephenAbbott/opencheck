@@ -91,6 +91,10 @@ class AcmeRegistryAdapter(SourceAdapter):
 
     #: The raw answers are this provider's: never republished.
     republish_raw = False
+    #: Licensed to the provider's customers: shown on the instance, left out
+    #: of exports, saved reports and AI summaries unless the instance names
+    #: it in OPENCHECK_SHARE_PROPRIETARY (Step 5).
+    proprietary = True
 
     supplies = frozenset({"identity", "status", "shareholders"})
 

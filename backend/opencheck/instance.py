@@ -147,7 +147,10 @@ def published_here(statement: Any) -> bool:
 def describe() -> dict[str, Any]:
     """The body of ``GET /instance``."""
     from . import plugins as _plugins
+    from . import proprietary as _proprietary
     from .sources import ALL_SOURCES, REGISTRY, SWITCHED_OFF
+
+    _withheld = _proprietary.withheld()
 
     return {
         "name": name(),
@@ -165,6 +168,17 @@ def describe() -> dict[str, Any]:
         # Sources this instance runs from an installed package rather than
         # OpenCheck's own code (Step 4, ``opencheck/plugins.py``).
         "source_plugins": _plugins.describe(),
+        # Step 5 (``opencheck/proprietary.py``): the provider's own sources,
+        # and whether each is shared into exports and saved reports
+        # (OPENCHECK_SHARE_PROPRIETARY) or kept on screen only.
+        "proprietary_sources": [
+            {
+                "id": sid,
+                "name": REGISTRY[sid].info.name,
+                "in_exports": sid not in _withheld,
+            }
+            for sid in sorted(_proprietary.proprietary_sources())
+        ],
     }
 
 

@@ -37,6 +37,7 @@ from ..narrative import build_evidence_packet
 from ..narrative.summarise import NarrativeUnavailable, summarise
 from ..ratelimit import default_tier, heavy_tier, limiter
 from . import lookup as _lookup_router
+from .. import proprietary as _proprietary
 from .lookup import _lookup_impl
 
 router = APIRouter()
@@ -129,8 +130,11 @@ async def narrative(
             detail="Narrative summaries are not configured (ANTHROPIC_API_KEY is unset).",
         )
 
-    # Reuse the cached lookup pipeline — identical data to the /lookup page.
-    resp = await _lookup_impl(lei=lei, deepen_top=deepen_top, refresh=refresh)
+    # Reuse the cached lookup pipeline — identical data to the /lookup page,
+    # less any proprietary source the instance does not share: the evidence
+    # packet goes to an outside model (opencheck.proprietary).
+    with _proprietary.making_copy():
+        resp = await _lookup_impl(lei=lei, deepen_top=deepen_top, refresh=refresh)
     packet = build_evidence_packet(resp.model_dump())
 
     try:

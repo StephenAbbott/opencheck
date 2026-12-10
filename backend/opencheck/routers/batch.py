@@ -47,6 +47,7 @@ from fastapi import APIRouter, HTTPException, Query, Request, Response
 from sse_starlette.sse import EventSourceResponse
 
 from .. import __version__
+from .. import proprietary as _proprietary
 from .. import batch as _batch
 from ..bods import validate_shape
 from ..config import get_settings
@@ -130,6 +131,11 @@ def _parse_or_422(leis: str) -> _batch.ParsedList:
     return parsed
 
 
+def _withheld_of(result: _batch.BatchResult) -> list[str]:
+    """Proprietary sources left out of any row (``opencheck.proprietary``)."""
+    return list(getattr(result, "withheld_sources", None) or [])
+
+
 def build_batch_zip(
     result: _batch.BatchResult, *, parsed: _batch.ParsedList, stamp: str
 ) -> bytes:
@@ -158,6 +164,13 @@ def build_batch_zip(
         "contributing_source_ids": result.contributing_ids,
         "bods_validation_issues": validate_shape(result.statements),
         "licensing": licensing.model_dump(),
+        **(
+            {"withheld_sources": {
+                "source_ids": _withheld_of(result),
+                "note": _proprietary.withheld_note(_withheld_of(result)),
+            }}
+            if _withheld_of(result) else {}
+        ),
         "note": (
             "A row in `failed` was NOT screened and contributes no statements; "
             "a row with degraded=true in rows.csv had a screening check that did "
@@ -166,6 +179,7 @@ def build_batch_zip(
     }
     licenses_md = _build_licenses_md(
         contributing_ids=result.contributing_ids,
+        withheld_sources=_withheld_of(result),
         license_notices=result.license_notices,
         licensing=licensing,
         query=f"batch of {len(parsed.leis)} LEIs",
@@ -192,9 +206,12 @@ async def batch_export(
     """Screen a list and return one zip: merged BODS, rows.csv, manifest, LICENSES.md."""
     _refuse_bots(request, "/batch-export")
     parsed = _parse_or_422(leis)
-    result = await _batch.collect_batch(
-        parsed.leis, deepen_top=deepen_top, refresh=refresh
-    )
+    # A download: proprietary sources the instance does not share are left
+    # out of every row (opencheck.proprietary; the row tasks inherit this).
+    with _proprietary.making_copy():
+        result = await _batch.collect_batch(
+            parsed.leis, deepen_top=deepen_top, refresh=refresh
+        )
     stamp = datetime.now(UTC).strftime("%Y%m%d")
     body = build_batch_zip(result, parsed=parsed, stamp=stamp)
     return Response(
