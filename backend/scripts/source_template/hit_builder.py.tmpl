@@ -1,0 +1,15 @@
+
+
+def _bh___ID__(r: dict, local_id: str, ctx: _LookupCtx) -> SourceHit:
+    """__NAME__ (written by scripts/new_source.py)."""
+    from ..sources.__ID__ import finding_of, identifiers_of, summary_of
+
+    c = r.get("company") or {}
+    return _hit(
+        "__ID__", local_id,
+        name=c.get("name") or ctx.legal_name or "",
+        summary=summary_of(c),
+        finding=finding_of(r),
+        identifiers=identifiers_of(c),
+        raw=c,
+    )

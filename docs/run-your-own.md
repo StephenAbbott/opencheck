@@ -176,10 +176,11 @@ means your reports raise nothing from it: say so to your readers.
 ## Adding your own source
 
 Every source is an adapter in `backend/opencheck/sources/` with a mapper to
-BODS v0.4 in `backend/opencheck/bods/mappers/`. The checklist is
-"Checklist for a new adapter" in [CLAUDE.md](../CLAUDE.md). A guide written
-for a provider adding its own API, with a worked example adapter, is the next
-piece of this work.
+BODS v0.4 in `backend/opencheck/bods/mappers/`. `scripts/new_source.py`
+writes a working adapter, schema, mapper and tests for your API and
+registers it; [adding-a-source.md](adding-a-source.md) walks through what
+it writes, the three parts you replace and the rules the rest of OpenCheck
+relies on, with a worked example in [examples/acme_data/](examples/acme_data/).
 
 ## Keeping up with changes
 

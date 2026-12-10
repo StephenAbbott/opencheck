@@ -1,0 +1,38 @@
+{
+  "data": [
+    {
+      "id": "c-0001",
+      "name": "Example Industries PLC",
+      "lei": "984500EXAMPLE0ACME07",
+      "country": "GB",
+      "registration_number": "00000001",
+      "status": "active",
+      "incorporation_date": "1990-01-01",
+      "dissolution_date": null,
+      "address": {
+        "line": "1 Example Street, London",
+        "country": "GB"
+      },
+      "updated_at": "2026-11-30",
+      "shareholders": [
+        {
+          "id": "sh-1",
+          "name": "Jane Example",
+          "kind": "person",
+          "nationality": "GB",
+          "share_percent": 60.0,
+          "since": "2015-01-01"
+        },
+        {
+          "id": "sh-2",
+          "name": "Example Holdings Limited",
+          "kind": "company",
+          "country": "GB",
+          "registration_number": "00000002",
+          "share_percent": 40.0,
+          "since": "2015-01-01"
+        }
+      ]
+    }
+  ]
+}
