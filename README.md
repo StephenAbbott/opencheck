@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 723** — OpenCheck's MCP answers now say how many fresh checks are left and when the next frees, and CLAUDE.md keeps only the cross-cutting rules, with per-area notes moved to docs/dev-notes.
+**Latest: Phase 724** — Providers running their own instance can now add sources as an installable package, found through an entry point, without editing OpenCheck.
 
 → [Full development history](docs/status.md)
 
