@@ -226,11 +226,37 @@ def _reader(path: Path, columns: tuple[str, ...]):
     return fh, reader, header
 
 
+def _last_section(path: Path, header: list[str]) -> int:
+    """The row (counted after the header) that opens the file's last section.
+
+    On 9 Dec 2026 the REQ published every CSV in the zip as two extracts
+    joined end to end, each with its own header row: an older one, then the
+    current one. Reading both doubled the names and made 2,980,350 NEQs
+    repeat. The last section is the newest (its declarations are dated the
+    day of the cut), so it is the one read; a file with one header gives 0.
+    """
+    start = 0
+    with open(path, encoding="utf-8-sig", newline="") as fh:
+        reader = csv.reader(fh)
+        next(reader, None)
+        for index, raw in enumerate(reader):
+            if raw and raw[0].strip() == header[0] and [h.strip() for h in raw] == header:
+                start = index + 1
+    return start
+
+
 def _rows(path: Path, columns: tuple[str, ...], stats: dict[str, int]):
     fh, reader, header = _reader(path, columns)
     width = len(header)
+    start = _last_section(path, header)
+    if start:
+        stats["superseded_rows"] = stats.get("superseded_rows", 0) + start + 1
+        log.warning("%s holds more than one extract; reading the last, from row %s",
+                    path.name, f"{start + 1:,}")
     with fh:
-        for raw in reader:
+        for index, raw in enumerate(reader):
+            if index < start:
+                continue
             if len(raw) != width:
                 stats["malformed"] += 1
                 continue
@@ -261,7 +287,7 @@ def build(
     stats: dict[str, int] = {
         "companies": 0, "sole_proprietorships": 0, "names": 0, "names_searchable": 0,
         "names_skipped_sole_proprietorship": 0, "related": 0, "changes": 0, "vocab": 0,
-        "malformed": 0, "duplicate": 0,
+        "malformed": 0, "duplicate": 0, "superseded_rows": 0,
     }
     seen: set[str] = set()
     sole: set[str] = set()

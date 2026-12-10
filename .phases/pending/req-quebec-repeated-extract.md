@@ -1,0 +1,6 @@
+---
+title: The Quebec REQ index builder reads the newest extract when a file holds two.
+readme: The Quebec register index rebuilds again after the REQ began publishing each file as two extracts joined end to end.
+tests: backend +1
+---
+The 10 Dec 2026 run of `refresh-req-quebec-index` refused the REQ's zip of 9 Dec with "2,980,350 repeated NEQs". Every CSV in that zip (Entreprise, Nom, FusionScissions, ContinuationsTransformations, DomaineValeur, Etablissements) is two whole extracts joined end to end, each with its own header row: an older one, then the current one (its declarations are dated 9 Dec). The duplicate guard caught it on `Entreprise.csv`; `Nom.csv` and the merger and continuation files have no such guard and would have been loaded twice. `_rows` now finds the last header row in a file and reads only the section after it, logs a warning naming the file, and counts what it skipped as `superseded_rows`; a file with one header reads as before, and the duplicate and malformed guards still apply to the section read. Built locally from the real 9 Dec zip: 2,982,793 enterprises, 3,492,834 names, 0 duplicates, 0 malformed, 720 MB (the 4 Dec build had 2,976,049 and 3,485,236). After merging, run the workflow by hand; the backend reads the new asset at its next restart.
