@@ -45,6 +45,11 @@ export const ESG_SOURCE_META: Record<string, EsgSourceMeta> = {
     href: "https://www150.statcan.gc.ca/n1/pub/71-607-x/71-607-x2022008-eng.htm",
     licence: "Statistics Canada Open Licence",
   },
+  nrgi_noc: {
+    org: "NRGI · National Oil Company Database",
+    href: "https://www.nationaloilcompanydata.org/",
+    licence: "CC BY-SA 4.0",
+  },
   wikirate: {
     org: "Wikirate",
     href: "https://wikirate.org/",

@@ -77,7 +77,7 @@ MIN_GRADED = 45
 #: Exercised sources that send no request by design: curated offline sets with
 #: no live path. Not graded — there is nothing to fail — but pinned, so a live
 #: path added to one of them is noticed and graded.
-OFFLINE_BY_DESIGN = frozenset({"cac_nigeria", "eiti_assessment", "eiti_bo", "eiti_zambia"})
+OFFLINE_BY_DESIGN = frozenset({"cac_nigeria", "eiti_assessment", "eiti_bo", "eiti_zambia", "nrgi_noc"})
 
 
 @dataclass(frozen=True)

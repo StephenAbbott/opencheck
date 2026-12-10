@@ -163,6 +163,7 @@ ACTIVITY_DETAILS_SOURCES: frozenset[str] = frozenset({
     "prozorro_ukraine",
     # Extractives and climate disclosures.
     "estma",
+    "nrgi_noc",
     "eiti_soe",
     "eiti_zambia",
     "climatetrace",

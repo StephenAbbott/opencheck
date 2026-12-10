@@ -12,6 +12,8 @@ import { wikirateCardLinks } from "../../lib/wikirateLinks";
 import { EitiZambiaCard } from "./EitiZambiaCard";
 import { EstmaCard } from "./EstmaCard";
 import { estmaAndEitiNote, estmaTile, type EstmaBundle } from "../../lib/estma";
+import { NrgiNocCard } from "./NrgiNocCard";
+import { nrgiAndOtherPaymentsNote, nrgiTile, type NrgiNocBundle } from "../../lib/nrgiNoc";
 import {
   eitiIdentLine,
   eitiLinkNote,
@@ -869,6 +871,9 @@ function tileStats(hit: SourceHit): { stat: string; unit: string; sub: string } 
   if (hit.source_id === "estma") {
     return estmaTile(hit.raw as unknown as EstmaBundle);
   }
+  if (hit.source_id === "nrgi_noc") {
+    return nrgiTile(hit.raw as unknown as NrgiNocBundle);
+  }
   if (hit.source_id === "wikirate") {
     const raw = hit.raw as unknown as WikirateBundle;
     return {
@@ -1053,7 +1058,17 @@ export function EsgPanel({
                 Statistics Canada's ESTMA data
                 <span className="sr-only"> (opens in new tab)</span>
               </a>{" "}
-              (Statistics Canada Open Licence) and{" "}
+              (Statistics Canada Open Licence),{" "}
+              <a
+                href="https://www.nationaloilcompanydata.org/"
+                target="_blank"
+                rel="noreferrer"
+                className="underline underline-offset-2 hover:text-oo-esg-strong"
+              >
+                NRGI's National Oil Company Database
+                <span className="sr-only"> (opens in new tab)</span>
+              </a>{" "}
+              (CC BY-SA 4.0) and{" "}
               <a
                 href="https://wikirate.org/"
                 target="_blank"
@@ -1066,7 +1081,8 @@ export function EsgPanel({
               (CC BY 4.0). Emissions are satellite-derived estimates for
               directly owned assets; payments to governments are company
               disclosures under the EITI Standard or Canada's Extractive
-              Sector Transparency Measures Act; Wikirate metrics are
+              Sector Transparency Measures Act; NRGI's national oil company
+              figures are its own compilation; Wikirate metrics are
               community-researched — not a beneficial ownership or
               sanctions check.
             </p>
@@ -1082,6 +1098,13 @@ export function EsgPanel({
             {estmaAndEitiNote(allHits.map((h) => h.source_id)) && (
               <p className="rounded-oo border border-oo-esg-border bg-oo-esg-bg/40 px-4 py-3 text-oo-small text-oo-esg-strong">
                 {estmaAndEitiNote(allHits.map((h) => h.source_id))}
+              </p>
+            )}
+
+            {/* NRGI beside EITI or ESTMA: one more account, never added. */}
+            {nrgiAndOtherPaymentsNote(allHits.map((h) => h.source_id)) && (
+              <p className="rounded-oo border border-oo-esg-border bg-oo-esg-bg/40 px-4 py-3 text-oo-small text-oo-esg-strong">
+                {nrgiAndOtherPaymentsNote(allHits.map((h) => h.source_id))}
               </p>
             )}
 
@@ -1120,6 +1143,8 @@ export function EsgPanel({
                   <EitiZambiaCard key={`${hit.source_id}:${hit.hit_id}`} hit={hit} />
                 ) : hit.source_id === "estma" ? (
                   <EstmaCard key={`${hit.source_id}:${hit.hit_id}`} hit={hit} />
+                ) : hit.source_id === "nrgi_noc" ? (
+                  <NrgiNocCard key={`${hit.source_id}:${hit.hit_id}`} hit={hit} />
                 ) : hit.source_id === "wikirate" ? (
                   <WikirateCard key={`${hit.source_id}:${hit.hit_id}`} hit={hit} />
                 ) : (
