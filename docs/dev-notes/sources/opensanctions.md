@@ -1,0 +1,108 @@
+# Development notes: opensanctions
+
+<!-- Moved from CLAUDE.md on 10 Dec 2026, unchanged. Where a section says "below" or "above", the section it means may now be in another file under docs/dev-notes/: CLAUDE.md lists every section title by file. -->
+
+## Related persons are screened through one batched OpenSanctions /match (the batched-/match ticket, 10 Nov 2026)
+
+`cross_check._os_person_batch` sends every related *person* target as a
+FollowTheMoney `Person` example (name, birth year, alpha-2 nationalities —
+`opensanctions.person_match_example`) in one `POST /match/default`
+(`OpenSanctionsAdapter.match_persons`, chunks of `MATCH_BATCH_SIZE` = 100).
+Entities, the Phase 290 subject screen and EveryPolitician stay on per-name
+`search`. Things that will be re-derived otherwise:
+
+- **Billing does not change**: the hosted API charges `/match` one credit per
+  *query* and `/search` one per *request* (metering FAQ, read 10 Nov 2026), so
+  25 people cost 25 credits either way. The batch saves round trips and the
+  per-key request quota, not credits.
+- **OpenSanctions' score orders, never decides.** `cutoff=0.0` (yente drops
+  candidates at or below 0.5 by default, before we would see them), `limit=10`
+  like `/search`, the `match` flag ignored. The hits go through
+  `_signals_from_os` and its gates (0.88, single-token guard, birth-year and
+  patronymic conflicts, distinctive tokens) and the Phase 106 ladder unchanged.
+- **A failure is per name, never a clean screen**: a failed request is an
+  exception for every key in its chunk, a non-200 `status` inside a 200 batch
+  one for that key (shaped as `httpx.HTTPStatusError`, so 429 reads
+  `rate_limited`); `_check_target` records either as an OpenSanctions failure,
+  so the `cross_source_names` degradation reads as it always has.
+  `match_persons` never raises.
+- **Each query's answer is cached on its own** (`opensanctions/match/Person/
+  <params fingerprint>/<example slug>`, 7-day expiry like `/search`).
+- **Test doubles that only answer `search`** keep the old per-name path:
+  `_os_person_batch` returns `None` when the adapter has no `match_persons`.
+
+## OpenSanctions: counted, cached on the disk, read from the bulk files where it can be (the OpenSanctions bulk-files ticket, 29 Nov 2026)
+
+`opencheck/opensanctionsstats.py`, `opencheck/opensanctions_cache.py`,
+`OpenSanctionsAdapter.screen_lei`, `daily_changes.os_leis`. The 200,000-a-month
+grant ran out on 11 Nov 2026 and nothing said who spent it. Stephen's
+decisions (29 Nov 2026): options 0, 1 and 2 on the ticket in that order; a
+search cache of hours, not seven days; **no self-hosted yente**. Things that
+will be re-derived otherwise:
+
+- **Every OpenSanctions answer is counted** — the adapters' `_get` and
+  `match_persons`, EveryPolitician's `_get` — by route (`gleifstats`'
+  contextvar), purpose and endpoint; `/match` charges one query per name in
+  the chunk. A new caller of the adapters wraps its call in
+  `opensanctionsstats.purpose(<name in PURPOSES>)`, or its requests count as
+  `other`. The outer scope wins. Written through to
+  `OPENCHECK_OPENSANCTIONS_STATS_DB_FILE`; `/signalstats` → `opensanctions`.
+- **The cache is `opensanctions_cache.cache()`**, on
+  `OPENCHECK_OPENSANCTIONS_CACHE_DIR`. Before the ticket it was the ephemeral
+  data root, wiped by every deploy. Searches and `/match` are trusted
+  `search_max_age_days()` (a day); entity reads `entity_max_age_days()` — 30
+  while the delta watch is current, else 7. Never lengthen the search window
+  to save requests: nothing says when a search's answer changes.
+- **The delta watch.** `daily_changes._read_os_delta` collects every id a
+  delta line names (its own, and every id-shaped property value, nested
+  entities included — `referenced_ids`) and deletes those cached entity
+  reads in both namespaces; a baseline (`_seed`) clears them all
+  (`restart_watch`); a tick that read every version marks the watch current
+  (`mark_current`, 12 h). No FtM schema is used — the `ftm` extra is optional.
+- **The LEI subject screen** (`routers.lookup._os_subject_screen`) reads
+  `os_leis` → `os_entities` projections, keeps **every** record carrying the
+  LEI (risk-topic records first — `/search` on an LEI returns the subject's
+  own record whatever its topics: Shell's is only `corp.public`, and the
+  findings regression expects it; a topic filter here failed six golden
+  subjects on 1 Dec 2026), and builds each hit from the cached `/entities` read
+  (`flatten_entity`: nested records become ids, the `/search` shape). A table
+  naming no record records its two clocks as a snapshot, never a stub. It is
+  the `/search` it was when the store is off, has no baseline, or was not
+  current within `OPENCHECK_OPENSANCTIONS_LOCAL_SCREEN_MAX_LAG_HOURS`
+  (`daily_changes.OS_CURRENT_META`). Related-party name screens stay on the
+  API.
+- **The name prefilter (option 3) only measures** (Stephen, 29 Nov 2026:
+  shadow first). `opencheck/opensanctions_prefilter.py` keeps two Bloom
+  filters of `names.txt` (every word, every word pair within one name, after
+  `names.normalise_name`; 20 MB under the cache dir, rebuilt per export in a
+  **subprocess** so the ~2-minute hashing never holds the GIL against
+  requests). `cross_check._check_target` calls `shadow()` after every answered
+  OpenSanctions or EveryPolitician name screen: four candidate rules
+  (`RULES`: `no_token`, `no_pair`, `half_tokens`, `any_token`) say whether
+  they would have skipped the name, and `opensanctionsstats.record_prefilter`
+  counts `screened` / `would_skip` / `missed_hit` / `missed_signal` per
+  purpose and rule (`/signalstats` → `opensanctions` → `prefilter`). **Nothing
+  is ever skipped.** A rule may skip only after its `missed_signal` has stayed
+  0 over a long enough window, and that is a separate change with its own
+  decision. `OPENCHECK_OPENSANCTIONS_PREFILTER_MODE` is `off` by default
+  (tests, local) and `shadow` in `render.yaml`. Counters take no name.
+
+## A debarment says who, why and until when (the MTender Black List ticket, 13 Nov 2026)
+
+`opencheck/debarment.py`. `DEBARMENT` / `RELATED_DEBARMENT` gain the ban's
+terms from the `Sanction` entities nested in OpenSanctions' `/entities/{id}`
+record: one sentence (authority, decision, period, reason quoted as filed) and
+`evidence.debarment_terms`. Things that will be re-derived otherwise:
+
+- **Moldova's ban list is read through OpenSanctions (`md_interdictie`), not
+  by OpenCheck.** tender.gov.md refuses datacentre addresses and publishes no
+  IDNO; mtender.gov.md's `api/banned-operators` is a 2021 copy whose every ban
+  has ended. Do not build a reader of either without re-reading the ticket.
+- **Describes, never decides**: no new code, no confidence change, no
+  `SIGNAL_RULES` bump. An ended ban is worded as ended (`debarment_ended`).
+- On a record also on a sanctions list, only `DEBARMENT_DATASETS` (the
+  OpenSanctions debarment collection, 13 Nov 2026) count — refresh it from the
+  catalogue when a new debarment dataset appears.
+- Name-screen matches carry no nested sanctions: `describe_debarment_signals`
+  reads each record once (cached `fetch`, max 25), after the PEP
+  consolidation in all three pipelines. A failed read changes nothing.

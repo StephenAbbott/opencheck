@@ -60,6 +60,7 @@ __all__ = [
     "current_client",
     "refund",
     "reset_for_tests",
+    "status",
     "waiting",
 ]
 
@@ -227,6 +228,24 @@ class _Budget:
         q = self._charges.get(client)
         return len(q) if q else 0
 
+    def remaining(
+        self, client: str, now: float | None = None
+    ) -> tuple[int, int, float, float] | None:
+        """``(left, amount, window_s, frees_in_s)`` for the tightest window:
+        fresh runs left, the window's size and length, and seconds until the
+        oldest charge in it ages out (0 when nothing is charged). ``None`` when
+        no window is configured. Reads only; charges nothing."""
+        now = time.monotonic() if now is None else now
+        q = self._charges.get(client) or deque()
+        best: tuple[int, int, float, float] | None = None
+        for amount, window in _windows():
+            recent = [t for t in q if t > now - window]
+            left = max(0, amount - len(recent))
+            frees = (recent[0] + window - now) if recent else 0.0
+            if best is None or left < best[0]:
+                best = (left, amount, window, frees)
+        return best
+
 
 _budget = _Budget()
 
@@ -250,6 +269,32 @@ async def charge() -> str | None:
         if time.monotonic() + wait > deadline:
             raise BudgetExceededError(wait)
         await asyncio.sleep(min(wait, 5.0))
+
+
+def status(client: str | None = None) -> dict[str, Any] | None:
+    """What is left of the caller's lookup budget, for an answer to show.
+
+    The "Unhobbling agent harnesses" ticket (10 Dec 2026): an agent should see
+    its real limits, not meet them only as a 429. ``None`` when nothing is
+    charged — no client (server work) or limiting disabled — so the block is
+    left out rather than stating a limit that does not apply.
+    """
+    client = current_client() if client is None else client
+    if client is None or not _enabled():
+        return None
+    tightest = _budget.remaining(client)
+    if tightest is None:
+        return None
+    left, amount, window, frees = tightest
+    # A repeat inside the replay window is served from the replay cache, free.
+    from .lookup_replay import _REPLAY_TTL_SECONDS
+    return {
+        "fresh_checks_left": left,
+        "fresh_checks_per_window": amount,
+        "window_s": round(window),
+        "next_check_frees_in_s": math.ceil(frees) if frees > 0 else 0,
+        "repeat_free_minutes": round(_REPLAY_TTL_SECONDS / 60),
+    }
 
 
 def refund(client: str | None) -> None:

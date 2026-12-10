@@ -1,0 +1,49 @@
+# Development notes: people and backgroundcheck
+
+<!-- Moved from CLAUDE.md on 10 Dec 2026, unchanged. Where a section says "below" or "above", the section it means may now be in another file under docs/dev-notes/: CLAUDE.md lists every section title by file. -->
+
+## New Zealand associations live on the BackgroundCheck card (19 Oct 2026)
+
+`nz_associations.person_associations` + `GET /nz-associations/person`,
+`lib/nzPerson.ts`, `components/cdd/NzPersonCompanies.tsx`. Until 19 Oct 2026
+the Companies Entity Role Search enrichment was a company-wide panel on
+QuickCheck's NZ source card (`NzAssociations.tsx`, deleted); it is now one
+control per person on BackgroundCheck, the shape of the Estonian
+"Companies on the register" control. Things that will be re-derived otherwise:
+
+- **Name-keyed, so still graded.** Estonia keys a person on the register's
+  person key; NZ's Role Search takes a name, so every row keeps its
+  `MatchConfidenceChip`, the address-matched / name-only split and the
+  alternative-address wording. Never present an NZ row as the same person.
+- **The name must be a role holder of the company, as filed.** The filing's
+  address grades every match, and the check keeps the endpoint from being a
+  free name search; anything else is `available: false`. The card's anchor is
+  `ConnectedPerson.nzRoleHolder` (`lib/backgroundCheck.ts`): the company's
+  `NZ-COH`, else `NZ-NZBN`, and the name from the nz_companies person
+  statement — not the merged display name, which may be another source's
+  spelling.
+- One Role Search call per person, cached on company + name; a cached
+  company-wide result answers with no call. `GET /nz-associations` (whole
+  company, up to 60 searches) stays in the API — the only place corporate
+  shareholders' other companies are now reachable.
+- The QuickCheck NZ card says where the list went (`NZ_PEOPLE_NOTE`), not on
+  a saved report.
+
+---
+
+## BackgroundCheck merges people on identifiers first (20 Oct 2026)
+
+`groupPersonRecords` in `frontend/src/lib/backgroundCheck.ts`, pinned by
+`personIdentityMerge.test.ts`. Stephen's decision (20 Oct 2026, the
+"person-source data quality" ticket, the precondition for Phase F): a shared
+identifier merges; name + birth year merges only when both sides have a year;
+a name alone merges only within one source; nothing merges across two values
+of `ONE_PERSON_PER_VALUE_SCHEMES` (`ee-ariregister-hash`, `wikidata`), and
+`clusterPeople.scorePair` never offers such a pair. Companies House officer
+ids stay out of that set on purpose: one person can hold several. A new
+person source that publishes a register-issued person key should add its
+scheme there. `frontend/scripts/cluster-eval.mjs` runs the real modules
+(`npx vite-node`) against captured bundles — use it to measure a change on
+Unilever, HSBC and Tallink before shipping.
+
+---

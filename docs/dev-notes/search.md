@@ -1,0 +1,150 @@
+# Development notes: search
+
+<!-- Moved from CLAUDE.md on 10 Dec 2026, unchanged. Where a section says "below" or "above", the section it means may now be in another file under docs/dev-notes/: CLAUDE.md lists every section title by file. -->
+
+## Current state (Phase 46)
+
+### National ID search (frontend-only, Phase 46)
+
+Three-tab search panel: **Company name** | **National ID** | **Paste an LEI**.
+
+The National ID tab lets users enter a local company registration number and
+resolve it to a LEI via GLEIF reverse lookup, then run the full OpenCheck
+lookup automatically.
+
+Key files:
+
+| File | Purpose |
+|---|---|
+| `frontend/src/lib/raCodes.ts` | RA codes, labels, placeholders, format regexes for 21 countries, plus the GB sub-registry rules. Export: `RA_CODES`, `COUNTRY_OPTIONS`, `raCodeFor()`, `validateNationalId()`. Mirrors `backend/opencheck/ra_codes.py`; `backend/tests/test_ra_codes.py` parses this file and fails if they diverge |
+| `frontend/src/lib/gleifNationalId.ts` | `searchByNationalId(raCode, id)` — fires three GLEIF filter endpoints in parallel (`registeredAs`, `validatedAs`, `otherValidationAuthorities.validatedAs`), deduplicates by LEI |
+
+How it works:
+1. User selects country → country picker resolves to an RA code (e.g. GB → RA000585)
+2. User enters registration number → `searchByNationalId()` queries all three GLEIF filter fields scoped to that RA code
+3. Single result → auto-navigates to `/lookup-stream`; multiple results → picker; zero results → amber notice with "try by name" fallback
+
+Format validation is advisory (non-blocking). The amber border + warning fires only after `onBlur` (`nationalIdTouched` state) so it doesn't interrupt typing. GLEIF may store IDs in a normalised form that differs from the raw input — always allow submission.
+
+**Pure frontend change — no backend routes added or modified.**
+
+---
+
+## Name search never holds the event loop (the search-speed ticket, 1 Dec 2026)
+
+`sources/base.py` (`index_search`, `run_index_read`, `search_timeout_s`),
+`sources/index_conn.py`, `opencheck/searchstats.py`, `routers/search.py`.
+`/search`, `/stream` and the MCP `opencheck_search` start every adapter's
+search together, and each runs to its first `await` before the loop can do
+anything else — so twenty index adapters' synchronous SQLite reads were added
+end to end (production, 1 Dec 2026: the first source answered at ~18 s on a
+cold disk, ~2 s warm). Things that will be re-derived otherwise:
+
+- **An index search is a plain `def search` under `@index_search`** (or an
+  `await run_index_read(fn, …)` inside an async one). `test_search_off_loop.py`
+  fails on an `async def search` / `search_filtered` that calls
+  `_shared_conn()`, `.execute()`, `search_index()` or a fetch.
+- **One SQLite connection per thread.** Python's `sqlite3` is not safe on one
+  connection from two threads at once (three concurrent `LIMIT 10` queries
+  returned 13 rows and an `InterfaceError`), whatever `check_same_thread`
+  says. Each index module's `_SHARED` is an `index_conn.PerThreadConnections`:
+  the loop thread keeps its connection, a search's worker thread opens its own
+  and closes it when the search ends (`ephemeral_connections`), and `pop`
+  (`reset_connection`) retires every thread's. A new index module uses it too.
+- **Every search has a budget**, `search_timeout_s` (10 s by default): past it
+  the search is cancelled and reported as a `SearchTimeoutError` (stream
+  `error_type: "timeout"`), never as "no results".
+- **The Companies House → GLEIF bridge** on `/stream` asks GLEIF for every
+  company together (`_ch_gleif_bridge`); it ran one lookup after another.
+- **`/signalstats` → `search`**: per source p50/p90/max in ms and
+  `answered`/`timeout`/`error`; per run the first answer and `loop_lag` (how
+  late a 50 ms timer woke). Loop lag above ~100 ms means something blocks the
+  loop again; a slow source shows as its own figure. Source ids only.
+  Per source `held_loop_p90_ms` / `held_loop_max_ms` is the longest step its
+  search ran on the loop without yielding (`HeldLoopTimer`), and
+  `sources_holding_the_loop` names any past 50 ms — read it before guessing
+  what causes `loop_lag`, which also counts other requests and threads.
+- **Ukraine** has a contentless `entity_fts` name index (`NAME_FTS` in
+  `build_edr_ukraine_index.py`, +~40 MB, built after the `VACUUM` because it is
+  keyed on `entity`'s rowid). An index built before it still answers by
+  `LIKE` scan, off the loop. Ten other index searches still scan with
+  `LIKE '%…%'` (`jar_lithuania`, `onrc_romania`, `cyprus_drcor`, …); off the
+  loop they cost wall time, not the loop — fix each with its next rebuild.
+
+## A register name search for companies with no LEI (the no-LEI search ticket, Step 1, 1 Dec 2026)
+
+`opencheck/register_search.py`, `routers/register_search.py`,
+`opencheck/gleif_local_ids.py`. `GET /search/registers?q=` asks the
+registers alone. Things that will be re-derived otherwise:
+
+- **Two tiers, two lists, nothing else** (Stephen, 1 Dec 2026):
+  `INDEX_SOURCES` (local indexes, `INDEX_BUDGET_S` 1.5 s) and
+  `LIVE_SOURCES` (fast register APIs, `LIVE_BUDGET_S` 6 s, behind
+  `LIVE_QUOTA` 30/minute per address; a query under three characters asks
+  none). Never KvK, OpenCorporates or a non-register; `borme`,
+  `onrc_romania` and `oece_rnp` are left out on purpose. Every listed source
+  must own a register hop (`test_every_listed_source_is_a_register_with_a_hop`).
+- **A row is a next step**: its `register.scheme` / `register.id` are the
+  hop's scheme and the hop's own normalised number, so `/lookup-register`
+  takes them as given. A stub, a `fuzzy` match or a hit no hop follows is
+  dropped; rows naming one `(scheme, id)` fold.
+- **The LEI bridge is a file beside the mirror**, `gleif_local_ids.sqlite`
+  — not a mirror table: the mirror's full build is stdlib-only and the hop
+  normalisers live in the adapters. Built in a **subprocess** at boot when
+  missing or when the mirror's `meta.built_at` moved (a 3.4M-row scan in a
+  thread would hold the GIL), kept current by `mirror_refresh.apply_delta`
+  (`on_delta`). Only numbers a hop follows are stored. No file → `leis_for`
+  is `None` → `lei_checked: false`, never "no LEI"; several LEIs on one
+  number → `lei_candidates`, never a choice.
+- **The web page (Steps 2 and 3).** `lib/registerSearch.ts` +
+  `components/RegisterResults.tsx`: a name search streams the registers
+  beside GLEIF; rows with no LEI and no `lei_candidates` sit under GLEIF's
+  results, "On national registers (no LEI)", as links to `/?scheme=&id=`.
+  `lib/registerSubject.ts` is the one place the page tells a register subject
+  (`SCHEME:id`, carried in `streamingLei` where an LEI run carries the LEI)
+  from an LEI — never by the string's length. Offered: QuickCheck, FullCheck,
+  BackgroundCheck (`REGISTER_MODES`), exports, saved reports. Not offered,
+  said in `NO_LEI_SENTENCE`: watchlist, live share card, AI summary (also
+  securities, per-source retry, the GLEIF subsidiary network). The backend
+  takes `scheme` + `id` on `/saved-reports`, `/export`, `/export/pdf|markdown`;
+  a saved report keeps `SCHEME:id` in its `lei` column and serves `lei: null`
+  with `scheme`/`id`. Report wording reads `reporting/subject.py`. The
+  National ID tab's "check it on the register" sends `REG-<country>`;
+  `NO_REGISTER_CHECK` (CA, NL) is pinned by `test_register_reports.py`.
+
+## GLEIF reverse-lookup: local ID → LEI
+
+GLEIF supports querying by local identifier, which is the **inverse** of OpenCheck's normal
+flow (LEI → `registeredAs` → national adapter). This isn't needed for the core lookup path,
+but would enable a future "company number first" entry point where a user supplies a local
+registry number instead of a LEI.
+
+A local ID may appear in **three** different fields on the LEI record:
+
+| GLEIF field path | Filter parameter |
+|---|---|
+| `entity.registeredAs` | `filter[entity.registeredAs]=<id>` |
+| `registration.validatedAs` | `filter[registration.validatedAs]=<id>` |
+| `registration.otherValidationAuthorities.validatedAs` | `filter[registration.otherValidationAuthorities.validatedAs]=<id>` |
+
+The same entity can hold different local IDs across those fields (e.g. a national registry
+code vs. a tax authority code). To avoid false matches from coincidental ID collisions across
+registries, always add the RA code as a second filter:
+
+```
+https://api.gleif.org/api/v1/lei-records?filter[entity.registeredAs]=00102498&filter[entity.registeredAt]=RA000585
+```
+
+Each adapter in the RA table below has the correct RA code for this second filter.
+
+**Future use**: a "find by company number" entry flow would query all three filter endpoints
+(parallel requests, deduplicate by LEI), then hand the resolved LEI to the standard
+`/lookup-stream` flow. The RA codes table already has everything needed.
+
+**Autocompletions endpoint**: `https://api.gleif.org/api/v1/autocompletions?field=fulltext&q=<name>`
+searches across the entire LEI record (not just legalName). Likely a superset of the existing
+`filter[fulltext]` search used in `gleif.py`; worth evaluating if name search miss-rate is a problem.
+
+Reference: https://documenter.getpostman.com/view/7679680/SVYrrxuU?version=latest
+
+---

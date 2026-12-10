@@ -1,0 +1,124 @@
+# Development notes: ownership and mcp
+
+<!-- Moved from CLAUDE.md on 10 Dec 2026, unchanged. Where a section says "below" or "above", the section it means may now be in another file under docs/dev-notes/: CLAUDE.md lists every section title by file. -->
+
+## Integrated ownership along the path — context, never a signal (Phase 339)
+
+`opencheck/integrated_ownership.py` (statements in, a JSON payload out) on top
+of `ownership_math.py`, mirrored by `frontend/src/lib/integratedOwnership.ts` +
+`ownershipMath.ts`. Item B of the T-Rank research ticket; Stephen's five
+decisions on the Phase 339 ticket. Things that will be re-derived otherwise:
+
+- **Shareholding interests only** (decision 1). `votingRights`-only paths list
+  the party as `voting_rights_only` with no figure; roles and
+  `otherInfluenceOrControl` are not read. Phase 338's STATE_CONTROLLED still
+  falls back to a voting share — deliberately left as it is.
+- **Per source, never across sources.** The source key is
+  `source.opencheckSourceId`, else the description. Two sources reaching one
+  party give two figures, side by side. `EXCLUDED_SOURCES` (gleif,
+  bods_gleif, meip) and their legacy descriptions never contribute.
+- **Rows are canonical nodes.** Backend: `lookup_canon` (entity
+  `referent_groups`, people not merged). FullCheck: the `reconcileBods` remap,
+  passed up through `onNetworkChange`'s new fourth argument, so people merge
+  there on name + DOB. The subject is every statement carrying the LEI (or the
+  frozen `subject_ids` for a register-anchored run), collapsed to one node.
+- **Ended** = `bods.lifecycle.interest_ended` at `as_of`. An ended-only party
+  is `formerly`, no figure. `as_of` is frozen in the `integrated_ownership`
+  event; a saved report shows the frozen payload and reads no clock. Live
+  FullCheck recomputes with `todayIso()` as the network expands.
+- **Single-owner give-back** (added to `_solve`): a holding returning *into*
+  a lone owner from a company it holds is that owner's own share coming back,
+  so the target is divided by (1 − returned) — T-Rank 3.4 from C is 52.08%,
+  consistent with X's 16.67%. Groups (Phase 338) are unchanged.
+- **Where it shows:** the FullCheck "Integrated ownership" band and the
+  "Read as text" tree rows; one `commenting` annotation on OpenCheck's own
+  GLEIF entity statement — `annotation_target`: stamped `gleif` and published
+  by OpenCheck, else OpenCheck's first subject statement, never Open
+  Ownership's (folded in `fold_lookup_events`, after the listing; cites
+  T-Rank, `url` = `METHOD_URL`, target `/recordDetails` — never `/`, which
+  libcove rejects); the PDF/HTML/Markdown "Integrated ownership"
+  table (`report_rows`, 40 holders max); the MCP `integrated_ownership` block
+  on `opencheck_lookup` and `opencheck_export_bods` (25 holders max).
+- **Parity:** `frontend/src/lib/integratedOwnershipCases.json` is hand-written
+  and run by both `test_integrated_ownership_phase339.py` and
+  `integratedOwnership.test.ts`; `test_frontend_parity.py` compares the
+  excluded lists, the method/credit/status words and the reason words. The
+  TS port rounds half-to-even (`pyRound`) to match Python's `round`. On the
+  ASDA and Equinor production bundles the two give deep-equal payloads.
+- **Isolation:** `risk.py`, `verdict.py`, `signalstats.py` and `narrative/`
+  must not import the module (AST guard test). No threshold, no highlighting.
+
+## Question-shaped MCP tools: opencheck_owners and opencheck_ownership_map (Phase 340)
+
+`opencheck/owners.py` (pure, apart from the injected hop) + two tools in
+`mcp/server.py`. Item D of the T-Rank research ticket; Stephen's seven
+decisions on the Phase 340 ticket. Things that will be re-derived otherwise:
+
+- **Three lists, never "the beneficial owner".** `calculated_owners` reads the
+  Phase 339 `integrated_ownership` payload (per source, never added);
+  `declared_beneficial_owners` reads `beneficialOwnershipOrControl: true` on a
+  relationship *with the subject* only; `in_both` matches on the canonical node
+  from `party_canon` — `io.lookup_canon` for entities plus people who share a
+  register identifier (scheme + id). Never a name.
+- **Positions.** `above` when the figure's low end passes the rule;
+  `may_be_above` when the band straddles it, the high end is unknown, or no size
+  is stated (min is None). A band wholly below is left out. Voting-only and
+  formerly holders go to `listed_without_a_figure`.
+- **The rule** (`resolve_rule`): the subject jurisdiction's `bo_register`
+  regime in `bo_regimes.py` (exact subdivision first, then the country), its
+  operator kept even when the caller sets `threshold`; else ">= 25" with the
+  text saying no national rule is recorded. `rule="amlr"` forces ">=";
+  `rule="national"` with no regime is a 400, not a silent fallback.
+- **Depth** (`grow`): 1 = the lookup's reach; 2–3 run
+  `routers.expand._expand_one_layer` on each corporate owner at or above the
+  threshold **that has an LEI** (register-number hops are not followed — the
+  chain stop says "no LEI to follow"), anchored on the lookup canon id, at most
+  `MAX_HOPS` (10) per call, then recompute the integrated payload. A failed hop
+  is a `chain_stops` reason, never an exception. A `state` / `stateBody` entity
+  is the top of its chain, not a stop.
+- **The map** draws current ownership/control edges only (roles left out,
+  ended edges in the table only), one column per BFS distance from the subject
+  (`diagram._render(layer=…, view_w=…)` — the two keyword arguments are
+  Phase 340's; the default call is unchanged), at most `MAP_MAX_EDGES` (16),
+  each edge's last label line its source. MCP returns `[TextContent(json),
+  Image(svg, "svg+xml")]`; PNG would need a new rasteriser (decision 4: later).
+- Both tools are on the lookup tier in `mcp/guard.py`; extra hops are charged
+  to the shared lookup budget by `_lookup_impl` itself.
+- **Phase 341 — test through the protocol.** `opencheck_ownership_map` is
+  `@mcp.tool(structured_output=False)`: with a `list[...]` return type FastMCP
+  serialises structured content and cannot encode an `Image`, so every
+  production call failed while the direct-function tests passed. A tool that
+  returns content blocks must be tested with `mcp.call_tool(...)`, and must
+  declare no output schema (`test_the_map_tool_declares_no_output_schema`).
+- **Isolation:** risk, verdict, signalstats and narrative must not import
+  `owners` (AST guard in `test_owners_phase340.py`).
+- **Road test on UNILEVER PLC (15 Oct 2026, Notion "OpenCheck MCP ownership
+  map fixes").** The map drew three "Controls" edges into a widely held
+  company, none an owner. (1) **A GLEIF reporting exception is a filing, not
+  a party.** `bods/mapper.py::gleif_reporting_exception` reads back the
+  bridges `_gleif_exception_statements` writes (GLEIF source + the details
+  sentence — never another publisher's unknown party); the map lists them
+  under `reporting_exceptions`, direct and ultimate folded into one entry,
+  and says so in `summary`. `NON_PUBLIC` and its deprecated family (a parent
+  that exists and is withheld) are still drawn (Stephen) — once per company
+  and reason, the direct and ultimate bridges folded into one node, listed
+  under `undisclosed_parents` and said in `summary` (288 WHITESANDS UK
+  LIMITED drew two "Undisclosed parent" nodes until this was fixed). The BODS output is
+  unchanged — the bridges stay, as Phase 114 wants. (2) **An officer
+  appointment is a role wherever it is read.** A secretary/agent/
+  representative has no v0.4 role code, so the mappers type it
+  `otherInfluenceOrControl` (Phase 197) — which every edge classifier read as
+  control. Such an interest now carries the extension field
+  `opencheckOfficerPosition` (`bods/officer_roles.py`, the
+  `opencheckSourceId` precedent); `diagram.categorise` / `interest_label`
+  and `bodsGraph.ts`'s `categorise` (via `asCategorised`) / `interestLabel`
+  read it: category role, label the position ("Secretary"). A shareholding
+  the same party holds still decides the edge. Written by the OpenCorporates
+  officer path and the Companies House officer-appointments path; other
+  registers that type an officer `otherInfluenceOrControl` (Norway
+  INNH/REPR, Latvia liquidators, France service providers, Czechia) are
+  listed on the ticket, not yet marked. `_oc_match_position`'s regex
+  fallbacks now agree with the exact table (director →
+  `seniorManagingOfficial`, never `appointmentOfBoard`; secretary →
+  `otherInfluenceOrControl`). (3) Node names wrap onto two lines of 26
+  characters (`diagram.node_label_lines`), the full name kept as `<title>`.
