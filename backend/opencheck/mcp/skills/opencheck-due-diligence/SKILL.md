@@ -68,6 +68,8 @@ user to the published bulk datasets
 
 ## When the budget runs out
 
+Each answer from a tool that spends the budget carries `budget`: read
+`fresh_checks_left` and `next_check_frees_in_s` and pace a list by them.
 A 429 with `retry_after_s` means wait that many seconds, then retry once. A
 repeat of the same check within 15 minutes is free, so do not re-run a lookup
 to re-read it.

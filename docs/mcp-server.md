@@ -184,6 +184,15 @@ flight, costs nothing. A spent budget makes `opencheck_lookup` return
 free. `deepen_top` is clamped to 0–10. `opencheck_save_report` also counts
 against the per-address save quota (`OPENCHECK_SAVED_REPORTS_PER_IP`).
 
+Every answer from the eight tools that can spend the budget carries a
+`budget` block (the "Unhobbling agent harnesses" ticket, 10 Dec 2026), so an
+agent sees its limit before it meets it: `fresh_checks_left`,
+`fresh_checks_per_window` and `window_s` for the tightest window,
+`next_check_frees_in_s` (0 when nothing is charged) and
+`repeat_free_minutes`. Errors carry it too; `opencheck_ownership_map` puts it
+in its JSON block. It is left out when nothing is charged (rate limiting off,
+or no client), never stated as a limit that does not apply.
+
 ### What `opencheck_batch_lookup` returns (Phase 164)
 
 A thin loop over `opencheck_lookup`, never a second pipeline: each row is the

@@ -51,9 +51,9 @@ def test_max_tokens_has_headroom_over_the_measured_rosneft_output():
 
 def test_the_prompt_states_every_cap_with_its_value():
     out = SYSTEM_PROMPT[SYSTEM_PROMPT.index("OUTPUT"):]
-    assert f"AT MOST {SUMMARY_MAX_WORDS} words" in out
+    assert f"at most {SUMMARY_MAX_WORDS} words" in out
     assert f"{SUMMARY_MAX_CHARS} characters" in out
-    assert f"AT MOST {MAX_CLAIMS} claims" in out
+    assert f"at most {MAX_CLAIMS} claims" in out
     assert f"{MAX_LIMITATIONS} `limitations`" in out
     # Grouping instruction: many items of one kind are counted, not listed.
     assert "with a count" in out
@@ -72,7 +72,7 @@ def test_the_tool_schema_carries_the_same_caps():
 
 
 def test_prompt_version_was_bumped_for_the_caps():
-    assert PROMPT_VERSION == "2026-12-08-v11"
+    assert PROMPT_VERSION == "2026-12-10-v12"
     assert prompt_mod.PROMPT_VERSION == summarise_mod.PROMPT_VERSION
 
 
