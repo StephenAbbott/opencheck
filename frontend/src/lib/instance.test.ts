@@ -12,6 +12,7 @@ import {
   parseInstance,
   setInstance,
   sourceCount,
+  switchedOffSentence,
 } from "./instance";
 
 afterEach(() => setInstance(DEFAULT_INSTANCE));
@@ -72,5 +73,34 @@ describe("sourceCount", () => {
     expect(sourceCount()).toBe(FALLBACK_SOURCE_COUNT);
     setInstance(parseInstance(ACME));
     expect(sourceCount(getInstance())).toBe(85);
+  });
+});
+
+describe("switchedOffSentence", () => {
+  it("says nothing when every source runs", () => {
+    expect(switchedOffSentence(DEFAULT_INSTANCE)).toBeNull();
+  });
+
+  it("names the sources an instance switched off", () => {
+    const inst = parseInstance({
+      ...ACME,
+      sources_switched_off: [
+        { id: "kvk", name: "KvK" },
+        { id: "wikidata", name: "Wikidata" },
+        { id: "nz_companies" },
+        "junk",
+      ],
+    });
+    expect(inst.sources_switched_off.map((s) => s.name)).toEqual(["KvK", "Wikidata", "nz_companies"]);
+    expect(switchedOffSentence(inst)).toBe(
+      "Acme Data has switched off 3 sources that OpenCheck can read: KvK, Wikidata and nz_companies. Its reports never ask them.",
+    );
+  });
+
+  it("words a single source", () => {
+    const inst = parseInstance({ ...ACME, sources_switched_off: [{ id: "kvk", name: "KvK" }] });
+    expect(switchedOffSentence(inst)).toBe(
+      "Acme Data has switched off one source that OpenCheck can read: KvK. Its reports never ask it.",
+    );
   });
 });

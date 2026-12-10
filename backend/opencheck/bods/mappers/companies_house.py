@@ -6,6 +6,8 @@ re-exports every name defined here.
 
 from __future__ import annotations
 
+from ... import instance as _instance
+
 import hashlib
 import re
 from dataclasses import dataclass, field
@@ -279,7 +281,7 @@ def _rollup_ch_chains(
         # OpenCheck's assembly, not a Companies House filing.
         primary["source"]["type"] = ["thirdParty"]
         primary["source"]["assertedBy"] = [
-            {"name": "OpenCheck", "uri": "https://opencheck.world"}
+            _instance.party()
         ]
         annotate(
             primary,

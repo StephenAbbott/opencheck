@@ -11,8 +11,10 @@ Every credential, with what it unlocks and where to sign up, is in [API keys](ap
 | `OPENCHECK_WARM_CACHES_ON_START` | Phase 266. `false` skips the boot-time downloads (GEM CSVs, the GLEIF GEM↔LEI mapping, the bulk indexes); each source falls back to its lazy path. The test suite sets it. Default `true`. |
 | `OPENCHECK_PUBLIC_API_BASE` | Public origin of the API itself, used to build absolute `og:image` URLs on the `/share/{lei}` page (default `https://api.opencheck.world` — only override for non-production deployments). |
 | `OPENCHECK_FRONTEND_ORIGIN` | Public origin of the frontend, used as the `/share/{lei}` redirect target and `og:url` (default `https://opencheck.world`). Separate from `OPENCHECK_CORS_ORIGIN`, which is a CORS policy value and may legitimately be `*`. |
-| `OPENCHECK_INSTANCE_NAME` | The instance's name (default `OpenCheck`, which means opencheck.world itself). Any other name is used in the header, page titles, link previews, share cards and report titles, with "<name>, powered by OpenCheck" in the footer. See [run-your-own.md](run-your-own.md#naming). |
+| `OPENCHECK_INSTANCE_NAME` | The instance's name (default `OpenCheck`, which means opencheck.world itself). Any other name is used in the header, page titles, link previews, share cards and report titles, with "<name>, powered by OpenCheck" in the footer. See [run-your-own.md](run-your-own.md#naming). The name is also the BODS publisher. |
 | `OPENCHECK_BLOG` | `auto` (default: the blog is served on opencheck.world only), `on` or `off`. |
+| `OPENCHECK_SOURCES_ONLY` | Comma-separated source ids: run only these (GLEIF is always kept). Blank (default) runs every source. See [run-your-own.md](run-your-own.md#switching-sources-off). |
+| `OPENCHECK_SOURCES_OFF` | Comma-separated source ids to switch off. GLEIF cannot be; an unknown id stops the app at start-up. |
 | `COMPANIES_HOUSE_API_KEY` | UK Companies House API key (free; <https://developer.company-information.service.gov.uk/>). |
 | `INPI_USERNAME` | INPI (France) API username for the Registre National des Entreprises. |
 | `INPI_PASSWORD` | INPI (France) API password. |

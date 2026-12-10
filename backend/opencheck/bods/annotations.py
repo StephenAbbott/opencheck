@@ -43,6 +43,8 @@ two-hop code translation that discards the register's own vocabulary is.
 
 from __future__ import annotations
 
+from .. import instance as _instance
+
 import re
 from typing import Any, Iterable
 
@@ -51,7 +53,6 @@ MOTIVATIONS: frozenset[str] = frozenset(
     {"commenting", "correcting", "identifying", "linking", "transformation"}
 )
 
-_PUBLISHER = {"name": "OpenCheck", "uri": "https://opencheck.world"}
 
 
 def pointer(*parts: Any) -> str:
@@ -85,7 +86,7 @@ def transformation(
         "statementPointerTarget": target,
         "motivation": "transformation",
         "description": description,
-        "createdBy": dict(_PUBLISHER),
+        "createdBy": _instance.party(),
     }
     if transformed_content is not None:
         annotation["transformedContent"] = str(transformed_content)
@@ -111,7 +112,7 @@ def identifying(
         "statementPointerTarget": target,
         "motivation": "identifying",
         "description": description,
-        "createdBy": dict(_PUBLISHER),
+        "createdBy": _instance.party(),
     }
     if creation_date:
         annotation["creationDate"] = creation_date
@@ -132,7 +133,7 @@ def commenting(
         "statementPointerTarget": target,
         "motivation": "commenting",
         "description": description,
-        "createdBy": dict(_PUBLISHER),
+        "createdBy": _instance.party(),
     }
     if creation_date:
         annotation["creationDate"] = creation_date
@@ -152,7 +153,7 @@ def correcting(
         "statementPointerTarget": target,
         "motivation": "correcting",
         "description": description,
-        "createdBy": dict(_PUBLISHER),
+        "createdBy": _instance.party(),
     }
     if creation_date:
         annotation["creationDate"] = creation_date

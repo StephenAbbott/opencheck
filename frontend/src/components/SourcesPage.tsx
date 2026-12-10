@@ -34,6 +34,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useId, useState } from "react";
 
 import { fetchSourceHealth, type SourceInfo } from "../lib/api";
+import { switchedOffSentence, useInstance } from "../lib/instance";
 import {
   cardHealth,
   healthSummary,
@@ -79,6 +80,7 @@ export function SourcesPage({
   });
   const health = healthQuery.data;
   const summary = healthSummary(health);
+  const offSentence = switchedOffSentence(useInstance());
 
   return (
     <section aria-labelledby="sources-heading">
@@ -97,6 +99,9 @@ export function SourcesPage({
         the latest weekly health check. Some sources allow non-commercial use
         only; when you export, those terms travel with the data.
       </p>
+      {offSentence && (
+        <p className="text-oo-small leading-relaxed text-oo-ink mb-6 max-w-2xl">{offSentence}</p>
+      )}
 
       {summary && (
         <div className="bg-white border border-oo-rule rounded-oo px-5 py-3 mb-6 flex flex-wrap items-center gap-x-5 gap-y-2">

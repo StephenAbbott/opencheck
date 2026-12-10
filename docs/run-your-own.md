@@ -129,6 +129,35 @@ itself: its name, the powered-by line, which features are on and how many
 sources are registered. The homepage reads its source count from there, so
 adding or removing an adapter changes the figure without editing the page.
 
+Your instance's name is also the publisher of the BODS it writes:
+`publicationDetails.publisher.name` is your name, and the annotations your
+instance adds are created by your name, with your `OPENCHECK_FRONTEND_ORIGIN`
+as the address (none while that still says opencheck.world). The software
+version is still named in saved reports' `generator` field, because that is
+about the code.
+
+## Switching sources off
+
+Every source runs unless you say otherwise. Two settings, each a
+comma-separated list of source ids (the `id` of each entry on `GET /sources`
+of a default instance):
+
+- `OPENCHECK_SOURCES_OFF` switches the named sources off.
+- `OPENCHECK_SOURCES_ONLY` runs only the named sources. Leave it blank to run
+  them all.
+
+GLEIF anchors every lookup and cannot be switched off; `OPENCHECK_SOURCES_ONLY`
+always keeps it. An id no source has, or `gleif` in `OPENCHECK_SOURCES_OFF`,
+stops the instance at start-up rather than being ignored.
+
+A switched-off source is never asked: not in a lookup, a search, a register
+hop, the History tab or a person check. It is not listed on the Sources page
+or counted on the homepage, and `GET /instance` lists it under
+`sources_switched_off`. The Sources page names the sources you switched off,
+so a reader can tell "this instance does not ask that source" from "the
+source had nothing". Switching off a screen (OpenSanctions, for example)
+means your reports raise nothing from it: say so to your readers.
+
 ## Licences when you mix sources
 
 - **The code** is MIT. Keep the licence notice.

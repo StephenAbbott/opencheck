@@ -470,7 +470,9 @@ async def follow_up_withheld(
     targets = withheld_companies(records, subject_number)[:max(0, cap)]
     if not targets:
         return {}
-    adapter: Any = REGISTRY["nz_companies"]
+    adapter: Any = REGISTRY.get("nz_companies")
+    if adapter is None:  # switched off on this instance
+        return {}
     sem = sem or asyncio.Semaphore(_CONCURRENCY)
 
     async def _one(nzbn: str, rec: dict[str, Any]) -> tuple[str, dict[str, Any]]:
@@ -614,6 +616,10 @@ def summarise_person(
 # Public entry point
 # --------------------------------------------------------------------------- #
 
+#: Said when this instance runs without the NZ Companies Office source.
+SWITCHED_OFF_REASON = "New Zealand Companies Office switched off on this instance"
+
+
 async def assemble_associations(company_number: str) -> dict[str, Any]:
     """Build the associations view for a subject NZ company number."""
     number = (company_number or "").strip()
@@ -626,6 +632,9 @@ async def assemble_associations(company_number: str) -> dict[str, Any]:
     if not settings.allow_live or not key:
         return {"company_number": number, "available": False,
                 "reason": "Companies Entity Role Search not configured", "people": []}
+    if "nz_companies" not in REGISTRY:
+        return {"company_number": number, "available": False,
+                "reason": SWITCHED_OFF_REASON, "people": []}
 
     cache_key = f"{_CACHE_NS}/v2/{number}"
     cached = _cache.get_payload(cache_key, max_age_days=NZ_CACHE_MAX_AGE_DAYS)
@@ -636,7 +645,7 @@ async def assemble_associations(company_number: str) -> dict[str, Any]:
     # is not pinned by a public schema. Anything unexpected must degrade to
     # "unavailable", never bubble a 500 onto the results page.
     try:
-        adapter = REGISTRY["nz_companies"]
+        adapter = REGISTRY["nz_companies"]  # present: checked above
         bundle = await adapter.fetch(number, legal_name="")
         subject_number = str(bundle.get("nz_company_number") or number)
 
@@ -734,6 +743,8 @@ async def person_associations(company_number: str, name: str) -> dict[str, Any]:
     if not settings.allow_live or not key:
         return {**base, "available": False,
                 "reason": "Companies Entity Role Search not configured"}
+    if "nz_companies" not in REGISTRY:
+        return {**base, "available": False, "reason": SWITCHED_OFF_REASON}
 
     cache_key = f"{_CACHE_NS}/person-v2/{number}/{_holder_key(name)}"
     cached = _cache.get_payload(cache_key, max_age_days=NZ_CACHE_MAX_AGE_DAYS)
@@ -753,7 +764,7 @@ async def person_associations(company_number: str, name: str) -> dict[str, Any]:
                         "subject_name": whole[0].get("subject_name"), "person": p}
 
     try:
-        adapter: Any = REGISTRY["nz_companies"]  # NzCompaniesAdapter.fetch takes legal_name
+        adapter: Any = REGISTRY["nz_companies"]  # present: checked above
         bundle = await adapter.fetch(number, legal_name="")
         subject_number = str(bundle.get("nz_company_number") or number)
         rh = _find_holder(_collect_role_holders(bundle), name)

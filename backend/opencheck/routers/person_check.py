@@ -431,6 +431,17 @@ _EE_APPOINTMENTS_CAVEAT = (
 )
 
 
+def _ariregister_or_404() -> Any:
+    """The Estonian adapter, or a 404 when this instance switched it off."""
+    adapter = REGISTRY.get("ariregister")
+    if adapter is None:
+        raise HTTPException(
+            status_code=404,
+            detail="The Estonian e-Business Register is switched off on this instance.",
+        )
+    return adapter
+
+
 def _ee_person_appointments(person_hash: str) -> PersonAppointmentsResponse:
     """Every company the Estonian index lists the person on, keyed by the
     register's hash — current rows, the fields the register publishes, no
@@ -438,7 +449,7 @@ def _ee_person_appointments(person_hash: str) -> PersonAppointmentsResponse:
     from ..bods.mappers.estonia import EE_STATUS_LABELS, ee_person_role_label
     from ..sources import ariregister
 
-    adapter = REGISTRY["ariregister"]
+    adapter = _ariregister_or_404()
     if ariregister.parse_person_hash(person_hash) is None:
         raise HTTPException(status_code=400, detail="Not an Estonian register person key (a UUID).")
     found = ariregister.companies_for_hash(person_hash)
@@ -583,7 +594,7 @@ async def ee_legal_person_relations(code: str, country: str | None = "EST") -> L
     from ..sources import ariregister_relations as rel
     from ..sources import ariregister_rest as rik
 
-    adapter = REGISTRY["ariregister"]
+    adapter = _ariregister_or_404()
     try:
         code, country = rel.normalise(code, country)
     except rel.BadCode as exc:

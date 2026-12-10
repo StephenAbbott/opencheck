@@ -63,6 +63,8 @@ The access token travels in the query string, so every error goes through
 
 from __future__ import annotations
 
+from . import instance as _instance
+
 import asyncio
 import copy
 import logging
@@ -619,8 +621,8 @@ def _is_subject(stmt: dict[str, Any], lei: str) -> bool:
 
 
 def _published_by_opencheck(stmt: dict[str, Any]) -> bool:
-    publisher = (stmt.get("publicationDetails") or {}).get("publisher") or {}
-    return str(publisher.get("name") or "").startswith("OpenCheck")
+    # This instance's own statements, whatever it is called (instance.py).
+    return _instance.published_here(stmt)
 
 
 def own_gleif_target(bods: list[dict[str, Any]], lei: str | None) -> int | None:
@@ -704,7 +706,7 @@ def apply_to_bods(
             "Added by OpenCheck from LSEG PermID (CC-BY 4.0): the organisation's "
             "primary quote. Other listings of the same company are not shown."
         ),
-        "createdBy": {"name": "OpenCheck", "uri": "https://opencheck.world"},
+        "createdBy": _instance.party(),
     }
     if quote_url:
         ann["url"] = quote_url

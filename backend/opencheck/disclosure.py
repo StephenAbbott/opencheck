@@ -42,6 +42,8 @@ mapping from every channel to the values is ``docs/disclosure-status.md``.
 
 from __future__ import annotations
 
+from . import instance as _instance
+
 import copy
 from collections.abc import Iterable, Mapping
 from typing import Any
@@ -709,7 +711,7 @@ def apply_to_bods(
             "docs/disclosure-status.md for how each value maps to the BODS "
             "unspecifiedReason codelist."
         ),
-        "createdBy": {"name": "OpenCheck", "uri": "https://opencheck.world"},
+        "createdBy": _instance.party(),
     }
     if payload and payload.get("as_of"):
         ann["creationDate"] = payload["as_of"]

@@ -156,10 +156,32 @@ _Numbers = tuple[
 _NUMBERS_LEN = 11
 
 
+#: The source behind each position of :data:`_Numbers` (``None``: not a
+#: source — the legal name, and the SIREN, which BODACC and the JOAFE read
+#: too; Sirene's own read is gated where it is made).
+_NUMBER_SOURCES: tuple[str | None, ...] = (
+    "companies_house", "nz_companies", "ariregister", "cvr_denmark", "ny_dos",
+    "ur_latvia", "ica_israel", None, None, "ct_sots", "nta_japan",
+)
+
+
 def _unpack(numbers: tuple) -> _Numbers:
-    """A registration tuple padded with ``None`` to the current length."""
+    """A registration tuple padded with ``None`` to the current length, with
+    the number of any register this instance switched off removed — the
+    History tab never reads a source ``OPENCHECK_SOURCES_OFF`` names."""
+    from ..sources import REGISTRY
+
     padded = tuple(numbers) + (None,) * (_NUMBERS_LEN - len(numbers))
-    return padded[:_NUMBERS_LEN]  # type: ignore[return-value]
+    return tuple(  # type: ignore[return-value]
+        None if sid is not None and sid not in REGISTRY else value
+        for value, sid in zip(padded[:_NUMBERS_LEN], _NUMBER_SOURCES)
+    )
+
+
+def _registry() -> Any:
+    from ..sources import REGISTRY
+
+    return REGISTRY
 
 
 async def _gleif_registration(client: httpx.AsyncClient, lei: str) -> _Numbers:
@@ -616,7 +638,7 @@ async def fetch_timeline(lei: str) -> Timeline:
     # INSEE throttle). Gated on the key: without one the source answers a
     # stub. Best-effort; never sinks the timeline.
     fr_events = []
-    if fr_siren and settings.insee_sirene_api_key:
+    if fr_siren and settings.insee_sirene_api_key and "sirene" in _registry():
         try:
             from ..sources import REGISTRY
             from ..sources.sirene import SireneAdapter

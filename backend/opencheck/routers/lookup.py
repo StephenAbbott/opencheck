@@ -1166,7 +1166,11 @@ def _name_screen_can_run() -> bool:
     failure mode this whole applicability idea exists to prevent.
     """
     settings = get_settings()
-    return bool(settings.allow_live and settings.opensanctions_api_key)
+    # A switched-off EveryPolitician (OPENCHECK_SOURCES_OFF) is never announced.
+    return bool(
+        settings.allow_live and settings.opensanctions_api_key
+        and "everypolitician" in REGISTRY
+    )
 
 
 def _offline_index_covers(adapter: Any, lei: str) -> bool:
@@ -1245,13 +1249,16 @@ def _dispatch(ctx: _LookupCtx, only: str | None = None) -> list[tuple[str, Any]]
             tasks.append((spec.source_id, adapter.fetch(local_id, legal_name=ctx.legal_name)))
         else:
             tasks.append((spec.source_id, adapter.fetch(local_id)))
-    if ctx.ocid and _want("opencorporates"):
-        oc_adapter = REGISTRY["opencorporates"]
+    oc_adapter = REGISTRY.get("opencorporates")
+    if ctx.ocid and oc_adapter is not None and _want("opencorporates"):
         tasks.append(("opencorporates", oc_adapter.fetch(
             ctx.ocid, **_legal_name_kwargs(oc_adapter, ctx.legal_name)
         )))
-    if ctx.qid and _want("wikidata"):
-        tasks.append(("wikidata", REGISTRY["wikidata"].fetch(ctx.qid)))
+    wd_adapter = REGISTRY.get("wikidata")
+    if wd_adapter is None:
+        pass  # switched off on this instance (OPENCHECK_SOURCES_OFF)
+    elif ctx.qid and _want("wikidata"):
+        tasks.append(("wikidata", wd_adapter.fetch(ctx.qid)))
     elif ctx.qid_error is not None and _want("wikidata"):
         # Phase 244: the QID lookup itself failed. Wikidata is applicable —
         # we asked and it did not answer — so it is dispatched as a task that
@@ -2056,8 +2063,8 @@ async def _resolve_ctx(lei: str) -> tuple[_LookupCtx, dict[str, Any]]:
     if ctx.ocid:
         ctx.derived["ocid"] = ctx.ocid
 
-    wikidata_adapter = REGISTRY["wikidata"]
-    if hasattr(wikidata_adapter, "find_qid_by_lei"):
+    wikidata_adapter = REGISTRY.get("wikidata")  # None when switched off
+    if wikidata_adapter is not None and hasattr(wikidata_adapter, "find_qid_by_lei"):
         # Phase 244: the QID is optional enrichment, so a slow or failing
         # Wikidata Query Service must never fail the lookup. Unguarded, a WDQS
         # ReadTimeout escaped the pipeline and every fresh /lookup answered

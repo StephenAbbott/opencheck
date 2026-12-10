@@ -41,6 +41,8 @@ report replays the figures that were true on the day it ran.
 
 from __future__ import annotations
 
+from . import instance as _instance
+
 from collections.abc import Callable, Iterable, Mapping
 from typing import Any
 
@@ -481,8 +483,8 @@ def holder_line(h: Mapping[str, Any]) -> str:
 
 
 def _published_by_opencheck(statement: Mapping[str, Any]) -> bool:
-    publisher = (statement.get("publicationDetails") or {}).get("publisher") or {}
-    return str(publisher.get("name") or "").startswith("OpenCheck")
+    # This instance's own statements, whatever it is called (instance.py).
+    return _instance.published_here(statement)
 
 
 def annotation_target(
@@ -541,7 +543,7 @@ def apply_to_bods(
             + f"{METHOD_DESCRIPTION} {METHOD_CREDIT}"
         ),
         "url": METHOD_URL,
-        "createdBy": {"name": "OpenCheck", "uri": "https://opencheck.world"},
+        "createdBy": _instance.party(),
     }
     if (payload or {}).get("as_of"):
         ann["creationDate"] = payload["as_of"]  # type: ignore[index]

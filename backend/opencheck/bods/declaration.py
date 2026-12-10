@@ -59,6 +59,8 @@ first in a bundle lacking the subject's own statement.
 
 from __future__ import annotations
 
+from .. import instance as _instance
+
 import copy
 import logging
 from collections.abc import Iterable, Mapping
@@ -89,8 +91,8 @@ def _record_id(stmt: dict[str, Any]) -> str | None:
 
 
 def _published_by_opencheck(stmt: dict[str, Any]) -> bool:
-    publisher = (stmt.get("publicationDetails") or {}).get("publisher") or {}
-    return str(publisher.get("name") or "").startswith("OpenCheck")
+    # This instance's own statements, whatever it is called (instance.py).
+    return _instance.published_here(stmt)
 
 
 def _source_key(stmt: dict[str, Any]) -> str | None:

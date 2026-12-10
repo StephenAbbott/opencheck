@@ -838,9 +838,23 @@ the form. Things that will be re-derived otherwise:
   analytics. A new page or list that links `/blog` checks `blog_enabled()`.
 - **The homepage source count is `GET /instance` → `source_count`**, with
   `FALLBACK_SOURCE_COUNT` until it answers.
-- Not yet: switching individual sources off (a second Step 2 PR —
-  `REGISTRY["x"]` is indexed directly in several modules), and the BODS
-  publisher name (a decision for Stephen).
+- **Switching sources off** (`OPENCHECK_SOURCES_ONLY` / `OPENCHECK_SOURCES_OFF`,
+  `sources.select_sources`). `REGISTRY` holds only the sources this instance
+  runs; `ALL_SOURCES` holds every adapter, and `SWITCHED_OFF` the difference
+  (named on `GET /instance` and on the Sources page). Everything that reads
+  the registry leaves a switched-off source out by construction. **Read a
+  source with `REGISTRY.get(id)` and handle `None`**; `REGISTRY[id]` is safe
+  for GLEIF only (`REQUIRED_SOURCES`). The History tab drops a switched-off
+  register's number in `timeline.service._unpack` (`_NUMBER_SOURCES`). An
+  unknown id or `gleif` switched off stops the app at start-up. A test of a
+  switched-off instance runs in a subprocess (`test_instance_sources.py`):
+  the registry is read at import.
+- **The BODS publisher is the instance** (Stephen, 10 Dec 2026):
+  `instance.publisher()` for `publicationDetails.publisher`, `instance.party()`
+  for `createdBy` / `assertedBy` (a named instance's uri is its own
+  `OPENCHECK_FRONTEND_ORIGIN`, never opencheck.world). "Is this one of ours,
+  not Open Ownership's or the OECD's" is `instance.published_here(stmt)` —
+  never `publisher.name.startswith("OpenCheck")` again.
 
 ## The blog is Markdown files served by the backend (the blog ticket, 20 Nov 2026)
 
