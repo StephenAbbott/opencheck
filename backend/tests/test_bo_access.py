@@ -73,9 +73,10 @@ def test_null_date_is_restricted() -> None:
 
 
 def test_missing_access_url_is_none_not_error() -> None:
-    # Croatia's row carries no source link — the notice still renders, without
-    # a link. (Slovakia was the example until its row gained a source.)
-    n = notice_for("HR", date(2026, 10, 1))
+    # Bulgaria's row carries no source link — the notice still renders, without
+    # a link. (Slovakia, then Croatia, were the example until Slovakia's row
+    # gained a source and Croatia's register was found public with a login.)
+    n = notice_for("BG", date(2026, 10, 1))
     assert n is not None and n.status == "restricted"
     assert n.access_url is None
 
