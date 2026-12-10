@@ -1357,17 +1357,23 @@ _PAGE_CSS = """
 """
 
 
+def _analytics_endpoint() -> str:
+    from .instance import analytics_endpoint
+
+    return analytics_endpoint()
+
+
 def _goatcounter_snippet(bucket: str) -> str:
     """The GoatCounter loader for server-rendered pages (Phase 89).
 
     ``bucket`` overrides the recorded path (``/entity``, ``/browse``) so no
     LEI, slug or country code ever reaches analytics — the same privacy
     contract as the SPA's ``canonicalPath`` (frontend/src/lib/analytics.ts).
-    Disabled when ``OPENCHECK_GOATCOUNTER_ENDPOINT`` is set to empty.
+    Disabled when ``OPENCHECK_GOATCOUNTER_ENDPOINT`` is set to empty, and on
+    any instance not called OpenCheck while it names opencheck.world's site
+    (``instance.analytics_endpoint``).
     """
-    from .config import get_settings
-
-    endpoint = (get_settings().goatcounter_endpoint or "").strip()
+    endpoint = _analytics_endpoint()
     if not endpoint:
         return ""
     return (
@@ -1431,15 +1437,13 @@ def _header_html(frontend: str) -> str:
 
 
 def _footer_html(frontend: str, built: str | None) -> str:
-    from .config import get_settings
-
     built_note = f" Reference data refreshed {html.escape(ui_date(built))}." if built else ""
     # Privacy note only when analytics is actually on (Phase 89).
     privacy = (
         "<p>Privacy: visits are counted without cookies or fingerprinting via "
         '<a href="https://www.goatcounter.com/">GoatCounter</a>; no entity '
         "identifiers or query strings are recorded.</p>"
-        if (get_settings().goatcounter_endpoint or "").strip()
+        if _analytics_endpoint()
         else ""
     )
     return (

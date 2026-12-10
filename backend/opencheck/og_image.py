@@ -215,9 +215,9 @@ def card_alt_text(
 
     if signals is None:
         return (
-            f"OpenCheck shareable card for {subject}, LEI {lei}. "
+            f"{_brand()} shareable card for {subject}, LEI {lei}. "
             f"Invites the viewer to run a live check across "
-            f"{_source_count()} open sources at opencheck.world."
+            f"{_source_count()} open sources at {_host()}."
         )
 
     counted = tally(signals)
@@ -229,7 +229,7 @@ def card_alt_text(
             else ""
         )
         return (
-            f"OpenCheck shareable card for {subject}, LEI {lei}, "
+            f"{_brand()} shareable card for {subject}, LEI {lei}, "
             f"showing no risk signals found{leads}."
         )
 
@@ -244,9 +244,9 @@ def card_alt_text(
     tail = f", and {more} more" if more > 0 else ""
     plural = "s" if len(codes) != 1 else ""
     return (
-        f"OpenCheck shareable card for {subject}, LEI {lei}, showing "
+        f"{_brand()} shareable card for {subject}, LEI {lei}, showing "
         f"{len(codes)} risk signal{plural} found: {named}{tail}. "
-        f"Prompts the viewer to visit opencheck.world for details."
+        f"Prompts the viewer to visit {_host()} for details."
     )
 
 
@@ -254,9 +254,23 @@ def _saved_alt(subject: str, lei: str, signals: list[dict[str, Any]], saved_at: 
     codes = tally(signals).risk_codes
     plural = "s" if len(codes) != 1 else ""
     return (
-        f"OpenCheck card for a saved report on {subject}, LEI {lei}, saved {ui_date(saved_at)}, "
+        f"{_brand()} card for a saved report on {subject}, LEI {lei}, saved {ui_date(saved_at)}, "
         f"showing {len(codes)} risk signal{plural} found in that check."
     )
+
+
+def _brand() -> str:
+    """The instance's name (``instance.name()``); "OpenCheck" by default."""
+    from . import instance
+
+    return instance.name()
+
+
+def _host() -> str:
+    """The instance's address, printed where the card says where to go."""
+    from . import instance
+
+    return instance.site_host()
 
 
 def _source_count() -> int:
@@ -358,9 +372,14 @@ def render_share_card(
     # ── Left panel ──────────────────────────────────────────────────────
     _draw_logo(draw, 70 * s, 56 * s, 0.4 * s)
     wx = (70 + 60) * s
-    draw.text((wx, 62 * s), "Open", font=f_word, fill=_NAVY)
-    wx += draw.textlength("Open", font=f_word)
-    draw.text((wx, 62 * s), "Check", font=f_word, fill=_CHECK_BLUE)
+    if _brand() == "OpenCheck":
+        draw.text((wx, 62 * s), "Open", font=f_word, fill=_NAVY)
+        wx += draw.textlength("Open", font=f_word)
+        draw.text((wx, 62 * s), "Check", font=f_word, fill=_CHECK_BLUE)
+    else:
+        # A provider's own instance (Step 2 of "OpenCheck Out") shows its
+        # own name, in one colour, never OpenCheck's two-tone mark.
+        draw.text((wx, 62 * s), _brand(), font=f_word, fill=_NAVY)
 
     # A name the bundled face cannot draw (Greek, most notably) is replaced
     # with a Latin form rather than rendered as .notdef boxes — see
@@ -396,12 +415,12 @@ def render_share_card(
         [
             ("Saved report · ", f_cta_b, _INK),
             (f"{ui_date(saved_at)} · ", f_cta, _INK),
-            ("opencheck.world", f_cta_b, _INDIGO),
+            (_host(), f_cta_b, _INDIGO),
         ]
         if saved_at is not None
         else [
             ("Visit ", f_cta, _INK),
-            ("opencheck.world", f_cta_b, _INDIGO),
+            (_host(), f_cta_b, _INDIGO),
             (" for more details", f_cta, _INK),
         ]
     )
@@ -492,7 +511,7 @@ def render_share_card(
 
         remaining = total - len(chips)
         if remaining > 0:
-            draw.text((px, cy + 4 * s), f"+ {remaining} more on opencheck.world",
+            draw.text((px, cy + 4 * s), f"+ {remaining} more on {_host()}",
                       font=f_more, fill=_LAVENDER)
         elif total == 0:
             draw.text((px, 250 * s), "No risk signals surfaced",

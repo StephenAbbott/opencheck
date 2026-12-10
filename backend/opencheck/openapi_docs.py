@@ -379,6 +379,11 @@ OPERATIONS: dict[tuple[str, str], tuple[str, str, str]] = {
         "`latest.jsonl.gz` and `latest.csv` redirect to the newest day held.",
     ),
     # Catalogue
+    ("get", "/instance"): (
+        "Catalogue", "About this instance",
+        "Who runs this copy of OpenCheck: its name, the \"powered by OpenCheck\" line for a copy "
+        "run by someone else, which features it switches on, and how many sources it registers.",
+    ),
     ("get", "/sources"): (
         "Catalogue", "List the sources",
         "Every source OpenCheck reads: what it covers, its licence and attribution, whether it needs "

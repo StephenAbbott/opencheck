@@ -42,6 +42,7 @@ from . import __version__, memwatch
 from .config import get_settings
 from .lookup_budget import ClientScopeMiddleware
 from .openapi_docs import build_openapi
+from .instance import InstanceBrandMiddleware
 from .static_cache import DownloadNoStoreMiddleware, spa_cache_control
 from .ratelimit import limiter, rate_limit_exceeded_handler
 from .secret_scrub import safe_message
@@ -962,6 +963,12 @@ app.add_middleware(ClientScopeMiddleware)
 # Cache-Control is no-store, so Render's edge cache never keeps an export
 # (static_cache.py). Pure ASGI, like the one above.
 app.add_middleware(DownloadNoStoreMiddleware)
+
+# A copy of OpenCheck run by someone else carries its own name in the site's
+# brand places (titles, og:site_name, the server pages' header) — rewritten
+# on the way out of every HTML response (opencheck/instance.py). Pure ASGI;
+# on the reference instance it passes everything through.
+app.add_middleware(InstanceBrandMiddleware)
 
 app.include_router(health.router)
 app.include_router(register_search_router.router)

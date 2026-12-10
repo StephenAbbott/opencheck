@@ -47,6 +47,7 @@ const backendTarget: string =
 const proxyRoutes: Record<string, { target: string; changeOrigin: boolean }> = {
   "/lookup":          { target: backendTarget, changeOrigin: true },
   "/sources":         { target: backendTarget, changeOrigin: true },
+  "/instance":        { target: backendTarget, changeOrigin: true },
   "/source-health":   { target: backendTarget, changeOrigin: true },
   "/field-sources":   { target: backendTarget, changeOrigin: true },
   "/search":          { target: backendTarget, changeOrigin: true },

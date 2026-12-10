@@ -82,6 +82,7 @@ import {
   setSubjectParams,
   subjectFromSearch,
 } from "./lib/registerSubject";
+import { brandTitle, sourceCount, useInstance } from "./lib/instance";
 
 // FullCheck (enhanced due diligence) view — lazy so Cytoscape/graph code only
 // loads when a user switches into FullCheck mode. Phase 331: every lazy part
@@ -152,6 +153,7 @@ function personReportFromSearch(
  */
 
 export default function App() {
+  const instance = useInstance();
   // The search panel's fields and its two GLEIF searches (Phase 246: a hook,
   // because the header, the homepage and `resetToHome` read them too).
   const search = useSearchForm();
@@ -298,13 +300,13 @@ export default function App() {
       // /entity pages' exact "NAME OF SUBJECT - OpenCheck" template from the
       // SEO ticket. Other modes append a segment (Phase 122) so restored
       // tabs are distinguishable.
-      document.title = savedReport
+      document.title = brandTitle(savedReport
         ? `Saved report: ${documentTitleFor(mode, legalName)}`
-        : documentTitleFor(mode, legalName);
+        : documentTitleFor(mode, legalName), instance);
     } else {
-      document.title = view === "main" ? "OpenCheck" : VIEW_DOCUMENT_TITLES[view];
+      document.title = brandTitle(view === "main" ? "OpenCheck" : VIEW_DOCUMENT_TITLES[view], instance);
     }
-  }, [legalName, view, mode, savedReport]);
+  }, [legalName, view, mode, savedReport, instance]);
 
   // Focus management — move focus to #main-content on view changes so keyboard
   // and screen reader users are oriented to the new page content (WCAG 2.4.3).
@@ -1185,7 +1187,7 @@ export default function App() {
             See who owns and controls <span className="text-oo-blue">3.4 million</span> companies, starting from a single ID
           </HeroHeading>
           <p className="text-oo-body text-oo-muted mt-2">
-            With a Legal Entity Identifier (LEI), OpenCheck joins open data from 83 sources into one ownership graph and names the source behind every finding
+            With a Legal Entity Identifier (LEI), OpenCheck joins open data from {sourceCount(instance)} sources into one ownership graph and names the source behind every finding
           </p>
         </div>
         )}

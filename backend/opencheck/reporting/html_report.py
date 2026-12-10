@@ -1081,9 +1081,12 @@ def build_report_html(
     bods = report.get("bods") or []
     subject = _subject_entity(bods, subject_id(report))
     name = report.get("legal_name") or (subject and _name(subject)) or "Unknown entity"
-    title = f"OpenCheck due-diligence report — {name}"
+    from ..instance import name as instance_name
+
+    site = instance_name()
+    title = f"{site} due-diligence report — {name}"
     if saved:
-        title = f"OpenCheck saved report — {name}"
+        title = f"{site} saved report — {name}"
     return (
         "<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"utf-8\"/>"
         f"<title>{escape(title)}</title><style>{_CSS}{_saved_page_css(saved)}</style></head><body>"

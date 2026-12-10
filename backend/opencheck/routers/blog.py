@@ -10,13 +10,22 @@ from __future__ import annotations
 
 import hashlib
 
-from fastapi import APIRouter, Request, Response
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
 
 from .. import blog
 from ..config import get_settings
 
-router = APIRouter(tags=["blog"])
+def _require_blog() -> None:
+    """The blog is Stephen's: served under the name OpenCheck only, unless
+    an instance switches it on (``OPENCHECK_BLOG``, opencheck/instance.py)."""
+    from ..instance import blog_enabled
+
+    if not blog_enabled():
+        raise HTTPException(status_code=404, detail="This instance has no blog.")
+
+
+router = APIRouter(tags=["blog"], dependencies=[Depends(_require_blog)])
 
 _CACHE = "public, max-age=3600, stale-while-revalidate=86400"
 _MEDIA_CACHE = "public, max-age=604800"

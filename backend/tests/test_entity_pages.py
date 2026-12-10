@@ -639,3 +639,23 @@ def test_country_in_text_takes_the_article_from_the_reviewed_list() -> None:
     assert ep.country_in_text("FR") == "France"
     assert ep.country_name("GB") == "United Kingdom"
     assert ep.country_in_text(None) is None
+
+
+def test_a_named_instance_rebrands_the_page_and_counts_nothing(
+    db_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A copy run by someone else carries its own name in the title, the
+    site name and the header, and never counts on opencheck.world's
+    GoatCounter site (the instance-settings ticket)."""
+    monkeypatch.setenv("OPENCHECK_ENTITY_PAGES_DB_FILE", str(db_path))
+    monkeypatch.setenv("OPENCHECK_INSTANCE_NAME", "Acme Data")
+    get_settings.cache_clear()
+    try:
+        body = TestClient(app).get(f"/entity/{ACME_LEI}-acme-widgets-sons-ltd").text
+    finally:
+        get_settings.cache_clear()
+    assert "- Acme Data</title>" in body
+    assert '<meta property="og:site_name" content="Acme Data">' in body
+    assert "Acme Data, powered by OpenCheck" in body
+    assert "goatcounter" not in body
+    assert "cookies or fingerprinting" not in body

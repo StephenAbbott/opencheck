@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { View } from "../lib/views";
 import { BLOG_PATH, NAV_ITEMS } from "../lib/views";
 import { OpenCheckIcon } from "./icons";
+import { useInstance, type InstanceSettings } from "../lib/instance";
 
 /*
  * The site's chrome — the header banner (logo, nav, the constant search
@@ -10,6 +11,18 @@ import { OpenCheckIcon } from "./icons";
  * submitted text through `onSearch` and decides what it is (a pasted LEI runs
  * the lookup, anything else is a company-name search).
  */
+
+/** The wordmark: OpenCheck's two-tone mark on the reference instance, the
+ *  instance's own name, in one colour, on any other (Step 2 of "OpenCheck
+ *  Out": a reuser does not call its instance OpenCheck). */
+function Wordmark({ instance, accent }: { instance: InstanceSettings; accent: string }) {
+  if (!instance.reference) return <>{instance.name}</>;
+  return (
+    <>
+      Open<span className={accent}>Check</span>
+    </>
+  );
+}
 
 export function SiteHeader({
   view,
@@ -31,6 +44,7 @@ export function SiteHeader({
   /** The header field's own value, kept apart from the name-search panel's
    *  so typing in one does not rewrite the other under the reader. */
   const [headerQuery, setHeaderQuery] = useState("");
+  const instance = useInstance();
   function submit(e: React.FormEvent) {
     e.preventDefault();
     const q = headerQuery.trim();
@@ -74,12 +88,12 @@ export function SiteHeader({
               <button
                 type="button"
                 onClick={onHome}
-                aria-label="OpenCheck — back to homepage"
+                aria-label={`${instance.name} — back to homepage`}
                 className="flex items-center gap-2 sm:gap-2.5 hover:opacity-80 transition-opacity text-left"
               >
                 <OpenCheckIcon className="h-6 sm:h-7 w-auto flex-shrink-0" />
                 <span className="font-head font-bold text-white leading-tight text-lg sm:text-xl">
-                  Open<span className="text-oo-mark-line">Check</span>
+                  <Wordmark instance={instance} accent="text-oo-mark-line" />
                 </span>
               </button>
             <nav aria-label="Site navigation" className="flex flex-wrap items-center gap-x-2.5 sm:gap-x-5">
@@ -124,12 +138,14 @@ export function SiteHeader({
                   Hidden below sm: a fourth word does not fit beside the mark
                   and search icon at 360px (the Phase 251 one-row header);
                   phones reach the blog from the footer. */}
-              <a
-                href={BLOG_PATH}
-                className="hidden sm:inline-flex min-h-[44px] items-center text-oo-small text-white/80 hover:text-white transition-colors"
-              >
-                Blog
-              </a>
+              {instance.features.blog && (
+                <a
+                  href={BLOG_PATH}
+                  className="hidden sm:inline-flex min-h-[44px] items-center text-oo-small text-white/80 hover:text-white transition-colors"
+                >
+                  Blog
+                </a>
+              )}
             </nav>
             </div>
             {/* The constant search field. On a report page the tabbed panel is
@@ -194,6 +210,7 @@ export function SiteHeader({
 }
 
 export function SiteFooter({ onNavigate }: { onNavigate: (v: View) => void }) {
+  const instance = useInstance();
   return (
     <>
       {/* GODIN ribbon — permanent attribution banner. */}
@@ -256,8 +273,18 @@ export function SiteFooter({ onNavigate }: { onNavigate: (v: View) => void }) {
             {/* Left: brand + tagline */}
             <div>
               <div className="font-head font-bold text-oo-lead text-oo-ink">
-                Open<span className="text-oo-blue">Check</span>
+                <Wordmark instance={instance} accent="text-oo-blue" />
               </div>
+              {instance.powered_by && (
+                <p className="mt-1 text-oo-meta text-oo-muted">
+                  <a
+                    href={instance.project_url}
+                    className="underline underline-offset-2 hover:text-oo-ink"
+                  >
+                    {instance.powered_by}
+                  </a>
+                </p>
+              )}
               <p className="mt-2 text-oo-meta text-oo-muted leading-relaxed max-w-[220px]">
                 See who owns and controls a company, from open data.
               </p>
@@ -325,12 +352,14 @@ export function SiteFooter({ onNavigate }: { onNavigate: (v: View) => void }) {
                 >
                   Features
                 </a>
-                <a
-                  href={BLOG_PATH}
-                  className="block font-mono text-oo-meta text-oo-blue hover:text-oo-burst mb-2"
-                >
-                  Blog
-                </a>
+                {instance.features.blog && (
+                  <a
+                    href={BLOG_PATH}
+                    className="block font-mono text-oo-meta text-oo-blue hover:text-oo-burst mb-2"
+                  >
+                    Blog
+                  </a>
+                )}
                 <a
                   href="/about"
                   onClick={(e) => { e.preventDefault(); onNavigate("behind"); }}

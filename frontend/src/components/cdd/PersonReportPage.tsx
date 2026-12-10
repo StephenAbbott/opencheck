@@ -15,6 +15,7 @@
 import { useEffect, useState } from "react";
 import { personCheck, type PersonCheckResponse } from "../../lib/api";
 import { CheckResult } from "./BackgroundCheckPanel";
+import { brandTitle } from "../../lib/instance";
 
 type ReportState =
   | { status: "loading" }
@@ -52,9 +53,9 @@ export default function PersonReportPage({
   useEffect(run, [name, birthYear]);
 
   useEffect(() => {
-    document.title = `${name} — Person report — OpenCheck`;
+    document.title = brandTitle(`${name} — Person report — OpenCheck`);
     return () => {
-      document.title = "OpenCheck";
+      document.title = brandTitle("OpenCheck");
     };
   }, [name]);
 

@@ -122,6 +122,16 @@ async def psc_graph_stats() -> JSONResponse:
     return JSONResponse(psc_graph.summary(), headers={"Cache-Control": "no-store"})
 
 
+@router.get("/instance")
+async def instance_info() -> dict[str, object]:
+    """Who runs this copy of OpenCheck: its name, the "powered by" line for a
+    copy run by someone else, what it switches on, and how many sources it
+    registers. The site reads it at load (``frontend/src/lib/instance.ts``)."""
+    from .. import instance
+
+    return instance.describe()
+
+
 @router.get("/sources", response_model=SourcesResponse)
 async def sources() -> SourcesResponse:
     # Attach the computed EU/EEA beneficial ownership access notice per register.
