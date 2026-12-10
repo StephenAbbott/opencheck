@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 724** — Providers running their own instance can now add sources as an installable package, found through an entry point, without editing OpenCheck.
+**Latest: Phase 725** — Twenty EU knowability rows were corrected after checking Kyckr's guide to EU beneficial ownership registers against official sources, including Poland's still-public CRBR and new legitimate-interest routes in Spain and Hungary.
 
 → [Full development history](docs/status.md)
 
