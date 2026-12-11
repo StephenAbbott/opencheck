@@ -60,10 +60,29 @@ def test_the_delta_writes_the_days_bods_file_beside_the_store(env: Path, tmp_pat
                 assert ref in records
     # No child edges: each statement here is the LEI's own, or a parent's.
     assert all(s["source"]["opencheckSourceId"] == "gleif" for s in statements)
-    # Rebuilt whole: the same delta again gives the same bytes.
-    before = path.read_bytes()
+    # Rebuilt whole: the same delta again gives the same statements. Only
+    # ``source.retrievedAt`` may move: it is the store's ``refreshed_at``, the
+    # wall-clock moment the delta was applied, so a second apply that lands in
+    # the next second stamps a later time (this compared bytes and failed
+    # whenever the two applies straddled a second).
+    def _without_retrieval(statements: list[dict]) -> list[dict]:
+        out = []
+        for stmt in statements:
+            stmt = json.loads(json.dumps(stmt))
+            stmt["source"].pop("retrievedAt", None)
+            out.append(stmt)
+        return out
+
+    before = _read(path)
     mr.apply_delta(env, _delta_publish(tmp_path, PUBLISH), "LastDay")
-    assert path.read_bytes() == before
+    after = _read(path)
+    assert _without_retrieval(after) == _without_retrieval(before)
+    assert all(s["source"].get("retrievedAt") for s in after)
+    # And the writer itself is byte-stable (gzip mtime=0, sorted keys).
+    dcf.write_atomic(path, after)
+    first = path.read_bytes()
+    dcf.write_atomic(path, after)
+    assert path.read_bytes() == first
 
 
 def test_the_file_and_csv_routes(env: Path, tmp_path: Path) -> None:  # noqa: F811
