@@ -16,6 +16,20 @@ via an `application/mcp-server+json` entry in
 | Transport | streamable HTTP, stateless |
 | Protocol revisions | 2026-07-28, and 2025-11-25 for clients that use the old `initialize` handshake |
 
+**Adding it to Claude.** In claude.ai, add the endpoint as a custom connector
+(Settings → Connectors). From Claude Code (v2.1.330 or later, signed in with
+claude.ai on a paid plan), one line does the same and the connector then works
+in both claude.ai and Claude Code:
+
+```bash
+claude mcp add --web opencheck https://api.opencheck.world/mcp
+```
+
+On a Team or Enterprise plan an Owner adds the connector for the organization
+first. To add the server to Claude Code's own configuration instead, use
+`claude mcp add --transport http opencheck https://api.opencheck.world/mcp`.
+The /api page and its Markdown copy (`site_markdown._api`) carry the same line.
+
 The MCP app is **mounted in-process** on the existing FastAPI service
 (`app.mount("/mcp", …)`). It calls the same pipeline functions the REST routes
 call (`routers.lookup.lookup`, `routers.search.search`, …), so it shares the

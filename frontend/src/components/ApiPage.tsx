@@ -785,7 +785,11 @@ function McpSection({ endpoint, mono }: { endpoint: string; mono: string }) {
           <ol className="mt-4 space-y-2 list-decimal pl-5 text-oo-small leading-[1.7] text-oo-muted">
             <li>
               Add the address as a custom connector in your MCP client (in Claude: Settings →
-              Connectors).
+              Connectors). From Claude Code, one line adds it to your claude.ai account as a
+              connector, so it works in both:
+              <div className="mt-2">
+                <CopyField value={`claude mcp add --web opencheck ${endpoint}`} />
+              </div>
             </li>
             <li>
               When it connects, the server gives your agent a short guide to the order of calls
