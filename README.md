@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 728** — Mongolia's legal-entity register and its ultimate owners are now read live from the General Authority for State Registration's open data API.
+**Latest: Phase 729** — The Quebec register index rebuilds again after the REQ began publishing each file as two extracts joined end to end.
 
 → [Full development history](docs/status.md)
 
