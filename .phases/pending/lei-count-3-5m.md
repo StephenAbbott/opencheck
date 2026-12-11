@@ -1,0 +1,5 @@
+---
+title: Homepage LEI figure raised from 3.4 million to 3.5 million.
+readme: The homepage now says 3.5 million companies have an LEI, after the GLEIF total passed 3.5 million in November 2026.
+---
+GLEIF Statistics put total_lei at 3,504,234 for November 2026 (up 31,445 on October's 3,472,789; active_lei 3,242,337), the first month above 3.5 million. The three hard-coded homepage figures move from 3.4 to 3.5 million: the App.tsx hero ("See who owns and controls 3.5 million companies"), and in HomePanels.tsx the "How it works" figure tile ("3.5m — companies with one") and step 1's "the single key to 3.5 million companies worldwide". Copy only, no logic or tests change. Dated or approximate mentions in code comments, docs/watchlist.md, docs/securities.md, backend/opencheck/securities.py and the Watchlist blog post are left as they were. At ~31,500 a month the next step, 3.6 million, is about three months away (the February 2027 figures). Check in production: the hero and the How it works panel both read 3.5 million.

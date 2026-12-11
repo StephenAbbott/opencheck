@@ -1184,7 +1184,7 @@ export default function App() {
         {!streamingLei && (
         <div className="mb-3">
           <HeroHeading className="font-head font-bold text-oo-ink leading-tight text-oo-title sm:text-oo-display">
-            See who owns and controls <span className="text-oo-blue">3.4 million</span> companies, starting from a single ID
+            See who owns and controls <span className="text-oo-blue">3.5 million</span> companies, starting from a single ID
           </HeroHeading>
           <p className="text-oo-body text-oo-muted mt-2">
             With a Legal Entity Identifier (LEI), OpenCheck joins open data from {sourceCount(instance)} sources into one ownership graph and names the source behind every finding

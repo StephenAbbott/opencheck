@@ -322,7 +322,7 @@ export function ExampleLeiPicker({
  */
 const howItWorksFigures = (sources: number) => [
   { value: "20", label: "characters in an LEI" },
-  { value: "3.4m", label: "companies with one" },
+  { value: "3.5m", label: "companies with one" },
   { value: String(sources), label: "open sources checked" },
   { value: "1", label: "report, as a PDF or raw data" },
 ] as const;
@@ -343,7 +343,7 @@ const howItWorksSteps = (sources: number) => [
         >
           Legal Entity Identifier
         </a>{" "}
-        — the single key to 3.4 million companies worldwide.
+        — the single key to 3.5 million companies worldwide.
       </>
     ),
     badges: null,
