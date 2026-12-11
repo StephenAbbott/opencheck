@@ -14,6 +14,7 @@ import csv
 import importlib.util
 import io
 import os
+import sqlite3
 from pathlib import Path
 from typing import Any
 
@@ -316,6 +317,31 @@ def test_the_builder_refuses_a_short_or_changed_file(tmp_path):
         builder.build(src, tmp_path / "y.sqlite", cut=CUT, min_companies=1, min_names=1,
                       min_vocab=1)
     assert not (tmp_path / "x.sqlite").exists() and not (tmp_path / "y.sqlite").exists()
+
+
+def test_a_file_holding_two_extracts_is_read_from_the_last(tmp_path):
+    """The REQ's 9 Dec 2026 zip held every CSV as an older extract and the
+    current one joined end to end, each with its header. The builder reads
+    the last section only: no repeated NEQ, no doubled name."""
+    once, once_stats = _build(tmp_path / "once")
+    files = _files()
+    doubled = {}
+    for filename, (header, rows) in files.items():
+        stale = [list(r) for r in rows]
+        if filename == "Entreprise.csv":
+            stale[0][header.index("COD_STAT_IMMAT")] = "RX"  # the stale copy differs
+        doubled[filename] = (header, stale + [header] + [list(r) for r in rows])
+    twice, stats = _build(tmp_path / "twice", doubled)
+    assert stats["duplicate"] == 0 and stats["malformed"] == 0
+    assert stats["superseded_rows"] > 0
+    for key in ("companies", "names", "related", "changes", "vocab"):
+        assert stats[key] == once_stats[key], key
+    tables = ("company", "name", "related", "change", "vocab")
+    a, b = sqlite3.connect(once), sqlite3.connect(twice)
+    for table in tables:
+        assert sorted(map(repr, a.execute(f"SELECT * FROM {table}"))) == sorted(
+            map(repr, b.execute(f"SELECT * FROM {table}"))
+        ), table
 
 
 # ---------------------------------------------------------------------------
