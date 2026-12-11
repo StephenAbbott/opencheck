@@ -9,7 +9,7 @@
  * register. The
  * honesty line under the list (`tierSentence`) states what each tier is
  * actually doing on this instance — the mirror's watermark and how many
- * records the last delta changed — so "3.4 million LEI records; 16,000
+ * records the last delta changed — so "3.5 million LEI records; 16,000
  * changed today; one of them was yours" is a description, not a slogan.
  *
  * The token comes from `?token=` (a shared or bookmarked link) or from this

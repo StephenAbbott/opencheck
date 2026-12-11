@@ -30,7 +30,7 @@ OpenCheck holds it as a local SQLite table (`opencheck/isin_index.py`) and
   (`chunks`), so an issuer with 636,388 ISINs costs the same as one with 3.
 - **An LEI the file does not list** is answered `total: 0` with no call. On
   28 Sept 2026 the file held 9,150,433 rows across 98,677 LEIs — 2.9% of the
-  ~3.4 million GLEIF has issued — so this is the commonest answer.
+  ~3.5 million GLEIF has issued — so this is the commonest answer.
 - **ISIN order** (Stephen, 28 Sept 2026). GLEIF's API pages its ISINs in no
   stable order (Shell's page 1 opens `US82266MXH68…`); the table's are
   sorted, so page 2 today is page 2 tomorrow and a saved report's page reads

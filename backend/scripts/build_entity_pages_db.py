@@ -4,7 +4,7 @@ The database behind the SEO entity pages (``opencheck/entity_pages.py``).
 Two modes:
 
 * ``--full`` (default) — download the latest LEI2 + RR + REPEX Golden Copy
-  **full** files (~480MB + ~23MB + ~59MB zipped CSV; ~3.4M LEI records,
+  **full** files (~480MB + ~23MB + ~59MB zipped CSV; ~3.5M LEI records,
   ~490k relationship records, ~6.3M reporting exceptions) and rebuild from
   scratch.
 * ``--delta {LastMonth,LastWeek,LastDay,IntraDay}`` — download the matching

@@ -1,6 +1,6 @@
 name: Refresh entity-pages DB (GLEIF Golden Copy)
 
-# Phase E of the SEO entity-pages plan (Phase 90): keeps the ~3.4M-entity
+# Phase E of the SEO entity-pages plan (Phase 90): keeps the ~3.5M-entity
 # SQLite behind opencheck.world/entity/* current with GLEIF's Golden Copy.
 # Since Phase 178 that file is also the GLEIF mirror (Level 1 detail, the RR
 # relationship records and the REPEX reporting exceptions) the anchor and the

@@ -87,7 +87,7 @@ lint:
 
 ENTITY_PAGES_DB ?= backend/data/entity_pages.sqlite
 
-# Full rebuild (~500MB download, ~3.4M records).
+# Full rebuild (~500MB download, ~3.5M records).
 entity-pages-db:
 	cd backend && uv run python scripts/build_entity_pages_db.py \
 		--out ../$(ENTITY_PAGES_DB)

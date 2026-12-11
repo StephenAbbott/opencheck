@@ -8,7 +8,7 @@ crawlable URL::
 The pages are rendered server-side from a local SQLite database
 (``entity_pages.sqlite``) built out of the GLEIF Golden Copy files by
 ``scripts/build_entity_pages_db.py``. **No third-party adapter is ever
-called for these pages** — with ~3.4M LEIs in sitemaps, a crawler fleet
+called for these pages** — with ~3.5M LEIs in sitemaps, a crawler fleet
 rendering pages that auto-ran the lookup pipeline would obliterate the
 Companies House / OpenSanctions / OpenCorporates rate limits. Live checks
 happen only when a human clicks the page's "Run the full OpenCheck" CTA
@@ -1515,7 +1515,7 @@ def _entity_link(row: EntityRow) -> str:
 def knowability_section(jurisdiction: str | None, today: date | None = None) -> str:
     """Phase 227: what can be known about a company in *this* jurisdiction —
     the Phase 223 statement, rendered per jurisdiction (never per entity), so
-    3.4 M pages cost one sentence each. Reads ``data/jurisdictions.json``
+    3.5 M pages cost one sentence each. Reads ``data/jurisdictions.json``
     only; no adapter, no clock beyond the day (the sentence is dated on
     ``next_change_expected``). Empty when the row has no jurisdiction.
 
@@ -1629,8 +1629,8 @@ def render_entity_page(
     if row.direct_parent_lei and row.direct_parent_lei in related:
         parent_url = f"{frontend}{related[row.direct_parent_lei].path}"
 
-    # rel="nofollow" on the CTA: with ~3.4M entity pages each linking to
-    # /?lei={LEI}, a followed link would hand crawlers 3.4M parameter-URL
+    # rel="nofollow" on the CTA: with ~3.5M entity pages each linking to
+    # /?lei={LEI}, a followed link would hand crawlers 3.5M parameter-URL
     # crawl targets (duplicate SPA shells). Humans are unaffected. The full
     # ?lei= → /entity URL unification is a ticketed future phase.
     cta_href = f"{frontend}/?lei={row.lei}"
