@@ -171,6 +171,7 @@ OpenCheck's checks are open to programs and agents, free and without a key. Ever
 
 - Endpoint (streamable HTTP): `{api}/mcp`
 - Server card: {api}/mcp/server-card · descriptor: {api}/.well-known/mcp.json
+- Claude: from Claude Code, `claude mcp add --web opencheck {api}/mcp` adds it to your claude.ai account as a connector, for claude.ai and Claude Code alike
 - Skills for clients that read them: `opencheck-due-diligence`, `reading-opencheck-results`, `opencheck-ownership-questions`
 - Agent Plugin (agent-plugins.org): the MCP address and the three skills in one folder, https://github.com/StephenAbbott/opencheck/tree/main/plugins/opencheck
 - Gemini Enterprise: add it as a Custom MCP Server data store with "No authentication" and the endpoint above; steps at {f}/api#gemini-enterprise

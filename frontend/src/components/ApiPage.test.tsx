@@ -65,6 +65,15 @@ describe("ApiPage MCP section", () => {
     expect(within(newer).getByRole("heading", { name: "Tasks" })).toBeTruthy();
   });
 
+  it("gives the one-line Claude Code command that adds the connector", () => {
+    const section = mcpSection();
+    expect(
+      within(section).getByText(
+        (_, el) => el?.tagName === "CODE" && /^claude mcp add --web opencheck https:\/\/\S+\/mcp$/.test(el.textContent ?? ""),
+      ),
+    ).toBeTruthy();
+  });
+
   it("says how to add OpenCheck to Gemini Enterprise, with no authentication", () => {
     const section = mcpSection();
     const gemini = within(section).getByRole("region", { name: "Add OpenCheck to Gemini Enterprise" });
