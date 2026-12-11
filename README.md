@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 729** — The Quebec register index rebuilds again after the REQ began publishing each file as two extracts joined end to end.
+**Latest: Phase 730** — The homepage and every other 3.4 million LEI figure across the code, docs and blog now say 3.5 million, after the GLEIF total passed 3.5 million in November 2026.
 
 → [Full development history](docs/status.md)
 
