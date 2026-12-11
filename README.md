@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 730** — The homepage and every other 3.4 million LEI figure across the code, docs and blog now say 3.5 million, after the GLEIF total passed 3.5 million in November 2026.
+**Latest: Phase 731** — A REVIEW.md now sets what Claude's code reviews flag, and the API page gives the one-line Claude Code command that adds OpenCheck's MCP server as a connector.
 
 → [Full development history](docs/status.md)
 
