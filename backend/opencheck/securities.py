@@ -30,7 +30,7 @@ nothing was sent), ``rate_limited`` or ``unreachable`` — so the page stops
 blaming GLEIF for a refusal that was OpenCheck's own.
 
 Phase 258: **GLEIF's own daily ISIN-to-LEI file answers first**
-(``isin_index.py``). It is the complete mapping — 98,677 of ~3.4 million LEIs
+(``isin_index.py``). It is the complete mapping — 98,677 of ~3.5 million LEIs
 hold any ISIN — so an LEI it does not list is answered "none" with no GLEIF
 call, and a listed one is paged locally in ISIN order. ``isin_list_source``
 says which path answered; the cache and live call below run only when there is

@@ -352,7 +352,7 @@ _counts_cache: dict[tuple[str, str], dict[str, int]] = {}
 def legal_form_counts() -> dict[str, int] | None:
     """Issued LEIs per ELF code in the Golden Copy mirror, or None without one.
 
-    One scan of the mirror (a few seconds on 3.4M rows), on its own
+    One scan of the mirror (a few seconds on 3.5M rows), on its own
     read-only connection so the page reads keep theirs, cached until the
     mirror is refreshed. Call it off the event loop.
     """

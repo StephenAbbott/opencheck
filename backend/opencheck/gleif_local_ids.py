@@ -20,7 +20,7 @@ The table is its own file beside the mirror (``gleif_local_ids.sqlite``),
 not a table inside it: the mirror's full build runs on a plain ``python3``
 with nothing but ``httpx`` (``mirror_build``), and the hop normalisers live
 in the adapters. So it is built by the backend from the mirror it already
-holds — in a **subprocess**, because scanning 3.4M compressed rows in a
+holds — in a **subprocess**, because scanning 3.5M compressed rows in a
 thread would hold the GIL against requests (the prefilter rule) — whenever
 the mirror's ``built_at`` is not the one the table was built from, and kept
 current by each delta (:func:`on_delta`). Until it exists the bridge answers

@@ -46,7 +46,7 @@ _OG_CACHE: dict[str, tuple[float, bytes, bool]] = {}
 
 # Cap concurrent Pillow renders. Every entity page advertises a per-LEI
 # og:image, so a crawler sweep produces ~zero cache hits (128 entries vs
-# 3.4M LEIs) and each miss renders a 2× supersampled 2400×1260 canvas
+# 3.5M LEIs) and each miss renders a 2× supersampled 2400×1260 canvas
 # (~10 MB+ transient) in the asyncio.to_thread pool. Unbounded, a burst of
 # image fetches ran the 512 MB instance into the ground (OOM restarts,
 # 2026-08-05/06). Two at a time keeps the transient footprint ~20 MB while
@@ -115,7 +115,7 @@ async def _teaser_name(lei: str) -> str | None:
     """Entity name for cards without cached results.
 
     The local entity-pages DB answers first (a sub-ms indexed SQLite read).
-    This matters far beyond latency: every one of the ~3.4M entity pages
+    This matters far beyond latency: every one of the ~3.5M entity pages
     advertises ``og:image=/og/{LEI}.png``, and before this short-circuit a
     crawler fetching those images drove a *full* GLEIF record build per
     card — record + parents + children + reporting exceptions + a Wikidata

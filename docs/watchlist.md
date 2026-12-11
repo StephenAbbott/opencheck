@@ -1027,7 +1027,7 @@ pinned by `test_watchlist_decisions.py`.
 The watchlist page's honesty line reads the mirror: "OpenCheck holds
 3,424,074 LEI records as of 2026-09-16 00:00 UTC; the last delta changed
 3,903 of them, and only a watched LEI in that delta is re-run." That is the
-story — 3.4 million records, thousands changed today, one of them was yours
+story — 3.5 million records, thousands changed today, one of them was yours
 — and it is true because it is a description of the mechanism.
 
 ## Not in v1

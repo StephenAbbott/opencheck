@@ -11,7 +11,7 @@ and nothing else, and this module must keep working there.
 Phase 178 wrote this code in the script; Phase 180 moved it here unchanged
 except for one addition — ``load_lei2(..., zdict=...)`` compresses the detail
 at insert time when the file already carries its dictionary (a delta into a
-built file), so a refresh does not have to scan 3.4M rows for the few
+built file), so a refresh does not have to scan 3.5M rows for the few
 thousand still held as text. See ``entity_pages`` for the schema and the
 dictionary, and the script for the CLI and the full-build sequence.
 """

@@ -91,7 +91,7 @@ registers alone. Things that will be re-derived otherwise:
 - **The LEI bridge is a file beside the mirror**, `gleif_local_ids.sqlite`
   — not a mirror table: the mirror's full build is stdlib-only and the hop
   normalisers live in the adapters. Built in a **subprocess** at boot when
-  missing or when the mirror's `meta.built_at` moved (a 3.4M-row scan in a
+  missing or when the mirror's `meta.built_at` moved (a 3.5M-row scan in a
   thread would hold the GIL), kept current by `mirror_refresh.apply_delta`
   (`on_delta`). Only numbers a hop follows are stored. No file → `leis_for`
   is `None` → `lei_checked: false`, never "no LEI"; several LEIs on one
