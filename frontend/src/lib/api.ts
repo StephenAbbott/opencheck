@@ -152,7 +152,14 @@ export interface DegradedSource {
   detail: string;
   /** ``truncated`` (Phase 279): the screen ran, but OpenCheck's per-lookup
    *  limit left the lowest-ranked related parties unread. Not retryable. */
-  reason: "upstream_error" | "timeout" | "not_configured" | "rate_limited" | "truncated";
+  reason:
+    | "upstream_error"
+    | "timeout"
+    | "not_configured"
+    | "rate_limited"
+    | "truncated"
+    | "budget_spent"
+    | "pending";
 }
 
 /** One informational related-party match from OpenAleph percolation
@@ -1952,8 +1959,24 @@ export interface SourceCompletedEvent {
 export interface SourceErrorEvent {
   source_id: string;
   error: string;
-  /** "schema_changed" when the source API structure changed; "fetch_error" otherwise. */
-  error_type?: "schema_changed" | "fetch_error";
+  /** "schema_changed" when the source API structure changed; "fetch_error" otherwise.
+   *  A paid source (Step 6 of the "OpenCheck Out" ticket, `paid_sources`) adds
+   *  "budget_spent" (the instance's allowance of calls is used up) and
+   *  "pending" (a report was ordered and is not ready yet). */
+  error_type?: "schema_changed" | "timeout" | "fetch_error" | "budget_spent" | "pending";
+  /** With "pending": seconds to wait before asking the source again. */
+  retry_after_s?: number;
+}
+
+/** A source that applies to this company and was not asked, because the
+ *  instance fetches it only when a reader asks (`paid_sources`). */
+export interface OnDemandSource {
+  source_id: string;
+  source_name: string;
+}
+
+export interface OnDemandSourcesEvent {
+  sources: OnDemandSource[];
 }
 
 export interface DoneEvent {
@@ -2178,6 +2201,7 @@ export type LookupStreamHandlers = {
   onListing?: (e: PrimaryListing) => void;
   onForm13f?: (e: Form13fPayload) => void;
   onProductionLocations?: (e: ProductionLocationsPayload) => void;
+  onOnDemandSources?: (e: OnDemandSourcesEvent) => void;
   onDone?: (e: LookupStreamDoneEvent) => void;
   /** Called on both backend "error" events and EventSource network errors. */
   onError?: (detail: string) => void;
@@ -2219,6 +2243,7 @@ export const LOOKUP_EVENT_HANDLERS = {
   listing: "onListing",
   form13f: "onForm13f",
   production_locations: "onProductionLocations",
+  on_demand_sources: "onOnDemandSources",
 } as const satisfies Record<string, keyof LookupStreamHandlers>;
 
 type LookupDataHandlerKey = (typeof LOOKUP_EVENT_HANDLERS)[keyof typeof LOOKUP_EVENT_HANDLERS];
@@ -2698,7 +2723,10 @@ export interface LookupSourceResponse {
   hits: SourceHit[];
   error: string | null;
   /** Phase 331: the `source_error` vocabulary when `error` is set. */
-  error_type?: "schema_changed" | "timeout" | "fetch_error" | null;
+  error_type?: SourceErrorEvent["error_type"] | null;
+  /** With `error_type` "pending": seconds before the order is worth asking
+   *  for again (`paid_sources.OrderPending`). */
+  retry_after_s?: number | null;
   /** Phase 331: what the retry read, per source — the entry the run's own
    *  `source_liveness` would carry. Absent from a pre-331 server. */
   source_liveness?: Record<string, SourceLiveness>;

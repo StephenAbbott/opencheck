@@ -115,6 +115,45 @@ in. Things that will be re-derived otherwise:
 - A new path that writes a file, a public link or sends lookup data to an
   outside service must run inside `making_copy()` (or call this module).
 
+## A provider's paid sources: on request, capped, ordered (the "OpenCheck Out" ticket, Step 6)
+
+Stephen chose (11 Dec 2026) to build what a paid API needs before any
+showcase: a showcase for a paid provider would otherwise spend its credits on
+every lookup. All of it is `opencheck/paid_sources.py`; nothing on
+opencheck.world sets `on_demand` or `call_budget`, so production is unchanged.
+
+- **On demand.** `_dispatch` builds the tasks as before, then
+  `_hold_on_demand` closes the coroutine of each on-demand source unawaited
+  (no request) and notes it on `ctx.on_demand`, only when `only is None`. The
+  pipeline yields `on_demand_sources` (`source_id`, `source_name`) before
+  `sources_applicable`, which does not include them: an on-demand source is
+  neither answered nor failed, so coverage never counts it.
+  `fold_lookup_events` sets `LookupResponse.on_demand_sources`; the MCP
+  summary adds "Not asked (fetched only on request …)". The frontend's Fetch
+  button is the per-source retry (`/lookup-source`), which passes `only=`.
+- **Budget.** The adapter calls `charge(source_id)` after a cache miss and
+  before the request; the pipeline never charges, because only the adapter
+  knows whether it went upstream. `CallBudgetSpent` propagates as the fetch's
+  exception. Counts are per UTC day or month in `call_budgets.sqlite`, opened
+  per call (no process-wide store, so nothing joins `_STORE_RESETS`).
+- **Order and poll.** `OrderPending(retry_after_s, detail)`; the order book is
+  `orders.sqlite`, keyed (source, subject). An order older than seven days is
+  forgotten, so a lost one is placed again rather than polled for ever.
+- **How the two exceptions read.** `_source_outcome` gives them
+  `error_type` `budget_spent` / `pending`, their own sentence as the error
+  (never `describe_exception`'s type prefix), `retry_after_s` for pending,
+  and records a degradation with reason `budget_spent` / `pending` (two new
+  members of the closed vocabulary, mirrored in `risk.py`, `ReportNotices.tsx`
+  and `api.ts`). `add_source_errors` then leaves the source alone.
+- **Frontend.** `source_error` with `error_type` `pending` goes to
+  `pendingSources`, not `errors`; `erroredSources` includes it, so it is
+  never listed under "Answered with no record". `PaidSourceCards` renders the
+  Fetch and Ordered cards; an effect in `App.tsx` re-asks a pending source
+  after `pollDelayMs` (5 s to 10 min), at most `MAX_POLLS` (20) times, never
+  on a saved report or a register-anchored check.
+- A withheld copy (`proprietary.withhold_events`) drops a proprietary source
+  from `on_demand_sources` too.
+
 ## The blog is Markdown files served by the backend (the blog ticket, 20 Nov 2026)
 
 `data/blog/posts/*.md` + `data/blog/media/`, `opencheck/blog.py`,

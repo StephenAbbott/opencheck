@@ -25,7 +25,7 @@ from typing import Any
 
 import httpx
 
-from opencheck import degradation
+from opencheck import degradation, paid_sources
 from opencheck.cache import Cache
 from opencheck.config import get_settings
 from opencheck.findings import clauses_to_sentence, human_date
@@ -95,6 +95,10 @@ class AcmeRegistryAdapter(SourceAdapter):
     #: of exports, saved reports and AI summaries unless the instance names
     #: it in OPENCHECK_SHARE_PROPRIETARY (Step 5).
     proprietary = True
+    #: Each request is paid for (Step 6, ``opencheck.paid_sources``): at most
+    #: 500 a UTC day, counted in ``_get``. Set ``on_demand = True`` as well to
+    #: ask it only when a reader presses Fetch.
+    call_budget = "500/day"
 
     supplies = frozenset({"identity", "status", "shareholders"})
 
@@ -127,6 +131,8 @@ class AcmeRegistryAdapter(SourceAdapter):
         cached = self._cache.get_payload(cache_key, max_age_days=_CACHE_MAX_AGE_DAYS)
         if cached is not None:
             return cached[0], None
+        # Counted against call_budget; raises CallBudgetSpent past the cap.
+        paid_sources.charge(self.id)
         try:
             async with build_client() as client:
                 response = await client.get(

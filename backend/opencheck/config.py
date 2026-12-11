@@ -97,6 +97,10 @@ class Settings(BaseSettings):
     # lets into them, or ``all``. A non-proprietary or unknown id stops the
     # app at start-up.
     share_proprietary: str = Field(default="", alias="OPENCHECK_SHARE_PROPRIETARY")
+    # Step 6 of the "OpenCheck Out" ticket (opencheck/paid_sources.py): sources
+    # fetched only when a reader asks, and caps on calls to paid APIs.
+    on_demand: str = Field(default="", alias="OPENCHECK_ON_DEMAND")
+    call_budgets: str = Field(default="", alias="OPENCHECK_CALL_BUDGETS")
 
     # --- SEO entity pages (see opencheck/entity_pages.py) ---
     # Local path of entity_pages.sqlite (built by scripts/build_entity_pages_db.py).

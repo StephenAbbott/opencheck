@@ -28,7 +28,7 @@ from typing import Any
 
 import httpx
 
-from .. import degradation
+from .. import degradation, paid_sources
 from ..cache import Cache
 from ..findings import clauses_to_sentence, human_date
 from ..config import get_settings
@@ -107,6 +107,19 @@ __LOOKUP_WIRING__
     #: data anyone may redistribute.
     proprietary = True
 
+    #: True when each request to your API costs you or your customer: a
+    #: lookup then leaves this source out and its card offers a Fetch button
+    #: (``docs/adding-a-source.md``, "A paid API"). OPENCHECK_ON_DEMAND can
+    #: name it instead, without a code change.
+    on_demand = False
+
+    #: The most requests this instance may make to your API: "500/day" or
+    #: "10000/month" (UTC). ``paid_sources.charge`` in ``_get`` counts each
+    #: one, cache hits excepted; past the cap the card says the allowance is
+    #: used up and when it starts again. OPENCHECK_CALL_BUDGETS overrides it.
+    #: None: counted on GET /instance, never capped.
+    call_budget: str | None = None
+
     def __init__(self) -> None:
         self._cache = Cache()
 
@@ -145,6 +158,9 @@ __LOOKUP_WIRING__
         cached = self._cache.get_payload(cache_key, max_age_days=_CACHE_MAX_AGE_DAYS)
         if cached is not None:
             return cached[0], None
+        # Counted against call_budget before the request is made; raises
+        # CallBudgetSpent past the cap, which the lookup shows on the card.
+        paid_sources.charge(self.id)
         failure: str | None = None
         try:
             async with build_client() as client:

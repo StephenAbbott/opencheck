@@ -67,6 +67,8 @@ const DEGRADED_REASON_LABELS: Record<string, string> = {
   not_configured: "the required API credential is not configured",
   rate_limited: "the upstream service rate-limited the request",
   truncated: "OpenCheck's per-lookup limit on related parties was reached",
+  budget_spent: "this instance's allowance of calls to the source is used up",
+  pending: "the source's report was ordered and is not ready yet",
 };
 
 /**

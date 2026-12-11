@@ -21,6 +21,7 @@ import type {
   SubjectProfile,
 } from "../lib/api";
 import { answeredCount, settledCount } from "../lib/lookupProgress";
+import type { OnDemandSource, PendingSource } from "../lib/paidSources";
 import { runCompletedAtFrom } from "../lib/savedReport";
 import { isRegisterSubject, registerSubjectRef } from "../lib/registerSubject";
 import type { RegisterRecord } from "../lib/registerLinks";
@@ -56,6 +57,11 @@ export function useLookupStream() {
   const [subjectJurisdiction, setSubjectJurisdiction] = useState<string | null>(null);
   const [hits, setHits] = useState<SourceHit[]>([]);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  // Step 6 of the "OpenCheck Out" ticket (`lib/paidSources.ts`): sources the
+  // instance asks only when the reader presses Fetch, and sources that took
+  // an order whose answer is not ready yet (their sentence and the wait).
+  const [onDemandSources, setOnDemandSources] = useState<OnDemandSource[]>([]);
+  const [pendingSources, setPendingSources] = useState<Record<string, PendingSource>>({});
   const [crossSourceLinks, setCrossSourceLinks] = useState<CrossSourceLink[]>([]);
   const [possiblySame, setPossiblySame] = useState<PossiblySameEntity[]>([]);
   // What the registers say the subject *is* (Phase 154) — its own event,
@@ -111,7 +117,12 @@ export function useLookupStream() {
   const [queuePosition, setQueuePosition] = useState<number | null>(null);
   // Derived rather than stored: `errors` is already the record of which sources
   // failed, and a second set could disagree with it.
-  const erroredSources = useMemo(() => new Set(Object.keys(errors)), [errors]);
+  // A source still waiting on an order has not answered either, so it is
+  // counted with the failures, never under "Answered with no record".
+  const erroredSources = useMemo(
+    () => new Set([...Object.keys(errors), ...Object.keys(pendingSources)]),
+    [errors, pendingSources],
+  );
   // Coverage counts only sources that were dispatched. `completedSources` also
   // holds the GLEIF anchor, which emits source_started/source_completed BEFORE
   // sources_applicable and is never in that list — so the raw size could exceed
@@ -173,6 +184,8 @@ export function useLookupStream() {
     setLegalName(null);
     setHits([]);
     setErrors({});
+    setOnDemandSources([]);
+    setPendingSources({});
     setCrossSourceLinks([]);
     setPossiblySame([]);
     setSubjectProfile(null);
@@ -261,9 +274,17 @@ export function useLookupStream() {
       onSourceCompleted: (e) =>
         setCompletedSources((prev) => new Set([...prev, e.source_id])),
       onSourceError: (e) => {
-        setErrors((prev) => ({ ...prev, [e.source_id]: e.error }));
+        if (e.error_type === "pending") {
+          setPendingSources((prev) => ({
+            ...prev,
+            [e.source_id]: { message: e.error, retryAfterS: e.retry_after_s ?? 60, polls: 0 },
+          }));
+        } else {
+          setErrors((prev) => ({ ...prev, [e.source_id]: e.error }));
+        }
         setCompletedSources((prev) => new Set([...prev, e.source_id]));
       },
+      onOnDemandSources: (e) => setOnDemandSources(e.sources ?? []),
       onCrossSourceLinks: (e) => setCrossSourceLinks(e.links),
       onPossiblySame: (e) => setPossiblySame(e.pairs),
       onSubjectProfile: (e) => setSubjectProfile(e.profile),
@@ -318,6 +339,10 @@ export function useLookupStream() {
     setHits,
     errors,
     setErrors,
+    onDemandSources,
+    setOnDemandSources,
+    pendingSources,
+    setPendingSources,
     crossSourceLinks,
     possiblySame,
     subjectProfile,

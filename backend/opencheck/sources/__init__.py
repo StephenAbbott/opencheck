@@ -274,6 +274,24 @@ def _check_share_proprietary() -> None:
 
 _check_share_proprietary()
 
+
+def _check_paid_sources() -> None:
+    """``OPENCHECK_ON_DEMAND`` and ``OPENCHECK_CALL_BUDGETS`` (Step 6,
+    ``opencheck.paid_sources``): a wrong id or budget stops the app here, so
+    a paid source never runs on every lookup, or uncapped, by a typo."""
+    from ..config import get_settings
+    from ..paid_sources import check_settings
+
+    settings = get_settings()
+    check_settings(
+        REGISTRY,
+        on_demand=getattr(settings, "on_demand", ""),
+        call_budgets=getattr(settings, "call_budgets", ""),
+    )
+
+
+_check_paid_sources()
+
 # Tell the SourceHit serializer which sources must not have their raw payload
 # redistributed (licence permits derived/BODS output, not bulk raw re-publication).
 from . import base as _base  # noqa: E402

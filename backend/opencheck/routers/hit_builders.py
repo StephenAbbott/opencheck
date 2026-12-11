@@ -83,6 +83,11 @@ class _LookupCtx:
     #: the Golden Copy mirror — ``lei_successor.from_gleif_record`` +
     #: ``follow``. Rides on ``subject_profile``; ``None`` when none is named.
     lei_successor: dict[str, Any] | None = None
+    #: Sources that would have been asked and were not, because they run only
+    #: when a reader asks (``paid_sources``, Step 6 of the "OpenCheck Out"
+    #: ticket). Filled by ``_dispatch``; the run names them in an
+    #: ``on_demand_sources`` event.
+    on_demand: list[str] = dc_field(default_factory=list)
 
 
 def _hit(

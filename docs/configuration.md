@@ -16,6 +16,8 @@ Every credential, with what it unlocks and where to sign up, is in [API keys](ap
 | `OPENCHECK_SOURCES_ONLY` | Comma-separated source ids: run only these (GLEIF is always kept). Blank (default) runs every source. See [run-your-own.md](run-your-own.md#switching-sources-off). |
 | `OPENCHECK_SOURCES_OFF` | Comma-separated source ids to switch off. GLEIF cannot be; an unknown id stops the app at start-up. |
 | `OPENCHECK_SHARE_PROPRIETARY` | Comma-separated ids of proprietary sources (adapters with `proprietary = True`) to let into exports, saved reports and the AI summary, or `all`. Blank (default) keeps every proprietary source on screen only. An id that is not a proprietary source stops the app at start-up. See [run-your-own.md](run-your-own.md#your-own-data-in-exports). |
+| `OPENCHECK_ON_DEMAND` | Comma-separated source ids a check does not ask: each gets a card with a Fetch button instead, for a paid API. Adds to adapters that set `on_demand = True`. An id the instance does not run stops the app at start-up. See [run-your-own.md](run-your-own.md#paid-sources). |
+| `OPENCHECK_CALL_BUDGETS` | Caps on requests to paid sources, `id=500/day,other=10000/month` (UTC); `id=none` lifts an adapter's own `call_budget`. Past a cap the source's card says the allowance is used up and when it starts again. A wrong id or budget stops the app at start-up. |
 | `COMPANIES_HOUSE_API_KEY` | UK Companies House API key (free; <https://developer.company-information.service.gov.uk/>). |
 | `INPI_USERNAME` | INPI (France) API username for the Registre National des Entreprises. |
 | `INPI_PASSWORD` | INPI (France) API password. |

@@ -23,6 +23,7 @@ import { tallySignals } from "./lib/signalTally";
 import { SubjectCard } from "./components/cdd/SubjectCard";
 import { VerdictStrip } from "./components/cdd/VerdictStrip";
 import { addRetried, mergeRetryLiveness, retriedSinceRunNote } from "./lib/sourceRetry";
+import { notPending, pollDelayMs, shouldPoll, stillPending, withoutSource } from "./lib/paidSources";
 import { useIsPhone } from "./lib/viewport";
 import { Button } from "./components/ui";
 import { leiRegistrationChip, statusChip } from "./lib/subjectProfile";
@@ -693,7 +694,23 @@ export default function App() {
       // Phase 331: the freshness chip describes the retry, failed or not —
       // the run's entry for this source described the attempt that failed.
       stream.setSourceLiveness((prev) => mergeRetryLiveness(prev, res));
-      if (res.error) {
+      // Step 6 of the "OpenCheck Out" ticket (lib/paidSources.ts): once asked,
+      // an on-demand source is a source like any other, with its own card.
+      stream.setOnDemandSources((prev) => withoutSource(prev, sourceId));
+      if (res.error_type === "pending") {
+        // An order that is not ready: not a failure. The card says when the
+        // page will ask again, and the effect below asks.
+        stream.setErrors((prev) => {
+          const next = { ...prev };
+          delete next[sourceId];
+          return next;
+        });
+        stream.setPendingSources((prev) =>
+          stillPending(prev, sourceId, res.error ?? "", res.retry_after_s),
+        );
+        setSrAnnouncement(`${sourceName} has the order; its report is not ready yet.`);
+      } else if (res.error) {
+        stream.setPendingSources((prev) => notPending(prev, sourceId));
         stream.setErrors((prev) => ({ ...prev, [sourceId]: res.error as string }));
         setSrAnnouncement(`${sourceName} retry failed.`);
       } else {
@@ -702,6 +719,7 @@ export default function App() {
           delete next[sourceId];
           return next;
         });
+        stream.setPendingSources((prev) => notPending(prev, sourceId));
         stream.setHits((prev) => [
           ...prev.filter((h) => h.source_id !== sourceId),
           ...res.hits,
@@ -1074,6 +1092,24 @@ export default function App() {
   );
 
   const registerSubject = Boolean(streamingLei && isRegisterSubject(streamingLei));
+
+  // Step 6 of the "OpenCheck Out" ticket: a source waiting on an order is
+  // asked again when the wait it gave is over, up to MAX_POLLS times. Not on
+  // a saved report (a record of one run) or a register-anchored check
+  // (/lookup-source is keyed on an LEI).
+  const retrySourceRef = useRef(retrySource);
+  retrySourceRef.current = retrySource;
+  const pendingSources = stream.pendingSources;
+  const retryingNow = stream.retryingSources;
+  useEffect(() => {
+    if (savedReport || registerSubject) return;
+    const timers = Object.entries(pendingSources)
+      .filter(([id, p]) => shouldPoll(p) && !retryingNow.has(id))
+      .map(([id, p]) =>
+        window.setTimeout(() => void retrySourceRef.current(id), pollDelayMs(p.retryAfterS)),
+      );
+    return () => timers.forEach((t) => window.clearTimeout(t));
+  }, [pendingSources, retryingNow, savedReport, registerSubject]);
   const modeTabs = (
     <ModeTabs mode={mode} onSelect={selectMode} modes={registerSubject ? REGISTER_MODES : undefined} />
   );
@@ -1580,6 +1616,8 @@ export default function App() {
                   onExportPayload={setExportPayload}
                   onRetrySource={registerSubject ? undefined : retrySource}
                   retryingSources={retryingSources}
+                  onDemandSources={stream.onDemandSources}
+                  pendingSources={stream.pendingSources}
                   onPanelError={(e) => setPanelErrors((prev) => mergePanelError(prev, e))}
                   onPanelRecovered={(panel) => setPanelErrors((prev) => clearPanelError(prev, panel))}
                 />

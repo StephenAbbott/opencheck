@@ -147,6 +147,7 @@ def published_here(statement: Any) -> bool:
 def describe() -> dict[str, Any]:
     """The body of ``GET /instance``."""
     from . import plugins as _plugins
+    from . import paid_sources as _paid
     from . import proprietary as _proprietary
     from .sources import ALL_SOURCES, REGISTRY, SWITCHED_OFF
 
@@ -179,6 +180,14 @@ def describe() -> dict[str, Any]:
             }
             for sid in sorted(_proprietary.proprietary_sources())
         ],
+        # Step 6 (``opencheck/paid_sources.py``): sources asked only when a
+        # reader presses Fetch, and the calls each paid source has made this
+        # period against its cap (``limit`` is null when uncapped).
+        "on_demand_sources": [
+            {"id": sid, "name": REGISTRY[sid].info.name}
+            for sid in sorted(_paid.on_demand_sources())
+        ],
+        "call_budgets": _paid.usage(),
     }
 
 

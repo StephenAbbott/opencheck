@@ -1067,14 +1067,20 @@ DEGRADED_RATE_LIMITED = "rate_limited"
 #: related parties unread (``related_targets``). Not an upstream failure and
 #: not retryable — the same bundle selects the same parties again.
 DEGRADED_TRUNCATED = "truncated"
+#: Step 6 of the "OpenCheck Out" ticket (``paid_sources``): the instance's own
+#: cap on calls to a paid source is spent, or an order is not ready yet.
+DEGRADED_BUDGET_SPENT = "budget_spent"
+DEGRADED_PENDING = "pending"
 
 #: Tie-break order when one source fails for several reasons in one run —
 #: most systemic first (a config gap explains everything else).
 _DEGRADED_REASON_PRIORITY = [
     DEGRADED_NOT_CONFIGURED,
+    DEGRADED_BUDGET_SPENT,
     DEGRADED_RATE_LIMITED,
     DEGRADED_TIMEOUT,
     DEGRADED_UPSTREAM_ERROR,
+    DEGRADED_PENDING,
     DEGRADED_TRUNCATED,
 ]
 
@@ -1119,6 +1125,8 @@ DEGRADATION_REASON_LABELS: dict[str, str] = {
     DEGRADED_NOT_CONFIGURED: "the required API credential is not configured",
     DEGRADED_RATE_LIMITED: "the upstream service rate-limited the request",
     DEGRADED_TRUNCATED: "OpenCheck's per-lookup limit on related parties was reached",
+    DEGRADED_BUDGET_SPENT: "this instance's allowance of calls to the source is used up",
+    DEGRADED_PENDING: "the source's report was ordered and is not ready yet",
 }
 
 
