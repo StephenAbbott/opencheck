@@ -238,6 +238,25 @@ EXTENSIONS: tuple[dict[str, str], ...] = (
         "example": '{"scheme": "ISO 5009", "code": "UDU176", "name": "Director", "legalForm": "H0PO"}',
         "since": "the ISO 5009 roles ticket (Nov 2026)",
     },
+    {
+        "key": "gleifDataQuality",
+        "where": "/annotations[] (a `commenting` annotation on OpenCheck's own GLEIF entity statement)",
+        "type": "object",
+        "description": (
+            "GLEIF data quality checks on the LEI record, as GLEIF publishes them "
+            "on the record itself: `conformityFlag` (GLEIF's Policy Conformity "
+            "Flag — `CONFORMING`, `NON_CONFORMING` or `NOT_APPLICABLE`; it "
+            "combines LEI renewal and parent reporting and does not say which "
+            "criterion is not met) and `corroborationLevel` (the record's "
+            "`registration.corroborationLevel` — `FULLY_CORROBORATED`, "
+            "`PARTIALLY_CORROBORATED` or `ENTITY_SUPPLIED_ONLY`). Either may be "
+            "absent. Read from the run's frozen subject profile, so a saved "
+            "report exports what GLEIF recorded on the day. These describe the "
+            "LEI record, not the company, and are never a risk signal."
+        ),
+        "example": '{"conformityFlag": "NON_CONFORMING", "corroborationLevel": "FULLY_CORROBORATED"}',
+        "since": "the GLEIF data quality checks ticket (Dec 2026)",
+    },
 )
 
 #: Keys that are documented extensions, by name.
@@ -750,6 +769,17 @@ def sample_bundle() -> list[dict[str, Any]]:
         interests=[{"type": "shareholding", "directOrIndirect": "unknown"}],
     )
     bundle = [holdco, opco, owner, officer, shareholding, consolidation, appointment, directorship, withheld]
+    # GLEIF data quality checks, through the code that adds them in
+    # production — a ``commenting`` annotation carrying ``gleifDataQuality``.
+    from .gleif_data_quality import apply_to_bods as apply_gleif_dq
+
+    bundle = apply_gleif_dq(bundle, "52990000EXAMPLE00001", {"lei_registration": {
+        "data_quality": {
+            "conformity_flag": "CONFORMING",
+            "corroboration_level": "FULLY_CORROBORATED",
+            "registration_status": "ISSUED",
+        },
+    }})
     # The PermID listing, through the code that adds it in production — a
     # ``linking`` annotation and BODS ``publicListing`` on the GLEIF statement.
     return apply_to_bods(bundle, "52990000EXAMPLE00001", {

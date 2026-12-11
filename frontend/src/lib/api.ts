@@ -470,6 +470,25 @@ export interface LeiRegistration {
   source_id: string;
   /** The server's sentence, frozen with the run. */
   sentence: string | null;
+  /** GLEIF data quality checks on the same record (Dec 2026) —
+   *  `opencheck/gleif_data_quality.py`. Absent on runs recorded before it. */
+  data_quality?: GleifDataQuality | null;
+}
+
+/** GLEIF's conformity flag and corroboration level on the LEI record, as
+ *  the server worded them for the run. They describe the LEI record, not the
+ *  company: never a risk signal. */
+export interface GleifDataQuality {
+  /** CONFORMING, NON_CONFORMING or NOT_APPLICABLE; null when not published. */
+  conformity_flag: string | null;
+  /** FULLY_CORROBORATED, PARTIALLY_CORROBORATED or ENTITY_SUPPLIED_ONLY. */
+  corroboration_level: string | null;
+  registration_status: string | null;
+  source_id: string;
+  /** ok = met, warn = not met, neutral = no judgement. */
+  tone: string;
+  chip: string | null;
+  sentences: string[];
 }
 
 /** One record on a successor chain (Phase 307) — the Golden Copy mirror's

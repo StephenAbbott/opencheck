@@ -34,6 +34,7 @@ from ..knowability import (
 from ..coverage import coverage_sentence, report_coverage
 from ..signal_tally import lead_groups, lead_phrase, split, tally
 from ..lei_registration import report_value as lei_registration_value
+from ..gleif_data_quality import report_value as gleif_data_quality_value
 from ..lei_successor import report_value as lei_successor_value
 from ..listing import describe as listing_line
 from ..ui_dates import ui_date
@@ -184,7 +185,7 @@ def _name(stmt: dict[str, Any]) -> str:
 
 #: Identifier-table rows whose value is a sentence, set in the body face
 #: rather than the monospace one used for identifiers.
-_PROSE_ROWS = frozenset({"LEI registration (GLEIF)", "Successor (GLEIF)"})
+_PROSE_ROWS = frozenset({"LEI registration (GLEIF)", "Successor (GLEIF)", "GLEIF data quality checks"})
 _MONO = ' class="mono"'
 
 
@@ -203,6 +204,10 @@ def _identifiers(report: dict[str, Any], subject: dict[str, Any] | None) -> str:
     lei_succ = lei_successor_value(report)
     if lei_succ:
         rows.append(("Successor (GLEIF)", lei_succ))
+    # GLEIF data quality checks (Dec 2026), from the same frozen profile.
+    dq_line = gleif_data_quality_value(report)
+    if dq_line:
+        rows.append(("GLEIF data quality checks", dq_line))
     for k, v in (report.get("derived_identifiers") or {}).items():
         # The derived set carries the LEI too; it is already the first row.
         if not v or v == report.get("lei") or (anchor and v == anchor[1]):
