@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 731** — A REVIEW.md now sets what Claude's code reviews flag, and the API page gives the one-line Claude Code command that adds OpenCheck's MCP server as a connector.
+**Latest: Phase 732** — Paid sources on a provider's own instance can wait for a reader's Fetch, stay within a daily or monthly call budget, and order a report and collect it later.
 
 → [Full development history](docs/status.md)
 
