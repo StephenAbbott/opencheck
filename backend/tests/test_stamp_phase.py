@@ -353,3 +353,63 @@ def test_a_readme_count_bump_beside_a_pending_file_is_not_a_hand_stamp(tmp_path,
     )
     _git(repo, "add", "."); _git(repo, "commit", "-q", "-m", "stamp")
     assert sp.stamped_files_touched("main", sp.changed_against("main")) == ["README.md"]
+
+
+# ---------------------------------------------------------------------------
+# The reuser changelog (Step 7 of the "OpenCheck Out" ticket)
+# ---------------------------------------------------------------------------
+
+
+def test_a_reuser_line_is_read_and_must_be_prose():
+    p = _pending(PENDING.replace("tests:", "reuser: New setting `OPENCHECK_X`.\ntests:"))
+    assert p.reuser == "New setting `OPENCHECK_X`."
+    assert _pending().reuser == ""
+    with pytest.raises(sp.PendingError, match="'reuser' must be prose"):
+        _pending(PENDING.replace("tests:", "reuser: no full stop\ntests:"))
+    with pytest.raises(sp.PendingError, match="PR number"):
+        _pending(PENDING.replace("tests:", "reuser: See #828.\ntests:"))
+
+
+def test_the_stamp_files_reuser_lines_under_unreleased_in_order():
+    first = _pending(PENDING.replace("tests:", "reuser: First.\ntests:"))
+    second = _pending(PENDING.replace("tests:", "reuser: Second.\ntests:"))
+    text = sp.apply_to_changelog("", first, 733)
+    assert text.startswith("# Changelog for reusers")
+    assert "\n\n## Unreleased\n\n- Phase 733: First.\n" in text
+    text = sp.apply_to_changelog(text, second, 734)
+    assert "- Phase 733: First.\n- Phase 734: Second.\n" in text
+    # A change that asks nothing of a reuser leaves the file alone.
+    assert sp.apply_to_changelog(text, _pending(), 735) == text
+
+
+def test_after_a_release_the_stamp_opens_a_new_unreleased_section():
+    released = sp.CHANGELOG_HEAD + "\n## v2026.12.0 (12 December 2026)\n\n- Phase 733: First.\n"
+    text = sp.apply_to_changelog(released, _pending(PENDING.replace("tests:", "reuser: Next.\ntests:")), 740)
+    assert text.index("## Unreleased") < text.index("## v2026.12.0")
+    assert "## Unreleased\n\n- Phase 740: Next.\n\n## v2026.12.0" in text
+
+
+def test_creating_the_changelog_is_not_a_hand_stamp_but_editing_it_is(tmp_path, monkeypatch):
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    _git(repo, "init", "-q", "-b", "main")
+    (repo / "x").write_text("x")
+    _git(repo, "add", "."); _git(repo, "commit", "-q", "-m", "init")
+    _git(repo, "checkout", "-q", "-b", "feat/x")
+    (repo / "CHANGELOG.md").write_text("# Changelog\n")
+    _git(repo, "add", "."); _git(repo, "commit", "-q", "-m", "add")
+    monkeypatch.setattr(sp, "REPO", repo)
+    monkeypatch.chdir(repo)
+    assert sp.stamped_files_touched("main", sp.changed_against("main")) == []
+    _git(repo, "checkout", "-q", "main")
+    _git(repo, "merge", "-q", "feat/x")
+    _git(repo, "checkout", "-q", "-b", "feat/y")
+    (repo / "CHANGELOG.md").write_text("# Changelog\n\n- hand edit\n")
+    _git(repo, "add", "."); _git(repo, "commit", "-q", "-m", "edit")
+    assert sp.stamped_files_touched("main", sp.changed_against("main")) == ["CHANGELOG.md"]
+
+
+def test_the_repository_changelog_has_one_unreleased_section_at_most():
+    text = (REPO / "CHANGELOG.md").read_text(encoding="utf-8")
+    assert text.startswith("# Changelog for reusers")
+    assert text.count(sp.UNRELEASED_HEADING + "\n") <= 1

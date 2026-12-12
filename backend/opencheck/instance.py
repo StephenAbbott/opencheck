@@ -30,6 +30,8 @@ import html
 import re
 from typing import Any
 
+from . import __version__
+
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 #: The reference instance's name, and the default.
@@ -155,6 +157,11 @@ def describe() -> dict[str, Any]:
 
     return {
         "name": name(),
+        # Step 7 of the "OpenCheck Out" ticket: the release this instance runs
+        # (calendar version, tagged v<version>) and the source contract its
+        # plugins are checked against (``plugins.SOURCE_API_VERSION``).
+        "version": __version__,
+        "source_api_version": _plugins.SOURCE_API_VERSION,
         "reference": is_reference(),
         "powered_by": powered_by(),
         "project_url": PROJECT_URL,

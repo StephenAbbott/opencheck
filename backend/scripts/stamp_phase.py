@@ -55,6 +55,10 @@ REPO = Path(__file__).resolve().parents[2]
 PENDING_DIR = REPO / ".phases" / "pending"
 STATUS_MD = REPO / "docs" / "status.md"
 README_MD = REPO / "README.md"
+CHANGELOG_MD = REPO / "CHANGELOG.md"
+#: Where the stamp files a changeset's ``reuser:`` line, read by the release
+#: (``scripts/release.py``), which renames it to the version it tags.
+UNRELEASED_HEADING = "## Unreleased"
 
 ROW_RE = re.compile(r"^\| (\d+) \| (.*) \|$")
 INTRO_RE = re.compile(r"^(OpenCheck has shipped through )([a-z\- ]+?)( phases\.)")
@@ -71,6 +75,9 @@ STAMPED_FILES = (
     "docs/status.md",
     "README.md",
     "frontend/src/lib/statusMarkdown.json",
+    # The "OpenCheck Out" ticket, Step 7: the reuser changelog. The stamp
+    # files each changeset's ``reuser:`` line under "## Unreleased".
+    "CHANGELOG.md",
 )
 
 
@@ -88,6 +95,10 @@ class Pending:
     body: str
     tests: dict[str, int] = field(default_factory=dict)
     commits: list[str] = field(default_factory=list)
+    #: What a fork running its own instance must know or do (Step 7 of the
+    #: "OpenCheck Out" ticket): a new setting, a contract change, a new asset.
+    #: Empty when the change asks nothing of a reuser.
+    reuser: str = ""
 
     @property
     def slug(self) -> str:
@@ -130,7 +141,7 @@ def parse_pending(path: Path, text: str) -> Pending:
             raise PendingError(f"{path.name}: duplicate frontmatter key {key!r}")
         fields[key] = value
 
-    unknown = set(fields) - {"title", "readme", "tests", "commits"}
+    unknown = set(fields) - {"title", "readme", "tests", "commits", "reuser"}
     if unknown:
         raise PendingError(f"{path.name}: unknown frontmatter key(s): {', '.join(sorted(unknown))}")
 
@@ -153,9 +164,18 @@ def parse_pending(path: Path, text: str) -> Pending:
     if CITATION_RE.search(body):
         raise PendingError(f"{path.name}: do not write the commit citation yourself; the stamp adds it")
 
+    reuser = fields.get("reuser", "").strip()
+    if reuser and reuser[-1] not in ".?!":
+        raise PendingError(f"{path.name}: 'reuser' must be prose ending in a full stop")
+    if re.search(r"`[0-9a-f]{7,40}`|#\d+", reuser):
+        raise PendingError(f"{path.name}: 'reuser' carries a commit hash or PR number; it is plain prose")
+
     tests = _parse_tests(path, fields.get("tests", ""))
     commits = _parse_commits(path, fields.get("commits", ""))
-    return Pending(path=path, title=title, readme=readme, body=body, tests=tests, commits=commits)
+    return Pending(
+        path=path, title=title, readme=readme, body=body, tests=tests, commits=commits,
+        reuser=reuser,
+    )
 
 
 def _one_paragraph(lines: list[str]) -> str:
@@ -364,6 +384,44 @@ def apply_to_readme(readme_text: str, pending: Pending, number: int) -> str:
     return README_LATEST_RE.sub(lambda _m: new_line, readme_text, count=1)
 
 
+CHANGELOG_HEAD = """# Changelog for reusers
+
+What a provider running its own OpenCheck instance must know or do when it
+upgrades: new and renamed settings, changes to the source contract
+(`SourceAdapter`, the `opencheck.sources` entry point, `opencheck.testing`),
+new or changed data assets. Written by the stamp from each change's `reuser:`
+line, and given a version by the monthly release (`scripts/release.py`).
+Everything else that changed is in [docs/status.md](docs/status.md).
+"""
+
+
+def apply_to_changelog(changelog_text: str, pending: Pending, number: int) -> str:
+    """File ``pending``'s ``reuser:`` line under "## Unreleased". Unchanged
+    when it has none; the heading is added when the last release took it."""
+    if not pending.reuser:
+        return changelog_text
+    text = changelog_text if changelog_text.strip() else CHANGELOG_HEAD
+    bullet = f"- Phase {number}: {pending.reuser}"
+    lines = text.rstrip("\n").splitlines()
+    if UNRELEASED_HEADING not in lines:
+        # Directly under the head, above the newest release.
+        first_release = next(
+            (i for i, line in enumerate(lines) if line.startswith("## ")), len(lines)
+        )
+        block = [UNRELEASED_HEADING, "", bullet, ""]
+        if first_release and lines[first_release - 1].strip():
+            block.insert(0, "")
+        lines[first_release:first_release] = block
+        return "\n".join(lines).rstrip("\n") + "\n"
+    at = lines.index(UNRELEASED_HEADING) + 1
+    end = next((i for i in range(at, len(lines)) if lines[i].startswith("## ")), len(lines))
+    # After the section's last bullet, so phases read in order.
+    last_bullet = max((i for i in range(at, end) if lines[i].startswith("- ")), default=at)
+    lines.insert(last_bullet + 1, bullet)
+    out = "\n".join(lines) + "\n"
+    return out.replace(f"{UNRELEASED_HEADING}\n- ", f"{UNRELEASED_HEADING}\n\n- ", 1)
+
+
 # ---------------------------------------------------------------------------
 # git: which commit brought a pending file onto main, and in what order
 # ---------------------------------------------------------------------------
@@ -433,6 +491,12 @@ def stamped_files_touched(base: str, changed: set[str]) -> list[str]:
     for name in STAMPED_FILES:
         if name not in changed:
             continue
+        if name == "CHANGELOG.md":
+            # Creating it is the branch that introduced it; editing it is not.
+            try:
+                _git("show", f"{base}:CHANGELOG.md")
+            except subprocess.CalledProcessError:
+                continue
         if name == "README.md":
             try:
                 base_text = _git("show", f"{base}:README.md")
@@ -499,6 +563,7 @@ def cmd_apply(dry_run: bool) -> int:
             return 0
         status = STATUS_MD.read_text(encoding="utf-8")
         readme = README_MD.read_text(encoding="utf-8")
+        changelog = CHANGELOG_MD.read_text(encoding="utf-8") if CHANGELOG_MD.exists() else ""
         check_status_shape(status)
         number = highest_phase(status)
         stamped: list[tuple[int, Pending]] = []
@@ -507,6 +572,7 @@ def cmd_apply(dry_run: bool) -> int:
             print(f"Phase {number}: {p.title}  ({citation(commits)})")
             status = apply_to_status(status, p, number, commits)
             readme = apply_to_readme(readme, p, number)
+            changelog = apply_to_changelog(changelog, p, number)
             stamped.append((number, p))
     except (PendingError, subprocess.CalledProcessError) as exc:
         print(f"stamp-phase: {exc}", file=sys.stderr)
@@ -517,6 +583,8 @@ def cmd_apply(dry_run: bool) -> int:
         return 0
     STATUS_MD.write_text(status, encoding="utf-8")
     README_MD.write_text(readme, encoding="utf-8")
+    if changelog:
+        CHANGELOG_MD.write_text(changelog, encoding="utf-8")
     for _, p in stamped:
         p.path.unlink()
     # The last line is machine-readable: the workflow reads it for the commit message.

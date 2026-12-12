@@ -366,7 +366,12 @@ def test_an_installed_plugin_runs_beside_the_built_in_sources(tmp_path: Path) ->
     assert got["plugins"] == ["acme_registry"]
     assert got["listed"] is True
     assert got["instance"] == [
-        {"id": "acme_registry", "name": "Acme Registry Data", "package": "opencheck-acme-plugin==0.1.0"}
+        {
+            "id": "acme_registry",
+            "name": "Acme Registry Data",
+            "package": "opencheck-acme-plugin==0.1.0",
+            "opencheck_api": "1.0",
+        }
     ]
     assert got["seen"] == {"hit_id": "GB:102498", "gb_coh": "102498", "name": "Example Holdings Limited"}
     assert got["hit"] == ["GB:102498", "Recorded as active, 2 shareholders on file."]

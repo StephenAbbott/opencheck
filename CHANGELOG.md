@@ -1,0 +1,22 @@
+# Changelog for reusers
+
+What a provider running its own OpenCheck instance must know or do when it
+upgrades: new and renamed settings, changes to the source contract
+(`SourceAdapter`, the `opencheck.sources` entry point, `opencheck.testing`),
+new or changed data assets. Written by the stamp from each change's `reuser:`
+line, and given a version by the monthly release (`scripts/release.py`).
+Everything else that changed is in [docs/status.md](docs/status.md).
+
+## Unreleased
+
+The first tagged release. Earlier phases have no reuser lines; these are the
+ones that made OpenCheck reusable (the "OpenCheck Out" work), written up by
+hand.
+
+- Phase 715: `docs/run-your-own.md` is the setup guide, and `docs/api-keys.md` lists every key, generated from `backend/opencheck/credentials.py`; `.env.example` and `docker-compose.yml` read the same list.
+- Phase 717: New settings `OPENCHECK_INSTANCE_NAME` (your instance's name, shown as "<name>, powered by OpenCheck"; never call it OpenCheck) and `OPENCHECK_BLOG`; `GET /instance` describes the instance, and the homepage source count reads it.
+- Phase 718: New settings `OPENCHECK_SOURCES_OFF` and `OPENCHECK_SOURCES_ONLY`; the instance's own name is the BODS publisher on the statements it writes.
+- Phase 720: `backend/scripts/new_source.py` scaffolds a source; `docs/adding-a-source.md` is the guide and `docs/examples/acme_data/` the worked example.
+- Phase 724: A source can be its own package through the `opencheck.sources` entry point (`OPENCHECK_LOAD_PLUGINS`), checked by `opencheck.testing` and `pytest --opencheck-contract`; see `docs/source-plugins.md`.
+- Phase 727: `SourceAdapter.proprietary` and `OPENCHECK_SHARE_PROPRIETARY`: a proprietary source stays out of exports, saved reports and AI summaries unless named.
+- Phase 732: `SourceAdapter.on_demand` / `call_budget`, `OPENCHECK_ON_DEMAND`, `OPENCHECK_CALL_BUDGETS` and `opencheck.paid_sources` (`charge`, `OrderPending`, the order book); two new degradation reasons, `budget_spent` and `pending`.

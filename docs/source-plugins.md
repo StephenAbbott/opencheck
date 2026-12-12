@@ -41,6 +41,7 @@ plugin = SourcePlugin(
     probe=SourceProbe(...),          # for the weekly source-health sweep
     sample_bundle=sample_bundle,     # one fetch result, for the contract tests
     sample_local_id="GB:00102498",   # the id that fetched it
+    opencheck_api="1.0",             # the source contract you were built for
 )
 ```
 
@@ -53,11 +54,22 @@ plugin = SourcePlugin(
 | `official_register` | `True` only if you are the official register; statements then carry `officialRegister` |
 | `probe` | optional; how the source-health sweep exercises you |
 | `sample_bundle`, `sample_local_id` | what the contract tests run your mapper and card on |
+| `opencheck_api` | the source contract version you were built for, such as `"1.0"` |
 
 The adapter's `id` must equal the entry-point name. Build statements with
 OpenCheck's factories (`make_entity_statement`, `make_person_statement`,
 `make_relationship_statement`) and `_source_block`; OpenCheck makes your
 statement ids name their content whether or not you add the decorator.
+
+`opencheck_api` is the version of the source contract (everything named in
+this guide that your package relies on) you built and tested against.
+`GET /instance` gives the running one as `source_api_version`, and
+`opencheck.plugins.SOURCE_API_VERSION` holds it. OpenCheck refuses to load a
+package built for another major version, or for a later minor version than it
+runs, and says which in the log and the contract tests. A package that leaves
+`opencheck_api` blank still loads, with a warning. When a release changes the
+contract, its notes say so under "Source contract" (see
+[run-your-own.md](run-your-own.md#keeping-up-with-changes)).
 
 ## 2. How a lookup reaches you
 
