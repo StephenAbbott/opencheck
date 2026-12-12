@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 733** — OpenCheck now has monthly releases tagged by date, a changelog for people who run their own instance, and a versioned source contract that plugins declare.
+**Latest: Phase 734** — A new docs page shows how a data provider's own instance compares its data with the official register and the open sources.
 
 → [Full development history](docs/status.md)
 
