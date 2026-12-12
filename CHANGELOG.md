@@ -7,7 +7,7 @@ new or changed data assets. Written by the stamp from each change's `reuser:`
 line, and given a version by the monthly release (`scripts/release.py`).
 Everything else that changed is in [docs/status.md](docs/status.md).
 
-## Unreleased
+## v2026.12.0 (12 December 2026)
 
 The first tagged release. Earlier phases have no reuser lines; these are the
 ones that made OpenCheck reusable (the "OpenCheck Out" work), written up by
