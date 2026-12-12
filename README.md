@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 732** — Paid sources on a provider's own instance can wait for a reader's Fetch, stay within a daily or monthly call budget, and order a report and collect it later.
+**Latest: Phase 733** — OpenCheck now has monthly releases tagged by date, a changelog for people who run their own instance, and a versioned source contract that plugins declare.
 
 → [Full development history](docs/status.md)
 

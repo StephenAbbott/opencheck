@@ -20,3 +20,4 @@ hand.
 - Phase 724: A source can be its own package through the `opencheck.sources` entry point (`OPENCHECK_LOAD_PLUGINS`), checked by `opencheck.testing` and `pytest --opencheck-contract`; see `docs/source-plugins.md`.
 - Phase 727: `SourceAdapter.proprietary` and `OPENCHECK_SHARE_PROPRIETARY`: a proprietary source stays out of exports, saved reports and AI summaries unless named.
 - Phase 732: `SourceAdapter.on_demand` / `call_budget`, `OPENCHECK_ON_DEMAND`, `OPENCHECK_CALL_BUDGETS` and `opencheck.paid_sources` (`charge`, `OrderPending`, the order book); two new degradation reasons, `budget_spent` and `pending`.
+- Phase 733: Run a vYYYY.MM.N tag rather than main, read the "For reusers" notes and CHANGELOG.md before upgrading, and declare opencheck_api="1.0" on your SourcePlugin; GET /instance now reports version and source_api_version.
