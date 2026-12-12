@@ -1,0 +1,80 @@
+name: Release
+
+# A tagged release of OpenCheck (Step 7 of the "OpenCheck Out" ticket), so a
+# provider running its own instance can upgrade from a known point rather than
+# a main that moves several phases a day. Stephen chose (12 Dec 2026): on the
+# 1st of each month, plus by hand ("Run workflow") whenever he wants one.
+#
+# backend/scripts/release.py works out the version (calendar, YYYY.MM.N; the
+# tag is v<version>, apart from the data-release tags), writes it into the five
+# version files, renames CHANGELOG.md's "## Unreleased" to the release and
+# writes the notes: For reusers (the stamp's reuser: lines, settings added or
+# removed since the last tag, the source contract version), then the phases
+# since the last tag. When no phase landed since the last release it does
+# nothing.
+#
+# The release commit carries [skip ci] (it changes versions and the changelog,
+# no code; tests.yml checks the version files agree on every PR). Render
+# deploys it, so /instance names the new version.
+#
+# The third workflow that pushes to main (with stamp-phase.yml and
+# import-medium-feed.yml), with the default GITHUB_TOKEN. If main gains a
+# protection rule that blocks it, this job needs a token with bypass permission.
+on:
+  schedule:
+    - cron: "17 6 1 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One release at a time, never cancelled. A stamp landing meanwhile (it
+# writes CHANGELOG.md too) makes the push fail; the loop starts again from
+# the new tip, so its reuser: line is in the release.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          # Every tag and the history: the notes compare with the last tag.
+          fetch-depth: 0
+      - name: Version, changelog, commit, tag, push, release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for attempt in 1 2 3; do
+            git fetch --tags origin main
+            git reset --hard origin/main
+            python3 backend/scripts/release.py --apply --notes-out "${RUNNER_TEMP}/notes.md" | tee release.log
+            version="$(sed -n 's/^RELEASED //p' release.log | tail -n 1)"
+            if [ -z "${version}" ]; then
+              echo "nothing to release"
+              exit 0
+            fi
+            git add backend/opencheck/__init__.py backend/pyproject.toml backend/uv.lock \
+              frontend/package.json frontend/package-lock.json CHANGELOG.md
+            git commit -m "Release v${version} [skip ci]"
+            git tag -a "v${version}" -m "OpenCheck v${version}"
+            if git push origin HEAD:main; then
+              git push origin "v${version}"
+              gh release create "v${version}" --verify-tag \
+                --title "OpenCheck v${version}" --notes-file "${RUNNER_TEMP}/notes.md"
+              exit 0
+            fi
+            echo "push rejected (attempt ${attempt}); main moved, starting again from its tip"
+            git tag -d "v${version}"
+          done
+          echo "could not push the release commit after 3 attempts" >&2
+          exit 1

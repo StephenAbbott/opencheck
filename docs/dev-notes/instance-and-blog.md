@@ -154,6 +154,50 @@ opencheck.world sets `on_demand` or `call_budget`, so production is unchanged.
 - A withheld copy (`proprietary.withhold_events`) drops a proprietary source
   from `on_demand_sources` too.
 
+## Releases, the reuser changelog and the source contract version (the "OpenCheck Out" ticket, Step 7)
+
+A reuser runs a tag, not `main`. Stephen chose (12 Dec 2026) a monthly
+release plus one cut by hand whenever it is wanted.
+
+- **One version, calendar-based.** `YYYY.MM.N` (N from 0 within the month),
+  tagged `v<version>`. The `v` keeps code tags apart from the data-release
+  tags (`borme-index`, …), which are untouched. The version is written in five
+  places and `scripts/release.py --check` (and `tests/test_release.py`) fails
+  when they differ: `opencheck/__init__.py`, `pyproject.toml`, the opencheck
+  block of `uv.lock`, `frontend/package.json` and both entries of
+  `frontend/package-lock.json`. Never bump it by hand; the release does.
+  `GET /instance` reports `version` and `source_api_version`.
+- **`reuser:` in a changeset.** Optional, one sentence. `stamp_phase.py`
+  files it as `- Phase N: …` under `## Unreleased` in `CHANGELOG.md` (it
+  creates the section above the newest release when there is none).
+  `CHANGELOG.md` is a stamped file: create it freely, never hand-edit it on a
+  branch that adds a changeset. Write a `reuser:` line whenever work adds or
+  renames a setting, changes a default a reuser sees, or changes the source
+  contract.
+- **`release.yml`** (cron `17 6 1 * *` and `workflow_dispatch`) runs
+  `release.py --apply`: nothing to do when no phase has landed since the
+  last `v` tag; otherwise it picks the next version, writes it to the five
+  files, renames `## Unreleased` to `## v<version> (<date>)` and writes the
+  notes: "For reusers" (the changelog lines), "Settings" (every `alias=` in
+  `config.py` added or removed since the previous tag), "Source contract" and
+  "What changed" (the phases since). The job commits `Release v… [skip ci]`,
+  pushes `main`, then the annotated tag, then `gh release create
+  --verify-tag`; a rejected push (the stamp landed meanwhile) deletes the tag
+  and retries from the new `main`, three times. It is the third workflow that
+  pushes to `main`.
+- **The source contract has its own semver**, `plugins.SOURCE_API_VERSION`
+  (`"1.0"`). A plugin declares `opencheck_api`; `plugins.api_mismatch` refuses
+  a different major or a later minor (blank loads with a warning).
+  `opencheck/testing/surface.py` lists the surface (SourceAdapter attributes,
+  SourceInfo/SourceHit fields, SearchKind, LookupDeriver/RegistrationKey/
+  SourcePlugin fields, the `make_*` factories, `opencheck.testing.__all__`,
+  the `DEGRADED_*` reasons, the public names of `paid_sources`, `proprietary`
+  and `plugins`) and `contract_surface.json` pins it.
+  `tests/test_contract_surface.py` fails on any difference. To accept one,
+  bump `SOURCE_API_VERSION` (minor for an addition, major for a removal) and
+  run `python3 scripts/contract_surface.py --update`, which refuses a bump too
+  small; then add a `reuser:` line saying what changed.
+
 ## The blog is Markdown files served by the backend (the blog ticket, 20 Nov 2026)
 
 `data/blog/posts/*.md` + `data/blog/media/`, `opencheck/blog.py`,

@@ -43,4 +43,8 @@ plugin = SourcePlugin(
     ),
     sample_bundle=sample_bundle,
     sample_local_id="GB:00102498",
+    # The source contract this package was built for (opencheck.plugins.
+    # SOURCE_API_VERSION). Another major version stops OpenCheck at start-up
+    # with both named, rather than failing on the first lookup.
+    opencheck_api="1.0",
 )

@@ -95,7 +95,7 @@ jobs:
               exit 0
             fi
             node frontend/scripts/gen-changelog.mjs
-            git add docs/status.md README.md frontend/src/lib/statusMarkdown.json .phases/pending
+            git add docs/status.md README.md CHANGELOG.md frontend/src/lib/statusMarkdown.json .phases/pending
             git commit -m "Phase ${numbers}: status row, README latest line, changelog JSON [skip ci]"
             if git push origin HEAD:main; then
               exit 0
