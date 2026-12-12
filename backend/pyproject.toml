@@ -1,6 +1,6 @@
 [project]
 name = "opencheck"
-version = "2026.12.0"
+version = "2026.12.1"
 description = "OpenCheck — chatbot-style corporate intelligence over open data, mapped to BODS v0.4."
 dynamic = ["readme"]
 license = { text = "MIT" }

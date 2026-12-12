@@ -7,6 +7,10 @@ new or changed data assets. Written by the stamp from each change's `reuser:`
 line, and given a version by the monthly release (`scripts/release.py`).
 Everything else that changed is in [docs/status.md](docs/status.md).
 
+## v2026.12.1 (12 December 2026)
+
+Nothing in this release asks anything of a reuser.
+
 ## v2026.12.0 (12 December 2026)
 
 The first tagged release. Earlier phases have no reuser lines; these are the
