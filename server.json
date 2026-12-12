@@ -3,7 +3,7 @@
   "name": "io.github.StephenAbbott/opencheck",
   "title": "OpenCheck",
   "description": "Who owns and controls a company, from open registers, by LEI or register number, as BODS v0.4.",
-  "version": "0.1.0",
+  "version": "2026.12.0",
   "websiteUrl": "https://opencheck.world/api#mcp",
   "repository": {
     "url": "https://github.com/StephenAbbott/opencheck",
