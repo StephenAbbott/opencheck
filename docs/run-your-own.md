@@ -266,6 +266,32 @@ package runs, with an example package in
 
 ## Keeping up with changes
 
-OpenCheck changes most days. Merge from `main` often, run
-`uv run pytest -q` in `backend/` before you deploy, and read
-[the development history](status.md) for what moved.
+OpenCheck is released once a month, on the 1st, and sometimes in between.
+Each release is a git tag named for its date, `vYYYY.MM.N` (`v2026.12.0` is
+the first release of December 2026), with a GitHub release beside it. The
+tags that start with `v` are code; the other tags (`borme-index`,
+`estonia-dataset` and so on) hold data files and are not releases.
+
+1. **Run a tag, not `main`.** `git checkout v2026.12.0`. `main` changes most
+   days; a tag does not. `GET /instance` answers with the `version` you are
+   running.
+2. **Read "For reusers" before you upgrade.** The top of each release's notes,
+   and [CHANGELOG.md](../CHANGELOG.md), list what a release asks of you: new
+   settings, changed defaults, changes to the source contract. Below that,
+   "Settings" lists the environment settings added or removed since the last
+   release, and "Source contract" gives the contract's version.
+3. **Upgrade one release at a time** if you are several behind, so each
+   release's notes still apply.
+4. **Run the tests.** `uv run pytest -q` in `backend/`, and your own source
+   package's tests with `--opencheck-contract` (see
+   [source-plugins.md](source-plugins.md)).
+
+The source contract (what an adapter and a source package may rely on) has
+its own version, `SOURCE_API_VERSION`, shown by `GET /instance` as
+`source_api_version`. Its minor number goes up when something is added and
+its major number when something is removed or changed. A package that
+declares `opencheck_api` is refused, with a message saying why, by an
+OpenCheck whose contract it does not fit.
+
+For everything that changed, not only what affects you, read
+[the development history](status.md).

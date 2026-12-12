@@ -45,6 +45,15 @@ if TYPE_CHECKING:  # sources/__init__ imports this module: no import at run time
 #: The entry-point group a provider's package declares its sources in.
 ENTRY_POINT_GROUP = "opencheck.sources"
 
+#: The version of the source contract a plugin is written against (Step 7 of
+#: the "OpenCheck Out" ticket): ``SourceAdapter``, ``SourcePlugin``, the
+#: statement factories, ``paid_sources``, ``proprietary``, ``testing``.
+#: Semver, apart from the app's calendar version: a minor bump adds names, a
+#: major one removes or changes them. ``opencheck.testing.surface`` and
+#: ``tests/test_contract_surface.py`` keep it honest. A plugin states the one
+#: it was built for in ``SourcePlugin.opencheck_api``.
+SOURCE_API_VERSION = "1.0"
+
 #: Switches discovery off when "0", "false" or "no".
 ENV_SWITCH = "OPENCHECK_LOAD_PLUGINS"
 
@@ -85,6 +94,11 @@ class SourcePlugin:
     probe: Any = None
     sample_bundle: Callable[[], dict[str, Any]] | None = None
     sample_local_id: str = ""
+    #: The source contract this plugin was built for: ``"1"`` or ``"1.0"``
+    #: (:data:`SOURCE_API_VERSION`). Another major version, or a later minor
+    #: one, stops the app at start-up with the two versions named. Blank is
+    #: accepted and logged: declare it.
+    opencheck_api: str = ""
     #: Where the plugin came from (``package==version``), filled in by
     #: :func:`load_plugins`; shown on ``GET /instance``.
     origin: str = field(default="", compare=False)
@@ -162,6 +176,9 @@ def check_plugin(plugin: Any, *, name: str, builtin_ids: Iterable[str] = ()) -> 
             problems.append(f"{sid!r}: info.name is blank")
         if not (info.license or "").strip():
             problems.append(f"{sid!r}: info.license is blank")
+    api_problem = api_mismatch(plugin.opencheck_api)
+    if api_problem:
+        problems.append(f"{sid!r}: {api_problem}")
     if not callable(plugin.mapper):
         problems.append(f"{sid!r}: mapper is not callable")
     if plugin.reached_by_lookup() and not callable(plugin.hit_builder):
@@ -178,6 +195,27 @@ def check_plugin(plugin: Any, *, name: str, builtin_ids: Iterable[str] = ()) -> 
                 f"{sid!r}: registration_countries must be ISO alpha-2 codes, not {bad}"
             )
     return problems
+
+
+def api_mismatch(declared: str, running: str = SOURCE_API_VERSION) -> str | None:
+    """Why a plugin built for source contract ``declared`` cannot run on this
+    OpenCheck, or ``None`` when it can (or declares none)."""
+    declared = (declared or "").strip()
+    if not declared:
+        return None
+    try:
+        want_major, _, want_minor = declared.partition(".")
+        want = (int(want_major), int(want_minor or 0))
+        have_major, _, have_minor = running.partition(".")
+        have = (int(have_major), int(have_minor or 0))
+    except ValueError:
+        return f"opencheck_api {declared!r} is not a version such as \"1\" or \"1.0\""
+    if want[0] != have[0] or want[1] > have[1]:
+        return (
+            f"built for source contract {declared}, and this OpenCheck runs "
+            f"{running}; see CHANGELOG.md for what changed"
+        )
+    return None
 
 
 def _distribution_of(entry_point: Any) -> str:
@@ -225,6 +263,14 @@ def load_entry_point(entry_point: Any, *, builtin_ids: Iterable[str] = ()) -> So
         )
     from dataclasses import replace
 
+    if not plugin.opencheck_api:
+        import logging
+
+        logging.getLogger(__name__).warning(
+            "source plugin %r does not say which source contract it was built "
+            "for; set SourcePlugin(opencheck_api=%r)",
+            entry_point.name, SOURCE_API_VERSION,
+        )
     return replace(plugin, origin=_distribution_of(entry_point))
 
 
@@ -287,7 +333,7 @@ def hit_builder_for(source_id: str) -> HitBuilder | None:
 def describe() -> list[dict[str, str]]:
     """The plugins this instance runs, for ``GET /instance``."""
     return [
-        {"id": sid, "name": p.name, "package": p.origin}
+        {"id": sid, "name": p.name, "package": p.origin, "opencheck_api": p.opencheck_api}
         for sid, p in sorted(PLUGINS.items())
     ]
 
@@ -295,6 +341,8 @@ def describe() -> list[dict[str, str]]:
 __all__ = [
     "ENTRY_POINT_GROUP",
     "ENV_SWITCH",
+    "SOURCE_API_VERSION",
+    "api_mismatch",
     "PLUGINS",
     "PluginError",
     "SourcePlugin",

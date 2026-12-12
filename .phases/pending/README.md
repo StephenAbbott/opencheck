@@ -24,6 +24,7 @@ ignored.
 ---
 title: The bold headline, one sentence, ending in a full stop.
 readme: One plain-prose sentence for the README's Latest line — no hash, no PR number.
+reuser: Optional. One sentence for someone who runs their own instance, if this asks anything of them.
 tests: backend +12, vitest +3, vitest_files +1
 ---
 The narrative that follows the headline in the status row. Write it as one or
@@ -40,6 +41,13 @@ stamp appends it.
   `uv run pytest -q`; `npm test` for vitest). Keys: `backend`, `vitest`,
   `vitest_files`. Omit a key that did not change; omit the line when nothing
   did.
+- `reuser` is optional: one sentence, ending in a full stop, for people who
+  run their own instance (a new setting, a changed default, a change to the
+  source contract, anything they must do when they upgrade). The stamp files
+  it under `## Unreleased` in `CHANGELOG.md` as `- Phase N: <sentence>`, and
+  the next release (`backend/scripts/release.py`, `.github/workflows/release.yml`)
+  dates that section and puts it at the top of the release notes. Leave it
+  out when the work asks nothing of a reuser. No hash, no PR number.
 - `commits` is optional: explicit short hashes to cite instead of the merge
   commit (`commits: 3f1a2b4, 9c8d7e6`). Rarely needed.
 - A literal `|` in the narrative is escaped for you.
