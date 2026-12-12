@@ -29,6 +29,7 @@ Same shape as /report, with the LEI echoed back and the GLEIF bundle surfaced se
 | `replayed` | `bool` | `False` | True when served from the short-lived replay cache rather than a fresh run. `?refresh=true` always yields a fresh run. |
 | `fetched_at` | `str \| None` | `None` | The wall-clock completion time of the original run when `replayed`; None on a live run, so a live run is never badged as cached. |
 | `sources_applicable` | `list[str]` | `[]` | Phase 164: the source ids the pipeline announced as applicable to this company (the `sources_applicable` stream event; the GLEIF anchor is never in it — Phase 126/156). Lets a JSON consumer build the Phase 156 coverage sentence without the stream. |
+| `on_demand_sources` | `list[dict[str, str]]` | `[]` | Sources that apply to this company and were not asked, because this instance fetches them only when a reader asks (`paid_sources`, Step 6 of the "OpenCheck Out" ticket): each `source_id` / `source_name`. `GET /lookup-source?lei=…&source_id=…` asks one. Not in `sources_applicable` and not counted as answered or failed. |
 | `run_completed_at` | `str \| None` | `None` | Phase 216: the wall-clock UTC completion time of the run this response was folded from — set for live and replayed runs alike (`fetched_at` stays replay-only, so a live run is never badged as cached). It names the run: a saved report is taken from the replay cache only when the caller's `run_completed_at` matches the held run's, and the narrative cache records which run a summary was written from. |
 
 #### `ReportResponse`
@@ -47,7 +48,7 @@ Aggregate post-search synthesis for a single subject.
 | `bods_issues` | `list[str]` | `required` | Shape problems the BODS validator found in `bods` — empty when clean. |
 | `license_notices` | `list[dict[str, str]]` | `required` | Per-record licence notices adapters attached, each `source_id` / `hit_id` / `notice` — a non-commercial source's wording to carry with the data. |
 | `possibly_same_entities` | `list[dict[str, Any]]` | `[]` | Name-only "likely same" entity candidates (same name + jurisdiction, no shared identifier) — human-review suggestions, never auto-merges. |
-| `degraded_sources` | `list[dict[str, Any]]` | `[]` | Derived risk checks that did not fully run for this result (issue #50) — empty when every screen completed. Each record carries source_id / check / affected_signals / detail / reason (closed vocabulary: upstream_error, timeout, not_configured, rate_limited, truncated). An empty risk_signals list with a non-empty degraded_sources list is NOT a clean screen. Never contains related-party names. |
+| `degraded_sources` | `list[dict[str, Any]]` | `[]` | Derived risk checks that did not fully run for this result (issue #50) — empty when every screen completed. Each record carries source_id / check / affected_signals / detail / reason (closed vocabulary: upstream_error, timeout, not_configured, rate_limited, truncated, budget_spent, pending). An empty risk_signals list with a non-empty degraded_sources list is NOT a clean screen. Never contains related-party names. |
 | `openaleph_screening` | `list[dict[str, Any]]` | `[]` | Informational related-party matches from OpenAleph percolation (Phase 96): attributed, similarity-gated hits whose topics map to no RELATED_* code — leak/court collections, poi, corp.disqual. Each entry carries statement_id / matched_name / collection / url / surface_form. Name-derived — never identifier corroboration. |
 | `source_liveness` | `dict[str, dict[str, Any]]` | `{}` | How current each source's payload is, keyed by source_id: liveness ('live' / 'cached' / 'snapshot' / 'curated' / 'stub'), a display label, the retrieval time OpenCheck actually observed (null when nothing was fetched) and a short detail string. Sibling to degraded_sources: data that is not current must not read as live, just as a check that could not run must not read as clean. Per-hit values ride on each SourceHit. |
 | `graph_shape` | `dict[str, Any]` | `{}` | How big the mapped graph is: companies / people / relationships across the sources that answered (deduplicated by statementId), plus the longest ownership chain the risk layer measured, or null when it did not. Counts what this check holds — never what a deeper one might find. |
@@ -166,7 +167,8 @@ Result of re-running a single source within an existing lookup.
 | `source_id` | `str` | `required` | The adapter id retried. |
 | `hits` | `list[SourceHit]` | `required` | The hits the retry produced — the same shape the run's `hits[]` carry. |
 | `error` | `str \| None` | `None` | A secret-scrubbed one-line error when the retry failed, else None. |
-| `error_type` | `str \| None` | `None` | `schema_changed` / `timeout` / `fetch_error` when `error` is set — the same words a `source_error` event carries (Phase 331). |
+| `error_type` | `str \| None` | `None` | `schema_changed` / `timeout` / `fetch_error` when `error` is set — the same words a `source_error` event carries (Phase 331) — plus `budget_spent` and `pending` for a paid source (`paid_sources`). |
+| `retry_after_s` | `int \| None` | `None` | With `error_type` `pending`: the seconds to wait before asking again for the report the source has been ordered to produce. |
 | `source_liveness` | `dict[str, dict[str, Any]]` | `dict()` | What the retry actually read, per source it dispatched — the entry the run's own `source_liveness` would carry (Phase 331). A client merges it over the run's map so the freshness chip describes the retry, not the attempt that failed. |
 
 ### `GET /search`
@@ -886,6 +888,8 @@ An empty `risk_signals` beside a non-empty `degraded_sources` is **not** a clean
 | `not_configured` | the required API credential is not configured |
 | `rate_limited` | the upstream service rate-limited the request |
 | `truncated` | OpenCheck's per-lookup limit on related parties was reached |
+| `budget_spent` | this instance's allowance of calls to the source is used up |
+| `pending` | the source's report was ordered and is not ready yet |
 
 #### `check`
 
@@ -1207,7 +1211,7 @@ Run customer due diligence on a legal entity by its LEI.
 
 Arguments: `lei`, `deepen_top`.
 
-Keys: `lei`, `legal_name`, `jurisdiction`, `summary`, `verdict`, `profile`, `lei_successor`, `knowability`, `integrated_ownership`, `disclosure_status`, `listing`, `institutional_shareholders`, `production_locations`, `identifiers`, `derived_identifiers`, `risk_signals`, `degraded_sources`, `sources`, `coverage`, `counts`, `licensing`, `license_notices`, `hint`.
+Keys: `lei`, `legal_name`, `jurisdiction`, `summary`, `verdict`, `profile`, `lei_successor`, `knowability`, `integrated_ownership`, `disclosure_status`, `listing`, `institutional_shareholders`, `production_locations`, `identifiers`, `derived_identifiers`, `risk_signals`, `degraded_sources`, `on_demand_sources`, `sources`, `coverage`, `counts`, `licensing`, `license_notices`, `hint`.
 
 On a refused call: `error`, `status`.
 
@@ -1217,7 +1221,7 @@ Run due diligence on a company that has no LEI, by its register number.
 
 Arguments: `scheme`, `id`, `deepen_top`, `name`.
 
-Keys: `lei`, `legal_name`, `jurisdiction`, `summary`, `verdict`, `profile`, `lei_successor`, `knowability`, `integrated_ownership`, `disclosure_status`, `listing`, `institutional_shareholders`, `production_locations`, `identifiers`, `derived_identifiers`, `risk_signals`, `degraded_sources`, `sources`, `coverage`, `counts`, `licensing`, `license_notices`, `hint`, `scheme`, `id`.
+Keys: `lei`, `legal_name`, `jurisdiction`, `summary`, `verdict`, `profile`, `lei_successor`, `knowability`, `integrated_ownership`, `disclosure_status`, `listing`, `institutional_shareholders`, `production_locations`, `identifiers`, `derived_identifiers`, `risk_signals`, `degraded_sources`, `on_demand_sources`, `sources`, `coverage`, `counts`, `licensing`, `license_notices`, `hint`, `scheme`, `id`.
 
 On a refused call: `error`, `status`.
 

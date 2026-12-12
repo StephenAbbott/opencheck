@@ -17,6 +17,7 @@ from sse_starlette.sse import EventSourceResponse
 
 from .. import __version__
 from .. import bods as _bods
+from .. import paid_sources as _paid
 from .. import plugins as _plugins
 from .. import identifiers
 from .. import degradation as _degradation
@@ -240,6 +241,10 @@ def _fmt_source_error(exc: Exception) -> str:
     """
     if isinstance(exc, SourceSchemaError):
         return f"Source API changed — {scrub(str(exc))}"
+    if isinstance(exc, (_paid.CallBudgetSpent, _paid.OrderPending)):
+        # OpenCheck's own sentence (``paid_sources``): a count and a date, or
+        # the adapter's word that an order is waiting. No URL, no secret.
+        return scrub(str(exc.args[0]) if exc.args else "")
     return describe_exception(exc)
 
 
@@ -312,6 +317,10 @@ def _source_error_type(exc: Exception) -> str:
         return "schema_changed"
     if isinstance(exc, TimeoutError):
         return "timeout"
+    if isinstance(exc, _paid.CallBudgetSpent):
+        return _paid.ERROR_TYPE_BUDGET_SPENT
+    if isinstance(exc, _paid.OrderPending):
+        return _paid.ERROR_TYPE_PENDING
     return "fetch_error"
 
 
@@ -336,6 +345,9 @@ class _SourceOutcome:
     provenance: Provenance
     error: str | None = None
     error_type: str | None = None
+    #: Seconds until an ordered report is worth asking for again
+    #: (``paid_sources.OrderPending``); ``None`` otherwise.
+    retry_after_s: int | None = None
 
 
 def _source_outcome(
@@ -357,10 +369,27 @@ def _source_outcome(
                 [_stored_bundle_hit(source_id, bkey, ctx)],
                 _stored_bundle_provenance(source_id, bkey),
             )
+        error_type = _source_error_type(result)
+        if isinstance(result, (_paid.CallBudgetSpent, _paid.OrderPending)):
+            # Recorded with its own reason, so the verdict and the MCP
+            # CAUTION say why the source has no answer rather than calling it
+            # an upstream error (``add_source_errors`` skips a covered source).
+            _degradation.record(
+                source_id,
+                _degradation.SOURCE_ERROR_DETAIL,
+                reason=(
+                    _degradation.REASON_PENDING
+                    if isinstance(result, _paid.OrderPending)
+                    else _degradation.REASON_BUDGET_SPENT
+                ),
+            )
         return _SourceOutcome(
             source_id, [], prov,
             error=_fmt_source_error(result),
-            error_type=_source_error_type(result),
+            error_type=error_type,
+            retry_after_s=(
+                result.retry_after_s if isinstance(result, _paid.OrderPending) else None
+            ),
         )
 
     if source_id in _LIST_RESULT_SOURCES:
@@ -496,7 +525,7 @@ class ReportResponse(BaseModel):
     #: #50) — empty when every screen completed. Each record carries
     #: source_id / check / affected_signals / detail / reason (closed
     #: vocabulary: upstream_error, timeout, not_configured, rate_limited,
-    #: truncated).
+    #: truncated, budget_spent, pending).
     #: An empty risk_signals list with a non-empty degraded_sources list
     #: is NOT a clean screen. Never contains related-party names.
     degraded_sources: list[dict[str, Any]] = []
@@ -632,6 +661,12 @@ class LookupResponse(ReportResponse):
     # never in it — Phase 126/156). Lets a JSON consumer build the Phase 156
     # coverage sentence without the stream.
     sources_applicable: list[str] = []
+    #: Sources that apply to this company and were not asked, because this
+    #: instance fetches them only when a reader asks (``paid_sources``, Step 6
+    #: of the "OpenCheck Out" ticket): each ``source_id`` / ``source_name``.
+    #: ``GET /lookup-source?lei=…&source_id=…`` asks one. Not in
+    #: ``sources_applicable`` and not counted as answered or failed.
+    on_demand_sources: list[dict[str, str]] = []
     # Phase 216: the wall-clock UTC completion time of the run this response
     # was folded from — set for live and replayed runs alike (``fetched_at``
     # stays replay-only, so a live run is never badged as cached). It names
@@ -1639,7 +1674,34 @@ def _dispatch(ctx: _LookupCtx, only: str | None = None) -> list[tuple[str, Any]]
                 legal_name=ctx.legal_name,
             ),
         ))
+    if only is None:
+        return _hold_on_demand(ctx, tasks)
     return tasks
+
+
+def _hold_on_demand(ctx: _LookupCtx, tasks: list[tuple[str, Any]]) -> list[tuple[str, Any]]:
+    """Leave out the sources asked only when a reader presses Fetch.
+
+    Step 6 of the "OpenCheck Out" ticket (``paid_sources``): a paid source's
+    coroutine is closed unawaited — no request is made — and the source is
+    noted on ``ctx.on_demand`` for the ``on_demand_sources`` event. Only
+    sources the run would have asked are noted, so the card appears where the
+    source applies and nowhere else. ``/lookup-source`` (``only=``) runs it.
+    """
+    held = _paid.on_demand_sources()
+    if not held:
+        return tasks
+    kept: list[tuple[str, Any]] = []
+    for sid, coro in tasks:
+        if sid in held:
+            close = getattr(coro, "close", None)
+            if close is not None:
+                close()
+            if sid not in ctx.on_demand:
+                ctx.on_demand.append(sid)
+        else:
+            kept.append((sid, coro))
+    return kept
 
 
 def _build_result_hit(source_id: str, result: Any, ctx: _LookupCtx) -> SourceHit | None:
@@ -2231,6 +2293,13 @@ async def _lookup_pipeline(
     yield ("source_completed", {"source_id": "gleif", "hit_count": 1})
 
     dispatch = _dispatch(ctx)
+    if ctx.on_demand:
+        # Step 6 (``paid_sources``): what the run did not ask, and why — the
+        # page shows each with a Fetch button that calls ``/lookup-source``.
+        yield ("on_demand_sources", {"sources": [
+            {"source_id": sid, "source_name": REGISTRY[sid].info.name}
+            for sid in ctx.on_demand
+        ]})
     se_adapter = REGISTRY.get("sec_edgar")
     sec_applicable = bool(
         ctx.jurisdiction.upper().startswith("US")
@@ -2276,11 +2345,14 @@ async def _lookup_pipeline(
 
             if outcome.error is not None:
                 errors[source_id] = outcome.error
-                yield ("source_error", {
+                error_event: dict[str, Any] = {
                     "source_id": source_id,
                     "error": outcome.error,
                     "error_type": outcome.error_type,
-                })
+                }
+                if outcome.retry_after_s is not None:
+                    error_event["retry_after_s"] = outcome.retry_after_s
+                yield ("source_error", error_event)
                 continue
 
             for sh in outcome.hits:
@@ -3612,8 +3684,12 @@ class LookupSourceResponse(BaseModel):
     #: A secret-scrubbed one-line error when the retry failed, else None.
     error: str | None = None
     #: ``schema_changed`` / ``timeout`` / ``fetch_error`` when ``error`` is set
-    #: — the same words a ``source_error`` event carries (Phase 331).
+    #: — the same words a ``source_error`` event carries (Phase 331) — plus
+    #: ``budget_spent`` and ``pending`` for a paid source (``paid_sources``).
     error_type: str | None = None
+    #: With ``error_type`` ``pending``: the seconds to wait before asking
+    #: again for the report the source has been ordered to produce.
+    retry_after_s: int | None = None
     #: What the retry actually read, per source it dispatched — the entry the
     #: run's own ``source_liveness`` would carry (Phase 331). A client merges it
     #: over the run's map so the freshness chip describes the retry, not the
@@ -3681,6 +3757,7 @@ async def lookup_source(
     hits: list[SourceHit] = []
     error: str | None = None
     error_type: str | None = None
+    retry_after_s: int | None = None
     liveness: dict[str, dict[str, Any]] = {}
     for outcome in outcomes:
         sid = outcome.source_id
@@ -3688,6 +3765,7 @@ async def lookup_source(
         hits.extend(outcome.hits)
         if outcome.error is not None:
             error, error_type = outcome.error, outcome.error_type
+            retry_after_s = outcome.retry_after_s
 
     _invalidate_replay(norm_lei)
     return LookupSourceResponse(
@@ -3696,6 +3774,7 @@ async def lookup_source(
         hits=hits,
         error=error,
         error_type=error_type,
+        retry_after_s=retry_after_s,
         source_liveness=liveness,
     )
 

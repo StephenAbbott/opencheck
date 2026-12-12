@@ -346,6 +346,18 @@ class SourceAdapter(ABC):
     #: "Proprietary" whatever ``info.license`` says.
     proprietary: ClassVar[bool] = False
 
+    #: Asked only when a reader presses Fetch on its card, never during a
+    #: lookup (Step 6 of the "OpenCheck Out" ticket, ``opencheck.paid_sources``):
+    #: for a paid API, so a check spends nothing nobody looked at.
+    #: ``OPENCHECK_ON_DEMAND`` can name more sources.
+    on_demand: ClassVar[bool] = False
+
+    #: At most this many calls to the paid API per UTC day or month —
+    #: ``"500/day"`` or ``"10000/month"`` — counted by
+    #: ``paid_sources.charge()``, which the adapter calls before each request.
+    #: ``OPENCHECK_CALL_BUDGETS`` overrides it. ``None``: counted, never capped.
+    call_budget: ClassVar[str | None] = None
+
     # --- LEI-anchored lookup wiring (self-describing adapters) ------------
     # National-register adapters declare how the lookup pipeline reaches
     # them; the pipeline builds its dispatch tables from the registry, so

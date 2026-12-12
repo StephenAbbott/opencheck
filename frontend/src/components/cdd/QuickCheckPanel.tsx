@@ -39,6 +39,8 @@ import { RetiredLeiLeads } from "./RetiredLeiLeads";
 import { SecuritiesSection } from "./SecuritiesSection";
 import { InstitutionalShareholdersSection } from "./InstitutionalShareholdersSection";
 import { SkeletonSourceCard, SourceBucketCard, type SourceBucket } from "./SourceBucketCard";
+import { PaidSourceCards } from "./PaidSourceCards";
+import type { OnDemandSource, PendingSource } from "../../lib/paidSources";
 
 /**
  * The QuickCheck tab — the subject screened on its own: the summary, the risk
@@ -92,6 +94,8 @@ export default function QuickCheckPanel({
   onExportPayload,
   onRetrySource,
   retryingSources,
+  onDemandSources = [],
+  pendingSources = {},
   onPanelError,
   onPanelRecovered,
   onDiscrepancyNote,
@@ -144,6 +148,10 @@ export default function QuickCheckPanel({
    *  keyed on an LEI. */
   onRetrySource?: (sourceId: string) => void;
   retryingSources: Set<string>;
+  /** Step 6 of the "OpenCheck Out" ticket: sources this instance asks only
+   *  when the reader presses Fetch, and sources waiting on an order. */
+  onDemandSources?: readonly OnDemandSource[];
+  pendingSources?: Readonly<Record<string, PendingSource>>;
   onPanelError: (e: PanelError) => void;
   onPanelRecovered: (panel: PanelId) => void;
   /** The discrepancy-report ticket: the link under the Records compared
@@ -535,7 +543,11 @@ export default function QuickCheckPanel({
           </PanelSection>
         )}
 
-      {(cddBuckets.length > 0 || pendingCddSources.length > 0 || answeredNoRecord.length > 0) && (
+      {(cddBuckets.length > 0 ||
+        pendingCddSources.length > 0 ||
+        answeredNoRecord.length > 0 ||
+        onDemandSources.length > 0 ||
+        Object.keys(pendingSources).length > 0) && (
         <PanelSection
           title="What each source said"
           // Only while sources are still answering (Phase 245). Once they
@@ -591,6 +603,13 @@ export default function QuickCheckPanel({
             {pendingCddSources.map((id) => (
               <SkeletonSourceCard key={id} />
             ))}
+            <PaidSourceCards
+              onDemand={onDemandSources}
+              pending={pendingSources}
+              sourceNames={sourceNames}
+              busy={retryingSources}
+              onAsk={!savedReport && onRetrySource ? onRetrySource : undefined}
+            />
             {disclosureOtherTab && (
               <p className="text-oo-meta text-oo-muted">{disclosureOtherTab}</p>
             )}

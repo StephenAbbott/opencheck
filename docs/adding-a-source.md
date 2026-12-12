@@ -202,6 +202,48 @@ export, saved report and AI summary, unless you name the source in
 [Running your own instance](run-your-own.md#your-own-data-in-exports)
 says exactly what is left out.
 
+### A paid API
+
+Three class attributes and two calls, all in `opencheck.paid_sources`
+([run-your-own.md](run-your-own.md#paid-sources) has the settings):
+
+- `on_demand = True`: a check leaves your source out and its card offers
+  **Fetch**. Leave it false to ask your source on every check.
+- `call_budget = "500/day"` (or `"10000/month"`): the template's `_get`
+  already calls `paid_sources.charge(self.id)` after the cache misses and
+  before the request. Past the cap it raises `CallBudgetSpent`; let it
+  propagate and the card says the allowance is used up and when it starts
+  again. Never call `charge()` for a cached answer.
+- An API that answers later: keep the order, poll it, and raise
+  `OrderPending` while it is not ready.
+
+```python
+from .. import paid_sources
+
+async def fetch(self, local_id: str, **_: Any) -> dict[str, Any]:
+    cached = self._cache.get_payload(f"{_CACHE_NS}/report/{local_id}", max_age_days=30)
+    if cached is not None:
+        return cached[0]
+    order = paid_sources.open_order(self.id, local_id)
+    if order is None:
+        paid_sources.charge(self.id)                # placing an order is the billed call
+        order_id = await self._place_order(local_id)
+        order = paid_sources.place_order(self.id, local_id, order_id)
+    report = await self._collect(order.order_id)    # None while it is being prepared
+    if report is None:
+        raise paid_sources.OrderPending(
+            retry_after_s=120, detail="the ownership report has been ordered and is not ready yet"
+        )
+    paid_sources.close_order(self.id, local_id)
+    bundle = self._bundle(local_id, report)
+    self._cache.put(f"{_CACHE_NS}/report/{local_id}", bundle)
+    return bundle
+```
+
+`OrderPending`'s `detail` is shown on the card: say what was ordered, never
+the company's name. An order nobody collects within seven days is
+forgotten and placed again.
+
 ## 6. Keys, health checks and switching sources off
 
 - The key goes in `.env` locally and in your host's environment in

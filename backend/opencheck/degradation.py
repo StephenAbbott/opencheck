@@ -52,6 +52,11 @@ REASON_TIMEOUT = "timeout"
 REASON_NOT_CONFIGURED = "not_configured"
 REASON_RATE_LIMITED = "rate_limited"
 REASON_TRUNCATED = "truncated"
+#: Step 6 of the "OpenCheck Out" ticket (``opencheck.paid_sources``): the
+#: instance's own cap on calls to a paid source is used up, or the source
+#: took an order whose answer is not ready yet.
+REASON_BUDGET_SPENT = "budget_spent"
+REASON_PENDING = "pending"
 
 
 def reason_for_failure(failure: str) -> str:

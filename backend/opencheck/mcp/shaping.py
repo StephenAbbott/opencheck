@@ -592,6 +592,17 @@ def shape_lookup(payload: Any) -> dict[str, Any]:
     # before anything else. GLEIF's assertion, never a finding.
     lei_succ = _lei_successor(payload)
     successor_note = f"{lei_succ['sentence']} " if lei_succ and lei_succ.get("sentence") else ""
+    # Step 6 of the "OpenCheck Out" ticket (``paid_sources``): a source this
+    # instance asks only on request was not asked, which is neither "no
+    # record" nor "did not answer". Said in the line an agent quotes.
+    on_demand = list(getattr(payload, "on_demand_sources", None) or [])
+    on_demand_note = (
+        " Not asked (fetched only on request on this instance): "
+        + ", ".join(str(s.get("source_name") or s.get("source_id")) for s in on_demand)
+        + "."
+        if on_demand
+        else ""
+    )
     summary = (
         f"{payload.legal_name or 'Entity'} (LEI {payload.lei}"
         f"{', ' + payload.jurisdiction if payload.jurisdiction else ''}). "
@@ -599,7 +610,7 @@ def shape_lookup(payload: Any) -> dict[str, Any]:
         f"Risk signals: {risk_codes}.{_leads_note(counted)}{context_note} "
         f"{coverage_sentence(coverage)}; "
         f"{len(bods)} BODS statements ({relationships} ownership/control relationships)."
-        f"{degraded_note}{licence_note}{knowability_note}{listing_note}"
+        f"{degraded_note}{on_demand_note}{licence_note}{knowability_note}{listing_note}"
     )
 
     return {
@@ -644,6 +655,9 @@ def shape_lookup(payload: Any) -> dict[str, Any]:
         "derived_identifiers": payload.derived_identifiers or {},
         "risk_signals": risk,
         "degraded_sources": degraded,
+        # Applicable sources this instance asks only when a reader presses
+        # Fetch (``paid_sources``): not asked, so neither clean nor failed.
+        "on_demand_sources": on_demand,
         "sources": sources,
         "coverage": {
             k: coverage[k]

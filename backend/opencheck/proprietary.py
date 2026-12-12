@@ -261,7 +261,13 @@ def withhold_events(
     took_part = any(
         (name in _PER_SOURCE_EVENTS or name == "deepen_result") and _hit_source(p) in w
         for name, p in events
-    ) or any(_statement_source(s) in w for s in bods_all)
+    ) or any(_statement_source(s) in w for s in bods_all) or any(
+        # A paid source left for the reader to fetch (``paid_sources``) is
+        # named in the run even when it was never asked.
+        name == "on_demand_sources"
+        and any(o.get("source_id") in w for o in p.get("sources") or [])
+        for name, p in events
+    )
     if not took_part:
         return events
 
@@ -299,6 +305,8 @@ def withhold_events(
             }
         elif name == "sources_applicable":
             p = {**p, "source_ids": [s for s in p.get("source_ids") or [] if s not in w]}
+        elif name == "on_demand_sources":
+            p = {**p, "sources": [s for s in p.get("sources") or [] if s.get("source_id") not in w]}
         elif name == "bods_counts":
             p = {
                 **p,

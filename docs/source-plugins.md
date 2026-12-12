@@ -185,6 +185,13 @@ Things to know:
 - For the weekly source-health sweep, add your key as a repository secret
   **and** pass it in the sweep step's `env` in `.github/workflows/source-health.yml`.
 
+## Paid APIs
+
+A plugin's adapter uses the same `on_demand`, `call_budget` and
+`opencheck.paid_sources` calls as a source in OpenCheck's own tree: see
+[adding-a-source.md](adding-a-source.md#a-paid-api). The example package
+sets `call_budget = "500/day"` and counts each request in `_get`.
+
 ## What is not covered yet
 
 - **Lookups anchored on a register number with no LEI** (`/lookup-register`)

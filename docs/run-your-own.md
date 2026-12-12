@@ -213,6 +213,41 @@ matrix shows each as "Proprietary".
 
 Nothing on opencheck.world is proprietary, so none of this changes it.
 
+## Paid sources
+
+When each request to a source costs you or your customer, three settings
+keep the bill in hand. None of them changes anything on opencheck.world.
+
+**Fetched on request.** An adapter that sets `on_demand = True`, or a
+source named in `OPENCHECK_ON_DEMAND=acme_registry` (comma-separated
+ids), is not asked during a check. The page shows its card with a
+**Fetch from …** button, which asks that one source for that one company
+(`GET /lookup-source`). Until someone presses it the source is neither
+"answered with no record" nor "did not answer": the JSON names it under
+`on_demand_sources`, and the MCP summary says it was not asked.
+
+**A call budget.** An adapter's `call_budget = "500/day"` (or
+`"10000/month"`, both in UTC), or `OPENCHECK_CALL_BUDGETS=acme_registry=500/day`
+(comma-separated, `id=none` lifts an adapter's own cap), limits the
+requests your instance makes. The adapter counts each request it actually
+sends with `paid_sources.charge()`; a cached answer is free. Past the cap
+the source's card says the allowance is used up and the date it starts
+again, and the check records a `budget_spent` degradation, so the verdict
+never reads as complete. The counts are kept in `call_budgets.sqlite`
+under the data root and survive a restart; `GET /instance` shows each
+source's `used`, `limit` and `resets_at` under `call_budgets`.
+
+**Reports that take time.** A source that orders a report and collects it
+later raises `OrderPending` while it waits. The card shows **Ordered** and
+the page asks again when the wait the source gave is over (at most 20
+times, then it offers Check again). The order is kept in `orders.sqlite`
+under the data root, so it is collected, not placed twice, even after a
+restart. [adding-a-source.md](adding-a-source.md#a-paid-api) shows the
+adapter side.
+
+An id that the instance does not run, or a budget that does not read as
+`<number>/day` or `<number>/month`, stops the app at start-up.
+
 ## Adding your own source
 
 Every source is an adapter in `backend/opencheck/sources/` with a mapper to
