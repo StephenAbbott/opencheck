@@ -34,7 +34,7 @@ rel = _load()
 TODAY = date(2026, 12, 12)
 
 
-def test_the_five_version_files_agree() -> None:
+def test_the_six_version_files_agree() -> None:
     assert rel.check_versions()
 
 

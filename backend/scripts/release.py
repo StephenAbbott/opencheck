@@ -9,11 +9,11 @@ release on the 1st of each month, plus one by hand when he wants it:
 Versions are calendar versions, ``YYYY.MM.N``: the first release in a month
 is ``.0``, a second one by hand ``.1``. The git tag is ``v<version>``; the
 ``v`` keeps code tags apart from the data releases (``borme-index``,
-``bods-series-2026-12`` …), which are untouched. The version lives in five
+``bods-series-2026-12`` …), which are untouched. The version lives in six
 files, kept equal (``--check``, run by ``tests/test_release.py``):
 ``backend/opencheck/__init__.py``, ``backend/pyproject.toml``,
-``backend/uv.lock``, ``frontend/package.json`` and
-``frontend/package-lock.json``.
+``backend/uv.lock``, ``frontend/package.json``,
+``frontend/package-lock.json`` and ``server.json`` (the MCP registry entry).
 
 The release notes open with **For reusers**: the ``reuser:`` lines the stamp
 filed under "## Unreleased" in ``CHANGELOG.md``, the settings added or
@@ -25,7 +25,7 @@ Then the phases stamped since the last release, from ``docs/status.md``.
 Usage::
 
     python3 backend/scripts/release.py --check
-        the five version files agree
+        the six version files agree
     python3 backend/scripts/release.py --plan [--today YYYY-MM-DD]
         print the next version and its notes; write nothing
     python3 backend/scripts/release.py --apply --notes-out FILE [--today …]
@@ -68,6 +68,9 @@ VERSION_FILES: tuple[tuple[str, re.Pattern[str]], ...] = (
         "frontend/package-lock.json",
         re.compile(r'^  "version": "([^"]+)"', re.MULTILINE),
     ),
+    # The MCP registry entry; tests/test_site_markdown.py pins it to the
+    # server's own version, so a release that skipped it broke main.
+    ("server.json", re.compile(r'^  "version": "([^"]+)"', re.MULTILINE)),
 )
 
 
@@ -297,7 +300,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         current = check_versions()
         if args.check:
-            print(f"version {current}: all five files agree")
+            print(f"version {current}: all six files agree")
             return 0
         planned = plan(today)
         if planned is None:

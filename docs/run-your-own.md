@@ -264,6 +264,9 @@ the entry point, the country + number lookup and the contract tests your
 package runs, with an example package in
 [examples/opencheck-acme-plugin/](examples/opencheck-acme-plugin/).
 
+[provider-showcase.md](provider-showcase.md) shows what the comparison looks
+like on three companies, with OpenCorporates standing in for a provider.
+
 ## Keeping up with changes
 
 OpenCheck is released once a month, on the 1st, and sometimes in between.

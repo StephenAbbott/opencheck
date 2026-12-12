@@ -161,11 +161,13 @@ release plus one cut by hand whenever it is wanted.
 
 - **One version, calendar-based.** `YYYY.MM.N` (N from 0 within the month),
   tagged `v<version>`. The `v` keeps code tags apart from the data-release
-  tags (`borme-index`, …), which are untouched. The version is written in five
+  tags (`borme-index`, …), which are untouched. The version is written in six
   places and `scripts/release.py --check` (and `tests/test_release.py`) fails
   when they differ: `opencheck/__init__.py`, `pyproject.toml`, the opencheck
-  block of `uv.lock`, `frontend/package.json` and both entries of
-  `frontend/package-lock.json`. Never bump it by hand; the release does.
+  block of `uv.lock`, `frontend/package.json`, both entries of
+  `frontend/package-lock.json` and `server.json` (the MCP registry entry,
+  which `tests/test_site_markdown.py` pins to the server's version; the first
+  release, v2026.12.0, missed it and broke that test on `main`). Never bump it by hand; the release does.
   `GET /instance` reports `version` and `source_api_version`.
 - **`reuser:` in a changeset.** Optional, one sentence. `stamp_phase.py`
   files it as `- Phase N: …` under `## Unreleased` in `CHANGELOG.md` (it
@@ -176,7 +178,7 @@ release plus one cut by hand whenever it is wanted.
   contract.
 - **`release.yml`** (cron `17 6 1 * *` and `workflow_dispatch`) runs
   `release.py --apply`: nothing to do when no phase has landed since the
-  last `v` tag; otherwise it picks the next version, writes it to the five
+  last `v` tag; otherwise it picks the next version, writes it to the six
   files, renames `## Unreleased` to `## v<version> (<date>)` and writes the
   notes: "For reusers" (the changelog lines), "Settings" (every `alias=` in
   `config.py` added or removed since the previous tag), "Source contract" and
