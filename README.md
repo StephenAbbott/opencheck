@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 734** — A new docs page shows how a data provider's own instance compares its data with the official register and the open sources.
+**Latest: Phase 735** — The monthly release now commits every file it changes, including the MCP registry entry.
 
 → [Full development history](docs/status.md)
 
