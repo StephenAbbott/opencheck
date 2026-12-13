@@ -64,7 +64,7 @@ jobs:
               exit 0
             fi
             git add backend/opencheck/__init__.py backend/pyproject.toml backend/uv.lock \
-              frontend/package.json frontend/package-lock.json CHANGELOG.md
+              frontend/package.json frontend/package-lock.json server.json CHANGELOG.md
             git commit -m "Release v${version} [skip ci]"
             git tag -a "v${version}" -m "OpenCheck v${version}"
             if git push origin HEAD:main; then

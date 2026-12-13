@@ -38,6 +38,17 @@ def test_the_six_version_files_agree() -> None:
     assert rel.check_versions()
 
 
+def test_the_workflow_commits_every_file_the_release_writes() -> None:
+    """v2026.12.1 wrote server.json but release.yml did not add it, so the
+    release commit left it behind and main's version check failed."""
+    workflow = (REPO / ".github/workflows/release.yml").read_text(encoding="utf-8")
+    start = workflow.index("git add ")
+    end = workflow.index("git commit", start)
+    added = workflow[start:end].replace("\\", " ").split()[2:]
+    written = {path for path, _ in rel.VERSION_FILES} | {"CHANGELOG.md"}
+    assert written <= set(added), sorted(written - set(added))
+
+
 @pytest.mark.parametrize(
     "tags, today, version",
     [
