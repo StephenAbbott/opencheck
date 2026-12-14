@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 742** — A Latvian entity that the Register of Enterprises' open data does not hold, such as Rīga's municipality or the Bank of Latvia, now gets a note card saying so, rather than a UR card with GLEIF's name and a registration number UR never published.
+**Latest: Phase 743** — The Wikidata row on a report now names the largest current holder, so Equinor reads as the state's 67% rather than a 3.45% fund.
 
 → [Full development history](docs/status.md)
 
