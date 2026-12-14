@@ -203,6 +203,46 @@ def test_map_opencorporates_corporate_officer_emits_entity() -> None:
     assert len(people) == 0
 
 
+def test_map_opencorporates_one_person_per_officer_with_a_role_each() -> None:
+    """OpenCorporates lists one officer item per role. A director who is also
+    the secretary is one person with two relationships, not two people (the
+    PROFELIUM LIMITED ticket, 14 Dec 2026)."""
+    bundle = _minimal_bundle(officers=[
+        _officer("ΝΙΚΟΛΑΟΣ ΤΑΤΑΡΑΚΗΣ", "director", officer_id="1"),
+        _officer("ΝΙΚΟΛΑΟΣ  ΤΑΤΑΡΑΚΗΣ", "secretary", officer_id="2"),
+        _officer("Acme Holdings Ltd", "director", officer_id="3", officer_type="Company"),
+        _officer("Acme Holdings Ltd", "secretary", officer_id="4", officer_type="Company"),
+    ])
+    statements = list(map_opencorporates(bundle))
+    people = [s for s in statements if s["recordType"] == "person"]
+    entities = [s for s in statements if s["recordType"] == "entity"]
+    rels = [s for s in statements if s["recordType"] == "relationship"]
+    assert len(people) == 1
+    assert len(entities) == 2  # the company and its corporate officer
+    assert len(rels) == 4
+    person_id = people[0]["recordId"]
+    person_rels = [
+        r for r in rels
+        if r["recordDetails"]["interestedParty"] == person_id
+    ]
+    assert {r["recordDetails"]["interests"][0]["type"] for r in person_rels} == {
+        "seniorManagingOfficial",
+        "otherInfluenceOrControl",
+    }
+    assert len({r["statementId"] for r in rels}) == 4
+    assert validate_shape(statements) == []
+
+
+def test_map_opencorporates_same_name_different_birth_month_stays_two() -> None:
+    """A birth month that differs says two people; they are never joined."""
+    a = _officer("Jane Smith", "director", officer_id="1")
+    a["officer"]["date_of_birth"] = "1970-01"
+    b = _officer("Jane Smith", "secretary", officer_id="2")
+    b["officer"]["date_of_birth"] = "1985-06"
+    statements = list(map_opencorporates(_minimal_bundle(officers=[a, b])))
+    assert len([s for s in statements if s["recordType"] == "person"]) == 2
+
+
 def test_map_opencorporates_passes_validator_with_officers() -> None:
     bundle = _minimal_bundle(officers=[
         _officer("Jane Smith", "Director"),

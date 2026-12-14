@@ -194,8 +194,19 @@ export function distinctByIdentifier(a: ClusterablePerson, b: ClusterablePerson)
   return false;
 }
 
+/** The companies a person holds a role in, each named once: a director who
+ *  is also the secretary has two roles in one company, and the evidence line
+ *  read "shared role in PROFELIUM LIMITED, PROFELIUM LIMITED". */
 function companiesOf(p: ClusterablePerson): string[] {
-  return (p.roles ?? []).map((r) => r.subjectName).filter((s): s is string => !!s);
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const r of p.roles ?? []) {
+    const name = r.subjectName?.trim();
+    if (!name || seen.has(name.toLowerCase())) continue;
+    seen.add(name.toLowerCase());
+    out.push(name);
+  }
+  return out;
 }
 
 // ---- pair scoring ----------------------------------------------------------

@@ -105,7 +105,17 @@ def _graph_shape(
     was for every other reader.
     """
     entities = [s for s in bods if s.get("recordType") == "entity"]
-    persons = [s for s in bods if s.get("recordType") == "person"]
+    # A GLEIF reporting-exception bridge ("Natural person(s) (GLEIF reporting
+    # exception)") is an ``unknownPerson``: a filing that says *some* person
+    # controls, never a person the check found. Counting it said "5 people"
+    # for one officer (the PROFELIUM LIMITED ticket, 14 Dec 2026), and
+    # BackgroundCheck, which screens people, already leaves it out.
+    persons = [
+        s
+        for s in bods
+        if s.get("recordType") == "person"
+        and (s.get("recordDetails") or {}).get("personType") != "unknownPerson"
+    ]
     relationships = {
         s.get("statementId")
         for s in bods

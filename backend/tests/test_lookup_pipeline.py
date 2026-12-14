@@ -856,6 +856,42 @@ def test_graph_shape_merges_the_same_party_across_sources() -> None:
     assert shape["relationships"] == 1
 
 
+def test_graph_shape_does_not_count_gleif_placeholders_as_people() -> None:
+    """A GLEIF reporting-exception bridge is an ``unknownPerson``: a filing
+    that some person controls, not a person. The header said "1 company and 5
+    people" for one officer, two of them these placeholders (the PROFELIUM
+    LIMITED ticket, 14 Dec 2026)."""
+    from opencheck.routers.lookup import _graph_shape
+
+    bods = [
+        {"statementId": "e", "recordType": "entity", "recordDetails": {"name": "Co"}},
+        {
+            "statementId": "p-l1",
+            "recordType": "person",
+            "recordDetails": {"personType": "unknownPerson"},
+        },
+        {
+            "statementId": "p-l2",
+            "recordType": "person",
+            "recordDetails": {"personType": "unknownPerson"},
+        },
+        {
+            "statementId": "p-anon",
+            "recordType": "person",
+            "recordDetails": {"personType": "anonymousPerson"},
+        },
+        {
+            "statementId": "p-known",
+            "recordType": "person",
+            "recordDetails": {"personType": "knownPerson", "names": [{"fullName": "A B"}]},
+        },
+        {"statementId": "r", "recordType": "relationship", "recordDetails": {}},
+    ]
+    shape = _graph_shape(bods, [])
+    # An anonymousPerson is a real, withheld person and still counts.
+    assert shape["people"] == 2, shape
+
+
 def test_graph_shape_never_merges_on_name_alone() -> None:
     """A name match is not an identity claim — not here either.
 
