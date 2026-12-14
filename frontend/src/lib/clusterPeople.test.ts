@@ -119,6 +119,19 @@ describe("nameSimilarity", () => {
 });
 
 describe("scorePair", () => {
+  it("names a shared company once when one person holds two roles in it", () => {
+    const a = P("ΝΙΚΟΛΑΟΣ ΤΑΤΑΡΑΚΗΣ", undefined, ["Cyprus DRCOR"], {
+      companies: ["PROFELIUM LIMITED", "PROFELIUM LIMITED"],
+    });
+    const b = P("ΝΙΚΟΛΑΟΣ ΤΑΤΑΡΑΚΗΣ", undefined, ["OpenCorporates"], {
+      companies: ["PROFELIUM LIMITED", "Profelium Limited"],
+    });
+    const pair = scorePair(a, b);
+    expect(pair).not.toBeNull();
+    expect(pair!.evidence).toContain("shared role in PROFELIUM LIMITED");
+    expect(pair!.evidence).not.toContain("PROFELIUM LIMITED, PROFELIUM LIMITED");
+  });
+
   it("returns null for non-candidates", () => {
     expect(
       scorePair(P("Jane Smith", 1970, ["x"]), P("John Doe", 1980, ["y"]))

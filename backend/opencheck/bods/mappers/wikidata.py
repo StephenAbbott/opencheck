@@ -1071,6 +1071,15 @@ def map_opencorporates(bundle: dict[str, Any]) -> BODSBundle:
     # OC officers carry a ``position`` string (e.g. "director"), optional
     # ``start_date`` / ``end_date``, and a nested ``officer`` sub-object.
     # We only surface current officers (no end_date set).
+    #
+    # OpenCorporates lists one officer item *per role*, each with its own id,
+    # so a director who is also the secretary arrives twice. One company's
+    # list naming the same name (and the same birth month, where given) twice
+    # is one person holding two roles: emit one party and one relationship per
+    # role, as ``map_cyprus_drcor`` does. Keyed on the officer's kind as well,
+    # so a person and a company of one name are never joined (the PROFELIUM
+    # LIMITED ticket, 14 Dec 2026: one officer drawn as two people).
+    party_by_key: dict[tuple[bool, str, str], str] = {}
     for officer_item in officers:
         officer_data = officer_item.get("officer") or officer_item
         position = (officer_data.get("position") or "").strip()
@@ -1087,8 +1096,16 @@ def map_opencorporates(bundle: dict[str, Any]) -> BODSBundle:
 
         officer_type = (officer_data.get("type") or "").lower()
         is_corporate = officer_type == "company"
+        party_key = (
+            is_corporate,
+            " ".join(officer_name.split()).casefold(),
+            "" if is_corporate else str(officer_data.get("date_of_birth") or ""),
+        )
 
-        if is_corporate:
+        if party_key in party_by_key:
+            ip_sid = party_by_key[party_key]
+            ip_type = "entity" if is_corporate else "person"
+        elif is_corporate:
             # Corporate officer → entity statement
             corp_stmt = make_entity_statement(
                 source_id="opencorporates",
@@ -1096,7 +1113,7 @@ def map_opencorporates(bundle: dict[str, Any]) -> BODSBundle:
                 name=officer_name,
                 source_url=oc_url,
             )
-            ip_sid: str = corp_stmt["recordId"]
+            ip_sid = corp_stmt["recordId"]
             if ip_sid not in seen_entity_sids:
                 result.extend([corp_stmt])
                 seen_entity_sids.add(ip_sid)
@@ -1124,6 +1141,7 @@ def map_opencorporates(bundle: dict[str, Any]) -> BODSBundle:
             ip_sid = person_stmt["recordId"]
             result.extend([person_stmt])
             ip_type = "person"
+        party_by_key.setdefault(party_key, ip_sid)
 
         interest_type = _oc_match_position(position)
         start_date = officer_data.get("start_date")
