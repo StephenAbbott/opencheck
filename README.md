@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 743** — The Wikidata row on a report now names the largest current holder, so Equinor reads as the state's 67% rather than a 3.45% fund.
+**Latest: Phase 744** — The Serbian company register index is now kept on the server's persistent disk, so it survives a deploy and an outage at the Business Registers Agency.
 
 → [Full development history](docs/status.md)
 
