@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 736** — An OpenCorporates officer who holds two roles is now one person with two roles, the ownership network no longer counts GLEIF's reporting-exception placeholders as people, and a BackgroundCheck possible-match line names a shared company once.
+**Latest: Phase 737** — Denmark's "what is knowable" sentence now says CVR is read for the register record and a partnership's partners, matching the CVR card, instead of "the register record only".
 
 → [Full development history](docs/status.md)
 
