@@ -106,6 +106,19 @@ _ENTITY_FAILED_DETAIL = (
     "The Latvian Register of Enterprises (data.gov.lv) did not answer, so the "
     "company's record was not read."
 )
+#: The note a not-found card carries in its data drawer. The business-register
+#: resource answers a well-formed regcode with no rows when UR holds no such
+#: entity: of the 2,892 regcodes GLEIF filed under UR's RA code (RA000423) for
+#: ISSUED Latvian LEIs on 14 Dec 2026, two — Rīgas valstspilsētas pašvaldība
+#: (``2138008594RX6VT9OS63``, 90011524360) and Latvijas Banka
+#: (``H0HWWEVOF2OSX76KYU55``, 90000158236) — were not in it. Both are public
+#: bodies with taxpayer numbers, not entries in the Register of Enterprises.
+COVERAGE_NOT_FOUND = (
+    "The Latvian Register of Enterprises' open data (data.gov.lv) holds no "
+    "record for this registration number. It does not cover every holder of "
+    "a Latvian registration number: municipalities and other public bodies, "
+    "for example, are not in it. The name on this card is GLEIF's."
+)
 _TABLES_FAILED_DETAIL = (
     "The Latvian Register of Enterprises (data.gov.lv) answered only in part: "
     "{tables} could not be read, so an empty list there is unchecked."
@@ -420,6 +433,9 @@ class UrLatviaAdapter(SourceAdapter):
 
         cached = self._cache.get_payload(cache_key)
         if cached is not None:
+            if cached[0] is None:
+                # A cached absence (``put_absent``, which expires): no record.
+                return self._not_found_payload(regcode, legal_name)
             return cached[0]
 
         # Phase 262: a table that did not answer is ``None`` here, never ``[]``,
@@ -435,6 +451,13 @@ class UrLatviaAdapter(SourceAdapter):
                 stub = self._stub_payload(regcode, legal_name)
                 stub["read_failed"] = reason
                 return stub
+            if not entity:
+                # UR answered and holds no such entity: a note card, never a
+                # card carrying GLEIF's name and a regcode UR did not publish.
+                # The other tables are not read — they are keyed on the same
+                # regcode. Remembered as an absence, which expires (Phase 262).
+                self._cache.put_absent(cache_key)
+                return self._not_found_payload(regcode, legal_name)
             hist_names = await self._name_history(client, regcode, failures)
             bowners = await self._fetch_rows(
                 client, _RES_BOWNERS, "legal_entity_registration_number", regcode, failures
@@ -720,6 +743,22 @@ class UrLatviaAdapter(SourceAdapter):
                 raw={"regcode": 40003567907, "name": f"{query} (stub)"},
             )
         ]
+
+    def _not_found_payload(self, regcode: str, legal_name: str) -> dict[str, Any]:
+        return {
+            "source_id": self.id,
+            "hit_id": regcode,
+            "lv_regcode": regcode,
+            "legal_name": legal_name,
+            "entity": None,
+            "historical_names": [],
+            "beneficial_owners": [],
+            "officers": [],
+            "members": [],
+            "is_stub": False,
+            "not_found": True,
+            "coverage_note": COVERAGE_NOT_FOUND,
+        }
 
     def _stub_payload(self, regcode: str, legal_name: str) -> dict[str, Any]:
         return {

@@ -207,7 +207,7 @@ def test_the_abr_card_carries_a_sentence() -> None:
 #: lands; never add one — write the template instead (``findings.py`` rules).
 _NO_FINDING_YET = frozenset({
     "_bh_kvk", "_bh_bolagsverket", "_bh_cro", "_bh_cnpj_brazil",
-    "_bh_nz_companies", "_bh_malta_mbr", "_bh_ur_latvia",
+    "_bh_nz_companies", "_bh_malta_mbr",
     "_bh_ares", "_bh_krs_poland", "_bh_firmenbuch", "_bh_rpo_slovakia",
     "_bh_rpvs_slovakia", "_bh_cvr_denmark", "_bh_sudreg_croatia",
     "_bh_mca_india", "_bh_eiti", "_bh_cac_nigeria", "_bh_eiti_bo",
