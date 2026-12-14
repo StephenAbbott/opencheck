@@ -116,6 +116,18 @@ export function statusChip(
   const ended = statusWord(status);
   const since =
     status.since && status.liveness !== "live" ? ` since ${formatProfileDate(status.since)}` : "";
+  const label = (status.label || "").trim();
+  if (status.liveness === "pending" && label) {
+    // What the register did, in English the server supplied, not only the
+    // class: a Cyprus strike-off reminder letter read "Active" until the
+    // Cyprus reminder-letter ticket (14 Dec 2026). Only a server gloss is
+    // shown — a raw register value may be a code.
+    return {
+      label: `${label} · ${source}`,
+      tone: STATUS_TONE.pending,
+      detail: `${source} records “${label}”${since}: a terminal process is under way, not complete.`,
+    };
+  }
   return {
     label: `${ended} · ${source}`,
     tone: STATUS_TONE[status.liveness],

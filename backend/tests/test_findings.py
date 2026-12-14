@@ -739,9 +739,21 @@ def test_opencorporates_finding_drops_the_clause_when_none_are_serving() -> None
 
 def test_opencorporates_finding_leads_with_whether_it_is_still_trading() -> None:
     assert finding_opencorporates(_oc_bundle()) == (
-        "Active since 1 January 2000, 2 officers on file, registered as a "
-        "Public Limited Company."
+        "Active, incorporated 1 January 2000, 2 officers on file, registered "
+        "as a Public Limited Company."
     )
+
+
+def test_opencorporates_never_dates_a_status_by_the_incorporation() -> None:
+    """OpenCorporates publishes no status date: "Reminder letter sent since 18
+    November 2021" put a Cypriot register's 2026 letter on the day the company
+    was formed (the Cyprus reminder-letter ticket, 14 Dec 2026)."""
+    bundle = _oc_bundle()
+    bundle["company"]["current_status"] = "Reminder letter sent"
+    bundle["company"]["incorporation_date"] = "2021-11-18"
+    sentence = finding_opencorporates(bundle) or ""
+    assert "since" not in sentence
+    assert sentence.startswith("Reminder letter sent, incorporated 18 November 2021")
 
 
 def test_opencorporates_finding_falls_back_to_the_incorporation_date() -> None:

@@ -67,6 +67,33 @@ _LIVENESS_RANK = {
 }
 
 
+def _cyprus_gloss(raw: str) -> str | None:
+    from .sources.cyprus_drcor import status_label
+
+    return status_label(raw)
+
+
+#: English for a register whose status words are not English, by source id.
+#: The status annotation carries the register's own words verbatim (Greek for
+#: Cyprus), so without this the header could name the class ("Terminal
+#: process under way") but not what the register did ("Strike-off reminder
+#: letter sent") — the Cyprus reminder-letter ticket, 14 Dec 2026.
+_STATUS_GLOSSES = {
+    "cyprus_drcor": _cyprus_gloss,
+}
+
+
+def status_gloss(source_id: str, raw: str | None) -> str | None:
+    """The English for a register's own status words, when OpenCheck has it
+    and it says something the words do not already say; else ``None``."""
+    text = (raw or "").strip()
+    gloss_of = _STATUS_GLOSSES.get(source_id)
+    if not text or gloss_of is None:
+        return None
+    gloss = (gloss_of(text) or "").strip()
+    return gloss if gloss and gloss != text else None
+
+
 def _rd(stmt: dict[str, Any]) -> dict[str, Any]:
     return stmt.get("recordDetails") or {}
 
@@ -266,6 +293,8 @@ def build_subject_profile(
                               "independent_sources", "other_values"} | None,
               # liveness "declared" (Phase 291) adds "lei_registration_status"
               # and "sentence"; "since" is then the missed renewal date.
+              # "label" is the English for a register's non-English status
+              # words (``status_gloss``), when OpenCheck has it.
           "founding_date": {...} | None,
           "registered_address": {"value", "country", "sources", ...} | None,
           "jurisdiction": "GB" | None,
@@ -368,6 +397,9 @@ def build_subject_profile(
                 if st["liveness"] != status["liveness"]
             ],
         }
+        label = status_gloss(sid, status.get("raw"))
+        if label:
+            register_status["label"] = label
         if status["liveness"] == DECLARED and lei_registration:
             # Dated by the renewal GLEIF says was missed (LAPSED only), never
             # by ``lastUpdateDate``; the sentence is frozen with the run.

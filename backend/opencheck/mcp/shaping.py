@@ -587,6 +587,16 @@ def shape_lookup(payload: Any) -> dict[str, Any]:
         if isinstance(status, dict) and status.get("liveness") == "declared" and status.get("sentence")
         else ""
     )
+    # A terminal process under way (a liquidation, a strike-off letter) is
+    # said in the line an agent quotes, in English where OpenCheck has it:
+    # the Cyprus reminder-letter ticket found it read as plain "active".
+    if isinstance(status, dict) and status.get("liveness") == "pending":
+        words = status.get("label") or status.get("raw") or "a terminal process under way"
+        dated = f" since {status['since']}" if status.get("since") else ""
+        declared_note += (
+            f"Register status: {words}{dated} ({status.get('source_id')}); "
+            "a terminal process is under way, not complete. "
+        )
     # Phase 307: the successor GLEIF names, said beside the registration
     # status — an AI reader of a retired LEI needs the record to open next
     # before anything else. GLEIF's assertion, never a finding.
@@ -751,7 +761,7 @@ def shape_batch_row(payload: Any) -> dict[str, Any]:
         "register_status": (
             {
                 k: status.get(k)
-                for k in ("liveness", "since", "raw", "source_id", "sentence")
+                for k in ("liveness", "since", "raw", "label", "source_id", "sentence")
                 if status.get(k) is not None
             }
             if status

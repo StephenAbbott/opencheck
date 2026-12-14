@@ -83,6 +83,30 @@ describe("statusChip", () => {
     expect(chip?.detail).toContain("since 31 Jan 2026");
   });
 
+  it("names what the register did when the server glosses it — a Cyprus reminder letter is not 'Active'", () => {
+    const chip = statusChip(
+      shell({
+        register_status: {
+          liveness: "pending",
+          since: "2026-02-09",
+          raw: "Στάληκε επιστολή Υπενθύμισης",
+          label: "Strike-off reminder letter sent",
+          source_id: "companies_house",
+          sources: ["companies_house"],
+          independent_sources: 1,
+          other_values: [{ source_id: "gleif", value: "live" }],
+        },
+      }),
+      NAMES,
+    );
+    expect(chip).toEqual({
+      label: "Strike-off reminder letter sent · UK Companies House",
+      tone: "warn",
+      detail:
+        "UK Companies House records “Strike-off reminder letter sent” since 9 Feb 2026: a terminal process is under way, not complete.",
+    });
+  });
+
   it("marks a dissolved company as terminal — never as a risk", () => {
     const chip = statusChip(
       shell({
