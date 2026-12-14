@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 741** — Wikidata is now read from the QLever-based Wikidata Query Service v2, which replaces Blazegraph by 30 June 2027.
+**Latest: Phase 742** — A Latvian entity that the Register of Enterprises' open data does not hold, such as Rīga's municipality or the Bank of Latvia, now gets a note card saying so, rather than a UR card with GLEIF's name and a registration number UR never published.
 
 → [Full development history](docs/status.md)
 
