@@ -713,7 +713,7 @@ class Settings(BaseSettings):
         default=21600.0, alias="OPENCHECK_GLEIF_MAPPINGS_REFRESH_INTERVAL_S"
     )
     wikidata_sparql_endpoint: str = Field(
-        default="https://query.wikidata.org/sparql",
+        default="https://query-next.wikidata.org/sparql",
         alias="WIKIDATA_SPARQL_ENDPOINT",
     )
 

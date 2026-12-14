@@ -101,7 +101,7 @@ def _mock_wikidata_lei_lookup_empty(
         'SELECT ?item WHERE { ?item wdt:P1278 "%s" } LIMIT 1' % lei
     )
     url = (
-        "https://query.wikidata.org/sparql?query="
+        "https://query-next.wikidata.org/sparql?query="
         + urllib.parse.quote(query, safe="")
     )
     httpx_mock.add_response(

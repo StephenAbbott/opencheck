@@ -618,7 +618,7 @@ OpenCheck's own source code is MIT-licensed (see [`LICENSE`](LICENSE)).
 ## Wikidata
 
 - **Data:** structured entity data; used as the primary identifier bridge between sources via Q-IDs
-- **API:** <https://query.wikidata.org/> (SPARQL) and <https://www.wikidata.org/w/api.php>
+- **API:** <https://query-next.wikidata.org/> (SPARQL, the QLever-based WDQS v2) and <https://www.wikidata.org/w/api.php>
 - **License:** [CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/) for structured data
 - **Attribution:** "Wikidata structured data, CC0 1.0."
 - **Entry point:** Q-ID resolved via SPARQL on property P1278 (LEI)

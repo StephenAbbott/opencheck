@@ -316,7 +316,7 @@ async def test_live_anchor_builds_the_record_from_gleif_alone(
         is_reusable=True,
     )
     httpx_mock.add_response(
-        url=re.compile(r"https://query\.wikidata\.org/.*"),
+        url=re.compile(r"https://query-next\.wikidata\.org/.*"),
         json={"results": {"bindings": []}},
         is_reusable=True,
     )
