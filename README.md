@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 735** — The monthly release now commits every file it changes, including the MCP registry entry.
+**Latest: Phase 736** — An OpenCorporates officer who holds two roles is now one person with two roles, the ownership network no longer counts GLEIF's reporting-exception placeholders as people, and a BackgroundCheck possible-match line names a shared company once.
 
 → [Full development history](docs/status.md)
 
