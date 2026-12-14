@@ -100,7 +100,7 @@ def map_ur_latvia(bundle: dict[str, Any]) -> Iterable[dict[str, Any]]:
     Historical names from the UR historical-names dataset are attached as
     ``alternateNames`` on the entity statement.
     """
-    if not bundle or bundle.get("is_stub"):
+    if not bundle or bundle.get("is_stub") or bundle.get("not_found"):
         return
 
     regcode: str = bundle.get("lv_regcode") or ""

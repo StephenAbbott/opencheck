@@ -2230,6 +2230,27 @@ def finding_prh(bundle: dict[str, Any]) -> str | None:
     return PRH_NOT_IN_YTJ
 
 
+#: The UR row's sentence when the register holds no record (see
+#: ``finding_ur_latvia``).
+UR_LATVIA_NOT_IN_REGISTER: str = (
+    "No record in the Latvian Register of Enterprises' open data, which does "
+    "not cover municipalities or other public bodies."
+)
+
+
+def finding_ur_latvia(bundle: dict[str, Any]) -> str | None:
+    """What UR says when it has nothing: that its open data holds no record.
+
+    Only the not-found case has a sentence, for the INPI / PRH reason: a card
+    with no BODS statements gives the reader no reason to open the drawer
+    holding the fuller coverage note. It states the register's coverage, not
+    the entity's legal form — a miss alone does not prove the entity is public.
+    """
+    if not bundle or bundle.get("is_stub") or not bundle.get("not_found"):
+        return None
+    return UR_LATVIA_NOT_IN_REGISTER
+
+
 def finding_sirene(bundle: dict[str, Any]) -> str | None:
     """What INSEE's Sirene register says about a legal unit: its legal
     category, whether it is active or ceased, when it was created, and — for

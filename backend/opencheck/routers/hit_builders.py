@@ -994,7 +994,32 @@ def _bh_prh(r: dict, local_id: str, ctx: _LookupCtx) -> SourceHit:
 
 
 def _bh_ur_latvia(r: dict, local_id: str, ctx: _LookupCtx) -> SourceHit:
+    """Hit builder for the Latvian Register of Enterprises (data.gov.lv).
+
+    * **An entity.** Asserts the regcode UR published.
+    * **No record** (the business-register resource has no row for the
+      regcode — Rīga's municipality, say), or no answer at all: a note card
+      in the PRH / INPI / JAR shape, with GLEIF's name, **no** ``lv_regcode``
+      identifier (UR confirmed nothing; the reconciler would read it as
+      corroboration) and, for a miss, the coverage note in ``raw`` so
+      coverage counts it as no record.
+    """
+    from ..findings import finding_ur_latvia
+
     e = r.get("entity") or {}
+    if r.get("not_found") or not e:
+        not_found = bool(r.get("not_found"))
+        return _hit(
+            "ur_latvia", local_id,
+            name=ctx.legal_name or "",
+            summary=f"LV-UR {local_id}" + (" · not in the register" if not_found else ""),
+            finding=finding_ur_latvia(r),
+            identifiers={},
+            raw=(
+                {"coverage_note": r.get("coverage_note"), "not_found": True}
+                if not_found else {}
+            ),
+        )
     return _hit(
         "ur_latvia", local_id,
         name=(e.get("name") or "").strip() or ctx.legal_name or "",
