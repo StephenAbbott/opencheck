@@ -71,7 +71,7 @@ services:
       - key: OPENCHECK_CORS_ORIGIN
         value: "*"
       - key: WIKIDATA_SPARQL_ENDPOINT
-        value: https://query.wikidata.org/sparql
+        value: https://query-next.wikidata.org/sparql
       # --- Secret keys: set these in the Render dashboard, not here ---
       - key: COMPANIES_HOUSE_API_KEY
         sync: false

@@ -64,6 +64,13 @@ _CACHE_NS = "wikidata"
 # round-trip. OPTIONAL blocks mean rows are produced per combination of
 # present values — the caller groups them client-side.
 #
+# The subject is written into every triple pattern as ``wd:Q…`` rather than
+# bound once with ``BIND(wd:Q… AS ?qid)``: QLever (WDQS v2, which replaces
+# Blazegraph by 30 June 2027) evaluates each OPTIONAL before it joins, so a
+# BIND-ed subject left every OPTIONAL scanning the whole graph and the query
+# ran past the 60-second limit. Written in place it answers in half a second
+# with the same rows, and Blazegraph reads it the same way.
+#
 # P749 (parent organization) and P127 (owned by) are included so that the
 # BODS mapper can emit lightweight relationship statements for entity subjects
 # that declare a corporate parent on Wikidata.  Both are treated as "owning /
@@ -77,36 +84,35 @@ SELECT ?label ?labelLang ?description ?instance ?instanceLabel
        ?country ?countryLabel ?countryIso ?inception
        ?parentOrg ?parentOrgLabel ?ownedBy ?ownedByLabel
 WHERE {
-  BIND(wd:%(qid)s AS ?qid)
   OPTIONAL {
-    ?qid rdfs:label ?label
+    wd:%(qid)s rdfs:label ?label
     FILTER(LANG(?label) IN ("en", "mul", "de", "fr", "es", "pt", "ru", "uk", "el", "zh", "ar"))
     BIND(LANG(?label) AS ?labelLang)
   }
-  OPTIONAL { ?qid schema:description ?description FILTER(LANG(?description) = "en") }
-  OPTIONAL { ?qid wdt:P31 ?instance }
-  OPTIONAL { ?qid wdt:P569 ?dob }
-  OPTIONAL { ?qid wdt:P570 ?dod }
+  OPTIONAL { wd:%(qid)s schema:description ?description FILTER(LANG(?description) = "en") }
+  OPTIONAL { wd:%(qid)s wdt:P31 ?instance }
+  OPTIONAL { wd:%(qid)s wdt:P569 ?dob }
+  OPTIONAL { wd:%(qid)s wdt:P570 ?dod }
   OPTIONAL {
-    ?qid wdt:P27 ?citizenship
+    wd:%(qid)s wdt:P27 ?citizenship
     OPTIONAL { ?citizenship wdt:P297 ?citizenshipIso }
   }
   OPTIONAL {
-    ?qid p:P39 ?positionStmt .
+    wd:%(qid)s p:P39 ?positionStmt .
     ?positionStmt ps:P39 ?position .
     OPTIONAL { ?positionStmt pq:P580 ?positionStart }
     OPTIONAL { ?positionStmt pq:P582 ?positionEnd }
   }
-  OPTIONAL { ?qid wdt:P1278 ?lei }
-  OPTIONAL { ?qid wdt:P1320 ?openCorporates }
-  OPTIONAL { ?qid wdt:P946 ?isin }
+  OPTIONAL { wd:%(qid)s wdt:P1278 ?lei }
+  OPTIONAL { wd:%(qid)s wdt:P1320 ?openCorporates }
+  OPTIONAL { wd:%(qid)s wdt:P946 ?isin }
   OPTIONAL {
-    ?qid wdt:P17 ?country
+    wd:%(qid)s wdt:P17 ?country
     OPTIONAL { ?country wdt:P297 ?countryIso }
   }
-  OPTIONAL { ?qid wdt:P571 ?inception }
-  OPTIONAL { ?qid wdt:P749 ?parentOrg }
-  OPTIONAL { ?qid wdt:P127 ?ownedBy }
+  OPTIONAL { wd:%(qid)s wdt:P571 ?inception }
+  OPTIONAL { wd:%(qid)s wdt:P749 ?parentOrg }
+  OPTIONAL { wd:%(qid)s wdt:P127 ?ownedBy }
   SERVICE wikibase:label { bd:serviceParam wikibase:language "en,mul" }
 }
 """
@@ -183,10 +189,16 @@ WHERE {
   OPTIONAL { ?st pq:P580 ?start }
   OPTIONAL { ?st pq:P582 ?end }
   OPTIONAL {
-    ?st prov:wasDerivedFrom ?ref .
-    OPTIONAL { ?ref pr:P248 ?statedIn }
-    OPTIONAL { ?ref pr:P854 ?refUrl }
-    OPTIONAL { ?ref pr:P813 ?retrieved }
+    # A subquery anchored on this entity's own P127/P749 statements: as a
+    # nested OPTIONAL, QLever (WDQS v2) read every reference in Wikidata
+    # before the join and took ~30 s; anchored, it takes ~0.5 s, same rows.
+    SELECT ?st ?statedIn ?refUrl ?retrieved WHERE {
+      wd:%(qid)s p:P127|p:P749 ?st .
+      ?st prov:wasDerivedFrom ?ref .
+      OPTIONAL { ?ref pr:P248 ?statedIn }
+      OPTIONAL { ?ref pr:P854 ?refUrl }
+      OPTIONAL { ?ref pr:P813 ?retrieved }
+    }
   }
   SERVICE wikibase:label { bd:serviceParam wikibase:language "en,mul" }
 }

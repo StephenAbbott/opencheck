@@ -11,7 +11,7 @@ from opencheck.config import get_settings
 from opencheck.sources import SearchKind
 from opencheck.sources.wikidata import WikidataAdapter
 
-_SPARQL_RE = re.compile(r"^https://query\.wikidata\.org/sparql.*")
+_SPARQL_RE = re.compile(r"^https://query-next\.wikidata\.org/sparql.*")
 
 
 @pytest.fixture(autouse=True)
@@ -56,7 +56,7 @@ async def test_search_returns_wbsearchentities_hits(httpx_mock: HTTPXMock) -> No
     # batched SPARQL query — mock it confirming both candidates are human.
     httpx_mock.add_response(
         url=(
-            "https://query.wikidata.org/sparql"
+            "https://query-next.wikidata.org/sparql"
             "?query=SELECT+%3Fitem+WHERE+%7B+VALUES+%3Fitem+%7B+wd%3AQ7747"
             "+wd%3AQ34020+%7D+%3Fitem+wdt%3AP31+wd%3AQ5+%7D"
         ),

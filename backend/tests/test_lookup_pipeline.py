@@ -710,7 +710,7 @@ async def test_curated_gleif_anchor_prefers_live_provenance(
     # irrelevant to what this test pins, so just answer with no match.
     httpx_mock.add_response(
         url=(
-            "https://query.wikidata.org/sparql?query=SELECT+%3Fitem+WHERE+%7B"
+            "https://query-next.wikidata.org/sparql?query=SELECT+%3Fitem+WHERE+%7B"
             f"+%3Fitem+wdt%3AP1278+%22{lei}%22+%7D+LIMIT+1"
         ),
         json={"results": {"bindings": []}},
