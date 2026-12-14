@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 739** — The company profile's legal form now shows the form itself, not the register's sentence about it or GLEIF's entity category.
+**Latest: Phase 740** — A Finnish entity that PRH's open data does not hold, such as a municipality, now gets a note card saying so, rather than a PRH card with GLEIF's name and a "two independent sources" consistency line.
 
 → [Full development history](docs/status.md)
 
