@@ -178,6 +178,10 @@ def map_dlcp_dc(bundle: dict[str, Any]) -> Iterable[dict[str, Any]]:
         ),
         source_url=source_url,
     )
+    if model_type:
+        # The form alone, for the subject profile: the details say where it
+        # is registered too (the legal-form ticket, 14 Dec 2026).
+        subject_stmt["recordDetails"]["legalFormLabel"] = model_type
     status = clean_field(company.get("ENTITY_STATUS"))
     _liveness.apply_register_status(
         subject_stmt,

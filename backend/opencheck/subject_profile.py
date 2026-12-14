@@ -43,6 +43,8 @@ from . import lei_registration as _lei_reg
 from .bods import former_names as _former_names
 from .bods import gleif_events as _gleif_events
 from .bods import liveness as _liveness
+from .bods.mapper import GLEIF_FUND_DETAILS as _GLEIF_FUND_DETAILS
+from .bods.state_bodies import DETAILS_PREFIX as _STATE_BODY_DETAILS_PREFIX
 from .names import display_name_key
 from .consistency import referent_groups, source_id_of
 from .matching import canonical_identifier
@@ -170,17 +172,39 @@ ACTIVITY_DETAILS_SOURCES: frozenset[str] = frozenset({
 })
 
 
+#: ``entityType.details`` written from GLEIF's entity *category*, not a legal
+#: form: a resident government entity (``bods/state_bodies.py``, which
+#: overwrites the details of any party GLEIF files under that category) and a
+#: fund. Savukosken kunta, 14 Dec 2026: the profile read "Resident government
+#: entity in GLEIF (local government)" where GLEIF's ELF says "Kunta".
+CATEGORY_DETAILS_PREFIXES: tuple[str, ...] = (
+    _STATE_BODY_DETAILS_PREFIX,
+    _GLEIF_FUND_DETAILS,
+)
+
+
 def _legal_form(stmt: dict[str, Any]) -> str | None:
+    """The legal form one statement states, or ``None``.
+
+    ``legalFormLabel`` first: where a mapper writes it, it is the form alone
+    (GLEIF's ELF label, CVR's and Zefix's wording, RUES's organización
+    jurídica), while ``entityType.details`` may carry more — the register and
+    the matrícula (RUES, 14 Dec 2026: "Sociedades por acciones simplificadas
+    sas in the Colombian mercantile register (RUES); matrícula 78874 at the
+    Bogota chamber of commerce") or an entity category rather than a form.
+    """
     if source_id_of(stmt) in ACTIVITY_DETAILS_SOURCES:
         return None
     rd = _rd(stmt)
+    label = str(rd.get("legalFormLabel") or "").strip()
+    if label:
+        return label
     et = rd.get("entityType")
     if isinstance(et, dict):
         details = str(et.get("details") or "").strip()
-        if details:
+        if details and not details.startswith(CATEGORY_DETAILS_PREFIXES):
             return details
-    label = str(rd.get("legalFormLabel") or "").strip()
-    return label or None
+    return None
 
 
 def _founding(stmt: dict[str, Any]) -> str | None:

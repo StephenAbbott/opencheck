@@ -419,6 +419,11 @@ class TestMapper:
         assert "Domestic Act of Congress Corporation" in entity_type["details"]
         assert "subtype" not in entity_type
 
+    def test_the_legal_form_label_is_the_form_alone(self, statements):
+        """The subject profile reads it; the details also name the division."""
+        rd = _by_type(statements, "entity")[0]["recordDetails"]
+        assert rd["legalFormLabel"] == "Domestic Act of Congress Corporation"
+
     def test_trade_names_become_alternate_names(self, statements):
         entity = _by_type(statements, "entity")[0]
         assert any(

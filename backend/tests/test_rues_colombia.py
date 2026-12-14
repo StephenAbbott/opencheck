@@ -362,6 +362,43 @@ class TestMapper:
     def test_a_stub_maps_to_nothing(self):
         assert list(map_rues_colombia({"rows": [], "is_stub": True})) == []
 
+    def test_the_legal_form_label_is_the_form_alone(self):
+        """DISAN COLOMBIA S.A.S., 14 Dec 2026: the profile's legal form read
+        the whole details sentence, matrícula and chamber included."""
+        bundle = {"source_id": "rues_colombia", "key": "x", "is_stub": False,
+                  "matched_by": "matricula", "rows": _rows("matricula_759723")}
+        subject = next(s for s in map_rues_colombia(bundle) if s["recordType"] == "entity")
+        rd = subject["recordDetails"]
+        assert rd["legalFormLabel"] == "Sociedades por acciones simplificadas (SAS)"
+        details = rd["entityType"]["details"]
+        assert details.startswith(
+            "Sociedades por acciones simplificadas (SAS) in the Colombian mercantile register"
+        )
+        assert "matrícula" in details
+
+
+@pytest.mark.parametrize(
+    "raw, label",
+    [
+        ("SOCIEDADES POR ACCIONES SIMPLIFICADAS SAS",
+         "Sociedades por acciones simplificadas (SAS)"),
+        ("SOCIEDAD LIMITADA", "Sociedad limitada"),
+        ("SOCIEDAD ANONIMA", "Sociedad anonima"),
+        ("SOCIEDAD EN COMANDITA POR ACCIONES", "Sociedad en comandita por acciones"),
+        ("EMPRESAS INDUSTRIALES Y COMERCIALES DEL ESTADO",
+         "Empresas industriales y comerciales del estado"),
+        ("ASOCIACIONES DE INSTITUCIONES EDUCATIVAS.", "Asociaciones de instituciones educativas"),
+        ("", None),
+        (None, None),
+    ],
+)
+def test_rues_legal_form_label_keeps_the_registers_wording(raw, label):
+    """Sentence case and the abbreviation in brackets, never a rewording or a
+    code: no ELF is guessed for a RUES organización jurídica."""
+    from opencheck.bods.mappers.colombia import rues_legal_form_label
+
+    assert rues_legal_form_label(raw) == label
+
 
 class TestFindingAndHit:
     def test_a_record(self):
