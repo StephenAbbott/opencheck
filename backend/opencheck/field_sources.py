@@ -177,6 +177,16 @@ PEOPLE_IN_NO_FIELD: dict[str, str] = {
     ),
 }
 
+#: The same people in a few words, for the knowability coverage sentence
+#: ("OpenCheck reads CVR for the register record and a partnership's
+#: partners"). Keyed like ``PEOPLE_IN_NO_FIELD``; ``test_field_sources.py``
+#: pins the two to the same sources. Without it the sentence said CVR was
+#: read "for the register record only" while the CVR card listed the
+#: partners (weekly production explorer, 14 Dec 2026, Marslund I/S).
+PEOPLE_IN_NO_FIELD_SHORT: dict[str, str] = {
+    "cvr_denmark": "a partnership's partners",
+}
+
 
 def timeline_sources() -> frozenset[str]:
     """Every source id the History tab reads, from the timeline emitters.
