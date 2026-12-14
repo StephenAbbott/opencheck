@@ -7,6 +7,10 @@ new or changed data assets. Written by the stamp from each change's `reuser:`
 line, and given a version by the monthly release (`scripts/release.py`).
 Everything else that changed is in [docs/status.md](docs/status.md).
 
+## Unreleased
+
+- Phase 741: The default WIKIDATA_SPARQL_ENDPOINT is now https://query-next.wikidata.org/sparql; an instance that sets the old query.wikidata.org endpoint should change it before Blazegraph is switched off on 30 June 2027.
+
 ## v2026.12.1 (12 December 2026)
 
 Nothing in this release asks anything of a reuser.

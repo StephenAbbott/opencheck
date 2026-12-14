@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 740** — A Finnish entity that PRH's open data does not hold, such as a municipality, now gets a note card saying so, rather than a PRH card with GLEIF's name and a "two independent sources" consistency line.
+**Latest: Phase 741** — Wikidata is now read from the QLever-based Wikidata Query Service v2, which replaces Blazegraph by 30 June 2027.
 
 → [Full development history](docs/status.md)
 
