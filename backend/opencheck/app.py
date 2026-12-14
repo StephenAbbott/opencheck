@@ -279,6 +279,22 @@ async def _warm_caches_background() -> None:
             "until present): %s",
             exc,
         )
+    # SEAO (Québec public contracts): the supplier index built monthly from
+    # the OCP Data Registry's copy, the Compras.gov.br arrangement. Until it
+    # lands ``seao_quebec`` is not announced.
+    try:
+        from .sources.seao_quebec import warm_index as warm_seao_index
+
+        stats = await asyncio.to_thread(warm_seao_index)
+        log.info("SEAO index warm-up: %s", stats)
+    except asyncio.CancelledError:
+        raise
+    except Exception as exc:  # noqa: BLE001
+        log.warning(
+            "SEAO index warm-up failed (the source is not announced until "
+            "present): %s",
+            exc,
+        )
     # DGCP (Dominican procurement): the small ODbL supplier index, for the
     # register-number join and the supplier register's actions. The RNC route
     # works without it.

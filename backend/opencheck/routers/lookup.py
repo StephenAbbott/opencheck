@@ -107,6 +107,7 @@ from .hit_builders import (  # noqa: F401
     _bh_prozorro_ukraine,
     _bh_chilecompra,
     _bh_compras_gov_br,
+    _bh_seao_quebec,
     _bh_dgcp_dominican,
     _bh_find_tender_uk,
     _EITI_IDENTIFIER_KEY_BY_COUNTRY,
@@ -1652,6 +1653,26 @@ def _dispatch(ctx: _LookupCtx, only: str | None = None) -> list[tuple[str, Any]]
                 legal_name=ctx.legal_name,
             ),
         ))
+    # SEAO — Québec public contracts, the Compras.gov.br shape: gated on the
+    # REQ (RA000081) filing a valid NEQ, and on the index being present.
+    qc_adapter = REGISTRY.get("seao_quebec")
+    if (
+        qc_adapter is not None
+        and hasattr(qc_adapter, "fetch_by_identifiers")
+        and hasattr(qc_adapter, "applies_to")
+        and qc_adapter.applies_to(ctx.registered_at, ctx.registered_as)
+        and _want("seao_quebec")
+        and _offline_index_covers(qc_adapter, ctx.lei)
+    ):
+        tasks.append((
+            "seao_quebec",
+            qc_adapter.fetch_by_identifiers(
+                ctx.lei,
+                ctx.registered_as,
+                ctx.registered_at,
+                legal_name=ctx.legal_name,
+            ),
+        ))
     # DGCP — Dominican public contracts and supplier-register standing, read
     # live: gated on an RNC or a Registro Mercantil number filed under a
     # Dominican authority, and on live reads. The register-number route needs
@@ -1760,6 +1781,9 @@ def _build_result_hit(source_id: str, result: Any, ctx: _LookupCtx) -> SourceHit
     if source_id == "compras_gov_br":
         # No awards on Compras.gov.br is an answer with no card, not a finding.
         return _bh_compras_gov_br(result, ctx) if result.get("supplier") else None
+    if source_id == "seao_quebec":
+        # No awards on SEAO is an answer with no card, not a finding.
+        return _bh_seao_quebec(result, ctx) if result.get("supplier") else None
     if source_id == "dgcp_dominican":
         # A supplier with no contracts and an active registration answered
         # and has no card (the TED / ChileCompra rule); one whose registration
@@ -2956,10 +2980,12 @@ def _register_procurement(scheme: str, local_id: str, legal_name: str) -> list[t
     """Procurement sources a register-anchored lookup can ask by the number.
 
     Find a Tender for a Companies House number, MTender for a Moldovan IDNO,
-    Prozorro for a Ukrainian EDRPOU and Compras.gov.br for a CNPJ, each when
-    its index is present (a source that cannot answer is never announced).
+    Prozorro for a Ukrainian EDRPOU, Compras.gov.br for a CNPJ and SEAO for a
+    Québec NEQ, each when its index is present (a source that cannot answer
+    is never announced).
     """
     from ..sources.compras_gov_br import ComprasGovBrAdapter
+    from ..sources.seao_quebec import REQ_RA_CODE, SeaoQuebecAdapter
     from ..sources.find_tender_uk import FindTenderUkAdapter
     from ..sources.mtender_moldova import MTenderMoldovaAdapter
     from ..sources.prozorro_ukraine import ProzorroUkraineAdapter
@@ -2997,6 +3023,16 @@ def _register_procurement(scheme: str, local_id: str, legal_name: str) -> list[t
             br.fetch_by_identifiers(
                 "", local_id, _ra_codes.RA_BY_COUNTRY["BR"], legal_name=legal_name,
             ),
+        )]
+    if scheme == "CA-QC":
+        qc = REGISTRY.get("seao_quebec")
+        if not isinstance(qc, SeaoQuebecAdapter) or not qc.covers_lei(""):
+            return []
+        if not qc.applies_to(REQ_RA_CODE, local_id):
+            return []
+        return [(
+            "seao_quebec",
+            qc.fetch_by_identifiers("", local_id, REQ_RA_CODE, legal_name=legal_name),
         )]
     adapter = REGISTRY.get("find_tender_uk")
     if scheme != "GB-COH" or not isinstance(adapter, FindTenderUkAdapter):
@@ -3181,7 +3217,7 @@ async def _register_lookup_pipeline(
 
     # Procurement keyed on the register number itself: a Companies House
     # number reaches Find a Tender as a GB LEI's registeredAs does (an IDNO
-    # MTender, a CNPJ Compras.gov.br), so a company with no LEI is checked
+    # MTender, a CNPJ Compras.gov.br, a NEQ SEAO), so a company with no LEI is checked
     # against public contracts too. The
     # card is the hit (raw.records); its one-entity BODS is left out here.
     for proc_id, proc_coro in _register_procurement(hop.scheme, local_id, ctx.legal_name):

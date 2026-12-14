@@ -696,6 +696,14 @@ OpenCheck's own source code is MIT-licensed (see [`LICENSE`](LICENSE)).
 - **Data:** for each supplier CNPJ root, its latest and largest awards (buyer, sphere of government, published value, award day, procedure, legal basis, the establishment that won) and totals across every award since August 2021. Matched on the CNPJ GLEIF files under any Brazilian registration authority.
 - **Note:** no supplier name, address or contact point is stored; suppliers identified by a CPF (natural persons) are never read, and CPF-shaped numbers are removed from award descriptions. Values are award values, not money paid: the publication has no contract stage.
 
+## SEAO — Québec public contracts
+
+- **Website:** https://www.donneesquebec.ca/recherche/dataset/systeme-electronique-dappel-doffres-seao (the Système électronique d'appel d'offres open data on Données Québec) · notices on https://seao.gouv.qc.ca/ · OCDS copy at the Open Contracting Partnership's Data Registry, https://data.open-contracting.org/en/publication/79
+- **License:** [Creative Commons Attribution 4.0 International (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/), the licence Données Québec gives the dataset (checked 14 Dec 2026).
+- **Attribution:** "Contains information from \"Système électronique d'appel d'offres (SEAO)\", published by the Secrétariat du Conseil du trésor on Données Québec under CC BY 4.0, via the Open Contracting Partnership's Data Registry. OpenCheck is not endorsed by the Gouvernement du Québec." OpenCheck changes the data: it keeps a supplier's latest and largest awards, leaves out cancelled awards, sums published award values and rounds them to whole dollars, and rebuilds notice links on the current SEAO host.
+- **Data:** for each supplier with a NEQ, its latest and largest awards (buyer, municipal or provincial, published value, award day, procurement method, category, contract amendments, a link to the SEAO notice) and totals across every award since 2004. Matched on the NEQ GLEIF files under the REQ.
+- **Note:** no supplier name, address or contact point is stored, losing bids are not read, and sole proprietorships (whose SEAO name is the proprietor's own) are left out. Données Québec asks reusers not to suggest official status or endorsement; Québec government marks are not covered by the licence.
+
 ## Peru — OECE Registro Nacional de Proveedores (declared legal make-up of suppliers)
 
 - **Website:** https://www.gob.pe/oece · dataset at https://www.datosabiertos.gob.pe/dataset/personas-declaradas-en-la-conformaci%C3%B3n-jur%C3%ADdica-de-proveedores-en-el-registro-nacional-de-0

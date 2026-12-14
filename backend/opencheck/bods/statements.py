@@ -753,6 +753,7 @@ SOURCE_NAMES: dict[str, str] = {
     "austender": "AusTender — Australian Government contracts",
     "kimdis_greece": "ΚΗΜΔΗΣ — Greek public contracts",
     "compras_gov_br": "Compras.gov.br — Brazilian public procurement",
+    "seao_quebec": "SEAO — Québec public contracts",
     "dgcp_dominican": "DGCP — Dominican Republic public procurement",
     "mtender_moldova": "MTender — Moldovan public procurement",
     "prozorro_ukraine": "Prozorro — Ukrainian public procurement",

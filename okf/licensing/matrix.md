@@ -4,7 +4,7 @@ title: "Licensing compatibility matrix"
 description: "Per-source licence terms (commercial use, attribution, share-alike) for combining OpenCheck data in exports. Most-restrictive licence wins."
 resource: "/license-matrix"
 tags: ["licensing", "export", "compliance"]
-timestamp: "2026-12-10"
+timestamp: "2026-12-14"
 ---
 
 # Source licence matrix
@@ -87,6 +87,7 @@ Generated from the live registry. The OpenCheck `/license-matrix` API endpoint a
 | RPVS Slovakia (`rpvs_slovakia`) | `CC-BY-4.0` | yes | yes | no |
 | Colombia RUES — chambers of commerce (Confecámaras) (`rues_colombia`) | `CC-BY-SA-4.0` | yes | yes | yes |
 | RÚZ Slovakia (`ruz_slovakia`) | `CC0-1.0` | yes | no | no |
+| SEAO — Québec public contracts (`seao_quebec`) | `CC-BY-4.0` | yes | yes | no |
 | SEC EDGAR (Schedule 13D/13G) (`sec_edgar`) | `Public Domain` | yes | no | no |
 | AJPES — Slovenian Business Register (PRS) (`si_prs`) | `CC-BY-4.0` | yes | yes | no |
 | SII company lists and Registro de Empresas y Sociedades (Chile) (`sii_chile`) | `SII-Public-Information` | conditional | yes | no |
