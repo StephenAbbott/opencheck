@@ -216,6 +216,19 @@ services:
       # `du -sh /var/data/asp_moldova.sqlite` after the first boot.
       - key: ASP_MOLDOVA_DB_FILE
         value: /var/data/asp_moldova.sqlite
+      # --- Serbia's APR company register index (the APR redesign check, 14 Dec 2026) ---
+      # apr_serbia.sqlite — built by the adapter itself from
+      # openapi.apr.gov.rs (58 MB download, ~42 MB of SQLite). Until this line
+      # it lived in the temp directory, so every deploy threw it away and had
+      # to download the register again. From 10 Dec 2026 APR resets every
+      # connection from outside Serbia (GitHub runners, Render and a UK
+      # browser alike, after Serbia restricted state systems over the
+      # NemesIIS vulnerability), so after the next deploy Serbia went
+      # degraded with nothing to rebuild from. On the disk, a cut that has
+      # been built survives a deploy and an APR outage; the adapter keeps
+      # serving it and checks for a newer cut every 12 hours.
+      - key: APR_SERBIA_DB_FILE
+        value: /var/data/apr_serbia.sqlite
       # --- Phase 258: GLEIF's ISIN-to-LEI file behind /securities ---
       # Built on this server from GLEIF's daily keyless zip (~32 MB in,
       # ~90 MB of SQLite out, ~40 s) at boot when absent, then whenever
