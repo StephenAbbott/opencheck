@@ -1122,6 +1122,45 @@ def finding_compras_gov_br(bundle: dict[str, Any]) -> str | None:
 
 
 # ---------------------------------------------------------------------------
+# bg_ppa (CAIS EOP — Bulgarian public contracts)
+# ---------------------------------------------------------------------------
+
+
+def finding_bg_ppa(bundle: dict[str, Any]) -> str | None:
+    """How many Bulgarian public contracts this company signed, with how many buyers.
+
+    Values are the published contract values summed by OpenCheck, printed in
+    full and per currency (BGN until 2025, EUR from 2026): two currencies are
+    never added together, and a framework agreement's value (the agreement's,
+    shared by its parties) is never in the sum. Contracts are activity, never ownership or risk. A
+    company with no contracts has no card.
+    """
+    if not bundle or bundle.get("is_stub") or bundle.get("not_found"):
+        return None
+    supplier = bundle.get("supplier")
+    if not isinstance(supplier, dict):
+        return None
+    n = int(supplier.get("contracts") or 0)
+    if not n:
+        return None
+    first = str(supplier.get("first_date") or "")[:4]
+    last = str(supplier.get("last_date") or "")[:4]
+    span = f" {first}–{last}" if first and last and first != last else (f" {last}" if last else "")
+    lead = f"Bulgarian public contracts{span}: {n:,} {'contract' if n == 1 else 'contracts'}"
+    totals = [
+        f"{cur} {int(supplier.get(key) or 0):,}"
+        for cur, key in (("BGN", "value_bgn"), ("EUR", "value_eur"))
+        if supplier.get(key)
+    ]
+    value_clause = f"published values totalling {' and '.join(totals)}" if totals else None
+    if value_clause and supplier.get("framework"):
+        value_clause += " (framework agreements left out)"
+    buyers = int(supplier.get("buyers") or 0)
+    buyer_clause = f"with {buyers:,} public {'body' if buyers == 1 else 'bodies'}" if buyers else None
+    return clauses_to_sentence([lead, value_clause, buyer_clause])
+
+
+# ---------------------------------------------------------------------------
 # dgcp_dominican (DGCP — Dominican Republic public procurement)
 # ---------------------------------------------------------------------------
 

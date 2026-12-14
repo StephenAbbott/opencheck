@@ -77,6 +77,7 @@ _THIRD_PARTY_SOURCES = {
     "prozorro_ukraine",
     "chilecompra",
     "compras_gov_br",
+    "bg_ppa",
     "dgcp_dominican",
     "climatetrace",
     "find_tender_uk",

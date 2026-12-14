@@ -279,6 +279,22 @@ async def _warm_caches_background() -> None:
             "until present): %s",
             exc,
         )
+    # CAIS EOP: the Bulgarian contracts index built weekly from the Public
+    # Procurement Agency's open data. Until it lands ``bg_ppa`` is not
+    # announced.
+    try:
+        from .sources.bg_ppa import warm_index as warm_bg_ppa_index
+
+        stats = await asyncio.to_thread(warm_bg_ppa_index)
+        log.info("CAIS EOP index warm-up: %s", stats)
+    except asyncio.CancelledError:
+        raise
+    except Exception as exc:  # noqa: BLE001
+        log.warning(
+            "CAIS EOP index warm-up failed (the source is not announced "
+            "until present): %s",
+            exc,
+        )
     # DGCP (Dominican procurement): the small ODbL supplier index, for the
     # register-number join and the supplier register's actions. The RNC route
     # works without it.

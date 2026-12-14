@@ -1516,6 +1516,29 @@ PROBES: dict[str, SourceProbe] = {
             "it before the sweep."
         ),
     ),
+    "bg_ppa": _p(
+        tier="index",
+        subject="Sopharma Trading AD (BG-EIK 103267194)",
+        # The lookup's entry point with the anchor's real pair: GLEIF files
+        # Sopharma Trading's ЕИК under the Registry Agency (RA000065).
+        method="fetch_by_identifiers",
+        args=("549300TWQWLJIPYNG883", "103267194", "RA000065"),
+        kwargs={"legal_name": "СОФАРМА ТРЕЙДИНГ АД"},
+        expect_fields=("supplier", "buyers", "contracts"),
+        requires_files=("bg_ppa.sqlite",),
+        expect_liveness=frozenset({"snapshot"}),
+        # Rebuilt weekly from daily files: 21 days means missed runs.
+        snapshot_max_age_days=21,
+        anchor_lei="549300TWQWLJIPYNG883",
+        bods_mapper="map_bg_ppa",
+        notes=(
+            "A pharmaceutical wholesaler supplying hospitals: 3,322 contracts "
+            "with 173 public bodies since 2020 on the 14 Dec 2026 build. The "
+            "index is the bg-ppa-index release asset, rebuilt weekly by "
+            "refresh-bg-ppa-index.yml; warm_bulk_stores.py downloads it "
+            "before the sweep."
+        ),
+    ),
     "mtender_moldova": _p(
         tier="index",
         subject="Kaufland S.R.L. (Moldova, IDNO 1016600004811)",

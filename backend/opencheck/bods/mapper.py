@@ -737,10 +737,12 @@ from .mappers.bulgaria import (  # noqa: F401  (re-exported: the Bulgaria Commer
     _bg_shorter_form_of,
     _bg_party_key,
     _bg_party_statement,
+    _bg_ppa_totals,
     _bg_role_interest,
     _bg_share_from_percent,
     bg_join_keyless,
     bg_partner_shares,
+    map_bg_ppa,
     map_bg_tr,
 )
 from .mappers.romania import (  # noqa: F401  (re-exported, Phase 246)

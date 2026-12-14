@@ -1,0 +1,68 @@
+name: Refresh CAIS EOP contracts index
+
+# Rebuilds the Bulgarian public contracts index from the Public Procurement
+# Agency's open data on storage.eop.bg (CC0 1.0): the yearly JSON contracts
+# files for 2020–2025 and the monthly and daily OCDS files from 2026, about
+# 1.5 GB in all. Replaces the `bg-ppa-index` release asset the backend
+# downloads at boot (BG_PPA_DB_URL).
+#
+# Why here and not on Render: reading every contract since 2020 is several
+# minutes of CPU-bound Python that would hold the GIL against live lookups,
+# and the download alone is over a gigabyte.
+#
+# Weekly: the store publishes daily, and the build is a full rebuild.
+on:
+  schedule:
+    - cron: "15 6 * * 4" # 06:15 UTC on Thursdays
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: refresh-bg-ppa-index
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    permissions:
+      contents: write # required to create/upload the release asset
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false # uploads use GH_TOKEN; nothing pushes
+
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+
+      - name: Build the index from storage.eop.bg
+        working-directory: backend
+        run: |
+          uv sync
+          uv run python scripts/build_bg_ppa_index.py \
+            --out "$RUNNER_TEMP/bg_ppa.sqlite" --gzip
+
+      - name: Sanity-check the output (guard against a broken or partial file)
+        run: |
+          python3 - <<'PY'
+          import os, sqlite3, sys
+          path = os.path.join(os.environ["RUNNER_TEMP"], "bg_ppa.sqlite")
+          conn = sqlite3.connect(path)
+          meta = dict(conn.execute("SELECT key, value FROM meta"))
+          n = conn.execute("SELECT COUNT(*) FROM supplier").fetchone()[0]
+          print(f"{n} supplier ЕИКs from {meta.get('contracts')} contracts, latest {meta.get('data_to')}")
+          if n < 12000:
+              sys.exit(f"Refusing to publish: only {n} suppliers — likely a source/format change.")
+          PY
+
+      - name: Replace the `bg-ppa-index` release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: |
+          gh release view bg-ppa-index >/dev/null 2>&1 || gh release create bg-ppa-index \
+            --title "CAIS EOP contracts index" \
+            --notes "Built by refresh-bg-ppa-index.yml from the Bulgarian Public Procurement Agency's CAIS EOP open data (JSON since 2020, OCDS since 2026), dedicated to the public domain under CC0 1.0. Holds no supplier names, addresses, contact points or personal numbers. Downloaded by the backend at boot (BG_PPA_DB_URL)."
+          bash backend/scripts/replace_release_asset.sh bg-ppa-index \
+            "$RUNNER_TEMP/bg_ppa.sqlite.gz" bg_ppa.sqlite.gz

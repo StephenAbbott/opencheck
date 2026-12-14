@@ -1289,6 +1289,22 @@ class Settings(BaseSettings):
         alias="COMPRAS_GOV_BR_DB_URL",
     )
 
+    # --- CAIS EOP (Bulgarian public contracts, CC0 1.0) ---
+    # The supplier index built weekly from the Public Procurement Agency's
+    # open data (JSON since 2020, OCDS since 2026) by
+    # .github/workflows/refresh-bg-ppa-index.yml. Unset: the data-root
+    # default (``bg_ppa.sqlite``).
+    bg_ppa_db_file: str | None = Field(default=None, alias="BG_PPA_DB_FILE")
+    # Release asset downloaded at boot when absent and replaced when it
+    # changed (the ChileCompra rule). Empty string disables the download.
+    bg_ppa_db_url: str = Field(
+        default=(
+            "https://github.com/StephenAbbott/opencheck/releases/download/"
+            "bg-ppa-index/bg_ppa.sqlite.gz"
+        ),
+        alias="BG_PPA_DB_URL",
+    )
+
     # --- DGCP (Dominican public procurement, ODbL 1.0) ---
     # The supplier index (RPE number, RNC, Registro Mercantil number and the
     # supplier register's classified actions; legal persons only) built weekly

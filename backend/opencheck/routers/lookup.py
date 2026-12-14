@@ -107,6 +107,7 @@ from .hit_builders import (  # noqa: F401
     _bh_prozorro_ukraine,
     _bh_chilecompra,
     _bh_compras_gov_br,
+    _bh_bg_ppa,
     _bh_dgcp_dominican,
     _bh_find_tender_uk,
     _EITI_IDENTIFIER_KEY_BY_COUNTRY,
@@ -1652,6 +1653,27 @@ def _dispatch(ctx: _LookupCtx, only: str | None = None) -> list[tuple[str, Any]]
                 legal_name=ctx.legal_name,
             ),
         ))
+    # CAIS EOP — Bulgarian public contracts, the Compras.gov.br shape: gated
+    # on a Bulgarian registration authority filing a valid ЕИК, and on the
+    # index being present.
+    bg_ppa_adapter = REGISTRY.get("bg_ppa")
+    if (
+        bg_ppa_adapter is not None
+        and hasattr(bg_ppa_adapter, "fetch_by_identifiers")
+        and hasattr(bg_ppa_adapter, "applies_to")
+        and bg_ppa_adapter.applies_to(ctx.registered_at, ctx.registered_as)
+        and _want("bg_ppa")
+        and _offline_index_covers(bg_ppa_adapter, ctx.lei)
+    ):
+        tasks.append((
+            "bg_ppa",
+            bg_ppa_adapter.fetch_by_identifiers(
+                ctx.lei,
+                ctx.registered_as,
+                ctx.registered_at,
+                legal_name=ctx.legal_name,
+            ),
+        ))
     # DGCP — Dominican public contracts and supplier-register standing, read
     # live: gated on an RNC or a Registro Mercantil number filed under a
     # Dominican authority, and on live reads. The register-number route needs
@@ -1760,6 +1782,9 @@ def _build_result_hit(source_id: str, result: Any, ctx: _LookupCtx) -> SourceHit
     if source_id == "compras_gov_br":
         # No awards on Compras.gov.br is an answer with no card, not a finding.
         return _bh_compras_gov_br(result, ctx) if result.get("supplier") else None
+    if source_id == "bg_ppa":
+        # No contracts on CAIS EOP is an answer with no card, not a finding.
+        return _bh_bg_ppa(result, ctx) if result.get("supplier") else None
     if source_id == "dgcp_dominican":
         # A supplier with no contracts and an active registration answered
         # and has no card (the TED / ChileCompra rule); one whose registration
@@ -2956,9 +2981,11 @@ def _register_procurement(scheme: str, local_id: str, legal_name: str) -> list[t
     """Procurement sources a register-anchored lookup can ask by the number.
 
     Find a Tender for a Companies House number, MTender for a Moldovan IDNO,
-    Prozorro for a Ukrainian EDRPOU and Compras.gov.br for a CNPJ, each when
+    Prozorro for a Ukrainian EDRPOU, Compras.gov.br for a CNPJ and CAIS EOP for a
+    Bulgarian ЕИК, each when
     its index is present (a source that cannot answer is never announced).
     """
+    from ..sources.bg_ppa import BgPpaAdapter
     from ..sources.compras_gov_br import ComprasGovBrAdapter
     from ..sources.find_tender_uk import FindTenderUkAdapter
     from ..sources.mtender_moldova import MTenderMoldovaAdapter
@@ -2985,6 +3012,18 @@ def _register_procurement(scheme: str, local_id: str, legal_name: str) -> list[t
         return [(
             "prozorro_ukraine",
             ua.fetch_by_identifiers("", local_id, "RA000567", legal_name=legal_name),
+        )]
+    if scheme == "BG-EIK":
+        bg = REGISTRY.get("bg_ppa")
+        if not isinstance(bg, BgPpaAdapter) or not bg.covers_lei(""):
+            return []
+        if not bg.applies_to(_ra_codes.RA_BY_COUNTRY["BG"], local_id):
+            return []
+        return [(
+            "bg_ppa",
+            bg.fetch_by_identifiers(
+                "", local_id, _ra_codes.RA_BY_COUNTRY["BG"], legal_name=legal_name,
+            ),
         )]
     if scheme == "BR-CNPJ":
         br = REGISTRY.get("compras_gov_br")
