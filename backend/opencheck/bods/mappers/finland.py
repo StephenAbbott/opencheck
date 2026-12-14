@@ -122,11 +122,16 @@ def map_prh(bundle: dict[str, Any]) -> Iterable[dict[str, Any]]:
     Officer/role data requires the paid Virre service and is not
     included here.
     """
-    if not bundle or bundle.get("is_stub"):
+    if not bundle or bundle.get("is_stub") or bundle.get("not_found"):
         return
 
     ytunnus: str = bundle.get("ytunnus") or ""
     company: dict[str, Any] = bundle.get("company") or {}
+    if not company:
+        # PRH published nothing: an entity statement here would be GLEIF's
+        # name under PRH's source block, and the consistency check would
+        # count it as a second, independent source.
+        return
 
     names = company.get("names") or []
     name: str = (

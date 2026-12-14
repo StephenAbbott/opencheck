@@ -61,6 +61,18 @@ _FETCH_FAILED_DETAIL = (
     "answer, so the company's record was not read."
 )
 
+#: The note a not-found card carries in its data drawer. YTJ answers a
+#: well-formed Business ID with ``{"totalResults": 0, "companies": []}`` when
+#: it holds no record — Savukosken kunta (``743700Y1LDG4UFALVJ84``, 0210704-7)
+#: on 14 Dec 2026. GLEIF files municipalities and other public bodies under
+#: PRH's RA code although YTJ's open data does not cover them.
+COVERAGE_NOT_FOUND = (
+    "The Finnish Patent and Registration Office's YTJ Open Data API holds no "
+    "record for this Business ID. Its open data does not cover every holder of "
+    "a Business ID: municipalities and other public bodies, for example, are "
+    "not in it. The name on this card is GLEIF's."
+)
+
 # GLEIF Registration Authority code for the Finnish Trade Register (Kaupparekisteri).
 # All Finnish entities in GLEIF carry registeredAt.id == "RA000188".
 FI_RA_CODE: str = "RA000188"
@@ -243,7 +255,19 @@ class PrhAdapter(SourceAdapter):
                 "is_stub": True,
             }
         companies = payload.get("companies") or []
-        company = companies[0] if companies else {}
+        if not companies:
+            # YTJ answered and holds no record: a note card, never a card
+            # carrying GLEIF's name and a Business ID PRH did not publish.
+            return {
+                "source_id": self.id,
+                "ytunnus": ytunnus,
+                "company": None,
+                "legal_name": legal_name,
+                "is_stub": False,
+                "not_found": True,
+                "coverage_note": COVERAGE_NOT_FOUND,
+            }
+        company = companies[0]
 
         return {
             "source_id": self.id,
@@ -266,13 +290,14 @@ class PrhAdapter(SourceAdapter):
     async def _get_or_failure(
         self, path: str, *, cache_key: str
     ) -> tuple[dict[str, Any] | None, str | None]:
-        """``(payload, None)`` when the API answered — ``{}`` for a 404, no
-        record — else ``(None, failure)`` for a 5xx, a timeout or an
+        """``(payload, None)`` when the API answered — ``{}`` for a 404 or an
+        empty ``companies`` list, no record, cached as an absence — else ``(None, failure)`` for a 5xx, a timeout or an
         unreadable body, with a short label ("HTTP 503", "ReadTimeout"). A
         failure is never cached (the Phase 262 rule)."""
         cached = self._cache.get_payload(cache_key)
         if cached is not None:
-            return cached[0], None
+            # A cached absence (``put_absent``) is ``None``: no record.
+            return (cached[0] if cached[0] is not None else {}), None
 
         import logging
         log = logging.getLogger(__name__)
@@ -284,9 +309,16 @@ class PrhAdapter(SourceAdapter):
                     headers={"Accept": "application/json"},
                 )
             if response.status_code == 404:
+                self._cache.put_absent(cache_key)
                 return {}, None
             if response.is_success:
                 payload = response.json()
+                if isinstance(payload, dict) and not payload.get("companies"):
+                    # A definitive "no record" (``totalResults: 0``): remembered
+                    # as an absence, which expires (the Phase 262 rule), never
+                    # as a payload that would not.
+                    self._cache.put_absent(cache_key)
+                    return {}, None
             else:
                 failure = f"HTTP {response.status_code}"
         except httpx.HTTPError as exc:

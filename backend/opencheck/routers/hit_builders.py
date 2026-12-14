@@ -955,7 +955,31 @@ def _bh_gemi_greece(r: dict, local_id: str, ctx: _LookupCtx) -> SourceHit:
 
 
 def _bh_prh(r: dict, local_id: str, ctx: _LookupCtx) -> SourceHit:
+    """Hit builder for PRH's YTJ Open Data API (Finland).
+
+    * **A record.** Asserts the Business ID YTJ published.
+    * **No record** (YTJ answered ``totalResults: 0`` — a municipality, say),
+      or no answer at all: a note card in the KvK / INPI / JAR shape, with
+      GLEIF's name, **no** ``fi_ytunnus`` identifier (PRH confirmed nothing;
+      the reconciler would read it as corroboration) and, for a miss, the
+      coverage note in ``raw`` so coverage counts it as no record.
+    """
+    from ..findings import finding_prh
+
     c = r.get("company") or {}
+    if r.get("not_found") or not c:
+        not_found = bool(r.get("not_found"))
+        return _hit(
+            "prh", local_id,
+            name=ctx.legal_name or "",
+            summary=f"FI-YTUNNUS {local_id}" + (" · not in YTJ" if not_found else ""),
+            finding=finding_prh(r),
+            identifiers={},
+            raw=(
+                {"coverage_note": r.get("coverage_note"), "not_found": True}
+                if not_found else {}
+            ),
+        )
     name = ""
     for n in (c.get("names") or []):
         if not n.get("endDate") and n.get("order") == 0:

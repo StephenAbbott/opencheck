@@ -2206,6 +2206,26 @@ def finding_inpi(bundle: dict[str, Any]) -> str | None:
     return INPI_NOT_IN_RNE
 
 
+#: The PRH row's sentence when YTJ holds no record (see ``finding_prh``).
+PRH_NOT_IN_YTJ: str = (
+    "No record in the Finnish Patent and Registration Office's YTJ open data, "
+    "which does not cover municipalities or other public bodies."
+)
+
+
+def finding_prh(bundle: dict[str, Any]) -> str | None:
+    """What PRH says when it has nothing: that YTJ holds no record.
+
+    Only the not-found case has a sentence, for the INPI reason: a card with
+    no BODS statements gives the reader no reason to open the drawer holding
+    the fuller coverage note. It states the register's coverage, not the
+    entity's legal form — a miss alone does not prove the entity is public.
+    """
+    if not bundle or bundle.get("is_stub") or not bundle.get("not_found"):
+        return None
+    return PRH_NOT_IN_YTJ
+
+
 def finding_sirene(bundle: dict[str, Any]) -> str | None:
     """What INSEE's Sirene register says about a legal unit: its legal
     category, whether it is active or ceased, when it was created, and — for
