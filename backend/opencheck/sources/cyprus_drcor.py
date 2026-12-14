@@ -98,7 +98,13 @@ SUB_TYPE_GLOSSES: dict[str, str] = {
 #: ``unknown`` and is shown in the register's own words.
 STATUSES: dict[str, tuple[str, str]] = {
     "Εγγεγραμμένη": ("live", "Registered"),
-    "Στάληκε επιστολή Υπενθύμισης": ("live", "Registered — reminder letter sent"),
+    # The Registrar's letter asking whether the company still carries on
+    # business (Companies Law, Cap. 113, s. 327(1)–(2)): the first step of a
+    # strike-off, before the three-month Gazette notice below. ``pending``,
+    # like Ireland's "Strike Off Listed" — the company is still on the
+    # register, but a reader must see it (the Cyprus reminder-letter ticket,
+    # 14 Dec 2026; it read "Active" until then).
+    "Στάληκε επιστολή Υπενθύμισης": ("pending", "Strike-off reminder letter sent"),
     "Δημοσιεύτηκε η Τρίμηνη": ("pending", "Three-month strike-off notice published"),
     "Εκούσια Εκκαθάριση από Μετόχους": ("pending", "Members' voluntary liquidation"),
     "Εκούσια Εκκαθάριση από Πιστωτές": ("pending", "Creditors' voluntary liquidation"),

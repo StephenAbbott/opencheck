@@ -489,3 +489,59 @@ async def test_a_record_asserts_the_number_it_was_published_under(index):
     assert hit is not None
     assert hit.identifiers == {"cy_he": "449149"}
     assert hit.summary == "CY HE 449149"
+
+
+# ---------------------------------------------------------------------------
+# A strike-off reminder letter is a terminal process, not "active"
+# (the Cyprus reminder-letter ticket, 14 Dec 2026: PROFELIUM LIMITED)
+# ---------------------------------------------------------------------------
+
+REMINDER = "Στάληκε επιστολή Υπενθύμισης"
+
+
+def _reminder_bundle() -> dict[str, Any]:
+    return {
+        "is_stub": False,
+        "name": "PROFELIUM LIMITED",
+        "type_code": "C",
+        "reg_no": "428011",
+        "org_type": "Εταιρεία",
+        "sub_type": "Ιδιωτική",
+        "registered_on": "2021-11-18",
+        "status": REMINDER,
+        "status_class": cyprus_drcor.status_class(REMINDER),
+        "status_date": "2026-02-09",
+        "officials": [
+            {"seq": 0, "name": "A DIRECTOR", "position": "Διευθυντής"},
+            {"seq": 1, "name": "A SECRETARY", "position": "Γραμματέας"},
+        ],
+    }
+
+
+def test_a_reminder_letter_is_the_first_step_of_a_strike_off():
+    assert cyprus_drcor.status_class(REMINDER) == "pending"
+    assert cyprus_drcor.status_label(REMINDER) == "Strike-off reminder letter sent"
+
+
+def test_the_finding_and_the_statement_say_a_reminder_letter_was_sent():
+    bundle = _reminder_bundle()
+    assert finding_cyprus_drcor(bundle) == (
+        "Strike-off reminder letter sent on 9 Feb 2026, private company, "
+        "1 director on file, 1 secretary."
+    )
+    company = next(iter(map_cyprus_drcor(bundle)))
+    status = bods_liveness.read_register_status(company)
+    assert status is not None
+    assert status["liveness"] == "pending"
+    assert status["since"] == "2026-02-09"
+    assert status["raw"] == REMINDER
+    assert "dissolutionDate" not in company["recordDetails"]
+
+
+def test_the_profile_glosses_the_register_s_greek_status():
+    from opencheck.subject_profile import status_gloss
+
+    assert status_gloss("cyprus_drcor", REMINDER) == "Strike-off reminder letter sent"
+    # No gloss where the words are already English, or the register unknown.
+    assert status_gloss("companies_house", "liquidation") is None
+    assert status_gloss("cyprus_drcor", "") is None

@@ -735,7 +735,11 @@ def finding_opencorporates(bundle: dict[str, Any]) -> str | None:
     if dissolved:
         lead: str | None = f"dissolved {dissolved}"
     elif status and incorporated:
-        lead = f"{status.lower()} since {incorporated}"
+        # OpenCorporates publishes no date for the status, so the status is
+        # not dated by the incorporation: "Reminder letter sent since 18
+        # November 2021" put the Cyprus register's 2026 letter on the day the
+        # company was formed (the Cyprus reminder-letter ticket, 14 Dec 2026).
+        lead = f"{status.lower()}, incorporated {incorporated}"
     elif status:
         lead = status.lower()
     elif incorporated:
@@ -2641,7 +2645,10 @@ def finding_cyprus_drcor(bundle: dict[str, Any]) -> str | None:
     if cls == "live":
         lead = f"On the register since {registered}" if registered else "On the register"
     elif gloss:
-        lead = f"{gloss[0].upper()}{gloss[1:]}" + (f" since {since}" if since else "")
+        # A letter or a notice is an event, dated "on"; a liquidation is a
+        # state, dated "since" (the Cyprus reminder-letter ticket).
+        word = "on" if gloss.endswith(("sent", "published")) else "since"
+        lead = f"{gloss[0].upper()}{gloss[1:]}" + (f" {word} {since}" if since else "")
     else:
         lead = f"On the register since {registered}" if registered else "On the register"
     form = form_label(bundle.get("type_code"), bundle.get("sub_type"))

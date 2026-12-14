@@ -456,6 +456,10 @@ export interface SubjectProfileStatus {
   lei_registration_status?: string | null;
   /** Phase 291, `declared` only: the server's sentence, frozen with the run. */
   sentence?: string | null;
+  /** The English for a register's non-English status words (Cyprus's
+   *  "Στάληκε επιστολή Υπενθύμισης" → "Strike-off reminder letter sent"),
+   *  when OpenCheck has it — `subject_profile.status_gloss`. */
+  label?: string | null;
 }
 
 /** The LEI record's own registration status (Phase 242), from the GLEIF

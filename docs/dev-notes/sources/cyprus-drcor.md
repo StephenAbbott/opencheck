@@ -42,5 +42,12 @@ be re-derived otherwise:
   29 Sept files carry); "Ευρωπαϊκή Εταιρεία" in the status column is a form,
   left unknown. `ORGANISATION_STATUS_DATE` is the `dissolutionDate` of a
   terminal status and the `since` of a pending one.
+- **A reminder letter is `pending`, not `live`** (the Cyprus reminder-letter
+  ticket, 14 Dec 2026). "Στάληκε επιστολή Υπενθύμισης" is the Registrar's
+  letter asking whether the company still carries on business (Cap. 113,
+  s. 327), the first step of a strike-off; it was `live` and the header read
+  "Active" (PROFELIUM LIMITED). Its English gloss reaches the header through
+  `subject_profile.register_status.label` (`_STATUS_GLOSSES`), because the
+  status annotation carries only the register's Greek words.
 - A search ranks companies before the other types and an exact name first.
   Nothing touches the response `Cache` (the Phase 325 rule).
