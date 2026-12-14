@@ -126,8 +126,10 @@ EXTENSIONS: tuple[dict[str, str], ...] = (
             "The entity's legal form in words, as the source names it — GLEIF's "
             "ISO 20275 Entity Legal Form code resolved to its label "
             "(\"Foundation\", \"Aktieselskab\"), or the register's own wording "
-            "(Danish CVR, Swiss Zefix). BODS `entityType.subtype` is a closed "
-            "codelist that cannot hold it. The AMLA trust-or-arrangement rule "
+            "(Danish CVR, Swiss Zefix, Colombia's RUES, the DC Corporations "
+            "Division). Where a mapper writes it, it is the form alone, and "
+            "`entityType.details` may say more (the register, a matrícula). "
+            "BODS `entityType.subtype` is a closed codelist that cannot hold it. The AMLA trust-or-arrangement rule "
             "reads it, so a foundation is caught by its legal form and never by "
             "its name; the subject profile shows it and the RDF export carries it."
         ),

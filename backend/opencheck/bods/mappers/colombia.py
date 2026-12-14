@@ -26,9 +26,37 @@ def _rues_role_details(summary: dict[str, Any]) -> str:
     return f"Legal representative (representante legal), as recorded in RUES{where}"
 
 
+#: Words left out when an abbreviation is checked against the words before it.
+_CONNECTIVES = frozenset({"de", "del", "la", "las", "los", "el", "en", "por", "y", "e"})
+
+
+def rues_legal_form_label(form: str | None) -> str | None:
+    """RUES's ``organizacion_juridica`` as a legal form in words.
+
+    The register's own wording, sentence-cased: no rewording, no code
+    (``SOCIEDAD LIMITADA`` → "Sociedad limitada"). A last word that is the
+    initials of the words before it is the form's abbreviation and stays in
+    capitals, in brackets: ``SOCIEDADES POR ACCIONES SIMPLIFICADAS SAS`` →
+    "Sociedades por acciones simplificadas (SAS)". Only the subject profile's
+    legal form, the RDF export and the AMLA arrangement rule read it — the
+    register and the matrícula stay in ``entityType.details``.
+    """
+    text = " ".join(str(form or "").split()).rstrip(" .")
+    if not text:
+        return None
+    words = text.split(" ")
+    abbreviation = None
+    if len(words) > 2 and words[-1].isalpha() and words[-1].isupper():
+        initials = "".join(w[0] for w in words[:-1] if w.lower() not in _CONNECTIVES)
+        if initials.upper() == words[-1].upper():
+            abbreviation = words.pop()
+    label = " ".join(words).lower()
+    label = label[:1].upper() + label[1:]
+    return f"{label} ({abbreviation})" if abbreviation else label
+
+
 def _rues_entity_details(summary: dict[str, Any]) -> str:
-    form = summary.get("legal_form") or ""
-    text = form.capitalize() if form else "Registered"
+    text = rues_legal_form_label(summary.get("legal_form")) or "Registered"
     text += " in the Colombian mercantile register (RUES)"
     if summary.get("chamber") and summary.get("matricula"):
         text += (
@@ -93,6 +121,9 @@ def map_rues_colombia(bundle: dict[str, Any]) -> Iterable[dict[str, Any]]:
         entity_details=_rues_entity_details(summary),
         source_url=source_url,
     )
+    form_label = rues_legal_form_label(summary.get("legal_form"))
+    if form_label:
+        subject["recordDetails"]["legalFormLabel"] = form_label
     if summary.get("alias_clause"):
         annotate(
             subject,

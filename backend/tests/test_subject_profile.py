@@ -7,6 +7,7 @@ independence. Never a finding.
 
 from __future__ import annotations
 
+import json
 from typing import Any
 
 from opencheck.bods import liveness
@@ -195,6 +196,64 @@ def test_a_procurement_summary_is_never_read_as_a_legal_form() -> None:
     assert p["legal_form"]["value"] == "Public limited company"
     assert p["legal_form"]["other_values"] == []
     assert "find_tender_uk" not in p["legal_form"]["sources"]
+
+
+def test_a_gleif_category_is_never_read_as_a_legal_form() -> None:
+    """Savukosken kunta, 14 Dec 2026: the profile's legal form read
+    "Resident government entity in GLEIF (local government)" — the details
+    ``state_bodies`` writes from GLEIF's entity category — where GLEIF's own
+    ELF label says "Kunta"."""
+    from opencheck.bods.mapper import GLEIF_FUND_DETAILS
+    from opencheck.bods.state_bodies import DETAILS_PREFIX
+
+    for category in (f"{DETAILS_PREFIX} (local government)", GLEIF_FUND_DETAILS):
+        gleif = _entity(
+            "gleif", "s-gleif",
+            identifiers=[{"scheme": "XI-LEI", "id": LEI}],
+            details=category,
+            legal_form_label="Kunta",
+        )
+        p = build_subject_profile(LEI, [gleif])
+        assert p is not None
+        assert p["legal_form"]["value"] == "Kunta"
+        # No ELF label at all: the category is still not a legal form.
+        bare = _entity("gleif", "s-gleif", identifiers=[{"scheme": "XI-LEI", "id": LEI}],
+                       details=category)
+        p = build_subject_profile(LEI, [bare])
+        assert p is not None and p["legal_form"] is None
+
+
+def test_a_registers_form_label_wins_over_its_details_sentence() -> None:
+    """DISAN COLOMBIA S.A.S., 14 Dec 2026: RUES's details name the register
+    and the matrícula; the profile shows the form alone (the fixture is
+    another S.A.S. of the same shape)."""
+    from pathlib import Path
+
+    from opencheck.bods.mappers.colombia import map_rues_colombia
+
+    rows = json.loads(
+        (Path(__file__).parent / "fixtures" / "rues_colombia" / "matricula_759723.json")
+        .read_text(encoding="utf-8")
+    )
+    rues = next(
+        s for s in map_rues_colombia({
+            "source_id": "rues_colombia", "key": "x", "is_stub": False,
+            "matched_by": "matricula", "rows": rows,
+        })
+        if s["recordType"] == "entity"
+    )
+    assert "matrícula" in rues["recordDetails"]["entityType"]["details"]
+    rues["recordDetails"]["identifiers"].append({"scheme": "XI-LEI", "id": LEI})
+    gleif = _entity(
+        "gleif", "s-gleif",
+        identifiers=[{"scheme": "XI-LEI", "id": LEI}],
+        legal_form_label="Sociedad por Acciones Simplificada",
+        jurisdiction="CO",
+    )
+    p = build_subject_profile(LEI, [gleif, rues])
+    assert p is not None
+    assert p["legal_form"]["value"] == "Sociedades por acciones simplificadas (SAS)"
+    assert "matrícula" not in json.dumps(p["legal_form"])
 
 
 def test_activity_details_sources_are_registered_sources() -> None:

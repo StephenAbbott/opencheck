@@ -787,9 +787,11 @@ from .mappers.us_dc import (  # noqa: F401  (re-exported, Phase 246)
     map_dlcp_dc,
 )
 from .mappers.colombia import (  # noqa: F401  (re-exported, the Colombia RUES ticket)
+    _CONNECTIVES,
     _rues_entity_details,
     _rues_role_details,
     map_rues_colombia,
+    rues_legal_form_label,
 )
 from .mappers.us_pa import (  # noqa: F401  (re-exported, the Pennsylvania ticket)
     _PA_SOURCE,
