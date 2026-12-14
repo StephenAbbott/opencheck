@@ -1121,7 +1121,7 @@ Data generated 2026-12-10T21:10:42+00:00; sentences rendered as of 2026-12-10. *
 
 ### Denmark (DK) — verified 2026-09-18
 
-> Centrale Virksomhedsregister (CVR) is accessible to authorities and obliged entities, and to others on legitimate interest, since 1 Sep 2025. OpenCheck reads CVR — Det Centrale Virksomhedsregister for the register record only, not officers or owners.
+> Centrale Virksomhedsregister (CVR) is accessible to authorities and obliged entities, and to others on legitimate interest, since 1 Sep 2025. OpenCheck reads CVR — Det Centrale Virksomhedsregister for the register record and a partnership's partners.
 
 | Field | Value |
 |---|---|

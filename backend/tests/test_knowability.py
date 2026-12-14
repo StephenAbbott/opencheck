@@ -584,6 +584,20 @@ def test_australia_reads_the_abr_for_the_record_only() -> None:
     assert abr and abr[0].reads_people is False
 
 
+def test_denmark_names_the_partners_cvr_is_read_for() -> None:
+    """The CVR card lists a partnership's fully liable partners; the sentence
+    said CVR was read "for the register record only, not officers or owners"
+    (weekly production explorer, 14 Dec 2026, Marslund I/S). Partners are
+    never shareholders, so the sentence must not credit CVR with holdings."""
+    st = statement_for("DK", date(2026, 12, 14))
+    cvr = [s for s in st.opencheck_reads if s.source_id == "cvr_denmark"]
+    assert cvr and cvr[0].reads_people is False
+    assert "for the register record only" not in st.sentence
+    assert "for the register record and a partnership's partners" in st.sentence
+    assert "officers and registered holdings" not in st.sentence
+    assert "shareholders" not in st.sentence.replace("not shareholders", "")
+
+
 def test_a_record_only_source_beside_a_people_source_is_not_named_for_officers() -> None:
     """Romania: ONRC draws officers and holders, ANAF only the record. The
     officers sentence names the source that reads them, not both."""

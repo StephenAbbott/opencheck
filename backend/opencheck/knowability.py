@@ -574,6 +574,21 @@ def _reads_sentence(j: Jurisdiction, reads: list[SourceRead]) -> str | None:
     people = [s for s in reads if s.reads_people]
     if not people:
         names = ", ".join(s.name for s in reads[:3])
+        # A record-only register whose mapper still draws people no field
+        # describes (CVR's partners) says so: "record only" beside a card
+        # that lists them reads as a contradiction. Partners are never
+        # shareholders, so the tail still rules shareholders out.
+        from .field_sources import PEOPLE_IN_NO_FIELD_SHORT
+
+        extra = [PEOPLE_IN_NO_FIELD_SHORT[s.source_id] for s in reads[:3] if s.source_id in PEOPLE_IN_NO_FIELD_SHORT]
+        if extra:
+            return clauses_to_sentence(
+                [
+                    f"OpenCheck reads {names} for the register record and {' and '.join(extra)}",
+                    "not shareholders or beneficial owners",
+                ],
+                sep=", ",
+            )
         return clauses_to_sentence(
             [f"OpenCheck reads {names}", "for the register record only, not officers or owners"],
             sep=" ",

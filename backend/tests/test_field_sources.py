@@ -223,6 +223,12 @@ def test_a_table_names_its_place_and_people_no_field_describes() -> None:
     assert fs.field_sources("NO").also_names == []
 
 
+def test_every_people_in_no_field_source_has_a_short_phrase() -> None:
+    """The knowability sentence names these people too (CVR's partners), so
+    the two tables must cover the same sources."""
+    assert set(fs.PEOPLE_IN_NO_FIELD_SHORT) == set(fs.PEOPLE_IN_NO_FIELD)
+
+
 def test_the_endpoint_names_every_covered_code() -> None:
     from fastapi.testclient import TestClient
 
