@@ -1207,6 +1207,45 @@ def _wikidata_type_clause(instances: list[dict[str, Any]]) -> str | None:
     return f"classed on Wikidata as “{labels[0]}”"
 
 
+def _wikidata_lead_owner(owners: list[dict[str, Any]]) -> dict[str, Any] | None:
+    """The holder a Wikidata row sentence leads with: the largest current one.
+
+    SPARQL returns rows in no set order, and the order changed between WDQS
+    v1 and v2, so ``owners[0]`` once made Equinor's row read "Government
+    Pension Fund Norway holds 3.45%" beside the state's 67% (the Wikidata
+    lead-holder ticket, 14 Dec 2026). A holding whose end date has passed is
+    never the lead, since the sentence says "holds". Holders with a share come
+    before holders without one, the larger share first, then by name.
+    """
+    today = datetime.now().date().isoformat()
+
+    def current(owner: dict[str, Any]) -> bool:
+        end = str(owner.get("end_date") or "").strip()[:10]
+        return not end or end > today
+
+    def share(owner: dict[str, Any]) -> float | None:
+        try:
+            value = float(owner.get("share_percent"))  # type: ignore[arg-type]
+        except (TypeError, ValueError):
+            return None
+        return value if value == value else None  # NaN is no share
+
+    candidates = [
+        o
+        for o in owners
+        if isinstance(o, dict) and current(o) and str(o.get("name") or "").strip()
+    ]
+    if not candidates:
+        return None
+
+    def key(owner: dict[str, Any]) -> tuple[int, float, str]:
+        value = share(owner)
+        name = str(owner.get("name") or "").casefold()
+        return (0 if value is not None else 1, -(value or 0.0), name)
+
+    return min(candidates, key=key)
+
+
 def finding_wikidata(summary: dict[str, Any]) -> str | None:
     """What Wikidata says this subject is, and who is above it.
 
@@ -1237,10 +1276,10 @@ def finding_wikidata(summary: dict[str, Any]) -> str | None:
         joined = _join_names(citizenships)
         return clauses_to_sentence([lead, f"citizen of {joined}" if joined else None], sep="; ")
 
-    owners = summary.get("controlling_owners") or []
+    owner = _wikidata_lead_owner(summary.get("controlling_owners") or [])
     parents = [str(p.get("label") or "") for p in (summary.get("parent_orgs") or [])]
-    if owners:
-        lead = holding_clause(owners[0].get("name"), owners[0].get("share_percent"))
+    if owner:
+        lead = holding_clause(owner.get("name"), owner.get("share_percent"))
     elif parents:
         lead = f"part of {_join_names(parents)}"
     else:

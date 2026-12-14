@@ -10,6 +10,7 @@ asserting against a shape nothing else believes in.
 
 from __future__ import annotations
 
+import itertools
 import re
 
 import pytest
@@ -885,6 +886,63 @@ def test_wikidata_finding_words_an_indicative_share_without_a_control_word() -> 
         "2 cross-identifiers published."
     )
     assert not any(word in finding.lower() for word in _CONTROL_WORDS)
+
+
+# Equinor's three P127 holders as Wikidata gives them (14 Dec 2026). SPARQL
+# sets no row order: v2 returned the 3.45% holder first, so the row led with it.
+_EQUINOR_OWNERS = [
+    {"name": "Government Pension Fund Norway", "share_percent": 3.45,
+     "start_date": None, "end_date": None},
+    {"name": "Ministry of Trade, Industry and Fisheries", "share_percent": 67.0,
+     "start_date": "2022-01-01", "end_date": None},
+    {"name": "Ministry of Energy of Norway", "share_percent": 67.0,
+     "start_date": "1978-01-01", "end_date": "2021-12-31"},
+]
+
+
+@pytest.mark.parametrize("order", list(itertools.permutations(range(3))))
+def test_wikidata_finding_leads_with_the_largest_current_holder(order) -> None:
+    summary = dict(
+        wd_entity_bundle()["summary"],
+        controlling_owners=[_EQUINOR_OWNERS[i] for i in order],
+    )
+    assert finding_wikidata(summary) == (
+        "Ministry of Trade, Industry and Fisheries holds a majority stake of 67%; "
+        "described as a public company; 2 cross-identifiers published."
+    )
+
+
+def test_wikidata_finding_never_leads_with_an_ended_holding() -> None:
+    summary = dict(
+        wd_entity_bundle()["summary"],
+        controlling_owners=[
+            {"name": "Old Parent AG", "share_percent": 90, "end_date": "2019-06-30"},
+            {"name": "Small Fund", "share_percent": 2.5, "end_date": None},
+        ],
+    )
+    assert finding_wikidata(summary).startswith("Small Fund holds 2.5%")
+
+
+def test_wikidata_finding_prefers_a_stated_share_then_the_name() -> None:
+    summary = dict(
+        wd_entity_bundle()["summary"],
+        controlling_owners=[
+            {"name": "Zeta Holdings", "share_percent": None},
+            {"name": "Beta Capital", "share_percent": 5},
+            {"name": "Alpha Capital", "share_percent": 5},
+        ],
+    )
+    assert finding_wikidata(summary).startswith("Alpha Capital holds 5%")
+
+
+def test_wikidata_finding_with_only_ended_holdings_falls_back_to_parents() -> None:
+    summary = dict(
+        wd_parent_bundle()["summary"],
+        controlling_owners=[
+            {"name": "Old Parent AG", "share_percent": 90, "end_date": "2019-06-30"},
+        ],
+    )
+    assert finding_wikidata(summary) == finding_wikidata(wd_parent_bundle()["summary"])
 
 
 def test_wikidata_finding_is_none_for_an_empty_summary() -> None:
