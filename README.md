@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 738** — A Cyprus company whose register status is a strike-off reminder letter now shows that letter, in English, instead of "Active", and OpenCorporates' status is no longer dated by the incorporation.
+**Latest: Phase 739** — The company profile's legal form now shows the form itself, not the register's sentence about it or GLEIF's entity category.
 
 → [Full development history](docs/status.md)
 
