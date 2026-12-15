@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 746** — The Wikidata row on a report now describes a company the same way on every run, naming its legal form first ("a public company").
+**Latest: Phase 747** — Québec public contracts (SEAO, via the OCP Data Registry) are a new source: the awards a company won from Québec public bodies, matched on its NEQ, with sole proprietorships left out.
 
 → [Full development history](docs/status.md)
 
