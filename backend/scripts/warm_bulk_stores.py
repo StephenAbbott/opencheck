@@ -79,6 +79,8 @@ from opencheck.sources.mtender_moldova import warm_index as warm_mtender_index  
 from opencheck.sources.prozorro_ukraine import db_path as prozorro_db_path  # noqa: E402
 from opencheck.sources.prozorro_ukraine import warm_index as warm_prozorro_index  # noqa: E402
 from opencheck.sources.chilecompra import db_path as chilecompra_db_path  # noqa: E402
+from opencheck.sources.bg_ppa import db_path as bg_ppa_db_path  # noqa: E402
+from opencheck.sources.bg_ppa import warm_index as warm_bg_ppa_index  # noqa: E402
 from opencheck.sources.compras_gov_br import db_path as compras_gov_br_db_path  # noqa: E402
 from opencheck.sources.compras_gov_br import warm_index as warm_compras_gov_br_index  # noqa: E402
 from opencheck.sources.seao_quebec import db_path as seao_quebec_db_path  # noqa: E402
@@ -141,6 +143,7 @@ WARMERS = (
     ("onrc_romania", warm_onrc_index, onrc_db_path),
     ("austender", warm_austender_index, austender_db_path),
     ("compras_gov_br", warm_compras_gov_br_index, compras_gov_br_db_path),
+    ("bg_ppa", warm_bg_ppa_index, bg_ppa_db_path),
     ("seao_quebec", warm_seao_quebec_index, seao_quebec_db_path),
     ("dgcp_dominican", warm_dgcp_dominican_index, dgcp_dominican_db_path),
     ("mtender_moldova", warm_mtender_index, mtender_db_path),

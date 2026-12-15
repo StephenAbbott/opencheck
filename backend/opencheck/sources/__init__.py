@@ -69,6 +69,7 @@ from .gleif import GleifAdapter
 from .inpi import InpiAdapter
 from .sirene import SireneAdapter
 from .edr_ukraine import EdrUkraineAdapter
+from .bg_ppa import BgPpaAdapter
 from .bg_tr import BgTrAdapter
 from .jar_lithuania import JarLithuaniaAdapter
 from .cyprus_drcor import CyprusDrcorAdapter
@@ -126,6 +127,7 @@ REGISTRY: dict[str, SourceAdapter] = {
     "climatetrace": ClimateTRACEAdapter(),
     "cnpj_brazil": CnpjBrazilAdapter(),
     "compras_gov_br": ComprasGovBrAdapter(),
+    "bg_ppa": BgPpaAdapter(),
     "seao_quebec": SeaoQuebecAdapter(),
     "dgcp_dominican": DgcpDominicanAdapter(),
     "corporations_canada": CorporationsCanadaAdapter(),

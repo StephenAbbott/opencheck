@@ -236,6 +236,14 @@ function sourceEntityUrl(sourceId: string, hit: SourceHit): string | null {
         "https://comunidad.comprasdominicana.gob.do/"
       );
     }
+    case "bg_ppa": {
+      const contracts = raw.contracts as { url?: string }[] | undefined;
+      return (
+        contracts?.[0]?.url ||
+        (raw.link as string | undefined) ||
+        "https://app.eop.bg/today/reporting/open-data"
+      );
+    }
     case "compras_gov_br":
       // No per-award page has a confirmed address (decision G): the portal.
       return (raw.link as string | undefined) || "https://www.gov.br/compras/pt-br";
@@ -1933,6 +1941,139 @@ export function ComprasGovBrAwardsList({ hit }: { hit: SourceHit }) {
 }
 
 /**
+ * BgPpaContractsList — Bulgarian public contracts (bg_ppa source), the
+ * Compras.gov.br card's counterpart.
+ *
+ * Lists the company's latest and largest contracts on CAIS EOP, newest
+ * first, with buyer, value in the currency published, procedure and signing
+ * day; each links the procurement's page on CAIS EOP. Values are said per
+ * currency (BGN until 2025, EUR from 2026) and never added together, and a
+ * shared contract says the value is the whole contract's.
+ */
+export function BgPpaContractsList({ hit }: { hit: SourceHit }) {
+  const [expanded, setExpanded] = useState(false);
+  const listId = useId();
+  if (hit.source_id !== "bg_ppa") return null;
+  const raw = hit.raw as Record<string, unknown> | undefined;
+  const contracts = (raw?.contracts ?? []) as {
+    key: string;
+    signed?: string | null;
+    buyer?: string;
+    title?: string;
+    value?: number | null;
+    currency?: string;
+    procedure?: string;
+    url?: string;
+    ted?: boolean;
+    eu_funded?: boolean;
+    other_suppliers?: number;
+    framework?: boolean;
+  }[];
+  if (!contracts.length) return null;
+  const supplier = (raw?.supplier ?? {}) as {
+    contracts?: number;
+    value_bgn?: number;
+    value_eur?: number;
+    first_date?: string | null;
+    no_value?: number;
+    shared?: number;
+    framework?: number;
+  };
+  const link = String(raw?.link || "https://app.eop.bg/today/reporting/open-data");
+  const shown = expanded ? contracts : contracts.slice(0, 5);
+  const totals = [
+    supplier.value_bgn ? `BGN ${supplier.value_bgn.toLocaleString()}` : "",
+    supplier.value_eur ? `EUR ${supplier.value_eur.toLocaleString()}` : "",
+  ].filter(Boolean);
+
+  return (
+    <RowList
+      controls={listId}
+      total={contracts.length}
+      expanded={expanded}
+      onToggle={() => setExpanded((v) => !v)}
+      moreLabel="contract"
+      items={shown.map((c) => ({
+        key: c.key,
+        title: c.url ? (
+          <a
+            href={c.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-oo-blue hover:underline underline-offset-2"
+          >
+            {c.title || `Contract ${c.key}`}
+            <span className="sr-only"> (opens in new tab)</span>
+          </a>
+        ) : (
+          <span>{c.title || `Contract ${c.key}`}</span>
+        ),
+        meta: (
+          <span className="inline-flex flex-wrap items-baseline gap-x-2 gap-y-1">
+            {[
+              c.buyer || "",
+              c.value != null && c.currency
+                ? `${c.currency} ${Number(c.value).toLocaleString()}`
+                : "",
+              c.signed ? `signed ${c.signed}` : "",
+              c.procedure || "",
+              c.eu_funded ? "EU-funded" : "",
+              c.framework
+                ? "framework agreement (the agreement's value, not in the totals)"
+                : "",
+              c.other_suppliers && !c.framework
+                ? `shared with ${c.other_suppliers} other supplier${c.other_suppliers === 1 ? "" : "s"} (whole contract value)`
+                : "",
+              c.other_suppliers && c.framework
+                ? `with ${c.other_suppliers} other supplier${c.other_suppliers === 1 ? "" : "s"}`
+                : "",
+            ]
+              .filter(Boolean)
+              .join(" · ")}
+            <Chip tone="ok" size="sm">contract</Chip>
+          </span>
+        ),
+      }))}
+      footnote={
+        <>
+          The latest and largest contracts on{" "}
+          <a
+            href={link}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-oo-blue hover:underline underline-offset-2"
+          >
+            CAIS EOP
+            <span className="sr-only"> (opens in new tab)</span>
+          </a>
+          , the Bulgarian Public Procurement Agency&apos;s open data
+          {supplier.contracts ? (
+            <>
+              {" "}— of {supplier.contracts.toLocaleString()} contracts since{" "}
+              {(supplier.first_date || "").slice(0, 4) || "2020"}
+              {totals.length ? (
+                <>
+                  , with published values totalling {totals.join(" and ")} (OpenCheck&apos;s
+                  sums, one per currency)
+                </>
+              ) : null}
+            </>
+          ) : null}
+          . Values are as published: in leva until 2025 and in euros from 2026,
+          never added together. These are contract values, not money paid.
+          {supplier.no_value
+            ? ` ${supplier.no_value.toLocaleString()} contract${supplier.no_value === 1 ? " was" : "s were"} published with no value.`
+            : ""}
+          {supplier.framework
+            ? ` ${supplier.framework.toLocaleString()} framework agreement${supplier.framework === 1 ? " is" : "s are"} counted but not summed: the value is the agreement's, shared by its parties.`
+            : ""}
+        </>
+      }
+    />
+  );
+}
+
+/**
  * SeaoQuebecAwardsList — Québec public contracts (seao_quebec source), the
  * Compras.gov.br card's counterpart.
  *
@@ -2319,6 +2460,7 @@ function HitRow({
       <MTenderAwardsList hit={hit} />
       <ProzorroContractsList hit={hit} />
       <ComprasGovBrAwardsList hit={hit} />
+      <BgPpaContractsList hit={hit} />
       <SeaoQuebecAwardsList hit={hit} />
       <FindTenderAwardsList hit={hit} />
       {/* Risk findings only (Phase 245). A structural observation — "No

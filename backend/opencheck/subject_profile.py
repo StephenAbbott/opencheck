@@ -185,6 +185,7 @@ ACTIVITY_DETAILS_SOURCES: frozenset[str] = frozenset({
     "chilecompra",
     "find_tender_uk",
     "compras_gov_br",
+    "bg_ppa",
     "seao_quebec",
     "dgcp_dominican",
     "austender",

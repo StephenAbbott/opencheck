@@ -107,6 +107,7 @@ from .hit_builders import (  # noqa: F401
     _bh_prozorro_ukraine,
     _bh_chilecompra,
     _bh_compras_gov_br,
+    _bh_bg_ppa,
     _bh_seao_quebec,
     _bh_dgcp_dominican,
     _bh_find_tender_uk,
@@ -1653,6 +1654,27 @@ def _dispatch(ctx: _LookupCtx, only: str | None = None) -> list[tuple[str, Any]]
                 legal_name=ctx.legal_name,
             ),
         ))
+    # CAIS EOP — Bulgarian public contracts, the Compras.gov.br shape: gated
+    # on a Bulgarian registration authority filing a valid ЕИК, and on the
+    # index being present.
+    bg_ppa_adapter = REGISTRY.get("bg_ppa")
+    if (
+        bg_ppa_adapter is not None
+        and hasattr(bg_ppa_adapter, "fetch_by_identifiers")
+        and hasattr(bg_ppa_adapter, "applies_to")
+        and bg_ppa_adapter.applies_to(ctx.registered_at, ctx.registered_as)
+        and _want("bg_ppa")
+        and _offline_index_covers(bg_ppa_adapter, ctx.lei)
+    ):
+        tasks.append((
+            "bg_ppa",
+            bg_ppa_adapter.fetch_by_identifiers(
+                ctx.lei,
+                ctx.registered_as,
+                ctx.registered_at,
+                legal_name=ctx.legal_name,
+            ),
+        ))
     # SEAO — Québec public contracts, the Compras.gov.br shape: gated on the
     # REQ (RA000081) filing a valid NEQ, and on the index being present.
     qc_adapter = REGISTRY.get("seao_quebec")
@@ -1781,6 +1803,9 @@ def _build_result_hit(source_id: str, result: Any, ctx: _LookupCtx) -> SourceHit
     if source_id == "compras_gov_br":
         # No awards on Compras.gov.br is an answer with no card, not a finding.
         return _bh_compras_gov_br(result, ctx) if result.get("supplier") else None
+    if source_id == "bg_ppa":
+        # No contracts on CAIS EOP is an answer with no card, not a finding.
+        return _bh_bg_ppa(result, ctx) if result.get("supplier") else None
     if source_id == "seao_quebec":
         # No awards on SEAO is an answer with no card, not a finding.
         return _bh_seao_quebec(result, ctx) if result.get("supplier") else None
@@ -2980,10 +3005,11 @@ def _register_procurement(scheme: str, local_id: str, legal_name: str) -> list[t
     """Procurement sources a register-anchored lookup can ask by the number.
 
     Find a Tender for a Companies House number, MTender for a Moldovan IDNO,
-    Prozorro for a Ukrainian EDRPOU, Compras.gov.br for a CNPJ and SEAO for a
-    Québec NEQ, each when its index is present (a source that cannot answer
-    is never announced).
+    Prozorro for a Ukrainian EDRPOU, Compras.gov.br for a CNPJ, SEAO for a
+    Québec NEQ and CAIS EOP for a Bulgarian ЕИК, each when its index is
+    present (a source that cannot answer is never announced).
     """
+    from ..sources.bg_ppa import BgPpaAdapter
     from ..sources.compras_gov_br import ComprasGovBrAdapter
     from ..sources.seao_quebec import REQ_RA_CODE, SeaoQuebecAdapter
     from ..sources.find_tender_uk import FindTenderUkAdapter
@@ -3011,6 +3037,18 @@ def _register_procurement(scheme: str, local_id: str, legal_name: str) -> list[t
         return [(
             "prozorro_ukraine",
             ua.fetch_by_identifiers("", local_id, "RA000567", legal_name=legal_name),
+        )]
+    if scheme == "BG-EIK":
+        bg = REGISTRY.get("bg_ppa")
+        if not isinstance(bg, BgPpaAdapter) or not bg.covers_lei(""):
+            return []
+        if not bg.applies_to(_ra_codes.RA_BY_COUNTRY["BG"], local_id):
+            return []
+        return [(
+            "bg_ppa",
+            bg.fetch_by_identifiers(
+                "", local_id, _ra_codes.RA_BY_COUNTRY["BG"], legal_name=legal_name,
+            ),
         )]
     if scheme == "BR-CNPJ":
         br = REGISTRY.get("compras_gov_br")

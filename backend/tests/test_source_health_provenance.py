@@ -244,6 +244,7 @@ def test_the_warm_up_script_writes_where_requires_files_looks() -> None:
         "chilecompra": PROBES["chilecompra"].requires_files,
         "austender": PROBES["austender"].requires_files,
         "compras_gov_br": PROBES["compras_gov_br"].requires_files,
+        "bg_ppa": PROBES["bg_ppa"].requires_files,
         "seao_quebec": PROBES["seao_quebec"].requires_files,
         "mtender_moldova": PROBES["mtender_moldova"].requires_files,
         "prozorro_ukraine": PROBES["prozorro_ukraine"].requires_files,
