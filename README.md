@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 752** — The row sentence for Bulgarian public contracts now fits its length cap for large suppliers, so the number of public bodies and the published values are no longer dropped.
+**Latest: Phase 753** — The Ukrainian company register index now stays on the server's persistent disk across deploys instead of being downloaded again each time.
 
 → [Full development history](docs/status.md)
 
