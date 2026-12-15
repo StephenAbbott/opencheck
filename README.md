@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 750** — OpenSanctions' new "Export control affiliate" topic is now fetched, labelled and read as an export-control link.
+**Latest: Phase 751** — Exports name the supplier on the Québec, Brazilian, Australian and other public-contract statements again, instead of dropping the statement or naming a bare number.
 
 → [Full development history](docs/status.md)
 
