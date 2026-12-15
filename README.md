@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 751** — Exports name the supplier on the Québec, Brazilian, Australian and other public-contract statements again, instead of dropping the statement or naming a bare number.
+**Latest: Phase 752** — The row sentence for Bulgarian public contracts now fits its length cap for large suppliers, so the number of public bodies and the published values are no longer dropped.
 
 → [Full development history](docs/status.md)
 
