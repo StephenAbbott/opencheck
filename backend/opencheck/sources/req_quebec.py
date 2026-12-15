@@ -42,6 +42,15 @@ A name gate on current, former and other-language names: a disagreement is
 a note card naming the register's company. No gate on a sole
 proprietorship (the register holds no name to compare).
 
+**A federal corporation's LEI** (RA000072, the Corporations Canada number)
+reaches its Québec registration through the ``federal_bridge`` table the
+index builder writes (``req_quebec_bridge``): OpenCheck's own match on name
+and incorporation date (or postcode), which neither register publishes. The
+lookup dispatches it as ``CA-CORP:<corporation number>`` (``federal_key``),
+so a re-fetch resolves it again and the card always says how the link was
+made. A bridged enterprise whose name disagrees with GLEIF's is no card at
+all, never a note (decision D2 of the federal companies ticket).
+
 **Struck off is not dissolved.** The REQ strikes an enterprise off
 (``radiée d'office``) for failing to file, and on request; a strike-off can
 be revoked, and a federal or other-province corporation struck off in Quebec
@@ -173,6 +182,11 @@ LAG_NOTE = (
     "From the Registraire des entreprises du Québec's open data (file of {cut}), "
     "which may lag the official register at Québec.ca."
 )
+
+
+#: The dispatch key of a federal corporation reached through the bridge:
+#: ``CA-CORP:358185``. Not a NEQ, and never asserted as one.
+FEDERAL_KEY_PREFIX = "CA-CORP:"
 
 
 def normalise_neq(raw: str) -> str:
@@ -412,6 +426,45 @@ def _vocab(conn: sqlite3.Connection, domain: str, code: str | None) -> str | Non
     return str(row[0]) if row and row[0] else None
 
 
+def federal_bridge(corp_id: str) -> dict[str, Any] | None:
+    """The bridge's row for a federal corporation number: ``neq``, ``tier``
+    (``date`` or ``postcode``), ``federal_date`` and ``date_kind``; None when
+    the bridge holds none, or the index has no bridge (built without one)."""
+    digits = re.sub(r"\D", "", str(corp_id or "")).lstrip("0")
+    conn = _shared_conn()
+    if conn is None or not digits:
+        return None
+    try:
+        row = conn.execute(
+            "SELECT corp_id, neq, tier, federal_date, date_kind FROM federal_bridge"
+            " WHERE corp_id = ?", (int(digits),),
+        ).fetchone()
+    except sqlite3.Error:
+        return None
+    if row is None:
+        return None
+    return {**dict(row), "corp_id": str(row["corp_id"])}
+
+
+def federal_key(corp_id: str) -> str | None:
+    """The dispatch key for a federal corporation the bridge holds, or None."""
+    bridge = federal_bridge(corp_id)
+    return f"{FEDERAL_KEY_PREFIX}{bridge['corp_id']}" if bridge else None
+
+
+def resolve_key(hit_id: str) -> tuple[str, dict[str, Any] | None] | None:
+    """A dispatch key read: ``(neq, None)`` for a NEQ, ``(neq, bridge)`` for
+    ``CA-CORP:<n>`` the bridge holds; None for anything else."""
+    text = str(hit_id or "").strip()
+    if text.upper().startswith(FEDERAL_KEY_PREFIX):
+        bridge = federal_bridge(text[len(FEDERAL_KEY_PREFIX):])
+        return (str(bridge["neq"]), bridge) if bridge else None
+    try:
+        return normalise_neq(text), None
+    except ValueError:
+        return None
+
+
 def company_record(neq: str) -> dict[str, Any] | None:
     """The index's row for one NEQ, with its names, its merger and split
     partners (both directions), its continuations and the register's words
@@ -624,16 +677,24 @@ class ReqQuebecAdapter(SourceAdapter):
         """Return the index's record for one NEQ.
 
         ``hit_id`` is the NEQ as the lookup derives it from GLEIF's
-        ``registeredAs`` under RA000081; ``legal_name`` is GLEIF's name, used
-        for the name gate and as the name of a sole proprietorship.
+        ``registeredAs`` under RA000081, or ``CA-CORP:<n>`` for a federal
+        corporation the bridge links to a NEQ; ``legal_name`` is GLEIF's
+        name, used for the name gate and as the name of a sole
+        proprietorship.
         """
-        try:
-            neq = normalise_neq(hit_id)
-        except ValueError:
-            logger.warning("req_quebec: not a NEQ: %r", hit_id)
-            return self._stub("", legal_name)
+        federal = str(hit_id or "").strip().upper().startswith(FEDERAL_KEY_PREFIX)
         if _shared_conn() is None:
-            return self._stub(neq, legal_name)
+            return self._stub("" if federal else re.sub(r"\D", "", str(hit_id or "")), legal_name)
+        try:
+            resolved = resolve_key(hit_id)
+        except sqlite3.Error:
+            resolved = None
+        if resolved is None:
+            if not federal:
+                logger.warning("req_quebec: not a NEQ: %r", hit_id)
+            # A corporation the bridge does not hold: nothing to say.
+            return self._stub("", legal_name)
+        neq, bridge = resolved
         try:
             row = company_record(neq)
             meta = read_meta()
@@ -647,6 +708,8 @@ class ReqQuebecAdapter(SourceAdapter):
             )
             return self._stub(neq, legal_name)
         if row is None:
+            if bridge is not None:
+                return self._stub(neq, legal_name)
             return self._note(
                 neq, legal_name, meta, not_found=True, coverage_note=COVERAGE_NOT_IN_INDEX
             )
@@ -666,6 +729,12 @@ class ReqQuebecAdapter(SourceAdapter):
             "is_stub": False,
         }
         bundle["status_class"] = status_class(bundle)
+        if bridge is not None:
+            bundle["federal_bridge"] = bridge
+            bundle["dispatch_key"] = f"{FEDERAL_KEY_PREFIX}{bridge['corp_id']}"
+            if name_check(legal_name, bundle) != "agrees":
+                # Our own match, and GLEIF's name disagrees: say nothing (D2).
+                return self._stub(neq, legal_name)
         if name_check(legal_name, bundle) != "agrees":
             # A note card: the register's enterprise is not GLEIF's subject.
             # Its name is said, nothing is mapped and no identifier asserted.

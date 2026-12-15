@@ -13,6 +13,10 @@ Usage
     python3 scripts/build_req_quebec_index.py --download --out req_quebec.sqlite --gzip
     python3 scripts/build_req_quebec_index.py --zip JeuDonnees.zip --out req_quebec.sqlite
     python3 scripts/build_req_quebec_index.py --dir extracted/ --cut 2026-11-16 --out req_quebec.sqlite
+    python3 scripts/build_req_quebec_index.py --download --out req_quebec.sqlite \
+        --corporations-canada corporations_canada.sqlite --gzip
+    python3 scripts/build_req_quebec_index.py --add-bridge --out req_quebec.sqlite \
+        --corporations-canada corporations_canada.sqlite
 
 What the index keeps (measured on the file of 16 Nov 2026)
 ----------------------------------------------------------
@@ -37,6 +41,11 @@ What the index keeps (measured on the file of 16 Nov 2026)
 * ``change`` — continuations and transformations
   (``ContinuationsTransformations``).
 * ``vocab`` — the register's words for every code (``DomaineValeur``).
+* ``federal_bridge`` — with ``--corporations-canada``, OpenCheck's own match
+  of federal corporation numbers to the NEQs of their Québec registrations
+  (``opencheck/sources/req_quebec_bridge.py``: name plus incorporation date,
+  or name plus postcode). Neither register publishes that link. Without the
+  option the table is not written and RA000072 LEIs reach no Québec card.
 * Not read: ``Etablissements`` (establishments; a sole proprietor's
   establishment can be their home) and the free-text object clause.
 """
@@ -64,6 +73,7 @@ from opencheck.sources.req_quebec import (  # noqa: E402
     SOLE_PROPRIETORSHIP_FORM,
     search_text,
 )
+from opencheck.sources.req_quebec_bridge import build_bridge  # noqa: E402
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
 log = logging.getLogger("build_req_quebec_index")
@@ -271,8 +281,11 @@ def build(
     min_companies: int | None = None,
     min_names: int | None = None,
     min_vocab: int | None = None,
+    corporations_canada: Path | None = None,
 ) -> dict[str, int]:
-    """Build the index from the extracted files; ``min_*`` are for tests."""
+    """Build the index from the extracted files; ``min_*`` are for tests.
+    ``corporations_canada`` is the Corporations Canada index the federal
+    bridge is matched against (no bridge without it)."""
     floors = (
         MIN_COMPANIES if min_companies is None else min_companies,
         MIN_NAMES if min_names is None else min_names,
@@ -427,6 +440,9 @@ def build(
     con.commit()
     con.executescript(INDEXES)
     con.execute("INSERT INTO name_fts(name_fts) VALUES ('optimize')")
+    if corporations_canada is not None:
+        bridge = build_bridge(con, corporations_canada)
+        stats.update({f"bridge_{k}": v for k, v in bridge.items()})
     con.executemany(
         "INSERT OR REPLACE INTO meta VALUES (?,?)",
         [
@@ -456,7 +472,29 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--cut", help="the files' publication day (YYYY-MM-DD); read from the zip otherwise")
     ap.add_argument("--out", required=True, type=Path)
     ap.add_argument("--gzip", action="store_true", help="also write <out>.gz, the release asset's shape")
+    ap.add_argument("--corporations-canada", type=Path,
+                    help="the Corporations Canada index (corporations_canada.sqlite) to build the "
+                         "federal bridge from")
+    ap.add_argument("--add-bridge", action="store_true",
+                    help="(re)write only the federal bridge into the existing index at --out")
     args = ap.parse_args(argv)
+
+    if args.add_bridge:
+        if not args.corporations_canada or not args.out.exists():
+            ap.error("--add-bridge needs an existing --out and --corporations-canada")
+        con = sqlite3.connect(str(args.out))
+        try:
+            bridge = build_bridge(con, args.corporations_canada)
+            con.executemany(
+                "INSERT OR REPLACE INTO meta VALUES (?,?)",
+                [(f"count_bridge_{k}", str(v)) for k, v in sorted(bridge.items())],
+            )
+            con.commit()
+        finally:
+            con.close()
+        for key, value in bridge.items():
+            log.info("  %-34s %s", key, f"{value:,}")
+        return 0
 
     try:
         work = args.work or args.out.parent
@@ -471,7 +509,7 @@ def main(argv: list[str] | None = None) -> int:
             cut = args.cut or cut
         else:
             ap.error("--download, --zip or --dir")
-        stats = build(folder, args.out, cut=cut)
+        stats = build(folder, args.out, cut=cut, corporations_canada=args.corporations_canada)
     except RefusedInput as exc:
         log.error("refused: %s", exc)
         return 2

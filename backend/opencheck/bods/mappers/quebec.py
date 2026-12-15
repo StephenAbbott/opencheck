@@ -168,6 +168,10 @@ def map_req_quebec(bundle: dict[str, Any]) -> Iterable[dict[str, Any]]:
         notes.append(commenting("/recordDetails", req_related_sentence(row)))
     for row in bundle.get("changes") or []:
         notes.append(commenting("/recordDetails", req_change_sentence(row)))
+    if isinstance(bundle.get("federal_bridge"), dict):
+        from ...sources.req_quebec_bridge import bridge_sentence
+
+        notes.append(commenting("/recordDetails", bridge_sentence(bundle["federal_bridge"])))
     annotate(entity, *notes)
     yield entity
 
@@ -213,7 +217,7 @@ def map_seao_quebec(bundle: dict[str, Any]) -> Iterable[dict[str, Any]]:
     first, last = supplier.get("first_date"), supplier.get("last_date")
     if first and last:
         parts.append(f"awarded {first} to {last}")
-    yield make_entity_statement(
+    statement = make_entity_statement(
         source_id="seao_quebec",
         local_id=neq,
         name=name or f"NEQ {neq}",
@@ -224,3 +228,9 @@ def map_seao_quebec(bundle: dict[str, Any]) -> Iterable[dict[str, Any]]:
         # assertion (the TED latest-notice precedent).
         statement_date=last or None,
     )
+    if isinstance(bundle.get("federal_bridge"), dict):
+        from ...sources.req_quebec_bridge import bridge_sentence
+        from ..annotations import annotate, commenting
+
+        annotate(statement, commenting("/recordDetails", bridge_sentence(bundle["federal_bridge"])))
+    yield statement

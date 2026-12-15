@@ -17,7 +17,9 @@ Stephen's decisions on the Notion ticket (14 Dec 2026):
   under RA000072, so neither `req_quebec` nor this source is reached. A
   separate Notion ticket ("Reach Québec registrations of federal (CBCA)
   companies from their Corporations Canada LEIs") holds the measurement: 219
-  RA000072 LEIs match a CBCA supplier NEQ by exact name.
+  RA000072 LEIs match a CBCA supplier NEQ by exact name. **Since the federal
+  companies ticket (15 Dec 2026) they are reached** through the `req_quebec`
+  index's federal bridge: see `docs/dev-notes/sources/quebec-req.md`.
 - **E. Values:** published award values, OpenCheck's sum, not money paid.
   Cancelled awards are left out. Amendments are counted, never valued: the
   compiled file gives their date and reason, no amount.

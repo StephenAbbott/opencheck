@@ -120,6 +120,22 @@ def candidate_neq(registered_at: str, registered_as: str) -> str | None:
     return normalise_neq(registered_as)
 
 
+def _dispatch_key(registered_at: str, registered_as: str) -> str | None:
+    """What ``fetch`` is asked for: the NEQ the REQ filed, or
+    ``CA-CORP:<n>`` for a federal corporation (RA000072) the REQ index's
+    bridge holds; None otherwise."""
+    neq = candidate_neq(registered_at, registered_as)
+    if neq is not None:
+        return neq
+    from .corporations_canada import CA_CORP_RA_CODE, normalise_corp_id
+    from .req_quebec import federal_key
+
+    if registered_at != CA_CORP_RA_CODE:
+        return None
+    corp = normalise_corp_id(registered_as)
+    return federal_key(corp) if corp.isdigit() else None
+
+
 # ---------------------------------------------------------------------------
 # Where the data is
 # ---------------------------------------------------------------------------
@@ -766,10 +782,28 @@ class SeaoQuebecAdapter(SourceAdapter):
         return bundle
 
     async def fetch(self, hit_id: str, *, legal_name: str = "") -> dict[str, Any]:
-        """What SEAO's contracts say about one company, by its NEQ."""
+        """What SEAO's contracts say about one company, by its NEQ, or by
+        ``CA-CORP:<n>`` for a federal corporation the REQ index's bridge
+        links to a NEQ (the federal companies ticket): the bundle then
+        carries the bridge, so every surface says the link is OpenCheck's."""
+        from . import req_quebec
+
+        bridge: dict[str, Any] | None = None
+        if str(hit_id or "").strip().upper().startswith(req_quebec.FEDERAL_KEY_PREFIX):
+            resolved = req_quebec.resolve_key(hit_id)
+            if resolved is None:
+                return self._bundle("", legal_name)
+            hit_id, bridge = resolved
         neq = normalise_neq(hit_id)
         if neq is None:
             return self._bundle("", legal_name)
+        bundle = await self._fetch_neq(neq, legal_name)
+        if bridge is not None and bundle.get("supplier"):
+            bundle["federal_bridge"] = bridge
+            bundle["dispatch_key"] = f"{req_quebec.FEDERAL_KEY_PREFIX}{bridge['corp_id']}"
+        return bundle
+
+    async def _fetch_neq(self, neq: str, legal_name: str) -> dict[str, Any]:
         if _shared_conn() is None:
             return self._bundle(neq, legal_name)
         meta = read_meta()
@@ -784,9 +818,11 @@ class SeaoQuebecAdapter(SourceAdapter):
 
     @staticmethod
     def applies_to(registered_at: str, registered_as: str) -> bool:
-        """The REQ filing a valid NEQ. Asked before dispatch, so a company
-        outside Québec is never announced as checked against SEAO."""
-        return candidate_neq(registered_at, registered_as) is not None
+        """The REQ filing a valid NEQ, or Corporations Canada filing a
+        corporation the REQ index's bridge links to a NEQ. Asked before
+        dispatch, so a company outside Québec is never announced as checked
+        against SEAO."""
+        return _dispatch_key(registered_at, registered_as) is not None
 
     async def fetch_by_identifiers(
         self,
@@ -797,7 +833,7 @@ class SeaoQuebecAdapter(SourceAdapter):
         legal_name: str = "",
     ) -> dict[str, Any] | None:
         """The pipeline's entry point (the TED / ChileCompra shape)."""
-        neq = candidate_neq(registered_at, registered_as)
-        if neq is None:
+        key = _dispatch_key(registered_at, registered_as)
+        if key is None:
             return None
-        return await self.fetch(neq, legal_name=legal_name)
+        return await self.fetch(key, legal_name=legal_name)

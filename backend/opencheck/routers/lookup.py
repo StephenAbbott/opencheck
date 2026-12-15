@@ -30,6 +30,9 @@ from ..sources.base import LookupDeriver, raw_redaction_notice
 from ..sources.ccew import CCEW_RA_CODE as _CCEW_RA_CODE
 from ..sources.ccew import charity_for_company as _ccew_charity_for_company
 from ..sources.ccni import CCNI_RA_CODE as _CCNI_RA_CODE
+from ..sources.corporations_canada import CA_CORP_RA_CODE as _CA_CORP_RA_CODE
+from ..sources.req_quebec import FEDERAL_KEY_PREFIX as _REQ_FEDERAL_KEY_PREFIX
+from ..sources.req_quebec import federal_key as _req_quebec_federal_key
 from .. import bods_data
 from ..config import get_settings
 from ..secret_scrub import describe_exception, scrub
@@ -1004,6 +1007,18 @@ def _build_derived(ctx: _LookupCtx, registered_at_id: str) -> None:
                 except ValueError:
                     pass  # malformed local ID on the LEI record — skip source
                 break
+    # A federal corporation registered in Québec (the federal companies
+    # ticket, 15 Dec 2026): GLEIF files the Corporations Canada number under
+    # RA000072, and the REQ index's bridge — OpenCheck's own match on name
+    # and incorporation date — names its NEQ. The dispatch key is
+    # ``CA-CORP:<n>``, never a NEQ, so the GLEIF hit asserts nothing
+    # (``_build_gleif_hit``) and the Québec cards say how the link was made.
+    if ctx.registered_at == _CA_CORP_RA_CODE and "ca_qc_neq" not in ctx.derived:
+        corp = str(ctx.derived.get("ca_corp_id") or "")
+        if corp.isdigit():
+            key = _req_quebec_federal_key(corp)
+            if key:
+                ctx.derived["ca_qc_neq"] = key
     # A charitable company files its Companies House number with GLEIF; the
     # charity register maps it back to its charity (the CCEW charities
     # wiring), so the charity's record is read as well. The GLEIF hit does
@@ -1043,6 +1058,8 @@ def _build_gleif_hit(ctx: _LookupCtx, gleif_bundle: dict[str, Any]) -> SourceHit
         del identifiers["gb_chc"]
     if str(identifiers.get("ca_corp_id") or "").startswith("BN"):
         del identifiers["ca_corp_id"]
+    if str(identifiers.get("ca_qc_neq") or "").upper().startswith(_REQ_FEDERAL_KEY_PREFIX):
+        del identifiers["ca_qc_neq"]
     # The same for an IGJ number GLEIF filed under RA000010 (the Argentina
     # wiring): ``IGJ:<n>`` is a dispatch key, not a CUIT; the register hit
     # asserts the CUIT the IGJ entry carries, if any.
