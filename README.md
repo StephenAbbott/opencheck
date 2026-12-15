@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 745** — The Finland and Italy knowability rows were updated for PRH's Beneficial Owner Information Service opening to accounting and law firms, and for Italy's rules on beneficial ownership checks in public procurement and the CJEU's May 2026 judgment.
+**Latest: Phase 746** — The Wikidata row on a report now describes a company the same way on every run, naming its legal form first ("a public company").
 
 → [Full development history](docs/status.md)
 
