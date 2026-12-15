@@ -229,6 +229,18 @@ services:
       # serving it and checks for a newer cut every 12 hours.
       - key: APR_SERBIA_DB_FILE
         value: /var/data/apr_serbia.sqlite
+      # --- Ukraine's ЄДР index (the "edr_ukraine is not loaded" ticket, 15 Dec 2026) ---
+      # edr_ukraine.sqlite — the edr-ukraine-index release asset
+      # (EDR_UKRAINE_DB_URL default), ~970 MB inflated from a 192 MB gzip,
+      # built by hand off-datacentre (data.gov.ua refuses every datacentre
+      # address). Until this line it lived under the data root on the
+      # container's ephemeral disk, so every deploy downloaded it again and
+      # a download that failed left the source unannounced, with no
+      # degradation, until the next deploy (15 Dec 2026, after ten deploys in
+      # a day). On the disk, a deploy keeps the file unless the asset changed,
+      # and a failed check keeps the copy it has.
+      - key: EDR_UKRAINE_DB_FILE
+        value: /var/data/edr_ukraine.sqlite
       # --- Phase 258: GLEIF's ISIN-to-LEI file behind /securities ---
       # Built on this server from GLEIF's daily keyless zip (~32 MB in,
       # ~90 MB of SQLite out, ~40 s) at boot when absent, then whenever

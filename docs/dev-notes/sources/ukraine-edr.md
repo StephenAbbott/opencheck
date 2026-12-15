@@ -17,6 +17,11 @@ wired in the `jar_lithuania` shape. Things that will be re-derived otherwise:
   build `--gzip` → `replace_release_asset.sh`) and shipped as the
   `edr-ukraine-index` asset; `warm_index` downloads it at boot when absent or
   changed (`EDR_UKRAINE_DB_URL`), onto `/var/data`. It cannot be a workflow.
+  `/var/data` holds it only because render.yaml sets `EDR_UKRAINE_DB_FILE`
+  (15 Dec 2026): without it `db_path()` is the data root, on the
+  container's ephemeral disk, so every deploy re-downloaded ~1 GB and one
+  failed download took Ukraine off every lookup, silently, until the next
+  deploy. `warm_index` keeps a present file when the asset check fails.
 - **The index is the ownership graph, not the register** (`--tier graph`):
   live entities with a BO record, a corporate founder or a state authority,
   plus every founder target — ~800,000 of 2.0M, ~1 GB. A code outside it is a
