@@ -1,0 +1,5 @@
+---
+title: Nigeria's knowability row now records the NFIU's register of express trusts and other legal arrangements.
+readme: Nigeria's knowability row now names the NFIU's Trust Registration Portal for express trusts and other legal arrangements, launched in November 2026.
+---
+Stephen asked on 15 Dec 2026 for the Nigerian Financial Intelligence Unit's new register of express trusts to be added to Nigeria's entry. The NFIU's press release of 8 Dec 2026 says the Attorney-General launched the Trust Registration Portal (apps.nfiu.gov.ng/boi) in November, moving the existing trust registration process under the Legal Arrangements Regulations 2024 online, and presents it as a means of sharing information with law enforcement and other competent authorities; it says nothing about public access. The row's Notes and Sources now carry this and Last verified moved to 15 Dec 2026. Access status is unchanged (public, from the CAC company register). Three changes are logged as Applied in the proposed-updates database. docs/knowability.md was regenerated.
