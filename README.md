@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 749** — Namibia's knowability row was filled from the 2023 Companies, Close Corporations and Financial Intelligence amendments, as set out in IPPR's December 2026 report "Restricted Access".
+**Latest: Phase 750** — OpenSanctions' new "Export control affiliate" topic is now fetched, labelled and read as an export-control link.
 
 → [Full development history](docs/status.md)
 
