@@ -74,9 +74,9 @@ Needs an agreement with the register (free, but signed).
 
 | Variable | Unlocks | Needed? | How to get it |
 |---|---|---|---|
-| `ARIREGISTER_USERNAME` | Estonian e-Business Register (e-Äriregister) (`ariregister`, Creative Commons Attribution 4.0) | Optional | Estonian e-Business Register (RIK) open-data contract: SOAP credentials for the History tab and ended holdings. Optional: the lookup reads RIK's open-data files without them. [Link](https://www.rik.ee/en/e-business-register) |
-| `ARIREGISTER_PASSWORD` | Estonian e-Business Register (e-Äriregister) (`ariregister`, Creative Commons Attribution 4.0) | Optional | The password of that RIK contract. [Link](https://www.rik.ee/en/e-business-register) |
-| `ARIREGISTER_REST_API_KEY` | Estonian e-Business Register (e-Äriregister) (`ariregister`, Creative Commons Attribution 4.0) | Optional | RIK REST API key, created by the same contract partner: deleted companies and a legal person's former holdings. Optional. [Link](https://www.rik.ee/en/e-business-register) |
+| `ARIREGISTER_USERNAME` | Estonian e-Business Register (e-Äriregister) (`ariregister`, Creative Commons Attribution 4.0) | Optional | Estonian e-Business Register (RIK) open-data contract: SOAP credentials for the History tab and ended holdings. Optional: the lookup reads RIK's open-data files without them. [Link](https://www.rik.ee/en/e-business-register/contract-information) |
+| `ARIREGISTER_PASSWORD` | Estonian e-Business Register (e-Äriregister) (`ariregister`, Creative Commons Attribution 4.0) | Optional | The password of that RIK contract. [Link](https://www.rik.ee/en/e-business-register/contract-information) |
+| `ARIREGISTER_REST_API_KEY` | Estonian e-Business Register (e-Äriregister) (`ariregister`, Creative Commons Attribution 4.0) | Optional | RIK REST API key, created by the same contract partner: deleted companies and a legal person's former holdings. Optional. [Link](https://abiinfo.rik.ee/en/e-business-register-queries/xml-service-api/adding-api-keys-rest-services) |
 
 ## Paid, or free for some users
 
