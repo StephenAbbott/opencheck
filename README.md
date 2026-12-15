@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 747** — Québec public contracts (SEAO, via the OCP Data Registry) are a new source: the awards a company won from Québec public bodies, matched on its NEQ, with sole proprietorships left out.
+**Latest: Phase 748** — Bulgarian public contracts from the Public Procurement Agency's CAIS EOP open data now appear for any company with a Bulgarian ЕИК, back to 2020.
 
 → [Full development history](docs/status.md)
 
