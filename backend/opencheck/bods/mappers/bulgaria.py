@@ -532,3 +532,58 @@ def map_bg_tr(bundle: dict[str, Any]) -> Iterable[dict[str, Any]]:
             source_url=source_url,
             statement_date=statement_date,
         )
+
+
+# ---------------------------------------------------------------------------
+# CAIS EOP — Bulgarian public contracts (bg_ppa)
+# ---------------------------------------------------------------------------
+# Contracts won are activity, not ownership: one entity statement for the
+# supplier, the TED / Compras.gov.br precedent. CAIS EOP names the supplier
+# by its ЕИК, the number the index is keyed on, so the statement asserts it.
+
+
+def _bg_ppa_totals(supplier: dict[str, Any]) -> str:
+    """Totals per currency, in full, never added across currencies."""
+    parts = []
+    if supplier.get("value_bgn"):
+        parts.append(f"BGN {int(supplier['value_bgn']):,}")
+    if supplier.get("value_eur"):
+        parts.append(f"EUR {int(supplier['value_eur']):,}")
+    return " and ".join(parts)
+
+
+@content_addressed
+def map_bg_ppa(bundle: dict[str, Any]) -> Iterable[dict[str, Any]]:
+    """Map a CAIS EOP fetch bundle to one BODS entity statement."""
+    if not bundle or bundle.get("is_stub") or bundle.get("not_found"):
+        return
+    supplier = bundle.get("supplier") or {}
+    eik = str(bundle.get("eik") or "").strip()
+    # No supplier name is stored (decision A): the name is GLEIF's.
+    name = str(bundle.get("legal_name") or "").strip()
+    if not supplier or not eik or not name:
+        return
+    n = int(supplier.get("contracts") or 0)
+    parts = [f"Supplier to Bulgarian public bodies on CAIS EOP: {n:,} contract{'s' if n != 1 else ''}"]
+    totals = _bg_ppa_totals(supplier)
+    if totals:
+        left_out = ", framework agreements left out" if supplier.get("framework") else ""
+        parts.append(
+            f"published contract values summing to {totals} "
+            f"(OpenCheck's sums per currency{left_out}, not money paid)"
+        )
+    first, last = supplier.get("first_date"), supplier.get("last_date")
+    if first and last:
+        parts.append(f"signed {first} to {last}")
+    yield make_entity_statement(
+        source_id="bg_ppa",
+        local_id=eik,
+        name=name,
+        jurisdiction=("Bulgaria", "BG"),
+        identifiers=[{"id": eik, "scheme": _BG_SCHEME, "schemeName": _BG_SCHEME_NAME}],
+        entity_details="; ".join(parts),
+        source_url=bundle.get("link") or None,
+        # The latest contract CAIS EOP published for this supplier — its own
+        # dated assertion (the TED latest-notice precedent).
+        statement_date=last or None,
+    )

@@ -170,3 +170,57 @@ def map_req_quebec(bundle: dict[str, Any]) -> Iterable[dict[str, Any]]:
         notes.append(commenting("/recordDetails", req_change_sentence(row)))
     annotate(entity, *notes)
     yield entity
+
+
+# ---------------------------------------------------------------------------
+# SEAO — Québec public contracts (seao_quebec)
+# ---------------------------------------------------------------------------
+
+
+def _seao_cad(value: int) -> str:
+    """Published values summed in full — ``CAD 1,455,272``, never rounded."""
+    return f"CAD {value:,}"
+
+
+@content_addressed
+def map_seao_quebec(bundle: dict[str, Any]) -> Iterable[dict[str, Any]]:
+    """Map a SEAO fetch bundle to one BODS entity statement.
+
+    Awards are activity, not ownership: no relationship is drawn. SEAO
+    publishes the supplier's NEQ itself, so it rides as a ``CA-QC``
+    identifier. No jurisdiction: SEAO does not say where a supplier was
+    constituted (a federal company holds a NEQ too). The name is GLEIF's or
+    the REQ's; the index stores none (decision C).
+    """
+    from ...sources.req_quebec import REQ_SCHEME, REQ_SCHEME_NAME
+
+    if not bundle or bundle.get("is_stub") or bundle.get("not_found"):
+        return
+    supplier = bundle.get("supplier") or {}
+    neq = str(bundle.get("neq") or "").strip()
+    name = str(bundle.get("legal_name") or "").strip()
+    if not supplier or not neq:
+        return
+    awards = int(supplier.get("awards") or 0)
+    buyers = int(supplier.get("buyers") or 0)
+    parts = [
+        "Supplier to Québec public bodies on SEAO",
+        f"{awards:,} award{'s' if awards != 1 else ''} from {buyers:,} "
+        f"public bod{'ies' if buyers != 1 else 'y'}, with published values summing to "
+        f"{_seao_cad(int(supplier.get('value_cad') or 0))} "
+        "(OpenCheck's sum of award values, not money paid)",
+    ]
+    first, last = supplier.get("first_date"), supplier.get("last_date")
+    if first and last:
+        parts.append(f"awarded {first} to {last}")
+    yield make_entity_statement(
+        source_id="seao_quebec",
+        local_id=neq,
+        name=name or f"NEQ {neq}",
+        identifiers=[{"id": neq, "scheme": REQ_SCHEME, "schemeName": REQ_SCHEME_NAME}],
+        entity_details="; ".join(parts),
+        source_url=bundle.get("link") or None,
+        # The latest award SEAO published for this supplier — its own dated
+        # assertion (the TED latest-notice precedent).
+        statement_date=last or None,
+    )

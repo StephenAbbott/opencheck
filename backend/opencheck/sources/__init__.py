@@ -36,6 +36,7 @@ from .mtender_moldova import MTenderMoldovaAdapter
 from .prozorro_ukraine import ProzorroUkraineAdapter
 from .chilecompra import ChileCompraAdapter
 from .compras_gov_br import ComprasGovBrAdapter
+from .seao_quebec import SeaoQuebecAdapter
 from .dgcp_dominican import DgcpDominicanAdapter
 from .find_tender_uk import FindTenderUkAdapter
 from .cnpj_brazil import CnpjBrazilAdapter
@@ -68,6 +69,7 @@ from .gleif import GleifAdapter
 from .inpi import InpiAdapter
 from .sirene import SireneAdapter
 from .edr_ukraine import EdrUkraineAdapter
+from .bg_ppa import BgPpaAdapter
 from .bg_tr import BgTrAdapter
 from .jar_lithuania import JarLithuaniaAdapter
 from .cyprus_drcor import CyprusDrcorAdapter
@@ -125,6 +127,8 @@ REGISTRY: dict[str, SourceAdapter] = {
     "climatetrace": ClimateTRACEAdapter(),
     "cnpj_brazil": CnpjBrazilAdapter(),
     "compras_gov_br": ComprasGovBrAdapter(),
+    "bg_ppa": BgPpaAdapter(),
+    "seao_quebec": SeaoQuebecAdapter(),
     "dgcp_dominican": DgcpDominicanAdapter(),
     "corporations_canada": CorporationsCanadaAdapter(),
     "cr_hongkong": CrHongKongAdapter(),

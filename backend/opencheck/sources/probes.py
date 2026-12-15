@@ -1516,6 +1516,52 @@ PROBES: dict[str, SourceProbe] = {
             "it before the sweep."
         ),
     ),
+    "bg_ppa": _p(
+        tier="index",
+        subject="Sopharma Trading AD (BG-EIK 103267194)",
+        # The lookup's entry point with the anchor's real pair: GLEIF files
+        # Sopharma Trading's ЕИК under the Registry Agency (RA000065).
+        method="fetch_by_identifiers",
+        args=("549300TWQWLJIPYNG883", "103267194", "RA000065"),
+        kwargs={"legal_name": "СОФАРМА ТРЕЙДИНГ АД"},
+        expect_fields=("supplier", "buyers", "contracts"),
+        requires_files=("bg_ppa.sqlite",),
+        expect_liveness=frozenset({"snapshot"}),
+        # Rebuilt weekly from daily files: 21 days means missed runs.
+        snapshot_max_age_days=21,
+        anchor_lei="549300TWQWLJIPYNG883",
+        bods_mapper="map_bg_ppa",
+        notes=(
+            "A pharmaceutical wholesaler supplying hospitals: 3,322 contracts "
+            "with 173 public bodies since 2020 on the 14 Dec 2026 build. The "
+            "index is the bg-ppa-index release asset, rebuilt weekly by "
+            "refresh-bg-ppa-index.yml; warm_bulk_stores.py downloads it "
+            "before the sweep."
+        ),
+    ),
+    "seao_quebec": _p(
+        tier="index",
+        subject="Hydro-Québec (NEQ 8811141181)",
+        # The lookup's entry point with the anchor's real pair: GLEIF files
+        # Hydro-Québec's NEQ under the REQ (RA000081).
+        method="fetch_by_identifiers",
+        args=("6THEVG93PYJH84S4D167", "8811141181", "RA000081"),
+        kwargs={"legal_name": "HYDRO-QUÉBEC"},
+        expect_fields=("supplier", "buyers", "awards"),
+        requires_files=("seao_quebec.sqlite",),
+        expect_liveness=frozenset({"snapshot"}),
+        # Rebuilt monthly from a monthly retrieval: 75 days means a missed run.
+        snapshot_max_age_days=75,
+        anchor_lei="6THEVG93PYJH84S4D167",
+        bods_mapper="map_seao_quebec",
+        notes=(
+            "A supplier to about 70 Québec public bodies, mostly "
+            "municipalities (about 300 awards since 2017). The index is the "
+            "seao-quebec-index release asset, rebuilt monthly by "
+            "refresh-seao-quebec-index.yml; warm_bulk_stores.py downloads it "
+            "before the sweep."
+        ),
+    ),
     "mtender_moldova": _p(
         tier="index",
         subject="Kaufland S.R.L. (Moldova, IDNO 1016600004811)",

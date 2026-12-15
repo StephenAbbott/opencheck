@@ -1,0 +1,78 @@
+name: Refresh SEAO (Québec public contracts) supplier index
+
+# Rebuilds the SEAO supplier index from the Open Contracting Partnership's
+# Data Registry copy of Québec's SEAO open data (publication 79,
+# full.jsonl.gz, ~180 MB, retrieved by the registry monthly, around the 3rd)
+# and replaces the `seao-quebec-index` release asset the backend downloads at
+# boot (SEAO_QUEBEC_DB_URL).
+#
+# Sole proprietorships are dropped by the form the REQ records for their NEQ,
+# so the build reads the `req-quebec-index` release asset too, and refuses to
+# run without it.
+#
+# Monthly, on the 6th: after the registry's retrieval and after the REQ index
+# rebuild of the 3rd.
+on:
+  schedule:
+    - cron: "15 6 6 * *" # 06:15 UTC on the 6th
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: refresh-seao-quebec-index
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write # required to create/upload the release asset
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false # uploads use GH_TOKEN; nothing pushes
+
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+
+      - name: Download the REQ index (for the sole-proprietorship filter)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download req-quebec-index --pattern req_quebec.sqlite.gz \
+            --dir "$RUNNER_TEMP" --repo "$GITHUB_REPOSITORY"
+          gunzip "$RUNNER_TEMP/req_quebec.sqlite.gz"
+
+      - name: Build the index from the registry's full file
+        working-directory: backend
+        run: |
+          uv sync
+          uv run python scripts/build_seao_quebec_index.py \
+            --out "$RUNNER_TEMP/seao_quebec.sqlite" \
+            --req-index "$RUNNER_TEMP/req_quebec.sqlite" --gzip
+
+      - name: Sanity-check the output (guard against a broken or partial file)
+        run: |
+          python3 - <<'PY'
+          import os, sqlite3, sys
+          path = os.path.join(os.environ["RUNNER_TEMP"], "seao_quebec.sqlite")
+          conn = sqlite3.connect(path)
+          meta = dict(conn.execute("SELECT key, value FROM meta"))
+          n = conn.execute("SELECT COUNT(*) FROM supplier").fetchone()[0]
+          print(f"{n} supplier NEQs from {meta.get('releases')} releases, latest {meta.get('data_to')}")
+          if n < 35000:
+              sys.exit(f"Refusing to publish: only {n} suppliers — likely a source/format change.")
+          PY
+
+      - name: Replace the `seao-quebec-index` release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: |
+          gh release view seao-quebec-index >/dev/null 2>&1 || gh release create seao-quebec-index \
+            --title "SEAO (Québec public contracts) supplier index" \
+            --notes "Built by refresh-seao-quebec-index.yml from the SEAO open data (Secrétariat du Conseil du trésor, Données Québec, CC BY 4.0) via the Open Contracting Partnership's Data Registry. Holds no supplier names and no sole proprietorships. Downloaded by the backend at boot (SEAO_QUEBEC_DB_URL)."
+          bash backend/scripts/replace_release_asset.sh seao-quebec-index \
+            "$RUNNER_TEMP/seao_quebec.sqlite.gz" seao_quebec.sqlite.gz

@@ -1289,6 +1289,38 @@ class Settings(BaseSettings):
         alias="COMPRAS_GOV_BR_DB_URL",
     )
 
+    # --- CAIS EOP (Bulgarian public contracts, CC0 1.0) ---
+    # The supplier index built weekly from the Public Procurement Agency's
+    # open data (JSON since 2020, OCDS since 2026) by
+    # .github/workflows/refresh-bg-ppa-index.yml. Unset: the data-root
+    # default (``bg_ppa.sqlite``).
+    bg_ppa_db_file: str | None = Field(default=None, alias="BG_PPA_DB_FILE")
+    # Release asset downloaded at boot when absent and replaced when it
+    # changed (the ChileCompra rule). Empty string disables the download.
+    bg_ppa_db_url: str = Field(
+        default=(
+            "https://github.com/StephenAbbott/opencheck/releases/download/"
+            "bg-ppa-index/bg_ppa.sqlite.gz"
+        ),
+        alias="BG_PPA_DB_URL",
+    )
+
+    # --- SEAO (Québec public contracts, CC BY 4.0) ---
+    # The supplier index built monthly from the OCP Data Registry's copy of
+    # the SEAO open data (publication 79) by
+    # .github/workflows/refresh-seao-quebec-index.yml. Unset: the data-root
+    # default (``seao_quebec.sqlite``).
+    seao_quebec_db_file: str | None = Field(default=None, alias="SEAO_QUEBEC_DB_FILE")
+    # Release asset downloaded at boot when absent and replaced when it
+    # changed (the ChileCompra rule). Empty string disables the download.
+    seao_quebec_db_url: str = Field(
+        default=(
+            "https://github.com/StephenAbbott/opencheck/releases/download/"
+            "seao-quebec-index/seao_quebec.sqlite.gz"
+        ),
+        alias="SEAO_QUEBEC_DB_URL",
+    )
+
     # --- DGCP (Dominican public procurement, ODbL 1.0) ---
     # The supplier index (RPE number, RNC, Registro Mercantil number and the
     # supplier register's classified actions; legal persons only) built weekly

@@ -2694,6 +2694,62 @@ def _bh_compras_gov_br(r: dict, ctx: _LookupCtx) -> SourceHit:
     )
 
 
+def _bh_bg_ppa(r: dict, ctx: _LookupCtx) -> SourceHit:
+    """Hit builder for CAIS EOP — the Compras.gov.br shape.
+
+    Only reached for an ЕИК with contracts. No identifier is asserted on the
+    hit: contracts are activity matched on the ЕИК GLEIF's filing names, not
+    a register confirming the number (the ЕИК rides on the BODS statement).
+    The index stores no supplier name, so the card is named from GLEIF.
+    """
+    from ..findings import finding_bg_ppa
+
+    supplier = r.get("supplier") or {}
+    eik = str(r.get("eik") or "")
+    n = int(supplier.get("contracts") or 0)
+    parts = [f"{n:,} Bulgarian public contract{'s' if n != 1 else ''}"]
+    if supplier.get("first_date") and supplier.get("last_date"):
+        first, last = str(supplier["first_date"])[:4], str(supplier["last_date"])[:4]
+        parts.append(first if first == last else f"{first}–{last}")
+    parts.append(f"ЕИК {eik}")
+    return _hit(
+        "bg_ppa", eik or ctx.lei,
+        name=str(r.get("legal_name") or ctx.legal_name or ctx.lei),
+        summary=" · ".join(parts),
+        finding=finding_bg_ppa(r),
+        identifiers={},
+        raw=r,
+    )
+
+
+def _bh_seao_quebec(r: dict, ctx: _LookupCtx) -> SourceHit:
+    """Hit builder for SEAO — the Compras.gov.br shape.
+
+    Only reached for a NEQ with awards. No identifier is asserted on the hit:
+    awards are activity matched on the NEQ GLEIF's filing names, not a
+    register confirming the number. The NEQ rides on the BODS entity
+    statement, where SEAO states it. The index stores no supplier name, so
+    the card is named from GLEIF (or the REQ, for a register lookup).
+    """
+    from ..findings import finding_seao_quebec
+
+    supplier = r.get("supplier") or {}
+    neq = str(r.get("neq") or "")
+    n = int(supplier.get("awards") or 0)
+    parts = [f"{n:,} Québec public contract award{'s' if n != 1 else ''}"]
+    if supplier.get("first_date") and supplier.get("last_date"):
+        parts.append(f"{str(supplier['first_date'])[:4]}–{str(supplier['last_date'])[:4]}")
+    parts.append(f"NEQ {neq}")
+    return _hit(
+        "seao_quebec", neq or ctx.lei,
+        name=str(r.get("legal_name") or ctx.legal_name or ctx.lei),
+        summary=" · ".join(parts),
+        finding=finding_seao_quebec(r),
+        identifiers={},
+        raw=r,
+    )
+
+
 def _bh_dgcp_dominican(r: dict, ctx: _LookupCtx) -> SourceHit:
     """Hit builder for the DGCP — the AusTender shape.
 
