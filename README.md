@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 755** — The LEIs of federal (CBCA) corporations now reach the Québec enterprise register and Québec public contracts, through OpenCheck's match on name and incorporation date, said as OpenCheck's on every card.
+**Latest: Phase 756** — The Institutional shareholders section says why a security has no percentage of shares outstanding (an ADR, more than one class of shares, no SEC CIK, no shares-outstanding figure, or one out of date) instead of leaving a bare dash.
 
 → [Full development history](docs/status.md)
 
