@@ -105,6 +105,10 @@ beneficial owner.** Things that will be re-derived otherwise:
 - **The percentage has three gates** (not an ADR, one listed class, a
   `dei:EntityCommonStockSharesOutstanding` fact within 100 days, from the CIK
   the SEC EDGAR source resolved) and always travels with its basis sentence.
+  When it is not computed, `percent_unavailable_reason` names the first gate
+  that failed and `PERCENT_UNAVAILABLE` (mirrored in `lib/form13f.ts`, parsed
+  by the test) gives the sentence shown in its place; a payload saved before
+  the code existed has none. A new gate needs a new code in both tables.
 - **The SEC data sets are cut by filing date**, not period: read the latest
   two, take the newest set's commonest period. The newest zip moved directory
   in Sept 2026 — links are read off the listing page, never built. The

@@ -156,6 +156,27 @@ as computed: "Of 173.2 million shares outstanding on Moody’s Corporation's
 Moody's shares are 14.24%, the figure commercial vendors show. Berkshire and
 Alphabet (two listed classes) get none; JPMorgan's BlackRock position is 7.76%.
 
+**Why there is none** (the "say why a row has no percentage" ticket, 15 Dec
+2026). Each security without a percentage carries
+`percent_unavailable_reason`, the first gate that failed, and
+`PERCENT_UNAVAILABLE` gives one sentence per code:
+
+| Code | When |
+|---|---|
+| `adr` | The security is a depositary share (the sentence is `ADR_NOTE`). |
+| `multiple_classes` | More than one non-ADR class matched (Berkshire, Alphabet). |
+| `no_cik` | The SEC EDGAR source resolved no CIK for the issuer. |
+| `no_shares_outstanding` | No undimensioned fact in the frames, or a zero (a multi-class issuer by design). |
+| `shares_outstanding_out_of_date` | The fact's cover date is more than `PERCENT_WINDOW_DAYS` from the period. |
+
+The sentence sits under each security's table: on the page collapsed and open
+(where the basis sentence sits when there is a percentage), in the PDF and
+Markdown reports' footer, and as `percent_unavailable_note` in MCP. Every
+reason gets a sentence, not only the ones a reader can act on: a bare dash is
+the gap the ticket named. A run saved before the code existed has none and
+reads as it did (an ADR keeps its `adr_note`). `lib/form13f.ts` holds the
+same table, parsed by `tests/test_form13f.py`.
+
 ### Measured on the 30 June 2026 index
 
 | Company | Listed | Largest position |
@@ -194,6 +215,8 @@ nothing, so unlike Securities it renders on a saved report too.
   under the rows. Values otherwise round to "$11.2B"; the reports keep the
   exact figure.
 - ADRs carry an "American depositary shares" chip and `ADR_NOTE`.
+- A security without a percentage says why under its rows
+  (`percentNote`, the `PERCENT_UNAVAILABLE` sentence for its reason code).
 - `lib/form13f.ts` holds a copy of `BANNED_VOCABULARY`, which
   `tests/test_form13f.py` parses and compares; every sentence the page can
   write is held to it (the backend's disclaimer aside).
