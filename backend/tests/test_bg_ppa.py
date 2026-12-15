@@ -333,8 +333,8 @@ def test_a_framework_agreement_is_counted_never_summed_or_ranked(tmp_path: Path)
     bundle = {"is_stub": False, "supplier": {"contracts": 2, "value_bgn": 500, "framework": 1,
                                              "buyers": 1, "last_date": "2025-10-01"}}
     assert finding_bg_ppa(bundle) == (
-        "Bulgarian public contracts 2025: 2 contracts, published values totalling "
-        "BGN 500 (framework agreements left out), with 1 public body."
+        "Bulgarian public contracts 2025: 2 contracts with 1 public body, "
+        "published values BGN 500."
     )
 
 
@@ -416,8 +416,8 @@ def test_not_a_register_adapter() -> None:
 async def test_finding(built) -> None:
     bundle = await REGISTRY["bg_ppa"].fetch(PARAFLOW)
     assert finding_bg_ppa(bundle) == (
-        "Bulgarian public contracts 2020–2025: 2 contracts, published values "
-        "totalling BGN 340,001, with 1 public body."
+        "Bulgarian public contracts 2020–2025: 2 contracts with 1 public body, "
+        "published values BGN 340,001."
     )
 
 
@@ -428,6 +428,20 @@ async def test_finding_keeps_currencies_apart() -> None:
                      "first_date": "2025-01-01", "last_date": "2026-02-01"},
     }
     assert "BGN 1,000 and EUR 500" in finding_bg_ppa(bundle)
+
+
+async def test_finding_fits_the_cap_with_large_sums() -> None:
+    """Sopharma Trading on the first production build: every clause must fit."""
+    bundle = {
+        "is_stub": False,
+        "supplier": {"contracts": 3323, "value_bgn": 1929675641, "value_eur": 467338771,
+                     "buyers": 173, "framework": 3,
+                     "first_date": "2020-08-12", "last_date": "2026-12-10"},
+    }
+    assert finding_bg_ppa(bundle) == (
+        "Bulgarian public contracts 2020–2026: 3,323 contracts with 173 public bodies, "
+        "published values BGN 1,929,675,641 and EUR 467,338,771."
+    )
 
 
 async def test_result_hit_asserts_no_identifier(built) -> None:

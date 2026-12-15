@@ -206,6 +206,62 @@ services:
       # other address). On the disk so a deploy does not re-download it.
       - key: BG_TR_DB_FILE
         value: /var/data/bg_tr.sqlite
+      # --- The smaller downloaded indexes, on the disk (the edr_ukraine ticket, 15 Dec 2026) ---
+      # Each of these is a release asset that warm_index downloads at boot
+      # when absent or changed. Under the data root (the container's
+      # ephemeral disk) every deploy downloaded them all again, and a
+      # download that failed left that source unannounced, with no
+      # degradation, until the next deploy. On the disk a deploy keeps each
+      # file unless its asset changed, and a failed asset check keeps the copy
+      # it has. Sizes on disk measured by the 15 Dec 2026 source-health sweep:
+      # about 1.2 GB together, the largest cyprus_drcor at 237 MB.
+      # Still on the data root, until `df -h /var/data` shows room for them:
+      # borme (1.3 GB), req_quebec (720 MB), rna (564 MB), ar_sociedades
+      # (418 MB), sii_chile (413 MB), ariregister (408 MB), asic_companies
+      # (373 MB), corporations_canada (368 MB), bce_belgium (311 MB), about
+      # 4.9 GB together.
+      - key: CYPRUS_DRCOR_DB_FILE
+        value: /var/data/cyprus_drcor.sqlite
+      - key: ICA_ISRAEL_DB_FILE
+        value: /var/data/ica_israel.sqlite
+      - key: CCEW_DB_FILE
+        value: /var/data/ccew.sqlite
+      - key: COMPRAS_GOV_BR_DB_FILE
+        value: /var/data/compras_gov_br.sqlite
+      - key: PROZORRO_DB_FILE
+        value: /var/data/prozorro_ukraine.sqlite
+      - key: OECE_RNP_DB_FILE
+        value: /var/data/oece_rnp.sqlite
+      - key: SI_PRS_DB_FILE
+        value: /var/data/si_prs.sqlite
+      - key: JAR_LITHUANIA_DB_FILE
+        value: /var/data/jar_lithuania.sqlite
+      - key: SEAO_QUEBEC_DB_FILE
+        value: /var/data/seao_quebec.sqlite
+      - key: AUSTENDER_DB_FILE
+        value: /var/data/austender.sqlite
+      - key: CHILECOMPRA_DB_FILE
+        value: /var/data/chilecompra.sqlite
+      - key: OPENCHECK_FORM13F_DB_FILE
+        value: /var/data/form13f.sqlite
+      - key: FIND_TENDER_DB_FILE
+        value: /var/data/find_tender_uk.sqlite
+      - key: BG_PPA_DB_FILE
+        value: /var/data/bg_ppa.sqlite
+      - key: MTENDER_DB_FILE
+        value: /var/data/mtender_moldova.sqlite
+      - key: ESTMA_DB_FILE
+        value: /var/data/estma.sqlite
+      - key: DGCP_DOMINICAN_DB_FILE
+        value: /var/data/dgcp_dominican.sqlite
+      - key: ONRC_ROMANIA_DB_FILE
+        value: /var/data/onrc_romania.sqlite
+      - key: HATVP_LOBBYING_DB_FILE
+        value: /var/data/hatvp_lobbying.sqlite
+      - key: CCNI_DB_FILE
+        value: /var/data/ccni.sqlite
+      - key: DART_KOREA_DB_FILE
+        value: /var/data/dart_korea.sqlite
       # --- Moldova's State Register index (the asp_moldova fix, 13 Nov 2026) ---
       # asp_moldova.sqlite — the weekly ASP export indexed by the adapter
       # itself, or, while dataset.gov.md is down, the asp-moldova-index
@@ -229,6 +285,18 @@ services:
       # serving it and checks for a newer cut every 12 hours.
       - key: APR_SERBIA_DB_FILE
         value: /var/data/apr_serbia.sqlite
+      # --- Ukraine's ЄДР index (the "edr_ukraine is not loaded" ticket, 15 Dec 2026) ---
+      # edr_ukraine.sqlite — the edr-ukraine-index release asset
+      # (EDR_UKRAINE_DB_URL default), ~970 MB inflated from a 192 MB gzip,
+      # built by hand off-datacentre (data.gov.ua refuses every datacentre
+      # address). Until this line it lived under the data root on the
+      # container's ephemeral disk, so every deploy downloaded it again and
+      # a download that failed left the source unannounced, with no
+      # degradation, until the next deploy (15 Dec 2026, after ten deploys in
+      # a day). On the disk, a deploy keeps the file unless the asset changed,
+      # and a failed check keeps the copy it has.
+      - key: EDR_UKRAINE_DB_FILE
+        value: /var/data/edr_ukraine.sqlite
       # --- Phase 258: GLEIF's ISIN-to-LEI file behind /securities ---
       # Built on this server from GLEIF's daily keyless zip (~32 MB in,
       # ~90 MB of SQLite out, ~40 s) at boot when absent, then whenever

@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 751** — Exports name the supplier on the Québec, Brazilian, Australian and other public-contract statements again, instead of dropping the statement or naming a bare number.
+**Latest: Phase 754** — Twenty-one of the downloaded register and procurement indexes now stay on the server's persistent disk across deploys.
 
 → [Full development history](docs/status.md)
 
