@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 754** — Twenty-one of the downloaded register and procurement indexes now stay on the server's persistent disk across deploys.
+**Latest: Phase 755** — The LEIs of federal (CBCA) corporations now reach the Québec enterprise register and Québec public contracts, through OpenCheck's match on name and incorporation date, said as OpenCheck's on every card.
 
 → [Full development history](docs/status.md)
 
