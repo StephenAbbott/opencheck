@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 753** — The Ukrainian company register index now stays on the server's persistent disk across deploys instead of being downloaded again each time.
+**Latest: Phase 754** — Twenty-one of the downloaded register and procurement indexes now stay on the server's persistent disk across deploys.
 
 → [Full development history](docs/status.md)
 
