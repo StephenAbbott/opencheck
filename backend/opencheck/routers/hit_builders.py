@@ -1396,10 +1396,14 @@ def _bh_req_quebec(r: dict, local_id: str, ctx: _LookupCtx) -> SourceHit:
       GLEIF's: the row sentence says which, no identifier is asserted and
       nothing is degraded.
 
-    Dispatched on the NEQ GLEIF files under RA000081; gated on the index file.
+    Dispatched on the NEQ GLEIF files under RA000081, or on ``CA-CORP:<n>``
+    for a federal corporation the bridge links to a NEQ (RA000072): the hit
+    keeps that key for a re-fetch, but its summary and identifier are the
+    NEQ, and the summary says the link is OpenCheck's. Gated on the index.
     """
     from ..findings import finding_req_quebec
     from ..sources.req_quebec import STATUS_WORDS
+    from ..sources.req_quebec_bridge import bridge_sentence
 
     if r.get("is_stub") or r.get("not_found") or r.get("name_mismatch"):
         reason = "another enterprise's number" if r.get("name_mismatch") else "not in the open data"
@@ -1416,16 +1420,20 @@ def _bh_req_quebec(r: dict, local_id: str, ctx: _LookupCtx) -> SourceHit:
                 "registered_name": r.get("registered_name"),
             },
         )
-    summary = f"CA-QC {local_id}"
+    neq = str(r.get("neq") or local_id)
+    summary = f"CA-QC {neq}"
     status = str(r.get("status") or "").upper()
     if status and status != "IM":
         summary += f" · {STATUS_WORDS.get(status, status).lower()}"
+    bridge = r.get("federal_bridge")
+    if isinstance(bridge, dict):
+        summary += f" · {bridge_sentence(bridge, short=True)}"
     return _hit(
         "req_quebec", local_id,
         name=r.get("name") or ctx.legal_name or "",
         summary=summary,
         finding=finding_req_quebec(r),
-        identifiers={"ca_qc_neq": local_id}, raw=r,
+        identifiers={"ca_qc_neq": neq}, raw=r,
     )
 
 
@@ -2740,8 +2748,14 @@ def _bh_seao_quebec(r: dict, ctx: _LookupCtx) -> SourceHit:
     if supplier.get("first_date") and supplier.get("last_date"):
         parts.append(f"{str(supplier['first_date'])[:4]}–{str(supplier['last_date'])[:4]}")
     parts.append(f"NEQ {neq}")
+    bridge = r.get("federal_bridge")
+    if isinstance(bridge, dict):
+        from ..sources.req_quebec_bridge import bridge_sentence
+
+        parts.append(bridge_sentence(bridge, short=True))
     return _hit(
-        "seao_quebec", neq or ctx.lei,
+        # A federal corporation keeps its ``CA-CORP:<n>`` key for a re-fetch.
+        "seao_quebec", str(r.get("dispatch_key") or neq or ctx.lei),
         name=str(r.get("legal_name") or ctx.legal_name or ctx.lei),
         summary=" · ".join(parts),
         finding=finding_seao_quebec(r),

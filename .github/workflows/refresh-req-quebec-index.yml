@@ -11,7 +11,9 @@ name: Refresh Quebec REQ index
 # builder checks every file's header, the row counts and the NEQs, and
 # refuses anything that is not the register. ~3.0M enterprises: ~720 MB,
 # ~215 MB gzipped. No name of a sole proprietorship is kept (decision 3 on
-# the ticket). Licence: CC BY-NC-SA 4.0.
+# the ticket). Licence: CC BY-NC-SA 4.0. The index also carries the federal
+# bridge (corporation number → NEQ), matched against the
+# `corporations-canada-index` asset: 296,441 corporations on 15 Dec 2026.
 #
 # No Render redeploy: the backend compares the asset's Last-Modified at boot,
 # so a new index lands at the next restart.
@@ -42,12 +44,25 @@ jobs:
 
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
 
+      # The federal bridge (the federal companies ticket, 15 Dec 2026) matches
+      # Corporations Canada's corporations to their Québec registrations, so
+      # the builder reads the published Corporations Canada index too.
+      - name: Download the Corporations Canada index
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: |
+          gh release download corporations-canada-index \
+            --pattern corporations_canada.sqlite.gz --dir "$RUNNER_TEMP"
+          gunzip "$RUNNER_TEMP/corporations_canada.sqlite.gz"
+
       - name: Download the open data and build the index
         working-directory: backend
         run: |
           uv sync
           uv run python scripts/build_req_quebec_index.py --download \
             --work "$RUNNER_TEMP/req" \
+            --corporations-canada "$RUNNER_TEMP/corporations_canada.sqlite" \
             --out "$RUNNER_TEMP/req_quebec.sqlite" --gzip
 
       - name: Sanity-check the output (guard against a broken or partial export)
@@ -66,6 +81,10 @@ jobs:
               sys.exit(f"Refusing to publish: {n} registered / {t} enterprises — likely a source/format change.")
           if s:
               sys.exit(f"Refusing to publish: {s} names of sole proprietorships in the index.")
+          b = conn.execute("SELECT COUNT(*) FROM federal_bridge").fetchone()[0]
+          print(f"{b} federal corporations bridged to a NEQ")
+          if b < 250_000:
+              sys.exit(f"Refusing to publish: only {b} federal corporations bridged (296,441 on 15 Dec 2026).")
           PY
 
       - name: Replace the `req-quebec-index` release asset

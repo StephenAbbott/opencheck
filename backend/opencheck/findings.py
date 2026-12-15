@@ -1195,7 +1195,20 @@ def finding_seao_quebec(bundle: dict[str, Any]) -> str | None:
     buyer_clause = (
         f"from {buyers:,} public {'body' if buyers == 1 else 'bodies'}" if buyers else None
     )
-    return clauses_to_sentence([lead, buyer_clause])
+    return clauses_to_sentence([lead, _federal_bridge_clause(bundle), buyer_clause])
+
+
+def _federal_bridge_clause(bundle: dict[str, Any]) -> str | None:
+    """For a federal corporation reached through the REQ bridge: the NEQ is
+    OpenCheck's match, said on the card (the federal companies ticket).
+    Second in the sentence, so the 140-character cap never drops it."""
+    bridge = bundle.get("federal_bridge")
+    if not isinstance(bridge, dict):
+        return None
+    from .sources.req_quebec_bridge import TIER_DATE
+
+    on = "name and date" if bridge.get("tier") == TIER_DATE else "name and postcode"
+    return f"NEQ matched by OpenCheck on {on}"
 
 
 # ---------------------------------------------------------------------------
@@ -3202,7 +3215,9 @@ def finding_req_quebec(bundle: dict[str, Any]) -> str | None:
         kind = RELATION_WORDS.get(str(latest.get("code") or "").upper(), "merger")
         when = human_date(latest.get("effective_on")) or latest.get("effective_on")
         merger = f"{kind} {when}".strip() if kind in ("amalgamation", "short-form amalgamation") else None
-    return clauses_to_sentence([lead, bankrupt, agreement, form, withheld, merger])
+    return clauses_to_sentence(
+        [lead, _federal_bridge_clause(bundle), bankrupt, agreement, form, withheld, merger]
+    )
 
 
 def finding_si_prs(bundle: dict[str, Any]) -> str | None:
