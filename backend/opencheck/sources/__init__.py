@@ -36,6 +36,7 @@ from .mtender_moldova import MTenderMoldovaAdapter
 from .prozorro_ukraine import ProzorroUkraineAdapter
 from .chilecompra import ChileCompraAdapter
 from .compras_gov_br import ComprasGovBrAdapter
+from .seao_quebec import SeaoQuebecAdapter
 from .dgcp_dominican import DgcpDominicanAdapter
 from .find_tender_uk import FindTenderUkAdapter
 from .cnpj_brazil import CnpjBrazilAdapter
@@ -127,6 +128,7 @@ REGISTRY: dict[str, SourceAdapter] = {
     "cnpj_brazil": CnpjBrazilAdapter(),
     "compras_gov_br": ComprasGovBrAdapter(),
     "bg_ppa": BgPpaAdapter(),
+    "seao_quebec": SeaoQuebecAdapter(),
     "dgcp_dominican": DgcpDominicanAdapter(),
     "corporations_canada": CorporationsCanadaAdapter(),
     "cr_hongkong": CrHongKongAdapter(),

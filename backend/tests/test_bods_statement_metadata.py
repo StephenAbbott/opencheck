@@ -78,6 +78,7 @@ _THIRD_PARTY_SOURCES = {
     "chilecompra",
     "compras_gov_br",
     "bg_ppa",
+    "seao_quebec",
     "dgcp_dominican",
     "climatetrace",
     "find_tender_uk",

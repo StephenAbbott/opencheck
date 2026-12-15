@@ -146,6 +146,9 @@ _IDENTIFIER_KEYED = {
     # bg_ppa: reached from the ЕИК GLEIF files; contracts are not
     # name-searchable here.
     "bg_ppa",
+    # seao_quebec: reached from the NEQ GLEIF files; awards are not
+    # name-searchable here.
+    "seao_quebec",
     # dgcp_dominican: reached from the RNC or Registro Mercantil number GLEIF
     # files; contracts are not name-searchable here.
     "dgcp_dominican",
