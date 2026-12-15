@@ -1230,6 +1230,33 @@ def test_wikidata_prefers_the_class_that_reads_as_a_description() -> None:
         )
 
 
+# Shell's three P31 classes (14 Dec 2026). SPARQL sets no row order: the row
+# read "a public company" at 13:24 and "an oil company" at 17:35 that day.
+_SHELL_CLASSES = [
+    {"qid": "Q167037", "label": "concern"},
+    {"qid": "Q891723", "label": "public company"},
+    {"qid": "Q14941854", "label": "oil company"},
+]
+
+
+@pytest.mark.parametrize("order", list(itertools.permutations(range(3))))
+def test_wikidata_type_clause_does_not_depend_on_row_order(order) -> None:
+    summary = {"instance_of": [_SHELL_CLASSES[i] for i in order]}
+    assert finding_wikidata(summary) == "Described as a public company."
+
+
+def test_wikidata_type_clause_without_a_legal_form_is_alphabetical() -> None:
+    for classes in (["oil company", "bank"], ["bank", "oil company"]):
+        summary = {"instance_of": [{"qid": "Q1", "label": c} for c in classes]}
+        assert finding_wikidata(summary) == "Described as a bank."
+
+
+def test_wikidata_quoted_class_is_alphabetical_too() -> None:
+    for classes in (["concern", "brand"], ["brand", "concern"]):
+        summary = {"instance_of": [{"qid": "Q1", "label": c} for c in classes]}
+        assert finding_wikidata(summary) == "Classed on Wikidata as “brand”."
+
+
 def test_wikidata_bare_qid_labels_and_empty_classes_say_nothing() -> None:
     assert finding_wikidata({"instance_of": [{"qid": "Q1", "label": "Q1"}]}) is None
     assert finding_wikidata({"instance_of": []}) is None

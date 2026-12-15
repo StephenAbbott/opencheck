@@ -1194,16 +1194,42 @@ _WIKIDATA_READABLE_CLASS_ENDINGS: tuple[str, ...] = (
 )
 
 
+#: A class that names the subject's legal form is the one a due-diligence
+#: reader needs first: Shell is "a public company" before it is "an oil company".
+_WIKIDATA_LEGAL_FORM_PREFIXES: tuple[str, ...] = (
+    "public", "private", "limited", "unlimited", "joint-stock", "joint stock",
+    "listed", "state-owned", "government-owned", "publicly traded",
+)
+
+
 def _wikidata_type_clause(instances: list[dict[str, Any]]) -> str | None:
-    """"described as a public company", or Wikidata's own word in quotes."""
+    """"described as a public company", or Wikidata's own word in quotes.
+
+    SPARQL returns ``instance_of`` in no set order, so the label is chosen by
+    a fixed rule rather than taken first: Shell's row read "described as a
+    public company" on one run and "an oil company" on the next, with no
+    change on Wikidata (the type-clause ticket, 14 Dec 2026). A readable
+    class that names a legal form comes first, then any other readable class,
+    each alphabetically; with no readable class, the first label
+    alphabetically is quoted.
+    """
     labels = [str((i or {}).get("label") or "").strip() for i in instances]
-    labels = [lbl for lbl in labels if lbl and not lbl.startswith("Q")]
+    labels = sorted(
+        {lbl for lbl in labels if lbl and not lbl.startswith("Q")}, key=str.casefold
+    )
     if not labels:
         return None
-    for label in labels:
-        last = label.lower().split()[-1]
-        if last in _WIKIDATA_READABLE_CLASS_ENDINGS:
-            return f"described as {_article(label)} {label}"
+    readable = [
+        lbl for lbl in labels if lbl.lower().split()[-1] in _WIKIDATA_READABLE_CLASS_ENDINGS
+    ]
+    legal_form = [
+        lbl
+        for lbl in readable
+        if any(lbl.lower().startswith(f"{p} ") for p in _WIKIDATA_LEGAL_FORM_PREFIXES)
+    ]
+    chosen = legal_form or readable
+    if chosen:
+        return f"described as {_article(chosen[0])} {chosen[0]}"
     return f"classed on Wikidata as “{labels[0]}”"
 
 
