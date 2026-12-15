@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 744** — The Serbian company register index is now kept on the server's persistent disk, so it survives a deploy and an outage at the Business Registers Agency.
+**Latest: Phase 745** — The Finland and Italy knowability rows were updated for PRH's Beneficial Owner Information Service opening to accounting and law firms, and for Italy's rules on beneficial ownership checks in public procurement and the CJEU's May 2026 judgment.
 
 → [Full development history](docs/status.md)
 
