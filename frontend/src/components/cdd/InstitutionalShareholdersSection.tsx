@@ -8,6 +8,7 @@ import {
   OPEN_ROWS,
   form13fView,
   hiddenRows,
+  percentNote,
   percentText,
   securityFooter,
   securityLabel,
@@ -149,11 +150,7 @@ function SecurityBlock({
           ))}
         </div>
       ) : (
-        (s.shares_outstanding?.basis || s.adr_note) && (
-          <p className="mt-1 text-oo-meta text-oo-muted">
-            {s.shares_outstanding?.basis ?? s.adr_note}
-          </p>
-        )
+        percentNote(s) && <p className="mt-1 text-oo-meta text-oo-muted">{percentNote(s)}</p>
       )}
     </div>
   );

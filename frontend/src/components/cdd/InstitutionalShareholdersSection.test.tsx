@@ -84,11 +84,14 @@ describe("InstitutionalShareholdersSection", () => {
   });
 
   it("lists two classes apart and adds them up nowhere", () => {
-    const b = sec({ cusip: "084670702", issuer_name: "BERKSHIRE HATHAWAY INC DEL", title_of_class: "CL B NEW", shares_outstanding: null });
-    const a = sec({ cusip: "084670108", issuer_name: "BERKSHIRE HATHAWAY INC DEL", title_of_class: "CL A", shares_outstanding: null });
+    const multi = { shares_outstanding: null, percent_unavailable_reason: "multiple_classes" as const };
+    const b = sec({ cusip: "084670702", issuer_name: "BERKSHIRE HATHAWAY INC DEL", title_of_class: "CL B NEW", ...multi });
+    const a = sec({ cusip: "084670108", issuer_name: "BERKSHIRE HATHAWAY INC DEL", title_of_class: "CL A", ...multi });
     for (const s of [a, b]) for (const p of s.positions) p.percent = null;
     render(<InstitutionalShareholdersSection payload={payload({ securities: [b, a] })} />);
     expect(screen.getAllByRole("table")).toHaveLength(2);
+    // Each class says, collapsed too, why it has no percentage column.
+    expect(screen.getAllByText(/more than one listed class of shares/)).toHaveLength(2);
     expect(screen.getByRole("button", { name: "Show the next 19 for each security" })).toBeInTheDocument();
     expect(screen.queryByText(/total/i)).toBeNull();
     expect(screen.queryByText(/%/)).toBeNull();

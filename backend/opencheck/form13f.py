@@ -53,6 +53,12 @@ Computed only when every gate holds, and labelled as OpenCheck's arithmetic:
   ``PERCENT_WINDOW_DAYS`` of the 13F period — a multi-class issuer reports it
   per class and is absent, which is the intended outcome.
 
+When a security gets no percentage, ``percent_unavailable_reason`` says which
+gate stopped it (a code from ``PERCENT_UNAVAILABLE``, one plain sentence each,
+mirrored in ``lib/form13f.ts``), so the page and the reports can say why the
+column is empty instead of leaving a bare dash. A payload frozen before the
+reason existed carries none and reads as it always did.
+
 Under those gates Berkshire Hathaway's 24,669,778 Moody's shares are 14.24%
 of 173,200,000 — the figure commercial vendors show.
 """
@@ -116,6 +122,30 @@ ADR_NOTE = (
     "American depositary shares traded in the US. No percentage is computed: one "
     "depositary share can stand for more or fewer than one underlying share."
 )
+#: Why a security has no percentage: the code each security carries as
+#: ``percent_unavailable_reason``, and the sentence shown for it. Mirrored by
+#: ``PERCENT_UNAVAILABLE`` in ``frontend/src/lib/form13f.ts`` (the backend
+#: test parses it). Checked in this order, so a code names the first gate that
+#: failed.
+PERCENT_UNAVAILABLE = {
+    "adr": ADR_NOTE,
+    "multiple_classes": (
+        "No percentage is computed: the company has more than one listed class of "
+        "shares, so no single figure of shares outstanding applies."
+    ),
+    "no_cik": (
+        "No percentage is computed: OpenCheck did not find the company in SEC EDGAR, "
+        "so it has no shares-outstanding figure to use."
+    ),
+    "no_shares_outstanding": (
+        "No percentage is computed: the SEC holds no single shares-outstanding figure "
+        "for the company."
+    ),
+    "shares_outstanding_out_of_date": (
+        f"No percentage is computed: the SEC's shares-outstanding figure for the company "
+        f"is not dated within {PERCENT_WINDOW_DAYS} days of the quarter end."
+    ),
+}
 #: Words no sentence here may use (``DISCLAIMER`` excepted): each would read a
 #: manager's reported position as ownership of the company.
 BANNED_VOCABULARY = ("owner", "owns", "owned", "beneficial", "stake", "control")
@@ -393,14 +423,26 @@ def build_payload(
     )
     classes = [c for c in ordered if not is_adr(by_cusip[c][2], by_cusip[c][1])]
     outstanding: tuple[int, date, str | None, str | None] | None = None
-    if issuer_cik and len(classes) == 1:
+    # Why the one class (if there is one) gets no percentage — the first gate
+    # that failed, in ``PERCENT_UNAVAILABLE`` order.
+    class_reason: str | None
+    if len(classes) > 1:
+        class_reason = "multiple_classes"
+    elif not issuer_cik:
+        class_reason = "no_cik"
+    else:
         cik = str(issuer_cik).lstrip("0")
         fact = conn.execute(
             "SELECT shares, as_of, accession, entity_name FROM shares_outstanding WHERE cik = ?",
             (cik,),
         ).fetchone()
         as_of = _day(fact[1]) if fact else None
-        if fact and as_of and abs((as_of - period).days) <= PERCENT_WINDOW_DAYS and fact[0] > 0:
+        if not fact or not as_of or not fact[0] or fact[0] <= 0:
+            class_reason = "no_shares_outstanding"
+        elif abs((as_of - period).days) > PERCENT_WINDOW_DAYS:
+            class_reason = "shares_outstanding_out_of_date"
+        else:
+            class_reason = None
             outstanding = (int(fact[0]), as_of, fact[2], fact[3])
 
     securities: list[dict[str, Any]] = []
@@ -448,6 +490,9 @@ def build_payload(
             "title_of_class": title,
             "is_adr": adr,
             "adr_note": ADR_NOTE if adr else None,
+            "percent_unavailable_reason": (
+                None if base_shares else ("adr" if adr else class_reason)
+            ),
             "matched_via": matched[cusip],
             "managers_reported": reported,
             "managers_shown": len(positions),
@@ -513,6 +558,7 @@ def sentences(payload: dict[str, Any] | None) -> list[str]:
     ]
     for sec in payload.get("securities") or []:
         out += [sec.get("adr_note") or "", (sec.get("shares_outstanding") or {}).get("basis") or ""]
+        out += [percent_unavailable_note(sec) or ""]
         out += security_footer(sec) + [security_heading(sec)]
         out += [p.get("value_note") or "" for p in sec.get("positions") or []]
     return [s for s in out if s]
@@ -546,6 +592,20 @@ def security_heading(security: dict[str, Any]) -> str:
     return f"{security.get('issuer_name') or ''} ({title}), CUSIP {security.get('cusip')}{kind}"
 
 
+def percent_unavailable_note(security: dict[str, Any]) -> str | None:
+    """Why a security has no percentage, in one sentence, or None when it has
+    one. A payload frozen before the reason existed falls back to its ADR
+    note, so an old saved report reads as it did."""
+    if (security.get("shares_outstanding") or {}).get("basis"):
+        return None
+    reason = security.get("percent_unavailable_reason")
+    if reason == "adr":
+        return security.get("adr_note") or ADR_NOTE
+    if reason in PERCENT_UNAVAILABLE:
+        return PERCENT_UNAVAILABLE[reason]
+    return security.get("adr_note") or None
+
+
 def security_footer(security: dict[str, Any]) -> list[str]:
     """The sentences under a security's table."""
     out = []
@@ -554,8 +614,9 @@ def security_footer(security: dict[str, Any]) -> list[str]:
     basis = (security.get("shares_outstanding") or {}).get("basis")
     if basis:
         out.append(basis)
-    if security.get("adr_note"):
-        out.append(security["adr_note"])
+    note = percent_unavailable_note(security)
+    if note:
+        out.append(note)
     if security.get("left_out"):
         out.append(
             f"{security['left_out']} reported positions were left out because their figures "

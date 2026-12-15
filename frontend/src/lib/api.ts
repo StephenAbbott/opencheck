@@ -311,12 +311,22 @@ export interface Form13fPosition {
 }
 
 /** One listed security: its twenty largest positions by shares. */
+export type Form13fPercentUnavailableReason =
+  | "adr"
+  | "multiple_classes"
+  | "no_cik"
+  | "no_shares_outstanding"
+  | "shares_outstanding_out_of_date";
+
 export interface Form13fSecurity {
   cusip: string;
   issuer_name: string | null;
   title_of_class: string | null;
   is_adr: boolean;
   adr_note: string | null;
+  /** Why no percentage was computed (`form13f.PERCENT_UNAVAILABLE`), null
+   *  when one was; absent on a payload frozen before it existed. */
+  percent_unavailable_reason?: Form13fPercentUnavailableReason | null;
   matched_via: string[];
   managers_reported: number;
   managers_shown: number;

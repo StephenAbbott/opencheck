@@ -19,9 +19,16 @@
  *   sentence, labelled "computed by OpenCheck".
  * - A value still reported in thousands shows its shares and not its value.
  * - ADRs are labelled and never get a percentage.
+ * - Where there is no percentage, one sentence says why
+ *   (`PERCENT_UNAVAILABLE`, the backend's table, parsed by its test).
  */
 
-import type { Form13fPayload, Form13fPosition, Form13fSecurity } from "./api";
+import type {
+  Form13fPayload,
+  Form13fPercentUnavailableReason,
+  Form13fPosition,
+  Form13fSecurity,
+} from "./api";
 import { utcDate } from "./savedReport";
 
 export const FORM13F_HEADING = "Institutional shareholders";
@@ -38,6 +45,18 @@ export const BANNED_VOCABULARY = ["owner", "owns", "owned", "beneficial", "stake
 export const FORM13F_ASIDE = "Form 13F · not in the graph";
 
 export const ADR_LABEL = "American depositary shares";
+
+/** Why a security has no percentage — `form13f.PERCENT_UNAVAILABLE`, word for
+ *  word (`backend/tests/test_form13f.py` parses this table to compare). */
+export const PERCENT_UNAVAILABLE: Record<Form13fPercentUnavailableReason, string> = {
+  adr: "American depositary shares traded in the US. No percentage is computed: one depositary share can stand for more or fewer than one underlying share.",
+  multiple_classes:
+    "No percentage is computed: the company has more than one listed class of shares, so no single figure of shares outstanding applies.",
+  no_cik: "No percentage is computed: OpenCheck did not find the company in SEC EDGAR, so it has no shares-outstanding figure to use.",
+  no_shares_outstanding: "No percentage is computed: the SEC holds no single shares-outstanding figure for the company.",
+  shares_outstanding_out_of_date:
+    "No percentage is computed: the SEC's shares-outstanding figure for the company is not dated within 100 days of the quarter end.",
+};
 
 export const VALUE_NOT_SHOWN = "Not shown";
 
@@ -100,6 +119,17 @@ export function toggleLabel(open: boolean, securities: Form13fSecurity[]): strin
   return `Show all ${NUMBER.format(hiddenRows(securities) + securities.length)} rows`;
 }
 
+/** The one sentence about the percentage: its basis where one was computed,
+ *  otherwise why none was. A payload frozen before the reason existed falls
+ *  back to its ADR note, so an old saved report reads as it did. */
+export function percentNote(s: Form13fSecurity): string | null {
+  if (s.shares_outstanding?.basis) return s.shares_outstanding.basis;
+  const reason = s.percent_unavailable_reason;
+  if (reason === "adr") return s.adr_note ?? PERCENT_UNAVAILABLE.adr;
+  if (reason && reason in PERCENT_UNAVAILABLE) return PERCENT_UNAVAILABLE[reason];
+  return s.adr_note ?? null;
+}
+
 /** The sentences under one security's rows, when the section is open —
  *  `security_footer` in the backend, in the page's words. */
 export function securityFooter(s: Form13fSecurity): string[] {
@@ -111,8 +141,8 @@ export function securityFooter(s: Form13fSecurity): string[] {
       ? `${NUMBER.format(reported)} managers reported a position; the ${shown} largest by shares are shown.`
       : `${NUMBER.format(reported)} manager${reported === 1 ? "" : "s"} reported a position.`,
   );
-  if (s.shares_outstanding?.basis) out.push(s.shares_outstanding.basis);
-  if (s.adr_note) out.push(s.adr_note);
+  const note = percentNote(s);
+  if (note) out.push(note);
   if (s.left_out) {
     out.push(
       s.left_out === 1

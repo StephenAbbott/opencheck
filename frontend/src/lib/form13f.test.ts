@@ -8,6 +8,8 @@ import {
   pageSentences,
   percentText,
   periodLine,
+  PERCENT_UNAVAILABLE,
+  percentNote,
   securityFooter,
   securityLabel,
   sharesText,
@@ -103,6 +105,26 @@ describe("collapsed and open", () => {
     });
     expect(securityFooter(adr)).toContain(adr.adr_note);
   });
+
+  it("says why there is no percentage, once, and nothing where there is one", () => {
+    expect(percentNote(sec())).toBe(sec().shares_outstanding!.basis);
+    const classB = sec({ shares_outstanding: null, percent_unavailable_reason: "multiple_classes" });
+    expect(percentNote(classB)).toBe(PERCENT_UNAVAILABLE.multiple_classes);
+    expect(securityFooter(classB).filter((l) => l === PERCENT_UNAVAILABLE.multiple_classes)).toHaveLength(1);
+    for (const reason of ["no_cik", "no_shares_outstanding", "shares_outstanding_out_of_date"] as const) {
+      expect(percentNote(sec({ shares_outstanding: null, percent_unavailable_reason: reason }))).toBe(
+        PERCENT_UNAVAILABLE[reason],
+      );
+    }
+    const adr = sec({ is_adr: true, adr_note: PERCENT_UNAVAILABLE.adr, shares_outstanding: null, percent_unavailable_reason: "adr" });
+    expect(securityFooter(adr).filter((l) => l === PERCENT_UNAVAILABLE.adr)).toHaveLength(1);
+  });
+
+  it("reads a payload frozen before the reason as it did", () => {
+    expect(percentNote(sec({ shares_outstanding: null }))).toBeNull();
+    const oldAdr = sec({ is_adr: true, adr_note: PERCENT_UNAVAILABLE.adr, shares_outstanding: null });
+    expect(percentNote(oldAdr)).toBe(PERCENT_UNAVAILABLE.adr);
+  });
 });
 
 describe("wording", () => {
@@ -112,7 +134,7 @@ describe("wording", () => {
       not_listed_note: "1 more of the company's securities is not listed: fewer than 10 managers reported it, or it is not a share.",
       securities: [sec(), sec({ is_adr: true, positions: [thousandsRow] }, 1)],
     });
-    const words = pageSentences(p).join(" ").toLowerCase();
+    const words = [...pageSentences(p), ...Object.values(PERCENT_UNAVAILABLE)].join(" ").toLowerCase();
     for (const w of BANNED_VOCABULARY) {
       // A substring, as the backend tests it: "controls" is out too.
       expect(words.includes(w), w).toBe(false);

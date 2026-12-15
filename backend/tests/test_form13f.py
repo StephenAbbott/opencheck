@@ -142,6 +142,8 @@ def test_moodys_through_its_gleif_isin(index, isin_table) -> None:
         "30 June 2026 — computed by OpenCheck."
     )
     assert "Berkshire Hathaway Inc with 24,669,778 shares, 14.24%" in p["line"]
+    assert sec["percent_unavailable_reason"] is None
+    assert form13f.percent_unavailable_note(sec) is None
     assert p["attribution"] == form13f.ATTRIBUTION and p["caveat"] == form13f.CAVEAT
 
 
@@ -195,9 +197,62 @@ def test_no_percentage_without_the_issuer_or_outside_the_window(index, isin_tabl
     no_cik = _payload(issuer_cik=None)["securities"][0]
     assert no_cik["shares_outstanding"] is None
     assert all(p["percent"] is None for p in no_cik["positions"])
+    assert no_cik["percent_unavailable_reason"] == "no_cik"
     far = {"CY2026Q2I": [{**MOODYS_FRAME["CY2026Q2I"][0], "end": "2025-12-31"}]}
     index(_moodys(), far)
-    assert _payload()["securities"][0]["shares_outstanding"] is None
+    sec = _payload()["securities"][0]
+    assert sec["shares_outstanding"] is None
+    assert sec["percent_unavailable_reason"] == "shares_outstanding_out_of_date"
+    assert form13f.percent_unavailable_note(sec) == (
+        form13f.PERCENT_UNAVAILABLE["shares_outstanding_out_of_date"]
+    )
+    assert "not dated within 100 days" in form13f.percent_unavailable_note(sec)
+
+
+def test_no_shares_outstanding_fact_or_a_zero_one_says_so(index, isin_table) -> None:
+    """A multi-class issuer reports shares outstanding per class, so the
+    undimensioned fact is missing by design; a zero is no figure either."""
+    isin_table([(MOODYS_LEI, _isin(MOODYS))])
+    index(_moodys(), {})
+    sec = _payload()["securities"][0]
+    assert sec["shares_outstanding"] is None
+    assert sec["percent_unavailable_reason"] == "no_shares_outstanding"
+    zero = {"CY2026Q2I": [{**MOODYS_FRAME["CY2026Q2I"][0], "val": 0}]}
+    index(_moodys(), zero)
+    assert _payload()["securities"][0]["percent_unavailable_reason"] == "no_shares_outstanding"
+
+
+def test_why_no_percentage_is_said_under_the_table_in_the_reports(index, isin_table) -> None:
+    isin_table([(MOODYS_LEI, _isin(MOODYS))])
+    index(_moodys(), MOODYS_FRAME)
+    sec = _payload(issuer_cik=None)["securities"][0]
+    footer = form13f.security_footer(sec)
+    assert form13f.PERCENT_UNAVAILABLE["no_cik"] in footer
+    assert all(row[3] == "—" for row in form13f.report_rows(sec))
+
+
+def test_a_payload_frozen_before_the_reason_reads_as_it_did() -> None:
+    """Saved reports from before the reason code: an ADR keeps its note, any
+    other security says nothing new."""
+    old_adr = {"is_adr": True, "adr_note": form13f.ADR_NOTE, "shares_outstanding": None}
+    assert form13f.percent_unavailable_note(old_adr) == form13f.ADR_NOTE
+    assert form13f.security_footer({**old_adr, "managers_reported": 3, "managers_shown": 3}).count(
+        form13f.ADR_NOTE
+    ) == 1
+    old_plain = {"is_adr": False, "adr_note": None, "shares_outstanding": None}
+    assert form13f.percent_unavailable_note(old_plain) is None
+
+
+def test_the_frontend_holds_the_same_reasons() -> None:
+    """``lib/form13f.ts`` mirrors ``PERCENT_UNAVAILABLE``: the same codes and
+    the same sentences, parsed here so the two cannot drift."""
+    import re as _re
+
+    ts = (Path(__file__).resolve().parents[2] / "frontend" / "src" / "lib" / "form13f.ts").read_text()
+    m = _re.search(r"export const PERCENT_UNAVAILABLE[^=]*= \{(.*?)\n\};", ts, _re.S)
+    assert m, "PERCENT_UNAVAILABLE not found in lib/form13f.ts"
+    pairs = dict(_re.findall(r'(\w+):\s*"([^"]*)"', m.group(1)))
+    assert pairs == form13f.PERCENT_UNAVAILABLE
 
 
 def test_two_classes_get_no_percentage(index, isin_table) -> None:
@@ -211,6 +266,7 @@ def test_two_classes_get_no_percentage(index, isin_table) -> None:
     p = _payload()
     assert len(p["securities"]) == 2
     assert all(s["shares_outstanding"] is None for s in p["securities"])
+    assert {s["percent_unavailable_reason"] for s in p["securities"]} == {"multiple_classes"}
     assert "1 more of the company's securities is listed" in p["line"]
 
 
@@ -227,6 +283,8 @@ def test_an_adr_is_labelled_and_never_gets_a_percentage(index, isin_table) -> No
     (sec,) = p["securities"]
     assert sec["is_adr"] and sec["adr_note"] == form13f.ADR_NOTE
     assert sec["shares_outstanding"] is None
+    assert sec["percent_unavailable_reason"] == "adr"
+    assert form13f.security_footer(sec).count(form13f.ADR_NOTE) == 1
     assert "American depositary shares" in form13f.security_heading(sec)
 
 

@@ -433,6 +433,8 @@ def _form13f(payload: Any) -> dict[str, Any] | None:
     is no index or no security of the company's in it. **Not beneficial
     ownership**: it never reaches ``risk_signals``, ``verdict`` or the
     summary, and its figures are never added together."""
+    from .. import form13f as f13
+
     raw = getattr(payload, "form13f", None)
     if not isinstance(raw, dict):
         return None
@@ -446,6 +448,11 @@ def _form13f(payload: Any) -> dict[str, Any] | None:
             "is_adr": sec.get("is_adr"),
             "managers_reported": sec.get("managers_reported"),
             "shares_outstanding": sec.get("shares_outstanding"),
+            # Why no percentage was computed, when none was: a code and its
+            # sentence (``form13f.PERCENT_UNAVAILABLE``); None on a payload
+            # frozen before the reason existed.
+            "percent_unavailable_reason": sec.get("percent_unavailable_reason"),
+            "percent_unavailable_note": f13.percent_unavailable_note(sec),
             "positions": [
                 {
                     "manager": p.get("manager"),

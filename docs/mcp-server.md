@@ -386,7 +386,11 @@ all fifteen come to about 6,700 tokens, so progressive tool loading or a
   `shares_outstanding` with its `basis` sentence) the ten largest `positions`
   (`manager`, `shares`, `value_usd` — null with a `value_note` when the filer
   reported value in thousands — and `percent_computed`, only under the three
-  gates). **Not beneficial ownership:** it never reaches `risk_signals`,
+  gates). Where no percentage was computed, `percent_unavailable_reason` names
+  the gate that stopped it (`adr`, `multiple_classes`, `no_cik`,
+  `no_shares_outstanding`, `shares_outstanding_out_of_date`) and
+  `percent_unavailable_note` says it in one sentence; both are null when a
+  percentage was computed, and on a run saved before they existed. **Not beneficial ownership:** it never reaches `risk_signals`,
   `verdict` or `summary`, and its figures overlap and must not be added
   together; the `disclaimer`, `notes`, `attribution` and SEC `caveat` travel
   with it. Null when no index is loaded or no security of the company's is in
