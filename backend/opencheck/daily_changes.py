@@ -179,6 +179,7 @@ OS_RISK_TOPICS: frozenset[str] = frozenset(
         "sanction.linked",
         "sanction.control",
         "export.control",
+        "export.control.control",
         "export.control.linked",
         "export.risk",
         "debarment",

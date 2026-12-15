@@ -70,6 +70,7 @@ _PUBLISHED_TOPICS = frozenset(
         "crime.war",
         "debarment",
         "export.control",
+        "export.control.control",
         "export.control.linked",
         "export.risk",
         "fin",

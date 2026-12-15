@@ -67,6 +67,7 @@ _RISK_TOPICS: tuple[str, ...] = (
     "sanction.counter",
     # Export controls and trade restrictions.
     "export.control",
+    "export.control.control",
     "export.control.linked",
     "export.risk",
     # Investment restrictions.

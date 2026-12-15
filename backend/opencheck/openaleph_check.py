@@ -143,6 +143,7 @@ _WATCHLIST_TOPICS: tuple[str, ...] = (
     "sanction.linked",
     "debarment",
     "export.control",
+    "export.control.control",
     "export.control.linked",
     "export.risk",
 )
