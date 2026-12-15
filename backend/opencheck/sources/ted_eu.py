@@ -433,6 +433,10 @@ class TedEuAdapter(SourceAdapter):
     """Source adapter for TED — Tenders Electronic Daily (EU procurement)."""
 
     id = "ted_eu"
+    #: The re-fetch behind /deepen and the export passes GLEIF's name too
+    #: (``_legal_name_kwargs``): the bundle stores no supplier name, so
+    #: without it the mapper names nothing (or a bare number).
+    lookup_pass_legal_name = True
     supplies = frozenset({"identity"})
 
     # No lookup_derivers: dispatched from _dispatch() like eiti, keyed on the

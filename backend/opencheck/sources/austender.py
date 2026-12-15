@@ -665,6 +665,10 @@ class AusTenderAdapter(SourceAdapter):
     """AusTender contract notices, via the ABN (or the ABN an ACN implies)."""
 
     id = "austender"
+    #: The re-fetch behind /deepen and the export passes GLEIF's name too
+    #: (``_legal_name_kwargs``): the bundle stores no supplier name, so
+    #: without it the mapper names nothing (or a bare number).
+    lookup_pass_legal_name = True
     supplies = frozenset({"identity"})
 
     # No ``lookup_derivers``: procurement is reached the way TED and
