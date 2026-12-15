@@ -135,3 +135,50 @@ def test_the_sweep_sends_each_probes_legal_name_to_deepen():
     assert subjects["kvk"].legal_name == "ASML Holding N.V."
     assert subjects["cr_hongkong"].legal_name.startswith("HONGKONG AND SHANGHAI")
     assert subjects["prh"].legal_name == ""  # a probe without one sends none
+
+
+# --- Procurement sources keep the name on a re-fetch (15 Dec 2026) ---------
+#
+# The procurement indexes (Compras.gov.br, SEAO, AusTender, …) store no
+# supplier name: their dispatch hands ``fetch`` GLEIF's name and the mapper
+# names the supplier from it. The re-fetch behind the lookup's deepen pass and
+# the export dropped it, because those adapters did not declare
+# ``lookup_pass_legal_name``: in production Banco do Brasil's export carried
+# no Compras.gov.br statement at all and Hydro-Québec's SEAO statement was
+# named "NEQ 8811141181".
+
+#: Adapters whose ``fetch`` takes a name but whose re-fetch deliberately does
+#: not get one, with the reason.
+_NAME_NOT_PASSED_ON_REFETCH = {
+    # The HATVP register names the registrant itself; the name is a fallback
+    # and its dispatch does not pass one either.
+    "hatvp_lobbying",
+}
+
+
+def test_every_adapter_whose_fetch_takes_a_name_gets_it_on_a_refetch():
+    missing = [
+        sid
+        for sid, adapter in REGISTRY.items()
+        if "legal_name" in inspect.signature(adapter.fetch).parameters
+        and not adapter.lookup_pass_legal_name
+        and sid not in _NAME_NOT_PASSED_ON_REFETCH
+    ]
+    assert missing == []
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("source_id", ["seao_quebec", "compras_gov_br"])
+async def test_a_procurement_deepen_is_named_from_the_lookup(monkeypatch, source_id):
+    from opencheck.routers.lookup import _safe_deepen
+
+    adapter = REGISTRY[source_id]
+    seen: dict = {}
+
+    async def fake_fetch(hit_id, **kwargs):
+        seen.update(kwargs)
+        return {"is_stub": True}
+
+    monkeypatch.setattr(adapter, "fetch", fake_fetch)
+    await _safe_deepen(source_id, "8811141181", legal_name="HYDRO-QUÉBEC")
+    assert seen == {"legal_name": "HYDRO-QUÉBEC"}

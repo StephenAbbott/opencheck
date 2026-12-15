@@ -937,6 +937,10 @@ class ChileCompraAdapter(SourceAdapter):
     """ChileCompra public procurement (Mercado Público), via the RUT."""
 
     id = "chilecompra"
+    #: The re-fetch behind /deepen and the export passes GLEIF's name too
+    #: (``_legal_name_kwargs``): the bundle stores no supplier name, so
+    #: without it the mapper names nothing (or a bare number).
+    lookup_pass_legal_name = True
     supplies = frozenset({"identity"})
 
     # Phase 281: no ``lookup_derivers``. Declaring one made this a register

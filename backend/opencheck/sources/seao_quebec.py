@@ -696,6 +696,10 @@ class SeaoQuebecAdapter(SourceAdapter):
     """SEAO public contracts, via the NEQ GLEIF files under RA000081."""
 
     id = "seao_quebec"
+    #: The re-fetch behind /deepen and the export passes GLEIF's name too
+    #: (``_legal_name_kwargs``): the bundle stores no supplier name, so
+    #: without it the mapper names nothing (or a bare number).
+    lookup_pass_legal_name = True
     supplies = frozenset({"identity"})
 
     # No ``lookup_derivers``: procurement is reached the way TED, AusTender

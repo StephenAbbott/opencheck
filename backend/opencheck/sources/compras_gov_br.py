@@ -725,6 +725,10 @@ class ComprasGovBrAdapter(SourceAdapter):
     """Compras.gov.br awards, via the CNPJ root GLEIF's filing names."""
 
     id = "compras_gov_br"
+    #: The re-fetch behind /deepen and the export passes GLEIF's name too
+    #: (``_legal_name_kwargs``): the bundle stores no supplier name, so
+    #: without it the mapper names nothing (or a bare number).
+    lookup_pass_legal_name = True
     supplies = frozenset({"identity"})
 
     # No ``lookup_derivers``: procurement is reached the way TED, ChileCompra

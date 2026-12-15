@@ -797,6 +797,10 @@ class DgcpDominicanAdapter(SourceAdapter):
     """DGCP contracts and supplier-register standing, by the RNC."""
 
     id = "dgcp_dominican"
+    #: The re-fetch behind /deepen and the export passes GLEIF's name too
+    #: (``_legal_name_kwargs``): the bundle stores no supplier name, so
+    #: without it the mapper names nothing (or a bare number).
+    lookup_pass_legal_name = True
     supplies = frozenset({"identity"})
     # Reached from ``_dispatch`` via ``fetch_by_identifiers`` (the AusTender
     # shape). No Dominican register adapter exists; this is not one.
