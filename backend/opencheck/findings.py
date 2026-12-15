@@ -1146,18 +1146,20 @@ def finding_bg_ppa(bundle: dict[str, Any]) -> str | None:
     first = str(supplier.get("first_date") or "")[:4]
     last = str(supplier.get("last_date") or "")[:4]
     span = f" {first}–{last}" if first and last and first != last else (f" {last}" if last else "")
+    buyers = int(supplier.get("buyers") or 0)
     lead = f"Bulgarian public contracts{span}: {n:,} {'contract' if n == 1 else 'contracts'}"
+    if buyers:
+        lead += f" with {buyers:,} public {'body' if buyers == 1 else 'bodies'}"
     totals = [
         f"{cur} {int(supplier.get(key) or 0):,}"
         for cur, key in (("BGN", "value_bgn"), ("EUR", "value_eur"))
         if supplier.get(key)
     ]
-    value_clause = f"published values totalling {' and '.join(totals)}" if totals else None
-    if value_clause and supplier.get("framework"):
-        value_clause += " (framework agreements left out)"
-    buyers = int(supplier.get("buyers") or 0)
-    buyer_clause = f"with {buyers:,} public {'body' if buyers == 1 else 'bodies'}" if buyers else None
-    return clauses_to_sentence([lead, value_clause, buyer_clause])
+    # Short enough to fit the 140-character cap with two nine-digit sums
+    # (Sopharma Trading's did not, and the cap dropped every clause but the
+    # lead); the card says framework agreements are left out.
+    value_clause = f"published values {' and '.join(totals)}" if totals else None
+    return clauses_to_sentence([lead, value_clause])
 
 
 # ---------------------------------------------------------------------------
