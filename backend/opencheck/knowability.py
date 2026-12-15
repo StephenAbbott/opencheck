@@ -202,6 +202,42 @@ class CompanyRegister(BaseModel):
     discrepancy_route: str | None = None
 
 
+class TrustRegister(BaseModel):
+    """A register of the beneficial owners of express trusts and other legal
+    arrangements (FATF R.25), where it is kept apart from the company BO
+    register (Nigeria's NFIU portal, Dec 2026). Where the BO register itself
+    covers trusts, ``bo_register.covers`` says ``trusts_arrangements`` and
+    this stays empty. Recorded, not yet put into the sentence."""
+
+    name: str | None = None
+    url: str | None = None
+    held_by: Literal[
+        "fiu",
+        "tax_authority",
+        "company_registry",
+        "financial_supervisor",
+        "central_bank",
+        "court_or_master",
+        "other_agency",
+    ] | None = None
+    #: The same ladder as ``bo_register.access``; set only on a primary source.
+    access: AccessStatus | None = None
+    access_since: date | None = None
+    covers: list[str] = Field(default_factory=list)
+    legal_basis: str | None = None
+    note: str | None = None
+
+    @field_validator("url")
+    @classmethod
+    def _url_shape(cls, v: str | None) -> str | None:
+        if v is None:
+            return None
+        v = v.strip()
+        if v and not v.startswith(("http://", "https://")):
+            raise ValueError(f"url must be http(s): {v!r}")
+        return v or None
+
+
 class FatfAssessment(BaseModel):
     body: str | None = None
     onsite: date | None = None
@@ -216,6 +252,7 @@ class Jurisdiction(BaseModel):
     groups: list[str] = Field(default_factory=list)
     bo_register: BoRegister = Field(default_factory=BoRegister)
     company_register: CompanyRegister = Field(default_factory=CompanyRegister)
+    trust_register: TrustRegister = Field(default_factory=TrustRegister)
     fatf: FatfAssessment = Field(default_factory=FatfAssessment)
     opencheck_source_note: str | None = Field(
         default=None,
@@ -669,6 +706,7 @@ def statement_for(code: str | None, today: date | None = None) -> KnowabilitySta
             "amlr_alignment_watch": r.amlr_alignment_watch,
             "pending_changes": r.pending_changes,
             "company_register": j.company_register.model_dump(),
+            "trust_register": j.trust_register.model_dump(mode="json"),
             "fatf": {
                 "body": j.fatf.body,
                 "onsite": j.fatf.onsite.isoformat() if j.fatf.onsite else None,

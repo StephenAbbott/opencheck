@@ -708,3 +708,46 @@ def test_a_sentence_that_opens_with_the_name_is_capitalised() -> None:
     )
     (sentence,) = know._access_sentences(rung, date(2026, 12, 2))
     assert sentence.startswith("The Bahamas keeps no central register")
+
+
+# ----------------------------------------------------------------------
+# Trust registers (the NFIU trust register ticket, 15 Dec 2026)
+# ----------------------------------------------------------------------
+def test_sync_maps_the_trust_register_columns() -> None:
+    import sys
+
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+    import sync_jurisdictions as sync
+
+    row = {prop: None for prop in sync._COLUMNS}
+    row.update(
+        {
+            "Country": "Nigeria",
+            "ISO code": "NG",
+            "Trust register name": "Trust Registration Portal",
+            "Trust register URL": "https://apps.nfiu.gov.ng/boi/login",
+            "Trust register held by": "fiu",
+            "Trust register access since": "2026-11-01",
+            "Trust register covers": '["express_trusts", "other_legal_arrangements"]',
+        }
+    )
+    t = sync.transform([row])[0]["trust_register"]
+    assert t["name"] == "Trust Registration Portal"
+    assert t["held_by"] == "fiu"
+    assert t["access_since"] == "2026-11-01"
+    assert t["covers"] == ["express_trusts", "other_legal_arrangements"]
+
+
+def test_every_row_carries_a_trust_register_block_and_nigeria_names_the_nfiu() -> None:
+    raw = json.loads(
+        (Path(__file__).resolve().parents[1] / "opencheck" / "data" / "jurisdictions.json").read_text()
+    )
+    assert all("trust_register" in r for r in raw["jurisdictions"])
+    ng = _kn.JURISDICTIONS["NG"].trust_register
+    assert ng.held_by == "fiu"
+    assert ng.url == "https://apps.nfiu.gov.ng/boi/login"
+    # Access is set only on a primary source that states it; the NFIU's does not.
+    assert ng.access is None
+    for j in _kn.JURISDICTIONS.values():
+        if j.trust_register.access is not None:
+            assert j.trust_register.access in ACCESS_STATUSES, j.code

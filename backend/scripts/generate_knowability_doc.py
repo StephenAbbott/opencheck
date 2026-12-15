@@ -132,6 +132,18 @@ def render() -> str:
                 f"| Company register | {_md_escape(c.name)}{' — ' + c.url if c.url else ''}; "
                 f"public: {c.public or '—'}; publishes: {_md_escape(', '.join(c.publishes))} |"
             )
+        t = j.trust_register
+        if t.name or t.url or t.access:
+            out.append(
+                f"| Trust register | {_md_escape(t.name)}{' — ' + t.url if t.url else ''}; "
+                f"held by: {t.held_by or '—'}; access: {('`' + t.access + '`') if t.access else '*not recorded*'}"
+                f"{' since ' + str(t.access_since) if t.access_since else ''}; "
+                f"covers: {_md_escape(', '.join(t.covers))} |"
+            )
+            if t.legal_basis:
+                out.append(f"| Trust register legal basis | {_md_escape(t.legal_basis)} |")
+            if t.note:
+                out.append(f"| Trust register note | {_md_escape(t.note)} |")
         f = j.fatf
         if f.body or f.onsite or f.plenary:
             out.append(
