@@ -280,20 +280,20 @@ CREDENTIALS: tuple[Credential, ...] = (
         "Estonian e-Business Register (RIK) open-data contract: SOAP "
         "credentials for the History tab and ended holdings. Optional: the "
         "lookup reads RIK's open-data files without them.",
-        "https://www.rik.ee/en/e-business-register",
+        "https://www.rik.ee/en/e-business-register/contract-information",
         optional=True,
     ),
     Credential(
         "ARIREGISTER_PASSWORD", ("ariregister",), "contract",
         "The password of that RIK contract.",
-        "https://www.rik.ee/en/e-business-register",
+        "https://www.rik.ee/en/e-business-register/contract-information",
         optional=True,
     ),
     Credential(
         "ARIREGISTER_REST_API_KEY", ("ariregister",), "contract",
         "RIK REST API key, created by the same contract partner: deleted "
         "companies and a legal person's former holdings. Optional.",
-        "https://www.rik.ee/en/e-business-register",
+        "https://abiinfo.rik.ee/en/e-business-register-queries/xml-service-api/adding-api-keys-rest-services",
         optional=True,
     ),
     # --- Paid, or free only for some users -----------------------------------
