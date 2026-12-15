@@ -39,5 +39,16 @@ jobs:
           uv export --frozen --no-dev --extra ftm --no-hashes --no-emit-project \
             | grep -v '@ git+' > "$RUNNER_TEMP/requirements.txt"
           wc -l "$RUNNER_TEMP/requirements.txt"
+      # Ignored advisories, each with no fixed release to move to. Remove the
+      # line once a fix ships (`uv lock --upgrade-package <name>`).
+      # - orjson (transitive, via followthemoney and rigour; OpenCheck never
+      #   imports it): PYSEC-2026-4403 / -4405 / -4406, published 8-10 Dec
+      #   2026, affect every release to 3.13.0, the latest on 15 Dec 2026.
+      #   Stephen chose to ignore them until a fix ships (15 Dec 2026).
       - name: pip-audit
-        run: uvx pip-audit --requirement "$RUNNER_TEMP/requirements.txt" --no-deps --disable-pip --progress-spinner off
+        run: >-
+          uvx pip-audit --requirement "$RUNNER_TEMP/requirements.txt" --no-deps
+          --disable-pip --progress-spinner off
+          --ignore-vuln PYSEC-2026-4403
+          --ignore-vuln PYSEC-2026-4405
+          --ignore-vuln PYSEC-2026-4406

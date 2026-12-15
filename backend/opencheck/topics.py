@@ -59,6 +59,7 @@ TOPIC_LABEL: dict[str, str] = {
     "sanction.counter": "counter-sanctions listing",
     # Export controls and trade restrictions.
     "export.control": "export control listing",
+    "export.control.control": "owned or controlled by an export-controlled party",
     "export.control.linked": "linked to an export control listing",
     "export.risk": "trade risk",
     # Investment restrictions.

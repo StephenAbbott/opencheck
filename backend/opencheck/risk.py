@@ -859,11 +859,21 @@ _DEBARMENT_TOPICS = {"debarment"}
 #                               record is not itself restricted.
 #   * "export.risk"           — flagged for trade-diversion / trade risk
 #                               (softer than a listing).
+#   * "export.control.control" — "Export control affiliate": owned or
+#                               controlled by an export-controlled party, the
+#                               export-control analogue of "sanction.control"
+#                               (cf. BIS's 50% Affiliates Rule). Reached the
+#                               published target_topics unannounced (found by
+#                               the live-smoke canary, 15 Dec 2026). Filed
+#                               under LINKED for now — the class the unknown-
+#                               topic fallback already gave it, so no signal
+#                               changes — pending a decision on whether it
+#                               earns its own signal, as sanction.control did.
 # ``export.control.linked``.startswith(``export.control``) is True, so
 # classification uses exact set membership first — a bare prefix test would
 # misfile the linked topic as control.
 _CONTROL_EXPORT_TOPICS = frozenset({"export.control"})
-_LINKED_EXPORT_TOPICS = frozenset({"export.control.linked"})
+_LINKED_EXPORT_TOPICS = frozenset({"export.control.linked", "export.control.control"})
 _RISK_EXPORT_TOPICS = frozenset({"export.risk"})
 _KNOWN_EXPORT_TOPICS = (
     _CONTROL_EXPORT_TOPICS | _LINKED_EXPORT_TOPICS | _RISK_EXPORT_TOPICS
