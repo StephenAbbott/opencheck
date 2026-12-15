@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 748** — Bulgarian public contracts from the Public Procurement Agency's CAIS EOP open data now appear for any company with a Bulgarian ЕИК, back to 2020.
+**Latest: Phase 749** — Namibia's knowability row was filled from the 2023 Companies, Close Corporations and Financial Intelligence amendments, as set out in IPPR's December 2026 report "Restricted Access".
 
 → [Full development history](docs/status.md)
 
