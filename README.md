@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 756** — The Institutional shareholders section says why a security has no percentage of shares outstanding (an ADR, more than one class of shares, no SEC CIK, no shares-outstanding figure, or one out of date) instead of leaving a bare dash.
+**Latest: Phase 757** — The knowability table gained trust register columns, and Nigeria's row names the NFIU's Trust Registration Portal for express trusts and other legal arrangements, launched in November 2026.
 
 → [Full development history](docs/status.md)
 
