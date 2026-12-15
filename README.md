@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 757** — The knowability table gained trust register columns, and Nigeria's row names the NFIU's Trust Registration Portal for express trusts and other legal arrangements, launched in November 2026.
+**Latest: Phase 758** — The three Estonian e-Business Register credentials on the API keys page link to RIK pages that exist again.
 
 → [Full development history](docs/status.md)
 
