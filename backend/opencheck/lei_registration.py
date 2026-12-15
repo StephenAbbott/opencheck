@@ -120,6 +120,11 @@ def from_gleif_record(record: dict[str, Any] | None) -> dict[str, Any] | None:
         "source_id": "gleif",
     }
     out["sentence"] = sentence(out)
+    # GLEIF data quality checks (the conformity flag and corroboration level
+    # on the same record): describe the LEI record, never the company.
+    from . import gleif_data_quality as _dq
+
+    out["data_quality"] = _dq.from_gleif_record(record)
     return out
 
 

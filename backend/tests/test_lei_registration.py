@@ -136,7 +136,11 @@ def test_the_mirror_record_carries_the_same_block() -> None:
         legal_form=None, city="Washington", region="US-DC", country="US",
         first_registered="2016-10-21T01:57:00Z", last_updated="2026-04-08T20:16:13Z",
         successor_lei=None, direct_parent_lei=None, ultimate_parent_lei=None,
-        detail={"nextRenewalDate": "2017-10-19T17:57:00Z", "managingLou": "5493001KJTIIGC8Y1R12"},
+        detail={
+            "nextRenewalDate": "2017-10-19T17:57:00Z", "managingLou": "5493001KJTIIGC8Y1R12",
+            # The GLEIF data quality checks read this too (Dec 2026).
+            "corroborationLevel": "FULLY_CORROBORATED",
+        },
     )
     assert lr.from_gleif_record(gleif_record_from_row(row)) == lr.from_gleif_record(AFPC_RECORD)
 
