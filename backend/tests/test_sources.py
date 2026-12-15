@@ -143,6 +143,9 @@ _IDENTIFIER_KEYED = {
     # compras_gov_br: reached from the CNPJ GLEIF files; awards are not
     # name-searchable here.
     "compras_gov_br",
+    # seao_quebec: reached from the NEQ GLEIF files; awards are not
+    # name-searchable here.
+    "seao_quebec",
     # dgcp_dominican: reached from the RNC or Registro Mercantil number GLEIF
     # files; contracts are not name-searchable here.
     "dgcp_dominican",

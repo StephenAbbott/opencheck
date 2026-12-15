@@ -239,6 +239,14 @@ function sourceEntityUrl(sourceId: string, hit: SourceHit): string | null {
     case "compras_gov_br":
       // No per-award page has a confirmed address (decision G): the portal.
       return (raw.link as string | undefined) || "https://www.gov.br/compras/pt-br";
+    case "seao_quebec": {
+      const awards = raw.awards as { url?: string }[] | undefined;
+      return (
+        awards?.find((a) => a.url)?.url ||
+        (raw.link as string | undefined) ||
+        "https://seao.gouv.qc.ca/"
+      );
+    }
     default:
       return null;
   }
@@ -1925,6 +1933,126 @@ export function ComprasGovBrAwardsList({ hit }: { hit: SourceHit }) {
 }
 
 /**
+ * SeaoQuebecAwardsList — Québec public contracts (seao_quebec source), the
+ * Compras.gov.br card's counterpart.
+ *
+ * Lists the company's latest and largest awards, newest first, each linked
+ * to its SEAO notice, with buyer (municipal or provincial), published value,
+ * procurement method and any contract amendments. Values are award values,
+ * never money paid, and the totals are OpenCheck's sum. Amendments are
+ * counted, never valued: the data gives no amount for them.
+ */
+export function SeaoQuebecAwardsList({ hit }: { hit: SourceHit }) {
+  const [expanded, setExpanded] = useState(false);
+  const listId = useId();
+  if (hit.source_id !== "seao_quebec") return null;
+  const raw = hit.raw as Record<string, unknown> | undefined;
+  const awards = (raw?.awards ?? []) as {
+    key: string;
+    url?: string;
+    awarded?: string | null;
+    buyer?: string;
+    buyer_kind?: string;
+    title?: string;
+    value_cad?: number | null;
+    method?: string;
+    category?: string;
+    amendments?: number;
+    other_suppliers?: number;
+  }[];
+  if (!awards.length) return null;
+  const supplier = (raw?.supplier ?? {}) as {
+    awards?: number;
+    value_cad?: number;
+    first_date?: string | null;
+    no_value?: number;
+    amended?: number;
+  };
+  const link = String(
+    raw?.link ||
+      "https://www.donneesquebec.ca/recherche/dataset/systeme-electronique-dappel-doffres-seao",
+  );
+  const shown = expanded ? awards : awards.slice(0, 5);
+
+  return (
+    <RowList
+      controls={listId}
+      total={awards.length}
+      expanded={expanded}
+      onToggle={() => setExpanded((v) => !v)}
+      moreLabel="award"
+      items={shown.map((a) => ({
+        key: a.key,
+        title: a.url ? (
+          <a
+            href={a.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-oo-blue hover:underline underline-offset-2"
+          >
+            {a.title || "SEAO notice"}
+            <span className="sr-only"> (opens in new tab)</span>
+          </a>
+        ) : (
+          <span>{a.title || "SEAO notice"}</span>
+        ),
+        meta: (
+          <span className="inline-flex flex-wrap items-baseline gap-x-2 gap-y-1">
+            {[
+              a.buyer
+                ? `${a.buyer}${a.buyer_kind ? ` (${a.buyer_kind.toLowerCase()})` : ""}`
+                : "",
+              a.value_cad != null ? `CAD ${Number(a.value_cad).toLocaleString()}` : "no value published",
+              a.awarded ? `awarded ${a.awarded}` : "",
+              a.method,
+              a.category,
+              a.amendments
+                ? `${a.amendments} amendment${a.amendments === 1 ? "" : "s"}`
+                : "",
+              a.other_suppliers ? "shared with another company" : "",
+            ]
+              .filter(Boolean)
+              .join(" · ")}
+            <Chip tone="ok" size="sm">award</Chip>
+          </span>
+        ),
+      }))}
+      footnote={
+        <>
+          The latest and largest awards in the{" "}
+          <a
+            href={link}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-oo-blue hover:underline underline-offset-2"
+          >
+            SEAO open data
+            <span className="sr-only"> (opens in new tab)</span>
+          </a>
+          {supplier.awards ? (
+            <>
+              {" "}— of {supplier.awards.toLocaleString()} awards since{" "}
+              {(supplier.first_date || "").slice(0, 4) || "2004"}, with published
+              values totalling CAD {(supplier.value_cad ?? 0).toLocaleString()}{" "}
+              (OpenCheck&apos;s sum)
+            </>
+          ) : null}
+          . These are award values, not money paid; cancelled awards are left
+          out. Buyers include departments, agencies, the education and health
+          networks and municipalities.
+          {supplier.amended
+            ? ` ${supplier.amended.toLocaleString()} contract${supplier.amended === 1 ? " was" : "s were"} amended (supplementary spending, published with no amount).`
+            : ""}
+          {supplier.no_value
+            ? ` ${supplier.no_value.toLocaleString()} award${supplier.no_value === 1 ? " was" : "s were"} published with no value.`
+            : ""}
+        </>
+      }
+    />
+  );
+}
+
+/**
  * The finding line. Lives here rather than inline so the fallback chain is
  * testable — see `lib/sourceFinding.ts`, which is where the reasoning is.
  */
@@ -2191,6 +2319,7 @@ function HitRow({
       <MTenderAwardsList hit={hit} />
       <ProzorroContractsList hit={hit} />
       <ComprasGovBrAwardsList hit={hit} />
+      <SeaoQuebecAwardsList hit={hit} />
       <FindTenderAwardsList hit={hit} />
       {/* Risk findings only (Phase 245). A structural observation — "No
           parent in GLEIF (exempt)" — is what the row's own sentence above

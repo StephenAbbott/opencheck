@@ -1516,6 +1516,29 @@ PROBES: dict[str, SourceProbe] = {
             "it before the sweep."
         ),
     ),
+    "seao_quebec": _p(
+        tier="index",
+        subject="Hydro-Québec (NEQ 8811141181)",
+        # The lookup's entry point with the anchor's real pair: GLEIF files
+        # Hydro-Québec's NEQ under the REQ (RA000081).
+        method="fetch_by_identifiers",
+        args=("6THEVG93PYJH84S4D167", "8811141181", "RA000081"),
+        kwargs={"legal_name": "HYDRO-QUÉBEC"},
+        expect_fields=("supplier", "buyers", "awards"),
+        requires_files=("seao_quebec.sqlite",),
+        expect_liveness=frozenset({"snapshot"}),
+        # Rebuilt monthly from a monthly retrieval: 75 days means a missed run.
+        snapshot_max_age_days=75,
+        anchor_lei="6THEVG93PYJH84S4D167",
+        bods_mapper="map_seao_quebec",
+        notes=(
+            "A supplier to about 70 Québec public bodies, mostly "
+            "municipalities (about 300 awards since 2017). The index is the "
+            "seao-quebec-index release asset, rebuilt monthly by "
+            "refresh-seao-quebec-index.yml; warm_bulk_stores.py downloads it "
+            "before the sweep."
+        ),
+    ),
     "mtender_moldova": _p(
         tier="index",
         subject="Kaufland S.R.L. (Moldova, IDNO 1016600004811)",

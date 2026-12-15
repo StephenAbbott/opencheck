@@ -673,7 +673,9 @@ from .mappers.australia import (  # noqa: F401  (re-exported; the ASIC companies
 )
 from .mappers.quebec import (  # noqa: F401  (re-exported; the Quebec REQ wiring)
     _req_day,
+    _seao_cad,
     map_req_quebec,
+    map_seao_quebec,
     req_change_sentence,
     req_entity_details,
     req_related_sentence,

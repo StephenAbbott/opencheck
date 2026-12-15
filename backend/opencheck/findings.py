@@ -1122,6 +1122,44 @@ def finding_compras_gov_br(bundle: dict[str, Any]) -> str | None:
 
 
 # ---------------------------------------------------------------------------
+# seao_quebec (SEAO — Québec public contracts)
+# ---------------------------------------------------------------------------
+
+
+def finding_seao_quebec(bundle: dict[str, Any]) -> str | None:
+    """How many Québec public contracts this company won, from how many buyers.
+
+    The value is the published award values summed by OpenCheck and printed
+    in full (rule 5), said as a sum of award values, never as what was paid.
+    Buyers are departments, agencies, the education and health networks and
+    municipalities, so they are "Québec public bodies", never "the
+    government". Awards are activity, never ownership or risk. A company with
+    no awards has no card.
+    """
+    if not bundle or bundle.get("is_stub") or bundle.get("not_found"):
+        return None
+    supplier = bundle.get("supplier")
+    if not isinstance(supplier, dict):
+        return None
+    n = int(supplier.get("awards") or 0)
+    if not n:
+        return None
+    value = int(supplier.get("value_cad") or 0)
+    buyers = int(supplier.get("buyers") or 0)
+    first = str(supplier.get("first_date") or "")[:4]
+    last = str(supplier.get("last_date") or "")[:4]
+    span = f" {first}–{last}" if first and last and first != last else (f" {last}" if last else "")
+    lead = (
+        f"Québec public contracts{span}: "
+        f"{n:,} {'award' if n == 1 else 'awards'}, published values totalling CAD {value:,}"
+    )
+    buyer_clause = (
+        f"from {buyers:,} public {'body' if buyers == 1 else 'bodies'}" if buyers else None
+    )
+    return clauses_to_sentence([lead, buyer_clause])
+
+
+# ---------------------------------------------------------------------------
 # dgcp_dominican (DGCP — Dominican Republic public procurement)
 # ---------------------------------------------------------------------------
 
