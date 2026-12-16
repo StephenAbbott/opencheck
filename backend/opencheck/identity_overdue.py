@@ -176,6 +176,12 @@ def overdue_roles(raw: dict[str, Any], bods: list[dict[str, Any]]) -> list[dict[
         details = stmt.get("recordDetails") or {}
         if details.get("subject") != subject:
             continue
+        # A role that has ended is never overdue, whatever it carries. The
+        # mapper already writes nothing for a resigned officer or a ceased
+        # PSC; this is the same rule held a second time, here, so a closed
+        # relationship can never reach the signal (Stephen, 16 Dec 2026).
+        if _ended(stmt):
+            continue
         due_on = next(
             (
                 due
@@ -210,19 +216,48 @@ def overdue_roles(raw: dict[str, Any], bods: list[dict[str, Any]]) -> list[dict[
     return roles
 
 
-def _count(n: int, one: str, many: str) -> str:
-    return f"{n} {one if n == 1 else many}"
+def _ended(relationship: dict[str, Any]) -> bool:
+    """A closed relationship, or one whose every interest carries an end date."""
+    if relationship.get("recordStatus") == "closed":
+        return True
+    interests = [
+        i
+        for i in (relationship.get("recordDetails") or {}).get("interests") or []
+        if isinstance(i, dict)
+    ]
+    return bool(interests) and all(i.get("endDate") for i in interests)
+
+
+#: How many people a summary names before it says "and N more".
+_NAMED = 3
+
+
+def _names(roles: list[dict[str, Any]]) -> str:
+    names = [r["name"] for r in roles]
+    shown = names[:_NAMED]
+    if len(names) > _NAMED:
+        shown.append(f"{len(names) - _NAMED} more")
+    return ", ".join(shown)
+
+
+def _count(n: int, one: str, many: str, roles: list[dict[str, Any]]) -> str:
+    return f"{n} {one if n == 1 else many} ({_names(roles)})"
 
 
 def summary(roles: list[dict[str, Any]], early: dict[str, Any] | None) -> str:
-    officers = sum(1 for r in roles if r["role"] == ROLE_OFFICER)
-    pscs = len(roles) - officers
+    officers = [r for r in roles if r["role"] == ROLE_OFFICER]
+    pscs = [r for r in roles if r["role"] == ROLE_PSC]
     parts = []
     if officers:
-        parts.append(_count(officers, "officer", "officers"))
+        parts.append(_count(len(officers), "current officer", "current officers", officers))
     if pscs:
         parts.append(
-            _count(pscs, "person with significant control", "people with significant control")
+            _count(
+                len(pscs),
+                "current person with significant control",
+                "current people with significant control",
+                pscs,
+            )
         )
     earliest = _date(roles[0]["due_on"])
     assert earliest is not None
