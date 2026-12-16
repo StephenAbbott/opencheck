@@ -1,20 +1,38 @@
 ---
-type: "Data Source"
-title: "Corporations Canada \u2014 ISED federal register"
-description: "Federal Canadian company data from Corporations Canada (Innovation, Science and Economic Development Canada), covering companies incorporated under federal statutes including the Canada Business Corporations Act: a daily index of the Federal Corporations open data (every corporation, dissolved ones included, with its status, governing Act and registered office), and the ISED API for each lookup's dated activities and current directors."
-resource: "https://ised-isde.canada.ca/site/corporations-canada/en"
-tags: ["cdd", "national-register", "OGL-Canada-2.0", "commercial-yes"]
-timestamp: "2026-12-04"
-source_id: "corporations_canada"
-license: "OGL-Canada-2.0"
-commercial_use: "yes"
-category: "cdd"
+type: Data Source
+title: Corporations Canada — ISED federal register
+description: 'Federal Canadian company data from Corporations Canada (Innovation, Science and Economic Development Canada), covering companies incorporated under federal statutes including the Canada Business Corporations Act: a daily index of the Federal Corporations open data (every corporation, dissolved ones included, with its status, governing Act and registered office), and the ISED API for each lookup''s dated activities and current directors.'
+resource: https://ised-isde.canada.ca/site/corporations-canada/en
+tags: [cdd, national-register, OGL-Canada-2.0, commercial-yes]
+status: stable
+generated:
+  by: process:generate_okf
+  at: 2026-12-01T11:47:52Z
+verified:
+- by: process:source-health-sweep
+  at: 2026-12-15T04:03:52Z
+sources:
+- id: register
+  resource: https://ised-isde.canada.ca/site/corporations-canada/en
+  title: Corporations Canada — ISED federal register
+- id: adapter
+  resource: https://github.com/StephenAbbott/opencheck/blob/main/backend/opencheck/sources/corporations_canada.py
+  title: OpenCheck corporations_canada adapter
+  author: team:opencheck
+  last_modified: 2026-12-01T11:47:52Z
+- id: licence-matrix
+  resource: /licensing/matrix.md
+  title: OpenCheck licensing compatibility matrix
+source_id: corporations_canada
+license: OGL-Canada-2.0
+commercial_use: 'yes'
+category: cdd
 national_register: true
 ---
 
 # Overview
 
-Federal Canadian company data from Corporations Canada (Innovation, Science and Economic Development Canada), covering companies incorporated under federal statutes including the Canada Business Corporations Act: a daily index of the Federal Corporations open data (every corporation, dissolved ones included, with its status, governing Act and registered office), and the ISED API for each lookup's dated activities and current directors. Official national company / beneficial ownership register.
+Federal Canadian company data from Corporations Canada (Innovation, Science and Economic Development Canada), covering companies incorporated under federal statutes including the Canada Business Corporations Act: a daily index of the Federal Corporations open data (every corporation, dissolved ones included, with its status, governing Act and registered office), and the ISED API for each lookup's dated activities and current directors. Official national company / beneficial ownership register.[^register]
 
 - **Source id:** `corporations_canada`
 - **Category:** cdd (customer due diligence / compliance)
@@ -30,15 +48,15 @@ Federal Canadian company data from Corporations Canada (Innovation, Science and 
 - **Attribution line:** Contains information licensed under the Open Government Licence – Canada. Source: Corporations Canada, Innovation, Science and Economic Development Canada.
 - Commercial use permitted with attribution.
 
-See the [licensing compatibility matrix](/licensing/matrix.md) for how this licence combines with others at export time.
+See the [licensing compatibility matrix](/licensing/matrix.md) for how this licence combines with others at export time.[^licence-matrix]
 
 # BODS mapping
 
 Records from this source are mapped to [Beneficial Ownership Data Standard (BODS) v0.4](/standards/bods.md)
-statements by OpenCheck's mapper (`opencheck.bods.map_corporations_canada`). Cross-source
+statements by OpenCheck's mapper (`opencheck.bods.map_corporations_canada`).[^adapter] Cross-source
 identifiers (LEI, national company numbers, Wikidata QIDs) are used to reconcile
 this source with others.
 
-# Citations
-
-- https://ised-isde.canada.ca/site/corporations-canada/en
+[^register]: Corporations Canada — ISED federal register
+[^adapter]: OpenCheck corporations_canada adapter
+[^licence-matrix]: OpenCheck licensing compatibility matrix

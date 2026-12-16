@@ -252,6 +252,9 @@ def llms_txt(frontend: str, api: str) -> str:
         f"{base}/api#limits",
         f"- [Company reference pages]({base}/browse): one page per LEI, from the GLEIF Golden Copy",
         "- [Source code](https://github.com/StephenAbbott/opencheck)",
+        "- [Knowledge bundle](https://github.com/StephenAbbott/opencheck/tree/main/okf): "
+        "Open Knowledge Format (OKF) v0.2, one Markdown concept per data source, API "
+        "endpoint and standard, each with its sources, licence and last change",
         f"- Every page above as Markdown: add `.md` to its address ({base}/about.md, "
         f"{base}/index.md for the home page), or send `Accept: text/markdown`; "
         f"all of them in one file at {base}/llms-full.txt",

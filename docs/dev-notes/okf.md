@@ -4,12 +4,14 @@
 
 ## Open Knowledge Format (OKF) bundle — `okf/`
 
-OpenCheck ships an **[OKF v0.1](https://github.com/GoogleCloudPlatform/knowledge-catalog/blob/main/okf/SPEC.md)
+OpenCheck ships an **[OKF v0.2](https://github.com/GoogleCloudPlatform/knowledge-catalog/blob/main/okf/SPEC.md)
 knowledge bundle** at `okf/` — a directory of markdown files with YAML
 frontmatter that lets humans and AI agents understand the project, its data
 sources, the BODS/LEI standards, and the API. OKF is "metadata as code": every
 concept has a required `type` field, cross-links are plain markdown links, and
-`index.md` / `log.md` are reserved filenames (see the spec §3–§9).
+`index.md` / `log.md` are reserved filenames (see the spec §3–§9). Since the
+OKF v0.2 ticket (16 Dec 2026) every concept also says where it came from, in
+the v0.2 fields: see "The v0.2 fields" below.
 
 Structure: `overview.md`, `architecture.md`, `glossary.md` (project);
 `standards/` (BODS v0.4, LEI/GLEIF anchoring); `api/` (one concept per
@@ -28,8 +30,8 @@ endpoint); `sources/` (one **Data Source** concept per registered adapter);
 
 - `generate_okf.py` — the "enrichment agent". Regenerates the auto concepts from
   the registry. `--check` validates OKF conformance **and** that the generated
-  concepts are in sync with the registry (timestamp lines are ignored in the
-  drift comparison). Run it (without `--check`) and commit after adding/changing
+  concepts are in sync with the registry (the dated lines, `at:` and
+  `last_modified:`, are ignored in the drift comparison). Run it (without `--check`) and commit after adding/changing
   a source.
 - `generate_okf_viz.py` — renders the whole bundle to a self-contained
   `okf/viz.html` (Cytoscape graph + rendered markdown; CDN-loaded, no backend).
@@ -38,5 +40,73 @@ endpoint); `sources/` (one **Data Source** concept per registered adapter);
 **CI:** `.github/workflows/vendored-enum-drift.yml` has an `okf` job that installs
 the backend and runs `generate_okf.py --check`, so a stale bundle (e.g. a new
 source not regenerated) fails the build — alongside the vendored-enum drift jobs.
+
+### The v0.2 fields (the OKF v0.2 ticket, 16 Dec 2026)
+
+Why now: Databricks' Unity Ontology lists OKF among its import formats (not
+live on 16 Dec 2026), and a catalogue that imports a concept reads these fields
+to decide how far to trust it. The full plan, with the phases not yet done, is
+on the Notion ticket "Update OKF bundles to v0.2".
+
+- **`opencheck/okf.py` is the one reader.** The generator, the viewer and
+  `tests/test_okf.py` all parse a concept with `okf.parse_concept` (a real
+  YAML parse). The viewer's old line-splitting parser would have read a nested
+  `sources:` block as keys called `- id` without failing.
+- **Every concept carries** `status`, `generated: {by, at}` and, where it has
+  them, `sources`. `timestamp:` and a `# Citations` section are v0.1 and the
+  check refuses both. A generated concept is written by `process:generate_okf`;
+  a hand-written one by `human:StephenAbbott`, and its `at` is edited by hand
+  when its content changes.
+- **A generated concept cites every source it lists.** `sources` ids
+  (`register`, `adapter`, `licence`, `licence-matrix`) are footnote labels in
+  the body, so a reader can tell the register's own page from OpenCheck's
+  reading of it. The check refuses a footnote with no `sources` id, one with no
+  definition, and a definition never cited; code spans are skipped first, so a
+  `[^A-Z]` in a regex is not a citation. A hand-written concept may list a
+  source without a footnote.
+- **Dates come from git, never from today.** `generated.at` and the adapter's
+  `last_modified` are the last commit to the adapter module, so a run rewrites
+  only the concepts whose code changed. CI checks out one commit, where every
+  file's last commit reads as that commit; the generator detects a shallow
+  clone and keeps the committed date, and the drift check ignores the dated
+  lines. Regenerate in a full clone.
+- **`verified` is written from two committed records and nothing else**
+  (`generate_okf.trust_fields`; `tests/test_okf.py` compares every concept
+  with them). Stamping every concept would give all of them the top tier for
+  free, which tells a consumer nothing.
+  - *A person's review* — `opencheck/data/okf_reviews.json`, written only by
+    `scripts/okf_review.py --confirm`. Gives `human-reviewed` and a
+    `stale_after` one `review_interval_months` (12) later, derived from the
+    stored review date. The process is `docs/okf-review.md`. Hand-written
+    concepts take the same keys: `generate()` rewrites their frontmatter trust
+    keys and nothing else, and the drift check covers them.
+  - *The weekly source-health sweep* —
+    `opencheck/data/okf_machine_checks.json`, written by
+    `scripts/record_okf_checks.py` from the sweep's published report in
+    `.github/workflows/okf-machine-checks.yml` (Mondays, commits to `main`).
+    Gives `machine-confirmed` on a source whose latest sweep status is not
+    `fail`; `degraded` and `skipped` neither confirm nor contradict an earlier
+    pass. The sweep was chosen over the five-source live-smoke tier the plan
+    named because it already reads every registered source through its
+    adapter and asserts shape and provenance.
+- **An adapter outside the registry still has a concept**
+  (`generate_okf.UNREGISTERED`, held equal to `_DELIBERATELY_UNREGISTERED` in
+  `tests/test_sources.py` by a test): `status: draft` for one that needs an
+  operator's local files, `deprecated` for one that can no longer be enabled,
+  with a `# Status` section saying why and `registered: false`. A new
+  deliberately unregistered adapter needs an entry there.
+- **Left out on purpose:** `usage_count` (it means how often the source's own
+  page was used, not how often OpenCheck called it), `last_modified` on
+  external pages (not tracked), and `live_available` in any form (it depends
+  on which API keys are set). `stale_after` comes only from a stored review
+  date, never from today.
+- **`stale_after` never fails the build.** `--check` prints a concept past its
+  date and exits 0: a date going by must not break a push that changed nothing.
+- **Actors.** The spec (§7) names `<producer>/<version>`, `human:<id>` and
+  `process:<id>`; its own sample bundles also use `team:<slug>` for a source's
+  `author`, which is what `team:opencheck`, `team:gleif` and
+  `team:open-ownership` follow. Trust tiers key off `human:` only.
+- **Found from the site:** `/llms.txt` and the home page's Markdown link the
+  bundle on GitHub.
 
 ---

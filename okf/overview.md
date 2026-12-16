@@ -1,10 +1,22 @@
 ---
 type: Project
 title: OpenCheck
-description: An open beneficial ownership and corporate-data aggregator that queries ~30 sources in parallel and synthesises a single Beneficial Ownership Data Standard (BODS) v0.4 view of a company and its owners.
+description: An open beneficial ownership and corporate-data aggregator that queries national registers and other open sources in parallel and synthesises a single Beneficial Ownership Data Standard (BODS) v0.4 view of a company and its owners.
 resource: https://github.com/StephenAbbott/opencheck
 tags: [beneficial-ownership, BODS, due-diligence, open-data, corporate-transparency]
-timestamp: 2026-06-14
+status: stable
+generated:
+  by: human:StephenAbbott
+  at: 2026-06-14T00:00:00Z
+sources:
+- id: repository
+  resource: https://github.com/StephenAbbott/opencheck
+  title: OpenCheck source repository
+  author: team:opencheck
+- id: bods-standard
+  resource: https://standard.openownership.org/en/0.4.0/
+  title: Beneficial Ownership Data Standard v0.4
+  author: team:open-ownership
 ---
 
 # What OpenCheck is
@@ -52,8 +64,3 @@ of every datum preserved.
 - **[bods-mapper](https://github.com/StephenAbbott/bods-mapper)** — the shared
   Companies House PSC → BODS v0.4 mapping core, used by both OpenCheck and BODS
   stream so they cannot drift.
-
-# Citations
-
-- https://github.com/StephenAbbott/opencheck
-- https://standard.openownership.org/en/0.4.0/

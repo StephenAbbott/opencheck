@@ -1,20 +1,41 @@
 ---
-type: "Data Source"
-title: "Mongolia \u2014 General Authority for State Registration"
-description: "Mongolia's legal-entity register from the General Authority for State Registration (\u0423\u043b\u0441\u044b\u043d \u0431\u04af\u0440\u0442\u0433\u044d\u043b\u0438\u0439\u043d \u0435\u0440\u04e9\u043d\u0445\u0438\u0439 \u0433\u0430\u0437\u0430\u0440): company identity and status, ultimate owners (\u044d\u0446\u0441\u0438\u0439\u043d \u04e9\u043c\u0447\u043b\u04e9\u0433\u0447), founders, shareholders and officers, read live by register number."
-resource: "https://opendata.burtgel.gov.mn/"
-tags: ["cdd", "national-register", "CC-BY-4.0", "commercial-yes"]
-timestamp: "2026-12-10"
-source_id: "burtgel_mongolia"
-license: "CC-BY-4.0"
-commercial_use: "yes"
-category: "cdd"
+type: Data Source
+title: Mongolia — General Authority for State Registration
+description: 'Mongolia''s legal-entity register from the General Authority for State Registration (Улсын бүртгэлийн ерөнхий газар): company identity and status, ultimate owners (эцсийн өмчлөгч), founders, shareholders and officers, read live by register number.'
+resource: https://opendata.burtgel.gov.mn/
+tags: [cdd, national-register, CC-BY-4.0, commercial-yes]
+status: stable
+generated:
+  by: process:generate_okf
+  at: 2026-12-10T22:09:46Z
+verified:
+- by: process:source-health-sweep
+  at: 2026-12-15T04:03:52Z
+sources:
+- id: register
+  resource: https://opendata.burtgel.gov.mn/
+  title: Mongolia — General Authority for State Registration
+- id: adapter
+  resource: https://github.com/StephenAbbott/opencheck/blob/main/backend/opencheck/sources/burtgel_mongolia.py
+  title: OpenCheck burtgel_mongolia adapter
+  author: team:opencheck
+  last_modified: 2026-12-10T22:09:46Z
+- id: licence
+  resource: https://creativecommons.org/licenses/by/4.0/
+  title: Creative Commons Attribution 4.0
+- id: licence-matrix
+  resource: /licensing/matrix.md
+  title: OpenCheck licensing compatibility matrix
+source_id: burtgel_mongolia
+license: CC-BY-4.0
+commercial_use: 'yes'
+category: cdd
 national_register: true
 ---
 
 # Overview
 
-Mongolia's legal-entity register from the General Authority for State Registration (Улсын бүртгэлийн ерөнхий газар): company identity and status, ultimate owners (эцсийн өмчлөгч), founders, shareholders and officers, read live by register number. Official national company / beneficial ownership register.
+Mongolia's legal-entity register from the General Authority for State Registration (Улсын бүртгэлийн ерөнхий газар): company identity and status, ultimate owners (эцсийн өмчлөгч), founders, shareholders and officers, read live by register number. Official national company / beneficial ownership register.[^register]
 
 - **Source id:** `burtgel_mongolia`
 - **Category:** cdd (customer due diligence / compliance)
@@ -25,20 +46,21 @@ Mongolia's legal-entity register from the General Authority for State Registrati
 
 # Licensing
 
-- **Licence:** `CC-BY-4.0` — Creative Commons Attribution 4.0
+- **Licence:** `CC-BY-4.0` — Creative Commons Attribution 4.0[^licence]
 - **Commercial use:** yes · **Attribution:** required · **Share-alike:** no
 - **Attribution line:** Contains data from the General Authority for State Registration of Mongolia (Улсын бүртгэлийн ерөнхий газар), opendata.burtgel.gov.mn, CC BY 4.0.
 - Commercial use permitted with attribution.
 
-See the [licensing compatibility matrix](/licensing/matrix.md) for how this licence combines with others at export time.
+See the [licensing compatibility matrix](/licensing/matrix.md) for how this licence combines with others at export time.[^licence-matrix]
 
 # BODS mapping
 
 Records from this source are mapped to [Beneficial Ownership Data Standard (BODS) v0.4](/standards/bods.md)
-statements by OpenCheck's mapper (`opencheck.bods.map_burtgel_mongolia`). Cross-source
+statements by OpenCheck's mapper (`opencheck.bods.map_burtgel_mongolia`).[^adapter] Cross-source
 identifiers (LEI, national company numbers, Wikidata QIDs) are used to reconcile
 this source with others.
 
-# Citations
-
-- https://opendata.burtgel.gov.mn/
+[^register]: Mongolia — General Authority for State Registration
+[^adapter]: OpenCheck burtgel_mongolia adapter
+[^licence]: Creative Commons Attribution 4.0
+[^licence-matrix]: OpenCheck licensing compatibility matrix

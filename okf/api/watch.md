@@ -3,9 +3,12 @@ type: API Endpoint
 title: Watchlist
 description: Watch an LEI and be told, through an Atom feed, when GLEIF or OpenSanctions publish a change to it.
 tags: [api, watchlist, alerts, atom, gleif, opensanctions]
+status: stable
+generated:
+  by: human:StephenAbbott
+  at: 2026-09-28T00:00:00Z
 method: GET
 path: /watch
-timestamp: 2026-09-28
 ---
 
 # Overview

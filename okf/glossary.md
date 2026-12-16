@@ -3,7 +3,19 @@ type: Reference
 title: Beneficial ownership glossary
 description: Key terms used across OpenCheck — beneficial owner, UBO, PSC, RLE, LEI, nominee, and the BODS statement types.
 tags: [glossary, terminology, beneficial-ownership]
-timestamp: 2026-06-14
+status: stable
+generated:
+  by: human:StephenAbbott
+  at: 2026-06-14T00:00:00Z
+sources:
+- id: bods-standard
+  resource: https://standard.openownership.org/en/0.4.0/
+  title: Beneficial Ownership Data Standard v0.4
+  author: team:open-ownership
+- id: open-ownership
+  resource: https://www.openownership.org/en/
+  title: Open Ownership
+  author: team:open-ownership
 ---
 
 # Terms
@@ -25,8 +37,3 @@ timestamp: 2026-06-14
 | **Person statement** | A BODS record describing a natural person. |
 | **Relationship statement** | A BODS record describing an ownership-or-control link between an interested party and a subject. |
 | **Interest type** | The kind of control in a relationship — e.g. `shareholding`, `votingRights`, `seniorManagingOfficial`, `nominee`, `unknownInterest`. |
-
-# Citations
-
-- https://standard.openownership.org/en/0.4.0/
-- https://www.openownership.org/en/

@@ -1,20 +1,38 @@
 ---
-type: "Data Source"
-title: "INPI \u2014 Registre National des Entreprises"
-description: "French company data from the Registre National des Entreprises (RNE), operated by INPI, sourced via the SIREN number."
-resource: "https://registre-national-entreprises.inpi.fr/"
-tags: ["cdd", "national-register", "Licence Ouverte / Open Licence 2.0", "commercial-yes"]
-timestamp: "2026-12-04"
-source_id: "inpi"
-license: "Licence Ouverte / Open Licence 2.0"
-commercial_use: "yes"
-category: "cdd"
+type: Data Source
+title: INPI — Registre National des Entreprises
+description: French company data from the Registre National des Entreprises (RNE), operated by INPI, sourced via the SIREN number.
+resource: https://registre-national-entreprises.inpi.fr/
+tags: [cdd, national-register, Licence Ouverte / Open Licence 2.0, commercial-yes]
+status: stable
+generated:
+  by: process:generate_okf
+  at: 2026-12-04T17:05:13Z
+verified:
+- by: process:source-health-sweep
+  at: 2026-12-15T04:03:52Z
+sources:
+- id: register
+  resource: https://registre-national-entreprises.inpi.fr/
+  title: INPI — Registre National des Entreprises
+- id: adapter
+  resource: https://github.com/StephenAbbott/opencheck/blob/main/backend/opencheck/sources/inpi.py
+  title: OpenCheck inpi adapter
+  author: team:opencheck
+  last_modified: 2026-12-04T17:05:13Z
+- id: licence-matrix
+  resource: /licensing/matrix.md
+  title: OpenCheck licensing compatibility matrix
+source_id: inpi
+license: Licence Ouverte / Open Licence 2.0
+commercial_use: 'yes'
+category: cdd
 national_register: true
 ---
 
 # Overview
 
-French company data from the Registre National des Entreprises (RNE), operated by INPI, sourced via the SIREN number. Official national company / beneficial ownership register.
+French company data from the Registre National des Entreprises (RNE), operated by INPI, sourced via the SIREN number. Official national company / beneficial ownership register.[^register]
 
 - **Source id:** `inpi`
 - **Category:** cdd (customer due diligence / compliance)
@@ -30,15 +48,15 @@ French company data from the Registre National des Entreprises (RNE), operated b
 - **Attribution line:** Contains data from the Registre National des Entreprises (RNE), INPI — Licence Ouverte / Open Licence 2.0.
 - Open licence; commercial use permitted with attribution.
 
-See the [licensing compatibility matrix](/licensing/matrix.md) for how this licence combines with others at export time.
+See the [licensing compatibility matrix](/licensing/matrix.md) for how this licence combines with others at export time.[^licence-matrix]
 
 # BODS mapping
 
 Records from this source are mapped to [Beneficial Ownership Data Standard (BODS) v0.4](/standards/bods.md)
-statements by OpenCheck's mapper (`opencheck.bods.map_inpi`). Cross-source
+statements by OpenCheck's mapper (`opencheck.bods.map_inpi`).[^adapter] Cross-source
 identifiers (LEI, national company numbers, Wikidata QIDs) are used to reconcile
 this source with others.
 
-# Citations
-
-- https://registre-national-entreprises.inpi.fr/
+[^register]: INPI — Registre National des Entreprises
+[^adapter]: OpenCheck inpi adapter
+[^licence-matrix]: OpenCheck licensing compatibility matrix

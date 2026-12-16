@@ -1,20 +1,41 @@
 ---
-type: "Data Source"
-title: "Colombia RUES \u2014 chambers of commerce (Confec\u00e1maras)"
-description: "Colombian company records from the Registro \u00danico Empresarial y Social (RUES), the joined mercantile registers of Colombia's chambers of commerce, looked up by NIT: name, legal form, status, registration and renewal dates, the chamber and matr\u00edcula, and the legal representative named on the record."
-resource: "https://www.datos.gov.co/Comercio-Industria-y-Turismo/Personas-Naturales-Personas-Jur-dicas-y-Entidades-/c82u-588k"
-tags: ["cdd", "national-register", "CC-BY-SA-4.0", "commercial-yes"]
-timestamp: "2026-12-04"
-source_id: "rues_colombia"
-license: "CC-BY-SA-4.0"
-commercial_use: "yes"
-category: "cdd"
+type: Data Source
+title: Colombia RUES — chambers of commerce (Confecámaras)
+description: 'Colombian company records from the Registro Único Empresarial y Social (RUES), the joined mercantile registers of Colombia''s chambers of commerce, looked up by NIT: name, legal form, status, registration and renewal dates, the chamber and matrícula, and the legal representative named on the record.'
+resource: https://www.datos.gov.co/Comercio-Industria-y-Turismo/Personas-Naturales-Personas-Jur-dicas-y-Entidades-/c82u-588k
+tags: [cdd, national-register, CC-BY-SA-4.0, commercial-yes]
+status: stable
+generated:
+  by: process:generate_okf
+  at: 2026-12-01T10:27:11Z
+verified:
+- by: process:source-health-sweep
+  at: 2026-12-15T04:03:52Z
+sources:
+- id: register
+  resource: https://www.datos.gov.co/Comercio-Industria-y-Turismo/Personas-Naturales-Personas-Jur-dicas-y-Entidades-/c82u-588k
+  title: Colombia RUES — chambers of commerce (Confecámaras)
+- id: adapter
+  resource: https://github.com/StephenAbbott/opencheck/blob/main/backend/opencheck/sources/rues_colombia.py
+  title: OpenCheck rues_colombia adapter
+  author: team:opencheck
+  last_modified: 2026-12-01T10:27:11Z
+- id: licence
+  resource: https://creativecommons.org/licenses/by-sa/4.0/
+  title: Creative Commons Attribution-ShareAlike 4.0
+- id: licence-matrix
+  resource: /licensing/matrix.md
+  title: OpenCheck licensing compatibility matrix
+source_id: rues_colombia
+license: CC-BY-SA-4.0
+commercial_use: 'yes'
+category: cdd
 national_register: true
 ---
 
 # Overview
 
-Colombian company records from the Registro Único Empresarial y Social (RUES), the joined mercantile registers of Colombia's chambers of commerce, looked up by NIT: name, legal form, status, registration and renewal dates, the chamber and matrícula, and the legal representative named on the record. Official national company / beneficial ownership register.
+Colombian company records from the Registro Único Empresarial y Social (RUES), the joined mercantile registers of Colombia's chambers of commerce, looked up by NIT: name, legal form, status, registration and renewal dates, the chamber and matrícula, and the legal representative named on the record. Official national company / beneficial ownership register.[^register]
 
 - **Source id:** `rues_colombia`
 - **Category:** cdd (customer due diligence / compliance)
@@ -25,20 +46,21 @@ Colombian company records from the Registro Único Empresarial y Social (RUES), 
 
 # Licensing
 
-- **Licence:** `CC-BY-SA-4.0` — Creative Commons Attribution-ShareAlike 4.0
+- **Licence:** `CC-BY-SA-4.0` — Creative Commons Attribution-ShareAlike 4.0[^licence]
 - **Commercial use:** yes · **Attribution:** required · **Share-alike:** yes
 - **Attribution line:** Personas Naturales, Personas Jurídicas y Entidades Sin Ánimo de Lucro — Confecámaras, Registro Único Empresarial y Social (RUES), via datos.gov.co, licensed under CC BY-SA 4.0.
 - Commercial use permitted with attribution; adapted material must be shared under the same licence (share-alike).
 
-See the [licensing compatibility matrix](/licensing/matrix.md) for how this licence combines with others at export time.
+See the [licensing compatibility matrix](/licensing/matrix.md) for how this licence combines with others at export time.[^licence-matrix]
 
 # BODS mapping
 
 Records from this source are mapped to [Beneficial Ownership Data Standard (BODS) v0.4](/standards/bods.md)
-statements by OpenCheck's mapper (`opencheck.bods.map_rues_colombia`). Cross-source
+statements by OpenCheck's mapper (`opencheck.bods.map_rues_colombia`).[^adapter] Cross-source
 identifiers (LEI, national company numbers, Wikidata QIDs) are used to reconcile
 this source with others.
 
-# Citations
-
-- https://www.datos.gov.co/Comercio-Industria-y-Turismo/Personas-Naturales-Personas-Jur-dicas-y-Entidades-/c82u-588k
+[^register]: Colombia RUES — chambers of commerce (Confecámaras)
+[^adapter]: OpenCheck rues_colombia adapter
+[^licence]: Creative Commons Attribution-ShareAlike 4.0
+[^licence-matrix]: OpenCheck licensing compatibility matrix

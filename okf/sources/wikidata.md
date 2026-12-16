@@ -1,20 +1,41 @@
 ---
-type: "Data Source"
-title: "Wikidata"
-description: "A free and open knowledge base that can be read and edited by both humans and machines."
-resource: "https://www.wikidata.org/wiki/Wikidata:Main_Page"
-tags: ["cdd", "aggregator", "CC0-1.0", "commercial-yes"]
-timestamp: "2026-11-10"
-source_id: "wikidata"
-license: "CC0-1.0"
-commercial_use: "yes"
-category: "cdd"
+type: Data Source
+title: Wikidata
+description: A free and open knowledge base that can be read and edited by both humans and machines.
+resource: https://www.wikidata.org/wiki/Wikidata:Main_Page
+tags: [cdd, aggregator, CC0-1.0, commercial-yes]
+status: stable
+generated:
+  by: process:generate_okf
+  at: 2026-12-14T12:19:37Z
+verified:
+- by: process:source-health-sweep
+  at: 2026-12-15T04:03:52Z
+sources:
+- id: register
+  resource: https://www.wikidata.org/wiki/Wikidata:Main_Page
+  title: Wikidata
+- id: adapter
+  resource: https://github.com/StephenAbbott/opencheck/blob/main/backend/opencheck/sources/wikidata.py
+  title: OpenCheck wikidata adapter
+  author: team:opencheck
+  last_modified: 2026-12-14T12:19:37Z
+- id: licence
+  resource: https://creativecommons.org/publicdomain/zero/1.0/
+  title: Creative Commons Zero v1.0 (public domain)
+- id: licence-matrix
+  resource: /licensing/matrix.md
+  title: OpenCheck licensing compatibility matrix
+source_id: wikidata
+license: CC0-1.0
+commercial_use: 'yes'
+category: cdd
 national_register: false
 ---
 
 # Overview
 
-A free and open knowledge base that can be read and edited by both humans and machines. Aggregator, cross-border database or ESG source.
+A free and open knowledge base that can be read and edited by both humans and machines. Aggregator, cross-border database or ESG source.[^register]
 
 - **Source id:** `wikidata`
 - **Category:** cdd (customer due diligence / compliance)
@@ -25,20 +46,21 @@ A free and open knowledge base that can be read and edited by both humans and ma
 
 # Licensing
 
-- **Licence:** `CC0-1.0` — Creative Commons Zero v1.0 (public domain)
+- **Licence:** `CC0-1.0` — Creative Commons Zero v1.0 (public domain)[^licence]
 - **Commercial use:** yes · **Attribution:** not required · **Share-alike:** no
 - **Attribution line:** Wikidata structured data, CC0 1.0.
 - Public-domain dedication; no restrictions, no attribution required.
 
-See the [licensing compatibility matrix](/licensing/matrix.md) for how this licence combines with others at export time.
+See the [licensing compatibility matrix](/licensing/matrix.md) for how this licence combines with others at export time.[^licence-matrix]
 
 # BODS mapping
 
 Records from this source are mapped to [Beneficial Ownership Data Standard (BODS) v0.4](/standards/bods.md)
-statements by OpenCheck's mapper (`opencheck.bods.map_wikidata`). Cross-source
+statements by OpenCheck's mapper (`opencheck.bods.map_wikidata`).[^adapter] Cross-source
 identifiers (LEI, national company numbers, Wikidata QIDs) are used to reconcile
 this source with others.
 
-# Citations
-
-- https://www.wikidata.org/wiki/Wikidata:Main_Page
+[^register]: Wikidata
+[^adapter]: OpenCheck wikidata adapter
+[^licence]: Creative Commons Zero v1.0 (public domain)
+[^licence-matrix]: OpenCheck licensing compatibility matrix

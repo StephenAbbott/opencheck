@@ -1,0 +1,80 @@
+name: OKF machine checks
+
+# Writes the weekly source-health sweep into the OKF bundle (okf/) as machine
+# verification (the "Update OKF bundles to v0.2" ticket, Phase 2; Stephen,
+# 16 Dec 2026). The sweep already reads every registered source through its
+# adapter against the live upstream and publishes source-health.json to the
+# source-health-latest release; this job folds that report into
+# backend/opencheck/data/okf_machine_checks.json and regenerates the bundle,
+# so a source concept carries
+#   verified: [{by: process:source-health-sweep, at: <the sweep>}]
+# when the latest sweep did not fail it. It probes nothing itself.
+#
+# It commits to main: the data file and okf/ only, [skip ci] because no code
+# changes and the bundle is checked here before the commit. The fourth
+# workflow that pushes, after stamp-phase.yml, import-medium-feed.yml and
+# release.yml: `contents: write` on its job and the default GITHUB_TOKEN. If
+# main gains a protection rule that blocks GITHUB_TOKEN pushes, this job needs
+# a token with bypass permission, like the stamp.
+#
+# Mondays 10:30 UTC: the sweep starts at 07:30 and may take 90 minutes. A
+# sweep already recorded changes nothing and commits nothing.
+on:
+  schedule:
+    - cron: "30 10 * * 1"
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: okf-machine-checks
+  cancel-in-progress: false
+
+jobs:
+  record:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          # The bundle's dates are each adapter's last commit, read from git
+          # history; a shallow clone would keep the committed ones instead.
+          fetch-depth: 0
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - name: Install backend
+        run: uv sync --no-dev
+        working-directory: backend
+      - name: Fetch the latest sweep report
+        run: |
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/source-health.json" \
+            https://github.com/${{ github.repository }}/releases/download/source-health-latest/source-health.json
+      - name: Record the sweep and regenerate the bundle
+        run: |
+          set -euo pipefail
+          uv run --no-dev python scripts/record_okf_checks.py "$RUNNER_TEMP/source-health.json"
+          uv run --no-dev python scripts/generate_okf.py
+          uv run --no-dev python scripts/generate_okf_viz.py
+          uv run --no-dev python scripts/generate_okf.py --check
+        working-directory: backend
+      - name: Commit and push to main
+        run: |
+          set -euo pipefail
+          if [ -z "$(git status --porcelain -- okf backend/opencheck/data/okf_machine_checks.json)" ]; then
+            echo "Nothing changed."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add okf backend/opencheck/data/okf_machine_checks.json
+          git commit -m "OKF: record the weekly source-health sweep as machine checks [skip ci]"
+          for attempt in 1 2 3; do
+            if git push origin HEAD:main; then exit 0; fi
+            # Only okf/ and the checks file changed here; a moved main that
+            # touched them (a new source) is regenerated next week.
+            git pull --rebase origin main
+          done
+          exit 1

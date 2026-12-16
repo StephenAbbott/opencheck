@@ -3,9 +3,19 @@ type: API Endpoint
 title: Lookup
 description: The LEI-anchored synthesis — resolve a company across sources and return a unified BODS v0.4 view.
 tags: [api, lookup, bods, sse]
+status: stable
+generated:
+  by: human:StephenAbbott
+  at: 2026-10-14T00:00:00Z
+sources:
+- id: architecture
+  resource: /architecture.md
+  title: OpenCheck architecture
+- id: bods
+  resource: /standards/bods.md
+  title: Beneficial Ownership Data Standard (BODS) v0.4
 method: GET
 path: /lookup, /lookup-stream, /lookup-register, /lookup-register-stream
-timestamp: 2026-10-14
 ---
 
 # Overview
@@ -96,8 +106,3 @@ securities, top twenty per security, with a percentage only where computed
 under three gates and labelled as OpenCheck's arithmetic — **not beneficial
 ownership**, never in `bods`, never read by a signal, never totalled; null
 when no index is loaded or no security of the company's is in it; Phase 334).
-
-# Citations
-
-- /architecture.md
-- /standards/bods.md

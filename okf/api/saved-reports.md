@@ -3,9 +3,12 @@ type: API Endpoint
 title: Saved reports
 description: Save a completed lookup as a verifiable record of exactly what OpenCheck showed on a given date.
 tags: [api, saved-reports, provenance, integrity, audit]
+status: stable
+generated:
+  by: human:StephenAbbott
+  at: 2026-09-16T00:00:00Z
 method: POST
 path: /saved-reports
-timestamp: 2026-09-16
 ---
 
 # Overview

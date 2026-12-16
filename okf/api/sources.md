@@ -3,9 +3,16 @@ type: API Endpoint
 title: Sources & health
 description: The source catalogue and a liveness probe.
 tags: [api, sources, health]
+status: stable
+generated:
+  by: human:StephenAbbott
+  at: 2026-09-03T00:00:00Z
+sources:
+- id: sources
+  resource: /sources/
+  title: OpenCheck data sources
 method: GET
 path: /sources, /source-health, /health
-timestamp: 2026-09-03
 ---
 
 # Overview
@@ -26,7 +33,3 @@ timestamp: 2026-09-03
   limit, a snapshot due a refresh, a register that refuses datacentre IPs),
   *skipped* means the sweep held no credential — never "healthy".
 - `GET /health` — liveness probe used by the deployment platform.
-
-# Citations
-
-- /sources/

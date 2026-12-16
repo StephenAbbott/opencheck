@@ -4,7 +4,15 @@ title: OpenCheck architecture
 description: The request-to-BODS pipeline — source adapters, the LEI-anchored lookup, the BODS mapper, the reconciler, the risk engine, and the React frontend.
 resource: https://github.com/StephenAbbott/opencheck
 tags: [architecture, fastapi, pipeline, bods]
-timestamp: 2026-06-14
+status: stable
+generated:
+  by: human:StephenAbbott
+  at: 2026-06-14T00:00:00Z
+sources:
+- id: repository
+  resource: https://github.com/StephenAbbott/opencheck
+  title: OpenCheck source repository
+  author: team:opencheck
 ---
 
 # Shape
@@ -62,7 +70,3 @@ a source touches only: the adapter module, its schema, one registry line, one
 - **Raw-data policy:** sources whose licence forbids raw re-publication (e.g.
   OpenCorporates) have their raw payload redacted from all API responses and
   exports; the derived BODS output is unaffected.
-
-# Citations
-
-- https://github.com/StephenAbbott/opencheck

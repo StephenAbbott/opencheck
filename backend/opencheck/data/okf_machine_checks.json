@@ -1,0 +1,339 @@
+{
+ "sources": {
+  "abr_australia": {
+   "last_ok": "2026-12-15T04:03:52Z",
+   "last_status": "ok"
+  },
+  "acra_singapore": {
+   "last_ok": "2026-12-15T04:03:52Z",
+   "last_status": "ok"
+  },
+  "anaf_romania": {
+   "last_ok": "2026-12-15T04:03:52Z",
+   "last_status": "ok"
+  },
+  "apr_serbia": {
+   "last_status": "degraded"
+  },
+  "ares": {
+   "last_ok": "2026-12-15T04:03:52Z",
+   "last_status": "ok"
+  },
+  "ariregister": {
+   "last_ok": "2026-12-15T04:03:52Z",
+   "last_status": "ok"
+  },
+  "asic_companies": {
+   "last_ok": "2026-12-15T04:03:52Z",
+   "last_status": "ok"
+  },
+  "asp_moldova": {
+   "last_ok": "2026-12-15T04:03:52Z",
+   "last_status": "ok"
+  },
+  "austender": {
+   "last_ok": "2026-12-15T04:03:52Z",
+   "last_status": "ok"
+  },
+  "bce_belgium": {
+   "last_ok": "2026-12-15T04:03:52Z",
+   "last_status": "ok"
+  },
+  "bg_tr": {
+   "last_ok": "2026-12-15T04:03:52Z",
+   "last_status": "ok"
+  },
+  "bolagsverket": {
+   "last_ok": "2026-12-15T04:03:52Z",
+   "last_status": "ok"
+  },
+  "borme": {
+   "last_ok": "2026-12-15T04:03:52Z",
+   "last_status": "ok"
+  },
+  "brreg": {
+   "last_ok": "2026-12-15T04:03:52Z",
+   "last_status": "ok"
+  },
+  "burtgel_mongolia": {
+   "last_ok": "2026-12-15T04:03:52Z",
+   "last_status": "ok"
+  },
+  "cac_nigeria": {
+   "last_ok": "2026-12-15T04:03:52Z",
+   "last_status": "ok"
+  },
+  "ccew": {
+   "last_ok": "2026-12-15T04:03:52Z",
+   "last_status": "ok"
+  },
+  "ccni": {
+   "last_ok": "2026-12-15T04:03:52Z",
+   "last_status": "ok"
+  },
+  "chilecompra": {
+   "last_ok": "2026-12-15T04:03:52Z",
+   "last_status": "ok"
+  },
+  "climatetrace": {
+   "last_ok": "2026-12-15T04:03:52Z",
+   "last_status": "ok"
+  },
+  "cnpj_brazil": {
+   "last_ok": "2026-12-15T04:03:52Z",
+   "last_status": "ok"
+  },
+  "companies_house": {
+   "last_ok": "2026-12-15T04:03:52Z",
+   "last_status": "ok"
+  },
+  "compras_gov_br": {
+   "last_ok": "2026-12-15T04:03:52Z",
+   "last_status": "ok"
+  },
+  "corporations_canada": {
+   "last_ok": "2026-12-15T04:03:52Z",
+   "last_status": "ok"
+  },
+  "cr_hongkong": {
+   "last_ok": "2026-12-15T04:03:52Z",
+   "last_status": "ok"
+  },
+  "cro": {
+   "last_ok": "2026-12-15T04:03:52Z",
+   "last_status": "ok"
+  },
+  "ct_sots": {
+   "last_ok": "2026-12-15T04:03:52Z",
+   "last_status": "ok"
+  },
+  "cvr_denmark": {
+   "last_ok": "2026-12-15T04:03:52Z",
+   "last_status": "ok"
+  },
+  "cyprus_drcor": {
+   "last_ok": "2026-12-15T04:03:52Z",
+   "last_status": "ok"
+  },
+  "dart_korea": {
+   "last_ok": "2026-12-15T04:03:52Z",
+   "last_status": "ok"
+  },
+  "dgcp_dominican": {
+   "last_ok": "2026-12-15T04:03:52Z",
+   "last_status": "ok"
+  },
+  "dlcp_dc": {
+   "last_ok": "2026-12-15T04:03:52Z",
+   "last_status": "ok"
+  },
+  "edr_ukraine": {
+   "last_status": "degraded"
+  },
+  "eiti": {
+   "last_ok": "2026-12-15T04:03:52Z",
+   "last_status": "ok"
+  },
+  "eiti_assessment": {
+   "last_ok": "2026-12-15T04:03:52Z",
+   "last_status": "ok"
+  },
+  "eiti_bo": {
+   "last_ok": "2026-12-15T04:03:52Z",
+   "last_status": "ok"
+  },
+  "eiti_soe": {
+   "last_ok": "2026-12-15T04:03:52Z",
+   "last_status": "ok"
+  },
+  "eiti_zambia": {
+   "last_ok": "2026-12-15T04:03:52Z",
+   "last_status": "ok"
+  },
+  "estma": {
+   "last_ok": "2026-12-15T04:03:52Z",
+   "last_status": "ok"
+  },
+  "everypolitician": {
+   "last_ok": "2026-12-15T04:03:52Z",
+   "last_status": "ok"
+  },
+  "find_tender_uk": {
+   "last_ok": "2026-12-15T04:03:52Z",
+   "last_status": "ok"
+  },
+  "firmenbuch": {
+   "last_ok": "2026-12-15T04:03:52Z",
+   "last_status": "ok"
+  },
+  "gcis_taiwan": {
+   "last_ok": "2026-12-15T04:03:52Z",
+   "last_status": "ok"
+  },
+  "gemi_greece": {
+   "last_status": "fail"
+  },
+  "gleif": {
+   "last_ok": "2026-12-15T04:03:52Z",
+   "last_status": "ok"
+  },
+  "hatvp_lobbying": {
+   "last_ok": "2026-12-15T04:03:52Z",
+   "last_status": "ok"
+  },
+  "ica_israel": {
+   "last_ok": "2026-12-15T04:03:52Z",
+   "last_status": "ok"
+  },
+  "inpi": {
+   "last_ok": "2026-12-15T04:03:52Z",
+   "last_status": "ok"
+  },
+  "jar_lithuania": {
+   "last_ok": "2026-12-15T04:03:52Z",
+   "last_status": "ok"
+  },
+  "kimdis_greece": {
+   "last_ok": "2026-12-15T04:03:52Z",
+   "last_status": "ok"
+  },
+  "krs_poland": {
+   "last_ok": "2026-12-15T04:03:52Z",
+   "last_status": "ok"
+  },
+  "kvk": {
+   "last_ok": "2026-12-15T04:03:52Z",
+   "last_status": "ok"
+  },
+  "malta_mbr": {
+   "last_ok": "2026-12-15T04:03:52Z",
+   "last_status": "ok"
+  },
+  "mca_india": {
+   "last_status": "skipped"
+  },
+  "meip": {
+   "last_status": "degraded"
+  },
+  "mtender_moldova": {
+   "last_ok": "2026-12-15T04:03:52Z",
+   "last_status": "ok"
+  },
+  "nrgi_noc": {
+   "last_ok": "2026-12-15T04:03:52Z",
+   "last_status": "ok"
+  },
+  "nta_japan": {
+   "last_ok": "2026-12-15T04:03:52Z",
+   "last_status": "ok"
+  },
+  "ny_dos": {
+   "last_ok": "2026-12-15T04:03:52Z",
+   "last_status": "ok"
+  },
+  "nz_companies": {
+   "last_ok": "2026-12-15T04:03:52Z",
+   "last_status": "ok"
+  },
+  "oece_rnp": {
+   "last_ok": "2026-12-15T04:03:52Z",
+   "last_status": "ok"
+  },
+  "onrc_romania": {
+   "last_ok": "2026-12-15T04:03:52Z",
+   "last_status": "ok"
+  },
+  "openaleph": {
+   "last_ok": "2026-12-15T04:03:52Z",
+   "last_status": "ok"
+  },
+  "opencorporates": {
+   "last_ok": "2026-12-15T04:03:52Z",
+   "last_status": "ok"
+  },
+  "opensanctions": {
+   "last_ok": "2026-12-15T04:03:52Z",
+   "last_status": "ok"
+  },
+  "pa_dos": {
+   "last_ok": "2026-12-15T04:03:52Z",
+   "last_status": "ok"
+  },
+  "prh": {
+   "last_ok": "2026-12-15T04:03:52Z",
+   "last_status": "ok"
+  },
+  "prozorro_ukraine": {
+   "last_ok": "2026-12-15T04:03:52Z",
+   "last_status": "ok"
+  },
+  "registro_sociedades_argentina": {
+   "last_ok": "2026-12-15T04:03:52Z",
+   "last_status": "ok"
+  },
+  "req_quebec": {
+   "last_ok": "2026-12-15T04:03:52Z",
+   "last_status": "ok"
+  },
+  "rpo_slovakia": {
+   "last_status": "fail"
+  },
+  "rpvs_slovakia": {
+   "last_ok": "2026-12-15T04:03:52Z",
+   "last_status": "ok"
+  },
+  "rues_colombia": {
+   "last_ok": "2026-12-15T04:03:52Z",
+   "last_status": "ok"
+  },
+  "ruz_slovakia": {
+   "last_ok": "2026-12-15T04:03:52Z",
+   "last_status": "ok"
+  },
+  "sec_edgar": {
+   "last_ok": "2026-12-15T04:03:52Z",
+   "last_status": "ok"
+  },
+  "si_prs": {
+   "last_ok": "2026-12-15T04:03:52Z",
+   "last_status": "ok"
+  },
+  "sii_chile": {
+   "last_ok": "2026-12-15T04:03:52Z",
+   "last_status": "ok"
+  },
+  "sirene": {
+   "last_ok": "2026-12-15T04:03:52Z",
+   "last_status": "ok"
+  },
+  "sudreg_croatia": {
+   "last_ok": "2026-12-15T04:03:52Z",
+   "last_status": "ok"
+  },
+  "sunbiz_florida": {
+   "last_ok": "2026-12-15T04:03:52Z",
+   "last_status": "ok"
+  },
+  "ted_eu": {
+   "last_ok": "2026-12-15T04:03:52Z",
+   "last_status": "ok"
+  },
+  "ur_latvia": {
+   "last_ok": "2026-12-15T04:03:52Z",
+   "last_status": "ok"
+  },
+  "wikidata": {
+   "last_ok": "2026-12-15T04:03:52Z",
+   "last_status": "ok"
+  },
+  "wikirate": {
+   "last_ok": "2026-12-15T04:03:52Z",
+   "last_status": "ok"
+  },
+  "zefix": {
+   "last_ok": "2026-12-15T04:03:52Z",
+   "last_status": "ok"
+  }
+ },
+ "swept_at": "2026-12-15T04:03:52Z"
+}

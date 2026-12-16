@@ -188,10 +188,11 @@ provider's source; a source of OpenCheck's own still needs every item below.
       `okf/` changes **in the same commit as the adapter**. The CI `okf` job runs
       `generate_okf.py --check` and fails on drift, so a new/changed source that
       isn't regenerated breaks the build (this is what broke the four commits after
-      `malta_mbr`). `--check` ignores the `timestamp:` line, so restore the
-      timestamp on otherwise-unchanged source concepts to avoid committing pure
-      churn — only `sources/<name>.md` (new), `sources/index.md`,
-      `licensing/matrix.md` and `viz.html` should carry real changes.
+      `malta_mbr`). The dates in a concept (`generated.at`, `last_modified`) are
+      the last commit to the adapter, read from git, so a regeneration rewrites
+      only the concepts whose code changed: commit whatever it changes. Run it
+      in a full clone (in a shallow one it keeps the committed dates). Never
+      add `verified` by hand: see `docs/dev-notes/okf.md`.
 
 ---
 
@@ -253,6 +254,10 @@ bundle, under `ares/bundle-v3/`, only when VR returned data).
   the dated `CHANGELOG.md` section to `main` (`[skip ci]`), pushes a
   `vYYYY.MM.N` tag and creates the GitHub release; see
   `docs/dev-notes/instance-and-blog.md`.
+  **A fourth pushes since the OKF v0.2 ticket (16 Dec 2026):**
+  `okf-machine-checks.yml` (Mondays) commits the week's source-health sweep,
+  as machine checks, and the regenerated `okf/` bundle to `main` (`[skip ci]`);
+  see `docs/dev-notes/okf.md`.
   `dependency-audit.yml` runs pip-audit over the locked runtime dependencies
   when `pyproject.toml` / `uv.lock` change and weekly. `openaleph-client` was
   removed — nothing imported it, and it held urllib3 at 1.x; the OpenAleph
@@ -459,7 +464,7 @@ applies across the codebase belongs in this file.
 
 ### Cross-cutting areas
 
-- `docs/dev-notes/okf.md`: read when changing the `okf/` bundle or its generators. Sections: "Open Knowledge Format (OKF) bundle — `okf/`".
+- `docs/dev-notes/okf.md`: read when changing the `okf/` bundle or its generators, the review record or the machine checks. Sections: "Open Knowledge Format (OKF) bundle — `okf/`"; "The v0.2 fields (the OKF v0.2 ticket, 16 Dec 2026)".
 - `docs/dev-notes/licensing-and-demo-data.md`: read when changing `data/demo/` licences, or a proposal for a hosted graph database. Sections: "Phase 8 — Licensing & AuraDB deferral (recorded 2026-06-07)".
 - `docs/dev-notes/search.md`: read when changing name search, `/search/registers`, the National ID tab, GLEIF reverse lookup. Sections: "Current state (Phase 46)"; "Name search never holds the event loop (the search-speed ticket, 1 Dec 2026)"; "A register name search for companies with no LEI (the no-LEI search ticket, Step 1, 1 Dec 2026)"; "GLEIF reverse-lookup: local ID → LEI".
 - `docs/dev-notes/frontend-graph.md`: read when changing `BODSGraph.tsx`, `graphStyle.ts`, `graphScale.ts`, the PDF diagram's parity with the canvas. Sections: "Current state (Phase 45)"; "Frontend: BODSGraph (Cytoscape.js)"; "The graph surface (Phase 124)"; "The graph at scale (Phase 243)"; "Readable at Fit, marks that do not collide (Phase 250)".

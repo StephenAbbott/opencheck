@@ -3,9 +3,19 @@ type: API Endpoint
 title: Export
 description: Download a reproducible BODS v0.4 bundle for a subject, with manifest and per-source licence notes.
 tags: [api, export, bods, licensing]
+status: stable
+generated:
+  by: human:StephenAbbott
+  at: 2026-07-20T00:00:00Z
+sources:
+- id: bods
+  resource: /standards/bods.md
+  title: Beneficial Ownership Data Standard (BODS) v0.4
+- id: licence-matrix
+  resource: /licensing/matrix.md
+  title: Licensing compatibility matrix
 method: GET
 path: /export
-timestamp: 2026-07-20
 ---
 
 # Overview
@@ -38,8 +48,3 @@ with a **compatibility verdict** (commercial use / attribution / share-alike)
 plus a per-source traffic-light table — the same data as the
 [licensing matrix](/licensing/matrix.md). The most-restrictive source licence
 governs the combined bundle.
-
-# Citations
-
-- /standards/bods.md
-- /licensing/matrix.md

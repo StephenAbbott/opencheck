@@ -1,20 +1,41 @@
 ---
-type: "Data Source"
-title: "ONRC \u2014 Oficiul Na\u021bional al Registrului Comer\u021bului (Romania)"
-description: "Romanian Trade Register, published as a monthly open-data dump on data.gov.ro. Carries the company, its registration number in both of the register's formats, legal form, registered office, status, and its legal representatives with their filed roles and dates of birth. No beneficial ownership: shareholders remain behind the paid certificate."
-resource: "https://www.onrc.ro/"
-tags: ["cdd", "national-register", "CC-BY-4.0", "commercial-yes"]
-timestamp: "2026-12-04"
-source_id: "onrc_romania"
-license: "CC-BY-4.0"
-commercial_use: "yes"
-category: "cdd"
+type: Data Source
+title: ONRC — Oficiul Național al Registrului Comerțului (Romania)
+description: 'Romanian Trade Register, published as a monthly open-data dump on data.gov.ro. Carries the company, its registration number in both of the register''s formats, legal form, registered office, status, and its legal representatives with their filed roles and dates of birth. No beneficial ownership: shareholders remain behind the paid certificate.'
+resource: https://www.onrc.ro/
+tags: [cdd, national-register, CC-BY-4.0, commercial-yes]
+status: stable
+generated:
+  by: process:generate_okf
+  at: 2026-12-01T11:47:52Z
+verified:
+- by: process:source-health-sweep
+  at: 2026-12-15T04:03:52Z
+sources:
+- id: register
+  resource: https://www.onrc.ro/
+  title: ONRC — Oficiul Național al Registrului Comerțului (Romania)
+- id: adapter
+  resource: https://github.com/StephenAbbott/opencheck/blob/main/backend/opencheck/sources/onrc_romania.py
+  title: OpenCheck onrc_romania adapter
+  author: team:opencheck
+  last_modified: 2026-12-01T11:47:52Z
+- id: licence
+  resource: https://creativecommons.org/licenses/by/4.0/
+  title: Creative Commons Attribution 4.0
+- id: licence-matrix
+  resource: /licensing/matrix.md
+  title: OpenCheck licensing compatibility matrix
+source_id: onrc_romania
+license: CC-BY-4.0
+commercial_use: 'yes'
+category: cdd
 national_register: true
 ---
 
 # Overview
 
-Romanian Trade Register, published as a monthly open-data dump on data.gov.ro. Carries the company, its registration number in both of the register's formats, legal form, registered office, status, and its legal representatives with their filed roles and dates of birth. No beneficial ownership: shareholders remain behind the paid certificate. Official national company / beneficial ownership register.
+Romanian Trade Register, published as a monthly open-data dump on data.gov.ro. Carries the company, its registration number in both of the register's formats, legal form, registered office, status, and its legal representatives with their filed roles and dates of birth. No beneficial ownership: shareholders remain behind the paid certificate. Official national company / beneficial ownership register.[^register]
 
 - **Source id:** `onrc_romania`
 - **Category:** cdd (customer due diligence / compliance)
@@ -25,20 +46,21 @@ Romanian Trade Register, published as a monthly open-data dump on data.gov.ro. C
 
 # Licensing
 
-- **Licence:** `CC-BY-4.0` — Creative Commons Attribution 4.0
+- **Licence:** `CC-BY-4.0` — Creative Commons Attribution 4.0[^licence]
 - **Commercial use:** yes · **Attribution:** required · **Share-alike:** no
 - **Attribution line:** Contains information from the National Trade Register Office (Oficiul Național al Registrului Comerțului), published on data.gov.ro under a Creative Commons Attribution 4.0 licence.
 - Commercial use permitted with attribution.
 
-See the [licensing compatibility matrix](/licensing/matrix.md) for how this licence combines with others at export time.
+See the [licensing compatibility matrix](/licensing/matrix.md) for how this licence combines with others at export time.[^licence-matrix]
 
 # BODS mapping
 
 Records from this source are mapped to [Beneficial Ownership Data Standard (BODS) v0.4](/standards/bods.md)
-statements by OpenCheck's mapper (`opencheck.bods.map_onrc_romania`). Cross-source
+statements by OpenCheck's mapper (`opencheck.bods.map_onrc_romania`).[^adapter] Cross-source
 identifiers (LEI, national company numbers, Wikidata QIDs) are used to reconcile
 this source with others.
 
-# Citations
-
-- https://www.onrc.ro/
+[^register]: ONRC — Oficiul Național al Registrului Comerțului (Romania)
+[^adapter]: OpenCheck onrc_romania adapter
+[^licence]: Creative Commons Attribution 4.0
+[^licence-matrix]: OpenCheck licensing compatibility matrix

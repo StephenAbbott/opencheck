@@ -4,7 +4,27 @@ title: Beneficial Ownership Data Standard (BODS) v0.4
 description: The open standard OpenCheck emits — entity, person and relationship statements that describe who owns and controls companies.
 resource: https://standard.openownership.org/en/0.4.0/
 tags: [BODS, data-standard, beneficial-ownership, open-ownership]
-timestamp: 2026-06-14
+status: stable
+generated:
+  by: human:StephenAbbott
+  at: 2026-06-14T00:00:00Z
+sources:
+- id: bods-standard
+  resource: https://standard.openownership.org/en/0.4.0/
+  title: Beneficial Ownership Data Standard v0.4
+  author: team:open-ownership
+- id: bods-concepts
+  resource: https://standard.openownership.org/en/0.4.0/standard/concepts.html
+  title: 'BODS v0.4: key concepts'
+  author: team:open-ownership
+- id: bods-nominations
+  resource: https://standard.openownership.org/en/0.4.0/standard/modelling/repr-nominations.html
+  title: 'BODS v0.4: representing nomination arrangements'
+  author: team:open-ownership
+- id: bovs
+  resource: https://www.openownership.org/en/publications/beneficial-ownership-visualisation-system/
+  title: Beneficial Ownership Visualisation System
+  author: team:open-ownership
 ---
 
 # Overview
@@ -63,10 +83,3 @@ lifecycle), a `recordStatus` (`new` / `updated` / `closed`), a `statementDate`,
 The [export API](/api/export.md) returns BODS as JSON, JSONL, canonical XML, or a
 ZIP bundle (BODS + manifest + `LICENSES.md`). Output passes a shape validator and
 can be checked against `lib-cove-bods`.
-
-# Citations
-
-- https://standard.openownership.org/en/0.4.0/
-- https://standard.openownership.org/en/0.4.0/standard/concepts.html
-- https://standard.openownership.org/en/0.4.0/standard/modelling/repr-nominations.html
-- https://www.openownership.org/en/publications/beneficial-ownership-visualisation-system/

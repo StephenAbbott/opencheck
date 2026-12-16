@@ -1,20 +1,38 @@
 ---
-type: "Data Source"
-title: "Receita Federal \u2014 CNPJ register (Brazil)"
-description: "Brazilian company data from the Receita Federal CNPJ register (open data), including the QSA \u2014 partners and administrators. Served key-lessly via OpenCNPJ with a BrasilAPI fallback."
-resource: "https://www.gov.br/receitafederal/"
-tags: ["cdd", "national-register", "BR-Open-Data", "commercial-conditional"]
-timestamp: "2026-12-04"
-source_id: "cnpj_brazil"
-license: "BR-Open-Data"
-commercial_use: "conditional"
-category: "cdd"
+type: Data Source
+title: Receita Federal — CNPJ register (Brazil)
+description: Brazilian company data from the Receita Federal CNPJ register (open data), including the QSA — partners and administrators. Served key-lessly via OpenCNPJ with a BrasilAPI fallback.
+resource: https://www.gov.br/receitafederal/
+tags: [cdd, national-register, BR-Open-Data, commercial-conditional]
+status: stable
+generated:
+  by: process:generate_okf
+  at: 2026-12-01T10:27:11Z
+verified:
+- by: process:source-health-sweep
+  at: 2026-12-15T04:03:52Z
+sources:
+- id: register
+  resource: https://www.gov.br/receitafederal/
+  title: Receita Federal — CNPJ register (Brazil)
+- id: adapter
+  resource: https://github.com/StephenAbbott/opencheck/blob/main/backend/opencheck/sources/cnpj_brazil.py
+  title: OpenCheck cnpj_brazil adapter
+  author: team:opencheck
+  last_modified: 2026-12-01T10:27:11Z
+- id: licence-matrix
+  resource: /licensing/matrix.md
+  title: OpenCheck licensing compatibility matrix
+source_id: cnpj_brazil
+license: BR-Open-Data
+commercial_use: conditional
+category: cdd
 national_register: true
 ---
 
 # Overview
 
-Brazilian company data from the Receita Federal CNPJ register (open data), including the QSA — partners and administrators. Served key-lessly via OpenCNPJ with a BrasilAPI fallback. Official national company / beneficial ownership register.
+Brazilian company data from the Receita Federal CNPJ register (open data), including the QSA — partners and administrators. Served key-lessly via OpenCNPJ with a BrasilAPI fallback. Official national company / beneficial ownership register.[^register]
 
 - **Source id:** `cnpj_brazil`
 - **Category:** cdd (customer due diligence / compliance)
@@ -30,15 +48,15 @@ Brazilian company data from the Receita Federal CNPJ register (open data), inclu
 - **Attribution line:** Contains data from the Receita Federal do Brasil CNPJ open data, served via OpenCNPJ (opencnpj.org) and BrasilAPI (brasilapi.com.br).
 - Bespoke or unrecognised licence — verify terms before re-use.
 
-See the [licensing compatibility matrix](/licensing/matrix.md) for how this licence combines with others at export time.
+See the [licensing compatibility matrix](/licensing/matrix.md) for how this licence combines with others at export time.[^licence-matrix]
 
 # BODS mapping
 
 Records from this source are mapped to [Beneficial Ownership Data Standard (BODS) v0.4](/standards/bods.md)
-statements by OpenCheck's mapper (`opencheck.bods.map_cnpj_brazil`). Cross-source
+statements by OpenCheck's mapper (`opencheck.bods.map_cnpj_brazil`).[^adapter] Cross-source
 identifiers (LEI, national company numbers, Wikidata QIDs) are used to reconcile
 this source with others.
 
-# Citations
-
-- https://www.gov.br/receitafederal/
+[^register]: Receita Federal — CNPJ register (Brazil)
+[^adapter]: OpenCheck cnpj_brazil adapter
+[^licence-matrix]: OpenCheck licensing compatibility matrix

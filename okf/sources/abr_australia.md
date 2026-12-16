@@ -1,20 +1,38 @@
 ---
-type: "Data Source"
-title: "Australian Business Register (ABN Lookup)"
-description: "Australian company and business data \u2014 ABN, ACN, entity name and type, ABN/GST status, registered state and postcode, and business (trading) names \u2014 from the Australian Business Register's free ABN Lookup web services. Entity-level only; no officer or ownership data."
-resource: "https://abr.business.gov.au/"
-tags: ["cdd", "national-register", "CC-BY-3.0-AU", "commercial-yes"]
-timestamp: "2026-12-04"
-source_id: "abr_australia"
-license: "CC-BY-3.0-AU"
-commercial_use: "yes"
-category: "cdd"
+type: Data Source
+title: Australian Business Register (ABN Lookup)
+description: Australian company and business data — ABN, ACN, entity name and type, ABN/GST status, registered state and postcode, and business (trading) names — from the Australian Business Register's free ABN Lookup web services. Entity-level only; no officer or ownership data.
+resource: https://abr.business.gov.au/
+tags: [cdd, national-register, CC-BY-3.0-AU, commercial-yes]
+status: stable
+generated:
+  by: process:generate_okf
+  at: 2026-12-01T10:27:11Z
+verified:
+- by: process:source-health-sweep
+  at: 2026-12-15T04:03:52Z
+sources:
+- id: register
+  resource: https://abr.business.gov.au/
+  title: Australian Business Register (ABN Lookup)
+- id: adapter
+  resource: https://github.com/StephenAbbott/opencheck/blob/main/backend/opencheck/sources/abr_australia.py
+  title: OpenCheck abr_australia adapter
+  author: team:opencheck
+  last_modified: 2026-12-01T10:27:11Z
+- id: licence-matrix
+  resource: /licensing/matrix.md
+  title: OpenCheck licensing compatibility matrix
+source_id: abr_australia
+license: CC-BY-3.0-AU
+commercial_use: 'yes'
+category: cdd
 national_register: true
 ---
 
 # Overview
 
-Australian company and business data — ABN, ACN, entity name and type, ABN/GST status, registered state and postcode, and business (trading) names — from the Australian Business Register's free ABN Lookup web services. Entity-level only; no officer or ownership data. Official national company / beneficial ownership register.
+Australian company and business data — ABN, ACN, entity name and type, ABN/GST status, registered state and postcode, and business (trading) names — from the Australian Business Register's free ABN Lookup web services. Entity-level only; no officer or ownership data. Official national company / beneficial ownership register.[^register]
 
 - **Source id:** `abr_australia`
 - **Category:** cdd (customer due diligence / compliance)
@@ -30,15 +48,15 @@ Australian company and business data — ABN, ACN, entity name and type, ABN/GST
 - **Attribution line:** Contains data sourced from the Australian Business Register (ABR), used under CC BY 3.0 AU. The Australian Taxation Office does not endorse this use.
 - Commercial use permitted with attribution.
 
-See the [licensing compatibility matrix](/licensing/matrix.md) for how this licence combines with others at export time.
+See the [licensing compatibility matrix](/licensing/matrix.md) for how this licence combines with others at export time.[^licence-matrix]
 
 # BODS mapping
 
 Records from this source are mapped to [Beneficial Ownership Data Standard (BODS) v0.4](/standards/bods.md)
-statements by OpenCheck's mapper (`opencheck.bods.map_abr_australia`). Cross-source
+statements by OpenCheck's mapper (`opencheck.bods.map_abr_australia`).[^adapter] Cross-source
 identifiers (LEI, national company numbers, Wikidata QIDs) are used to reconcile
 this source with others.
 
-# Citations
-
-- https://abr.business.gov.au/
+[^register]: Australian Business Register (ABN Lookup)
+[^adapter]: OpenCheck abr_australia adapter
+[^licence-matrix]: OpenCheck licensing compatibility matrix

@@ -4,7 +4,19 @@ title: LEI / GLEIF anchoring
 description: How OpenCheck uses the Legal Entity Identifier and GLEIF Registration Authority codes to resolve a company across national registers.
 resource: https://www.gleif.org/
 tags: [LEI, GLEIF, identifiers, lookup]
-timestamp: 2026-06-14
+status: stable
+generated:
+  by: human:StephenAbbott
+  at: 2026-06-14T00:00:00Z
+sources:
+- id: gleif
+  resource: https://www.gleif.org/
+  title: Global Legal Entity Identifier Foundation
+  author: team:gleif
+- id: gleif-golden-copy
+  resource: https://www.gleif.org/en/lei-data/gleif-golden-copy
+  title: GLEIF Golden Copy and delta files
+  author: team:gleif
 ---
 
 # Why the LEI is the anchor
@@ -60,8 +72,3 @@ A local id can appear under `entity.registeredAs`,
 `registration.validatedAs`, or `registration.otherValidationAuthorities`, so
 reverse lookups query all three and always pair the id with the RA code to avoid
 collisions across registers.
-
-# Citations
-
-- https://www.gleif.org/
-- https://www.gleif.org/en/lei-data/gleif-golden-copy

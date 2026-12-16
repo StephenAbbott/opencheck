@@ -3,9 +3,16 @@ type: API Endpoint
 title: Search & report
 description: Free-text company/person search across sources, and a one-shot synthesis report.
 tags: [api, search, report]
+status: stable
+generated:
+  by: human:StephenAbbott
+  at: 2026-06-14T00:00:00Z
+sources:
+- id: lookup
+  resource: /api/lookup.md
+  title: Lookup
 method: GET
 path: /search, /search/registers, /report, /elf-forms
-timestamp: 2026-06-14
 ---
 
 # Overview
@@ -42,7 +49,3 @@ Free-text search is best-effort name matching; the
 [LEI-anchored lookup](/api/lookup.md) is the precise path when an LEI is known.
 Raw payloads from sources that forbid re-publication (e.g. OpenCorporates) are
 redacted from `hits`.
-
-# Citations
-
-- /api/lookup.md
