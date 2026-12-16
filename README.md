@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 760** — The Netherlands now shows its legitimate-interest decree (in force 10 December 2026, KVK's application route not yet open), with updated pending changes for Bulgaria, Czechia and Lithuania.
+**Latest: Phase 761** — The /analyse page lists Kineviz.gl as a tested way to draw OpenCheck's CSV tables as a graph, with the mapping in the docs.
 
 → [Full development history](docs/status.md)
 
