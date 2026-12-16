@@ -117,7 +117,7 @@ export default function GlossaryPage() {
         id="glossary-heading"
         className="font-head font-bold text-[clamp(1.35rem,3vw,1.8rem)] text-oo-ink mb-2 leading-tight"
       >
-        What OpenCheck&rsquo;s words mean
+        {GLOSSARY.title}
       </h2>
       <p className="text-oo-body leading-[1.75] text-oo-muted mb-8 max-w-3xl">
         {GLOSSARY.description} {GLOSSARY.lead}
@@ -175,7 +175,7 @@ export default function GlossaryPage() {
                 <tbody>
                   {signals.codes.map((s) => (
                     <tr key={s.code} className="border-t border-oo-rule first:border-t-0 align-top">
-                      <th scope="row" className="px-4 py-2.5 font-normal">
+                      <th scope="row" className="px-4 py-2.5 font-normal sm:w-[310px]">
                         <span className="block font-bold text-oo-ink">{s.label}</span>
                         <code className="font-mono text-oo-meta text-oo-muted break-all">{s.code}</code>
                       </th>
