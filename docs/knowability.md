@@ -14,10 +14,10 @@ Data generated 2026-12-16T09:31:43+00:00; sentences rendered as of 2026-12-16. *
 | `public_with_registration_or_justification` | HR, NA |
 | `legitimate_interest` | AT, BE, BM, VG, BG, KY, DK, FR, DE, HU, IE, LT, LU, MT, NO, SK, SI, ES, SE, TC |
 | `restricted_no_lia_route_yet` | AI, IT, NL, PT, RO |
-| `authorities_and_obliged_entities_only` | AR, BZ, CO, CR, CY, CZ, EC, FI, GR, GG, IM, IL, JE, LI, MA, NI, PA, PY, PE, SG, CH, TW, US, UY |
+| `authorities_and_obliged_entities_only` | AR, BZ, CO, CR, CY, CZ, EC, FI, GR, GG, IM, IL, JE, JO, LI, MA, NI, PA, PY, PE, SG, CH, TW, US, UY |
 | `no_register` | AU, BO, CL, SV, GT, HN, JP, MX, NZ, KR |
 | `in_progress` | — |
-| *not yet recorded* | AF, AL, DZ, AD, AO, AG, AM, AW, AZ, BS, BH, BD, BB, BY, BJ, BT, BA, BR, BN, BF, BI, CV, KH, CM, CF, TD, CN, KM, CG, CK, CU, CW, CI, KP, CD, DJ, DM, DO, EG, GQ, ER, SZ, ET, FJ, GA, GM, GE, GH, GD, GN, GW, GY, HT, VA, HK, IS, IN, IR, IQ, JM, JO, KZ, KE, KI, KW, KG, LA, LB, LS, LR, LY, MO, MG, MW, MY, MV, ML, MH, MR, MU, FM, MD, MC, ME, MS, MZ, MM, NR, NP, NE, NU, MK, OM, PK, PW, PS, PG, PH, QA, RU, RW, KN, LC, VC, WS, SM, SA, SN, RS, SC, SL, SX, SB, SO, ZA, SS, LK, SD, SR, SY, ST, TJ, TZ, TH, TL, TG, TO, TT, TN, TM, TV, TR, UG, AE, UZ, VU, VE, VN, YE, ZM, ZW |
+| *not yet recorded* | AF, AL, DZ, AD, AO, AG, AM, AW, AZ, BS, BH, BD, BB, BY, BJ, BT, BA, BR, BN, BF, BI, CV, KH, CM, CF, TD, CN, KM, CG, CK, CU, CW, CI, KP, CD, DJ, DM, DO, EG, GQ, ER, SZ, ET, FJ, GA, GM, GE, GH, GD, GN, GW, GY, HT, VA, HK, IS, IN, IR, IQ, JM, KZ, KE, KI, KW, KG, LA, LB, LS, LR, LY, MO, MG, MW, MY, MV, ML, MH, MR, MU, FM, MD, MC, ME, MS, MZ, MM, NR, NP, NE, NU, MK, OM, PK, PW, PS, PG, PH, QA, RU, RW, KN, LC, VC, WS, SM, SA, SN, RS, SC, SL, SX, SB, SO, ZA, SS, LK, SD, SR, SY, ST, TJ, TZ, TH, TL, TG, TO, TT, TN, TM, TV, TR, UG, AE, UZ, VU, VE, VN, YE, ZM, ZW |
 
 ## Jurisdictions
 
@@ -2062,22 +2062,26 @@ Data generated 2026-12-16T09:31:43+00:00; sentences rendered as of 2026-12-16. *
 
 ### Jordan (JO) — **unverified draft**
 
-> Who may look up the beneficial owners of companies in Jordan is not yet recorded here. OpenCheck reads no Jordan register, so an owner absent from this report says nothing about what Jordan holds.
+> Beneficial Ownership Register Information Technology System (BORITS), Companies Control Department is open to authorities and obliged entities only. Filings are cross-checked against other registers. OpenCheck reads no Jordan register, so an owner absent from this report says nothing about what Jordan holds.
 
 | Field | Value |
 |---|---|
 | Groups | Other |
-| BO register | — |
-| Access | *not recorded* |
+| BO register | Beneficial Ownership Register Information Technology System (BORITS), Companies Control Department |
+| Access | `authorities_and_obliged_entities_only` |
 | Access since / next change | — / — |
 | Threshold wording | — |
 | Fields published | — |
 | Reporting basis | — |
 | Covers | — |
-| Verification | — |
+| Verification | cross_checked_against_registers — BORITS (live 19 Oct 2026) checks online declarations automatically against official registers and keeps every ownership change on record; companies whose ownership has not changed confirm it yearly. Banks use it for due diligence and flag discrepancies. Before BORITS, declarations were scanned paper forms uploaded as PDFs and reviewed one by one (EU GF newsletter, Dec 2026). |
 | 6AMLD LIA / BORIS | — / — |
+| Pending changes | After the 19 Oct 2026 go-live, the CCD is explaining BORITS to companies and collecting feedback; its priority is moving from collecting data to improving quality, accuracy and timely updating (EU GF newsletter, Dec 2026). No change to access announced. |
+| Company register | Companies Control Department (CCD), Ministry of Industry, Trade and Supply — https://www.ccd.gov.jo; public: —; publishes: — |
 | Next FATF/FSRB assessment | MENAFATF; onsite —; plenary — |
 | OpenCheck reads | *no adapter for this jurisdiction* |
+| Sources | https://www.global-amlcft.eu/jordan-aml-cft/ · https://www.ccd.gov.jo/EBV4.0/Root_Storage/AR/%D9%86%D8%B8%D8%A7%D9%85_%D8%A7%D9%84%D9%85%D8%B3%D8%AA%D9%81%D9%8A%D8%AF_%D8%A7%D9%84%D8%AD%D9%82%D9%8A%D9%82%D9%8A.pdf · https://www.fatf-gafi.org/en/publications/Mutualevaluations/FUR-Jordan-2025.html |
+| Notes | BORITS went live on 19 Oct 2026, replacing scanned paper declarations. Built by Nextsense (which built North Macedonia's BO register) with ProgressSoft as Jordanian partner; fully EU-funded through the EU AML/CFT Global Facility (almost €400,000; support since 2021 covering the legal framework, business processes, specification, procurement and QA). Runs on government infrastructure under MoDEE security policies; Jordan owns the full source code. The CCD reported over 1,000 BO disclosures in early January 2026 after an updated register version exchanging data over the secure government network (hala.jo, Jan 2026). FATF/MENAFATF follow-up report 2025: R.24 Largely Compliant; R.25 upgraded from Non-Compliant to Largely Compliant (assessment report). |
 
 ### Kazakhstan (KZ) — **unverified draft**
 

@@ -5530,29 +5530,29 @@
         "Other"
       ],
       "bo_register": {
-        "name": null,
+        "name": "Beneficial Ownership Register Information Technology System (BORITS), Companies Control Department",
         "url": null,
-        "access": null,
+        "access": "authorities_and_obliged_entities_only",
         "access_since": null,
         "next_change_expected": null,
         "threshold_wording": null,
         "fields_published": [],
         "reporting_basis": null,
         "covers": [],
-        "verification": null,
-        "verification_note": null,
+        "verification": "cross_checked_against_registers",
+        "verification_note": "BORITS (live 19 Oct 2026) checks online declarations automatically against official registers and keeps every ownership change on record; companies whose ownership has not changed confirm it yearly. Banks use it for due diligence and flag discrepancies. Before BORITS, declarations were scanned paper forms uploaded as PDFs and reviewed one by one (EU GF newsletter, Dec 2026).",
         "amld6_lia": null,
         "amld6_details": null,
         "boris": null,
         "amlr_alignment_watch": false,
-        "pending_changes": null,
+        "pending_changes": "After the 19 Oct 2026 go-live, the CCD is explaining BORITS to companies and collecting feedback; its priority is moving from collecting data to improving quality, accuracy and timely updating (EU GF newsletter, Dec 2026). No change to access announced.",
         "discrepancy_route": null,
         "discrepancy_note": null,
-        "access_url": null
+        "access_url": "https://www.global-amlcft.eu/jordan-aml-cft/"
       },
       "company_register": {
-        "name": null,
-        "url": null,
+        "name": "Companies Control Department (CCD), Ministry of Industry, Trade and Supply",
+        "url": "https://www.ccd.gov.jo",
         "publishes": [],
         "public": null,
         "discrepancy_route": null
@@ -5573,9 +5573,19 @@
         "plenary": null
       },
       "opencheck_source_note": null,
-      "notes": null,
+      "notes": "BORITS went live on 19 Oct 2026, replacing scanned paper declarations. Built by Nextsense (which built North Macedonia's BO register) with ProgressSoft as Jordanian partner; fully EU-funded through the EU AML/CFT Global Facility (almost €400,000; support since 2021 covering the legal framework, business processes, specification, procurement and QA). Runs on government infrastructure under MoDEE security policies; Jordan owns the full source code. The CCD reported over 1,000 BO disclosures in early January 2026 after an updated register version exchanging data over the secure government network (hala.jo, Jan 2026). FATF/MENAFATF follow-up report 2025: R.24 Largely Compliant; R.25 upgraded from Non-Compliant to Largely Compliant (assessment report).",
       "last_verified": null,
-      "sources": [],
+      "sources": [
+        {
+          "url": "https://www.global-amlcft.eu/jordan-aml-cft/"
+        },
+        {
+          "url": "https://www.ccd.gov.jo/EBV4.0/Root_Storage/AR/%D9%86%D8%B8%D8%A7%D9%85_%D8%A7%D9%84%D9%85%D8%B3%D8%AA%D9%81%D9%8A%D8%AF_%D8%A7%D9%84%D8%AD%D9%82%D9%8A%D9%82%D9%8A.pdf"
+        },
+        {
+          "url": "https://www.fatf-gafi.org/en/publications/Mutualevaluations/FUR-Jordan-2025.html"
+        }
+      ],
       "notion_page_id": "4247f3dc-2928-81af-a43c-c16c63a7da3f"
     },
     {
