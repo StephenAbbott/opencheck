@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 758** — The three Estonian e-Business Register credentials on the API keys page link to RIK pages that exist again.
+**Latest: Phase 759** — The knowability table now records the trust registers of Kenya, the Netherlands, the United Kingdom, Ireland, Luxembourg, Cyprus and Namibia, with who keeps each one and who may see it.
 
 → [Full development history](docs/status.md)
 
