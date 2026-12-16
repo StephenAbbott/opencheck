@@ -1,6 +1,6 @@
 ---
 type: Data Source
-title: Taiwan company register (MOEA GCIS)
+title: Taiwan company register (Ministry of Economic Affairs, GCIS open data)
 description: 'Taiwan company data from the Ministry of Economic Affairs'' GCIS open data platform: the company''s name, status, capital and registered address, and its directors and supervisors with the holdings the Company Act requires them to disclose — including the companies that hold board seats through representatives.'
 resource: https://data.gcis.nat.gov.tw/
 tags: [cdd, national-register, OGDL-Taiwan-1.0, commercial-yes]
@@ -9,8 +9,11 @@ generated:
   by: process:generate_okf
   at: 2026-12-01T10:27:11Z
 verified:
+- by: human:StephenAbbott
+  at: 2026-12-16T00:00:00Z
 - by: process:source-health-sweep
   at: 2026-12-15T04:03:52Z
+stale_after: 2027-12-16T00:00:00Z
 sources:
 - id: register
   resource: https://data.gcis.nat.gov.tw/

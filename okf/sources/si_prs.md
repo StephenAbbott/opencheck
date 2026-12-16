@@ -1,6 +1,6 @@
 ---
 type: Data Source
-title: AJPES — Slovenian Business Register (PRS)
+title: AJPES — Agency for Public Legal Records and Related Services, Slovenian Business Register (PRS)
 description: 'Slovenia''s Business Register (Poslovni register Slovenije), kept by AJPES and read from an index of its open file on podatki.gov.si: name, ten-digit registration number, legal form, the registering authority and the registered address (a sole trader''s settlement and postcode only). The file publishes no status, dates, officers, shareholders or beneficial owners.'
 resource: https://www.ajpes.si/
 tags: [cdd, national-register, CC-BY-4.0, commercial-yes]
@@ -9,8 +9,11 @@ generated:
   by: process:generate_okf
   at: 2026-12-01T11:47:52Z
 verified:
+- by: human:StephenAbbott
+  at: 2026-12-16T00:00:00Z
 - by: process:source-health-sweep
   at: 2026-12-15T04:03:52Z
+stale_after: 2027-12-16T00:00:00Z
 sources:
 - id: register
   resource: https://www.ajpes.si/

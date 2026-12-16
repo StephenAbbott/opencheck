@@ -1,6 +1,6 @@
 ---
 type: Data Source
-title: ESTMA payments to governments (Canada)
+title: ESTMA — Extractive Sector Transparency Measures Act payments to governments (Canada)
 description: Payments to governments in Canada and abroad — taxes, royalties, fees, production entitlements, bonuses, dividends and infrastructure payments — reported each year by extractive companies under Canada's Extractive Sector Transparency Measures Act, from Statistics Canada's weekly republication of every report. The file is keyed by the ESTMA ID and carries no LEI; OpenCheck links 704 ESTMA entities to LEIs through a hand-reviewed name crosswalk.
 resource: https://natural-resources.canada.ca/minerals-mining/services-mining-industry/extractive-sector-transparency/links-estma-reports
 tags: [esg, aggregator, StatCan-Open-Licence, commercial-yes]
@@ -9,8 +9,11 @@ generated:
   by: process:generate_okf
   at: 2026-12-01T10:27:11Z
 verified:
+- by: human:StephenAbbott
+  at: 2026-12-16T00:00:00Z
 - by: process:source-health-sweep
   at: 2026-12-15T04:03:52Z
+stale_after: 2027-12-16T00:00:00Z
 sources:
 - id: register
   resource: https://natural-resources.canada.ca/minerals-mining/services-mining-industry/extractive-sector-transparency/links-estma-reports

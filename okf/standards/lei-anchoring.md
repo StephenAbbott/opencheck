@@ -1,6 +1,6 @@
 ---
 type: Reference
-title: LEI / GLEIF anchoring
+title: Legal Entity Identifier (LEI) and GLEIF anchoring
 description: How OpenCheck uses the Legal Entity Identifier and GLEIF Registration Authority codes to resolve a company across national registers.
 resource: https://www.gleif.org/
 tags: [LEI, GLEIF, identifiers, lookup]
@@ -8,6 +8,10 @@ status: stable
 generated:
   by: human:StephenAbbott
   at: 2026-06-14T00:00:00Z
+verified:
+- by: human:StephenAbbott
+  at: 2026-12-16T00:00:00Z
+stale_after: 2027-12-16T00:00:00Z
 sources:
 - id: gleif
   resource: https://www.gleif.org/

@@ -356,3 +356,57 @@ def test_a_missing_or_broken_block_is_named() -> None:
         okf.parse_concept("---\ntype: T\n\nnever closed\n")
     with pytest.raises(okf.FrontmatterError):
         okf.parse_concept("---\n- a list\n---\n")
+
+
+def test_bundle_titles_name_known_sources_and_reach_the_concept():
+    """A longer bundle title is for a real source, and the concept carries it."""
+    from opencheck.sources import REGISTRY
+
+    known = set(REGISTRY) | set(generate_okf.UNREGISTERED)
+    assert set(generate_okf.OKF_TITLES) <= known
+    for source_id, title in generate_okf.OKF_TITLES.items():
+        meta, _ = okf.parse_concept(
+            (generate_okf.OKF_ROOT / "sources" / f"{source_id}.md").read_text(encoding="utf-8")
+        )
+        assert meta["title"] == title
+
+
+def test_bundle_title_leaves_the_site_name_alone():
+    """The site keeps SourceInfo.name: GLEIF stays GLEIF on a result card."""
+    from opencheck.sources import REGISTRY
+
+    assert REGISTRY["gleif"].info.name == "GLEIF"
+    assert generate_okf.okf_title("gleif", "GLEIF").startswith("GLEIF — ")
+    assert generate_okf.okf_title("wikidata", "Wikidata") == "Wikidata"
+
+
+def test_a_review_ends_when_what_it_vouched_for_changes(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A review is of the concept as it read that day."""
+    fingerprint = generate_okf.review_fingerprint("sources/gleif.md")
+    record = {"by": "human:someone", "at": "2026-02-28T00:00:00Z", "fingerprint": fingerprint}
+    reviews = {"review_interval_months": 12, "reviews": {"sources/gleif.md": record}}
+    monkeypatch.setattr(generate_okf, "load_reviews", lambda: reviews)
+    monkeypatch.setattr(generate_okf, "load_machine_checks", lambda: {"sources": {}})
+    assert okf.trust_tier(generate_okf.trust_fields("sources/gleif.md")) == "human-reviewed"
+    # The licence, description or attribution changed after the review.
+    record["fingerprint"] = "0" * 16
+    assert generate_okf.trust_fields("sources/gleif.md") == {}
+    # The title is not a claim: a longer bundle title leaves the review alone.
+    monkeypatch.setitem(generate_okf.OKF_TITLES, "gleif", "Another title")
+    assert generate_okf.review_fingerprint("sources/gleif.md") == fingerprint
+    # The matrix has no fingerprint: the source reviews cover its rows.
+    assert generate_okf.review_fingerprint("licensing/matrix.md") is None
+
+
+def test_every_recorded_review_says_what_it_vouched_for() -> None:
+    """Each stored review carries a fingerprint (the matrix has none)."""
+    for concept, record in generate_okf.load_reviews()["reviews"].items():
+        if concept != "licensing/matrix.md":
+            assert record.get("fingerprint"), concept
+
+
+def test_no_review_is_recorded_for_a_concept_that_is_gone() -> None:
+    present = {
+        f.relative_to(BUNDLE).as_posix() for f in BUNDLE.rglob("*.md") if f.name not in okf.RESERVED
+    }
+    assert set(generate_okf.load_reviews()["reviews"]) <= present

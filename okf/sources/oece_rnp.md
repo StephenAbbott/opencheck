@@ -1,6 +1,6 @@
 ---
 type: Data Source
-title: OECE — Registro Nacional de Proveedores, declared legal make-up of suppliers (Peru)
+title: OECE — Organismo Especializado para las Contrataciones Públicas Eficientes, Registro Nacional de Proveedores (Peru)
 description: 'The partners and shareholders, legal representatives and governing-body members that each supplier to the Peruvian state declares to the Registro Nacional de Proveedores, kept by OECE (formerly OSCE) and published monthly as open data. A supplier''s self-declaration to a procurement regulator, not a company or beneficial ownership register: no percentages, no supplier name or status, and no document numbers of people (OpenCheck never stores them).'
 resource: https://www.gob.pe/oece
 tags: [cdd, national-register, ODC-BY-1.0, commercial-yes]
@@ -9,8 +9,11 @@ generated:
   by: process:generate_okf
   at: 2026-12-04T17:05:13Z
 verified:
+- by: human:StephenAbbott
+  at: 2026-12-16T00:00:00Z
 - by: process:source-health-sweep
   at: 2026-12-15T04:03:52Z
+stale_after: 2027-12-16T00:00:00Z
 sources:
 - id: register
   resource: https://www.gob.pe/oece

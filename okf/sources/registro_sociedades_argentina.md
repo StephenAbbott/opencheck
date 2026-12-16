@@ -1,6 +1,6 @@
 ---
 type: Data Source
-title: Argentina — Registro Nacional de Sociedades and IGJ
+title: Argentina — Registro Nacional de Sociedades and Inspección General de Justicia (IGJ)
 description: 'Argentina''s national register of legal persons (Registro Nacional de Sociedades) and the companies registered by the Inspección General de Justicia in the City of Buenos Aires, published as open data by the Ministry of Justice and read from an index of both: name, CUIT, legal form, founding date, addresses and main activity; for an IGJ company its deregistration and its reason, balance sheets and assemblies filed. No shareholders or beneficial owners are published; the people named in IGJ filings are counted, never listed.'
 resource: https://datos.jus.gob.ar/
 tags: [cdd, national-register, CC-BY-4.0, commercial-yes]
@@ -9,8 +9,11 @@ generated:
   by: process:generate_okf
   at: 2026-12-07T14:41:08Z
 verified:
+- by: human:StephenAbbott
+  at: 2026-12-16T00:00:00Z
 - by: process:source-health-sweep
   at: 2026-12-15T04:03:52Z
+stale_after: 2027-12-16T00:00:00Z
 sources:
 - id: register
   resource: https://datos.jus.gob.ar/

@@ -1,6 +1,6 @@
 ---
 type: Data Source
-title: ASIC company register
+title: ASIC — Australian Securities and Investments Commission company register
 description: 'Australia''s company register, read from a weekly index of the Australian Securities and Investments Commission''s open company extract: name, ACN (ARBN for a foreign company), type, class, sub-class, status, registration and deregistration dates, ABN and former names, with ASIC''s banned and disqualified organisations register joined on the ACN. The open data carries no officers, shareholders or beneficial owners; deregistered companies are kept for one year.'
 resource: https://data.gov.au/data/dataset/asic-companies
 tags: [cdd, national-register, CC-BY-3.0-AU, commercial-yes]
@@ -9,8 +9,11 @@ generated:
   by: process:generate_okf
   at: 2026-12-01T10:30:39Z
 verified:
+- by: human:StephenAbbott
+  at: 2026-12-16T00:00:00Z
 - by: process:source-health-sweep
   at: 2026-12-15T04:03:52Z
+stale_after: 2027-12-16T00:00:00Z
 sources:
 - id: register
   resource: https://data.gov.au/data/dataset/asic-companies

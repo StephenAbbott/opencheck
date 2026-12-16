@@ -1,6 +1,6 @@
 ---
 type: Data Source
-title: EITI State-Owned Enterprises Database
+title: EITI State-Owned Enterprises Database (Extractive Industries Transparency Initiative)
 description: 194 state-owned enterprises reported through the EITI across 39 implementing countries, 2017–2024, with a state-ownership classification, sectors, audited-financial-statement links and stock listings. Surfaces a state-ownership context signal by LEI. EITI publishes no LEI, OpenCorporates id or national registration number for any of them, so coverage is limited to the enterprises whose names match GLEIF exactly.
 resource: https://eiti-database.eiti.org/eiti_database/view_soeList
 tags: [cdd, aggregator, EITI open data (free reuse with attribution), commercial-yes]
@@ -9,8 +9,11 @@ generated:
   by: process:generate_okf
   at: 2026-12-01T10:27:11Z
 verified:
+- by: human:StephenAbbott
+  at: 2026-12-16T00:00:00Z
 - by: process:source-health-sweep
   at: 2026-12-15T04:03:52Z
+stale_after: 2027-12-16T00:00:00Z
 sources:
 - id: register
   resource: https://eiti-database.eiti.org/eiti_database/view_soeList

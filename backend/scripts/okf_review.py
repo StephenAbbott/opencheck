@@ -58,6 +58,8 @@ def needs_review(concept: str, reviews: dict, now: datetime) -> str:
     review = reviews["reviews"].get(concept)
     if not review:
         return "never reviewed"
+    if not generate_okf.review_stands(concept, review):
+        return f"changed since the review of {str(review['at'])[:10]}"
     fields = generate_okf.trust_fields(concept)
     if okf.is_stale(fields, now):
         return f"review of {str(review['at'])[:10]} has expired"
@@ -152,6 +154,10 @@ def confirm(paths: list[str], *, on: str, by: str, note: str) -> None:
     reviews = generate_okf.load_reviews()
     for path in paths:
         record = {"by": by, "at": f"{day.isoformat()}T00:00:00Z"}
+        fingerprint = generate_okf.review_fingerprint(path)
+        if fingerprint:
+            # What was vouched for: a later change to it ends the review.
+            record["fingerprint"] = fingerprint
         if note:
             record["note"] = note
         reviews["reviews"][path] = record

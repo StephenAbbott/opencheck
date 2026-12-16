@@ -1,6 +1,6 @@
 ---
 type: Data Source
-title: EITI Company Assessment
+title: EITI Company Assessment (Extractive Industries Transparency Initiative)
 description: EITI's assessment of its supporting companies against nine expectations, including whether the company discloses its beneficial owners and publishes a list of controlled subsidiaries — plus the declared subsidiary list itself. Records a company's disclosure posture, not its ownership. Snapshot of the EITI global database, resolved to LEIs offline and reviewed by hand.
 resource: https://eiti-database.eiti.org/
 tags: [esg, aggregator, EITI content-use policy (free reuse with attribution), commercial-conditional]
@@ -9,8 +9,11 @@ generated:
   by: process:generate_okf
   at: 2026-12-01T10:27:11Z
 verified:
+- by: human:StephenAbbott
+  at: 2026-12-16T00:00:00Z
 - by: process:source-health-sweep
   at: 2026-12-15T04:03:52Z
+stale_after: 2027-12-16T00:00:00Z
 sources:
 - id: register
   resource: https://eiti-database.eiti.org/

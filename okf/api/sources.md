@@ -7,6 +7,10 @@ status: stable
 generated:
   by: human:StephenAbbott
   at: 2026-09-03T00:00:00Z
+verified:
+- by: human:StephenAbbott
+  at: 2026-12-16T00:00:00Z
+stale_after: 2027-12-16T00:00:00Z
 sources:
 - id: sources
   resource: /sources/

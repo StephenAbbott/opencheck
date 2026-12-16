@@ -1,6 +1,6 @@
 ---
 type: Data Source
-title: CVR — Det Centrale Virksomhedsregister
+title: CVR — Det Centrale Virksomhedsregister (Danish Central Business Register)
 description: Danish Central Business Register (CVR) — the authoritative register of all Danish businesses, maintained by Erhvervsstyrelsen (the Danish Business Authority). Accessed via the Datafordeler GraphQL API (non-restricted entity data).
 resource: https://datacvr.virk.dk/
 tags: [cdd, national-register, Danish Open Government Data (CVR brugervilkår), commercial-yes]
@@ -9,8 +9,11 @@ generated:
   by: process:generate_okf
   at: 2026-12-01T10:27:11Z
 verified:
+- by: human:StephenAbbott
+  at: 2026-12-16T00:00:00Z
 - by: process:source-health-sweep
   at: 2026-12-15T04:03:52Z
+stale_after: 2027-12-16T00:00:00Z
 sources:
 - id: register
   resource: https://datacvr.virk.dk/

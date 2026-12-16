@@ -1,6 +1,6 @@
 ---
 type: Data Source
-title: Corporations Canada — ISED federal register
+title: Corporations Canada — federal register (Innovation, Science and Economic Development Canada)
 description: 'Federal Canadian company data from Corporations Canada (Innovation, Science and Economic Development Canada), covering companies incorporated under federal statutes including the Canada Business Corporations Act: a daily index of the Federal Corporations open data (every corporation, dissolved ones included, with its status, governing Act and registered office), and the ISED API for each lookup''s dated activities and current directors.'
 resource: https://ised-isde.canada.ca/site/corporations-canada/en
 tags: [cdd, national-register, OGL-Canada-2.0, commercial-yes]
@@ -9,8 +9,11 @@ generated:
   by: process:generate_okf
   at: 2026-12-01T11:47:52Z
 verified:
+- by: human:StephenAbbott
+  at: 2026-12-16T00:00:00Z
 - by: process:source-health-sweep
   at: 2026-12-15T04:03:52Z
+stale_after: 2027-12-16T00:00:00Z
 sources:
 - id: register
   resource: https://ised-isde.canada.ca/site/corporations-canada/en

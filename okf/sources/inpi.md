@@ -1,6 +1,6 @@
 ---
 type: Data Source
-title: INPI — Registre National des Entreprises
+title: INPI — Institut national de la propriété industrielle, Registre National des Entreprises (France)
 description: French company data from the Registre National des Entreprises (RNE), operated by INPI, sourced via the SIREN number.
 resource: https://registre-national-entreprises.inpi.fr/
 tags: [cdd, national-register, Licence Ouverte / Open Licence 2.0, commercial-yes]
@@ -9,8 +9,11 @@ generated:
   by: process:generate_okf
   at: 2026-12-04T17:05:13Z
 verified:
+- by: human:StephenAbbott
+  at: 2026-12-16T00:00:00Z
 - by: process:source-health-sweep
   at: 2026-12-15T04:03:52Z
+stale_after: 2027-12-16T00:00:00Z
 sources:
 - id: register
   resource: https://registre-national-entreprises.inpi.fr/

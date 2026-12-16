@@ -1,6 +1,6 @@
 ---
 type: Data Source
-title: DGCP — Dominican Republic public procurement
+title: DGCP — Dirección General de Contrataciones Públicas (Dominican Republic public procurement)
 description: Public contracts Dominican buying units awarded through the DGCP's Portal Transaccional, and the supplier's standing in the Registro de Proveedores del Estado (active, suspended, debarred), read live from the DGCP's open-data API (contracts from 2016). Matched on the RNC GLEIF files, or on the Registro Mercantil number through a weekly index of the DGCP's supplier file, with the name checked. Contracts won, not ownership.
 resource: https://datosabiertos.dgcp.gob.do/api-dgcp/docs/index.html
 tags: [cdd, aggregator, ODbL-1.0, commercial-yes]
@@ -9,8 +9,11 @@ generated:
   by: process:generate_okf
   at: 2026-12-15T08:22:31Z
 verified:
+- by: human:StephenAbbott
+  at: 2026-12-16T00:00:00Z
 - by: process:source-health-sweep
   at: 2026-12-15T04:03:52Z
+stale_after: 2027-12-16T00:00:00Z
 sources:
 - id: register
   resource: https://datosabiertos.dgcp.gob.do/api-dgcp/docs/index.html

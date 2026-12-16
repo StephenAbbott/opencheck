@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import argparse
 import calendar
+import hashlib
 import importlib
 import inspect
 import json
@@ -227,6 +228,53 @@ def _add_months(moment: datetime, months: int) -> datetime:
     return moment.replace(year=year, month=month, day=day)
 
 
+def review_fingerprint(concept: str) -> str | None:
+    """A hash of what a reviewer vouched for in ``concept``, or ``None``.
+
+    A review is of the concept as it read that day. ``okf_review.py --confirm``
+    stores this value, and a review whose stored value no longer matches does
+    not count: the concept goes back to waiting. It covers the claims, not the
+    dates or the title: for a source, its description, licence and the terms
+    read from it, attribution line, home page and whether it needs a key; for
+    the glossary, its rendered definitions; for a hand-written page, its body.
+    The licensing matrix has none: it is a table of every source's licence, so
+    it would lapse each time a source is added, and the source reviews already
+    cover its rows.
+    """
+    if concept == "licensing/matrix.md":
+        return None
+    if concept.startswith("sources/"):
+        source_id = Path(concept).stem
+        if source_id in REGISTRY:
+            info = REGISTRY[source_id].info
+            terms = licensing.classify(info.license)
+            claims: object = [
+                info.description, info.license, terms.commercial_use,
+                terms.attribution_required, terms.share_alike, info.attribution,
+                info.homepage, info.requires_api_key,
+            ]
+        elif source_id in UNREGISTERED:
+            facts = _unregistered_facts(source_id)
+            claims = sorted((k, str(v)) for k, v in facts.items() if k not in ("class", "name"))
+        else:
+            return None
+        text = json.dumps(claims, ensure_ascii=False, default=str)
+    elif concept == "glossary.md":
+        text = glossary.render_markdown(cite=True, heading_level=2)
+    else:
+        path = OKF_ROOT / concept
+        if not path.exists():
+            return None
+        _, text = okf.parse_concept(path.read_text(encoding="utf-8"))
+    return hashlib.sha256(" ".join(text.split()).encode("utf-8")).hexdigest()[:16]
+
+
+def review_stands(concept: str, review: dict) -> bool:
+    """Whether a recorded review is still of the concept as it reads now."""
+    stored = review.get("fingerprint")
+    return not stored or review_fingerprint(concept) in (None, stored)
+
+
 def trust_fields(concept: str) -> dict:
     """The ``verified`` / ``stale_after`` a concept has earned, or ``{}``.
 
@@ -236,7 +284,8 @@ def trust_fields(concept: str) -> dict:
     fields: dict = {}
     reviews = load_reviews()
     review = reviews["reviews"].get(concept)
-    if review:
+    # A review of a concept that has changed since no longer vouches for it.
+    if review and review_stands(concept, review):
         at = okf.as_datetime(review["at"])
         if at is None or not str(review.get("by", "")).startswith("human:"):
             raise ValueError(f"{REVIEWS_FILE.name}: bad review record for {concept}")
@@ -300,6 +349,59 @@ def hand_written_concepts() -> list[Path]:
         for f in sorted(OKF_ROOT.rglob("*.md"))
         if f.name not in okf.RESERVED and f not in generated
     ]
+
+
+# Bundle titles (Stephen, 16 Dec 2026). A concept's title is the source's name
+# as the site shows it, except where that name leaves an acronym unexplained:
+# an importer may index the title alone, so the bundle spells it out. This
+# changes nothing on the site, which keeps ``SourceInfo.name``. Pattern:
+# "ACRONYM — full name (country)". Leave a source out rather than guess an
+# expansion. ``tests/test_okf.py`` fails a key that is not a known source.
+
+OKF_TITLES: dict[str, str] = {
+    "abr_australia": "Australian Business Register (Australian Business Number Lookup)",
+    "ares": "ARES — Administrative Register of Economic Subjects (Czechia)",
+    "asic_companies": "ASIC — Australian Securities and Investments Commission company register",
+    "asp_moldova": "ASP — Public Services Agency, State Register of Legal Entities (Moldova)",
+    "bg_ppa": "CAIS EOP — Centralised Automated Information System for Electronic Public Procurement (Bulgaria)",
+    "bods_gleif": "Open Ownership — GLEIF data as Beneficial Ownership Data Standard (BODS) bulk files",
+    "bods_uk_psc": "Open Ownership — UK Persons with Significant Control as Beneficial Ownership Data Standard (BODS) bulk files",
+    "cac_nigeria": "Nigeria CAC — Corporate Affairs Commission, Persons with Significant Control register",
+    "cnpj_brazil": "Receita Federal — Cadastro Nacional da Pessoa Jurídica (CNPJ), Brazil",
+    "corporations_canada": "Corporations Canada — federal register (Innovation, Science and Economic Development Canada)",
+    "cvr_denmark": "CVR — Det Centrale Virksomhedsregister (Danish Central Business Register)",
+    "cyprus_drcor": "Cyprus DRCOR — Department of Registrar of Companies and Intellectual Property",
+    "dart_korea": "Open DART — Data Analysis, Retrieval and Transfer System, Korean disclosure filings (Financial Supervisory Service)",
+    "dgcp_dominican": "DGCP — Dirección General de Contrataciones Públicas (Dominican Republic public procurement)",
+    "eiti_assessment": "EITI Company Assessment (Extractive Industries Transparency Initiative)",
+    "eiti_bo": "EITI countries — national beneficial ownership registers (Extractive Industries Transparency Initiative)",
+    "eiti_soe": "EITI State-Owned Enterprises Database (Extractive Industries Transparency Initiative)",
+    "eiti_zambia": "Zambia EITI data portal (Extractive Industries Transparency Initiative)",
+    "estma": "ESTMA — Extractive Sector Transparency Measures Act payments to governments (Canada)",
+    "gcis_taiwan": "Taiwan company register (Ministry of Economic Affairs, GCIS open data)",
+    "gleif": "GLEIF — Global Legal Entity Identifier Foundation",
+    "hatvp_lobbying": "HATVP — Haute Autorité pour la transparence de la vie publique, register of interest representatives (France)",
+    "inpi": "INPI — Institut national de la propriété industrielle, Registre National des Entreprises (France)",
+    "kimdis_greece": "ΚΗΜΔΗΣ — Central Electronic Registry of Public Contracts (Greece)",
+    "nrgi_noc": "Natural Resource Governance Institute (NRGI) National Oil Company Database",
+    "nz_companies": "New Zealand Companies Register and New Zealand Business Number (NZBN)",
+    "oece_rnp": "OECE — Organismo Especializado para las Contrataciones Públicas Eficientes, Registro Nacional de Proveedores (Peru)",
+    "registro_sociedades_argentina": "Argentina — Registro Nacional de Sociedades and Inspección General de Justicia (IGJ)",
+    "rpo_slovakia": "RPO — Register of Legal Entities, Entrepreneurs and Public Authorities (Slovakia)",
+    "rpvs_slovakia": "RPVS — Register of Public Sector Partners (Slovakia)",
+    "rues_colombia": "Colombia RUES — Registro Único Empresarial y Social, chambers of commerce (Confecámaras)",
+    "ruz_slovakia": "RÚZ — Register of Financial Statements (Slovakia)",
+    "seao_quebec": "SEAO — Système électronique d'appel d'offres, Québec public contracts",
+    "sec_edgar": "SEC EDGAR — US Securities and Exchange Commission filings (Schedule 13D/13G)",
+    "si_prs": "AJPES — Agency for Public Legal Records and Related Services, Slovenian Business Register (PRS)",
+    "sii_chile": "SII — Servicio de Impuestos Internos company lists and Registro de Empresas y Sociedades (Chile)",
+    "sirene": "Sirene — INSEE (Institut national de la statistique et des études économiques) register of legal units (France), with the Répertoire National des Associations (RNA)",
+}
+
+
+def okf_title(source_id: str, name: str) -> str:
+    """The concept's title: the longer bundle title where one is set."""
+    return OKF_TITLES.get(source_id, name)
 
 
 # --- sources a lookup does not reach ---------------------------------------------
@@ -391,7 +493,7 @@ def _unregistered_concept(source_id: str) -> str:
     ]
     fields = {
         "type": "Data Source",
-        "title": facts["name"],
+        "title": okf_title(source_id, facts["name"]),
         "description": facts["description"],
         "resource": facts["homepage"],
         "tags": ["not-queried", facts["license"], f"commercial-{terms.commercial_use}"],
@@ -475,7 +577,7 @@ def _source_concept(adapter) -> str:
 
     fields = {
         "type": "Data Source",
-        "title": info.name,
+        "title": okf_title(info.id, info.name),
         "description": info.description or f"{info.name} data source.",
         "resource": info.homepage,
         "tags": tags,
@@ -536,7 +638,7 @@ def _sources_index() -> str:
     nat, agg, esg = [], [], []
     for sid in sorted(REGISTRY):
         info = REGISTRY[sid].info
-        line = f"* [{info.name}](/sources/{sid}.md) - {info.description or info.name}"
+        line = f"* [{okf_title(sid, info.name)}](/sources/{sid}.md) - {info.description or info.name}"
         if info.category == "esg":
             esg.append(line)
         elif info.is_national_register:
@@ -552,7 +654,7 @@ def _sources_index() -> str:
         + "\n".join(esg)
         + "\n\n# Not queried by a check\n\n"
         + "\n".join(
-            f"* [{facts['name']}](/sources/{sid}.md) - {facts['status'].capitalize()}: "
+            f"* [{okf_title(sid, facts['name'])}](/sources/{sid}.md) - {facts['status'].capitalize()}: "
             f"{facts['description']}"
             for sid, facts in ((sid, _unregistered_facts(sid)) for sid in sorted(UNREGISTERED))
         )

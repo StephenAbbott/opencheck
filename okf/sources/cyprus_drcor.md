@@ -1,6 +1,6 @@
 ---
 type: Data Source
-title: Cyprus DRCOR — Registrar of Companies
+title: Cyprus DRCOR — Department of Registrar of Companies and Intellectual Property
 description: 'Cyprus''s register of companies, business names, partnerships and overseas companies, published as open data by the Department of Registrar of Companies and Intellectual Property and read from a monthly index of its three CSV files: name, type and sub-type, registration date, the register''s status with its date, the registered office, and the officials — directors, secretaries, partners, authorised persons. No shareholders or beneficial owners are published.'
 resource: https://www.companies.gov.cy/
 tags: [cdd, national-register, CC-BY-4.0, commercial-yes]
@@ -9,8 +9,11 @@ generated:
   by: process:generate_okf
   at: 2026-12-14T09:57:24Z
 verified:
+- by: human:StephenAbbott
+  at: 2026-12-16T00:00:00Z
 - by: process:source-health-sweep
   at: 2026-12-15T04:03:52Z
+stale_after: 2027-12-16T00:00:00Z
 sources:
 - id: register
   resource: https://www.companies.gov.cy/

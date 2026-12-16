@@ -1,6 +1,6 @@
 ---
 type: Data Source
-title: ASP — State Register of Legal Entities (Moldova)
+title: ASP — Public Services Agency, State Register of Legal Entities (Moldova)
 description: Moldova's State Register of Legal Entities (Registrul de stat al unităților de drept), published every week by the Agenția Servicii Publice as a full open-data snapshot on dataset.gov.md. Company name, IDNO, legal form, registration date, registered address and activity codes, directors with their filed role, and founders with their share of the capital. No beneficial owners; joint-stock companies publish no founders. Liquidated companies, sole traders and peasant farms are not indexed.
 resource: https://www.asp.gov.md/
 tags: [cdd, national-register, DATASET.GOV.MD-Reuse, commercial-yes]
@@ -9,8 +9,11 @@ generated:
   by: process:generate_okf
   at: 2026-12-01T11:47:52Z
 verified:
+- by: human:StephenAbbott
+  at: 2026-12-16T00:00:00Z
 - by: process:source-health-sweep
   at: 2026-12-15T04:03:52Z
+stale_after: 2027-12-16T00:00:00Z
 sources:
 - id: register
   resource: https://www.asp.gov.md/

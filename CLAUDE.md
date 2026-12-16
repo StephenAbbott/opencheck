@@ -192,7 +192,12 @@ provider's source; a source of OpenCheck's own still needs every item below.
       the last commit to the adapter, read from git, so a regeneration rewrites
       only the concepts whose code changed: commit whatever it changes. Run it
       in a full clone (in a shallow one it keeps the committed dates). Never
-      add `verified` by hand: see `docs/dev-notes/okf.md`.
+      add `verified` by hand: see `docs/dev-notes/okf.md`. A new source's concept
+      is unreviewed: give it a longer title in `OKF_TITLES` if its name is an
+      unexplained acronym, add its row to the Notion board "OKF concept
+      reviews" and tell Stephen it is waiting (`docs/okf-review.md`, "When
+      OpenCheck changes"). Changing a source's description, licence or
+      attribution ends its recorded review; that is intended.
 
 ---
 
@@ -464,7 +469,7 @@ applies across the codebase belongs in this file.
 
 ### Cross-cutting areas
 
-- `docs/dev-notes/okf.md`: read when changing the `okf/` bundle or its generators, the review record or the machine checks. Sections: "Open Knowledge Format (OKF) bundle — `okf/`"; "The v0.2 fields (the OKF v0.2 ticket, 16 Dec 2026)".
+- `docs/dev-notes/okf.md`: read when changing the `okf/` bundle or its generators, the review record or the machine checks, and **when adding a feature, endpoint or standard that deserves its own concept** (a hand-written page under `okf/`). Sections: "Open Knowledge Format (OKF) bundle — `okf/`"; "The v0.2 fields (the OKF v0.2 ticket, 16 Dec 2026)"; "Keeping the bundle current (what each kind of change needs)". Stephen's side of the process is `docs/okf-review.md`.
 - `docs/dev-notes/glossary.md`: read when changing a definition, a reading rule, a signal's label or kind, the `/glossary` page, or wording in the MCP instructions, `/llms.txt` or the results-reading skill. Sections: "Each definition is written once, in `opencheck/glossary.py` (the glossary ticket, 16 Dec 2026)".
 - `docs/dev-notes/licensing-and-demo-data.md`: read when changing `data/demo/` licences, or a proposal for a hosted graph database. Sections: "Phase 8 — Licensing & AuraDB deferral (recorded 2026-06-07)".
 - `docs/dev-notes/search.md`: read when changing name search, `/search/registers`, the National ID tab, GLEIF reverse lookup. Sections: "Current state (Phase 46)"; "Name search never holds the event loop (the search-speed ticket, 1 Dec 2026)"; "A register name search for companies with no LEI (the no-LEI search ticket, Step 1, 1 Dec 2026)"; "GLEIF reverse-lookup: local ID → LEI".

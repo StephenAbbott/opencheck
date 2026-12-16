@@ -1,6 +1,6 @@
 ---
 type: Data Source
-title: RPO Slovakia
+title: RPO — Register of Legal Entities, Entrepreneurs and Public Authorities (Slovakia)
 description: Slovak Register of Legal Persons (Register právnických osôb), operated by the Statistical Office of the Slovak Republic.
 resource: https://rpo.statistics.sk/
 tags: [cdd, national-register, CC-BY-4.0, commercial-yes]
@@ -8,6 +8,10 @@ status: stable
 generated:
   by: process:generate_okf
   at: 2026-12-01T10:27:11Z
+verified:
+- by: human:StephenAbbott
+  at: 2026-12-16T00:00:00Z
+stale_after: 2027-12-16T00:00:00Z
 sources:
 - id: register
   resource: https://rpo.statistics.sk/

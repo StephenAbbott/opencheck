@@ -1,6 +1,6 @@
 ---
 type: Data Source
-title: HATVP — Register of interest representatives (France)
+title: HATVP — Haute Autorité pour la transparence de la vie publique, register of interest representatives (France)
 description: 'France''s register of interest representatives (lobbyists), kept by the Haute Autorité pour la transparence de la vie publique and read from a daily index of its open data file: whether a company is registered, since when, how many people lobby for it, its latest year''s spend band and number of activities, and how many registered lobbyists name it as a client. Context only. Registration is required only past the Sapin II thresholds, so most companies are on no list.'
 resource: https://www.hatvp.fr/le-repertoire/
 tags: [cdd, aggregator, Licence Ouverte / Open Licence 2.0, commercial-yes]
@@ -9,8 +9,11 @@ generated:
   by: process:generate_okf
   at: 2026-12-01T14:56:02Z
 verified:
+- by: human:StephenAbbott
+  at: 2026-12-16T00:00:00Z
 - by: process:source-health-sweep
   at: 2026-12-15T04:03:52Z
+stale_after: 2027-12-16T00:00:00Z
 sources:
 - id: register
   resource: https://www.hatvp.fr/le-repertoire/

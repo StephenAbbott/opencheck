@@ -1,6 +1,6 @@
 ---
 type: Data Source
-title: SII company lists and Registro de Empresas y Sociedades (Chile)
+title: SII — Servicio de Impuestos Internos company lists and Registro de Empresas y Sociedades (Chile)
 description: The legal persons the Servicio de Impuestos Internos lists (name, legal form, término de giro), the partners each company reports to the SII for tax — corporate partners by RUT with their percentage, natural persons aggregated and unnamed — and the constitutions in the Ministry of Economy's Registro de Empresas y Sociedades. Tax records, not a beneficial ownership register. The SII publishes no licence for its lists.
 resource: https://www.sii.cl/
 tags: [cdd, national-register, SII-Public-Information, commercial-conditional]
@@ -9,8 +9,11 @@ generated:
   by: process:generate_okf
   at: 2026-12-07T23:27:12Z
 verified:
+- by: human:StephenAbbott
+  at: 2026-12-16T00:00:00Z
 - by: process:source-health-sweep
   at: 2026-12-15T04:03:52Z
+stale_after: 2027-12-16T00:00:00Z
 sources:
 - id: register
   resource: https://www.sii.cl/

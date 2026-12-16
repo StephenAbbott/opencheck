@@ -1,6 +1,6 @@
 ---
 type: Data Source
-title: EITI countries — national beneficial ownership registers
+title: EITI countries — national beneficial ownership registers (Extractive Industries Transparency Initiative)
 description: Beneficial ownership of extractive companies pooled from the national BO registers of EITI implementing countries — DRC (ITIE-RDC register, bulk export), Armenia (State Register BODS v0.2 declarations) and Nigeria (CAC PSC register, NEITI solid-minerals subset). Curated offline harvest of 111 companies, of which 3 resolve to an LEI (the launch index is LEI-only). Indonesia slot reserved.
 resource: https://eiti.org/beneficial-ownership
 tags: [cdd, aggregator, Public registers; DRC and Armenia state no licence — included with attribution (see the artifact manifest for per-register terms), commercial-conditional]
@@ -9,8 +9,11 @@ generated:
   by: process:generate_okf
   at: 2026-12-01T10:27:11Z
 verified:
+- by: human:StephenAbbott
+  at: 2026-12-16T00:00:00Z
 - by: process:source-health-sweep
   at: 2026-12-15T04:03:52Z
+stale_after: 2027-12-16T00:00:00Z
 sources:
 - id: register
   resource: https://eiti.org/beneficial-ownership
