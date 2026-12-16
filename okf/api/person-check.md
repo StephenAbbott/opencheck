@@ -3,9 +3,22 @@ type: API Endpoint
 title: Person check
 description: On-demand screening of one named person across every person-capable source, plus officer appointments (BackgroundCheck).
 tags: [api, person, screening, pep, sanctions]
+status: stable
+generated:
+  by: human:StephenAbbott
+  at: 2026-07-22T00:00:00Z
+sources:
+- id: lookup
+  resource: /api/lookup.md
+  title: Lookup
+- id: search-report
+  resource: /api/search-report.md
+  title: Search & report
+- id: bods
+  resource: /standards/bods.md
+  title: Beneficial Ownership Data Standard (BODS) v0.4
 method: GET
 path: /person-check, /person-appointments, /person-positions
-timestamp: 2026-07-22
 ---
 
 # Overview
@@ -50,9 +63,3 @@ similarity ≥ 0.88 (the same threshold as the
 where both sides carry one. A source that errors is reported as unscreened
 rather than silently dropped, and an empty result is not presented as a clean
 screen.
-
-# Citations
-
-- /api/lookup.md
-- /api/search-report.md
-- /standards/bods.md

@@ -1,20 +1,35 @@
 ---
-type: "Data Source"
-title: "Sirene \u2014 INSEE register of legal units (France), with the RNA"
-description: "INSEE's Sirene register, read through API Sirene: every French legal unit with a SIREN \u2014 companies, but also associations, foundations and public bodies, which the Registre National des Entreprises does not hold. Name, legal category, status, creation date and head-office address; for an association, its record in the R\u00e9pertoire national des associations (title, purpose, declaration and dissolution dates). Sirene publishes no officers, shareholders or beneficial owners."
-resource: "https://www.sirene.fr/"
-tags: ["cdd", "national-register", "Licence Ouverte / Open Licence 2.0", "commercial-yes"]
-timestamp: "2026-12-04"
-source_id: "sirene"
-license: "Licence Ouverte / Open Licence 2.0"
-commercial_use: "yes"
-category: "cdd"
+type: Data Source
+title: Sirene — INSEE register of legal units (France), with the RNA
+description: 'INSEE''s Sirene register, read through API Sirene: every French legal unit with a SIREN — companies, but also associations, foundations and public bodies, which the Registre National des Entreprises does not hold. Name, legal category, status, creation date and head-office address; for an association, its record in the Répertoire national des associations (title, purpose, declaration and dissolution dates). Sirene publishes no officers, shareholders or beneficial owners.'
+resource: https://www.sirene.fr/
+tags: [cdd, national-register, Licence Ouverte / Open Licence 2.0, commercial-yes]
+status: stable
+generated:
+  by: process:generate_okf
+  at: 2026-12-01T10:27:11Z
+sources:
+- id: register
+  resource: https://www.sirene.fr/
+  title: Sirene — INSEE register of legal units (France), with the RNA
+- id: adapter
+  resource: https://github.com/StephenAbbott/opencheck/blob/main/backend/opencheck/sources/sirene.py
+  title: OpenCheck sirene adapter
+  author: team:opencheck
+  last_modified: 2026-12-01T10:27:11Z
+- id: licence-matrix
+  resource: /licensing/matrix.md
+  title: OpenCheck licensing compatibility matrix
+source_id: sirene
+license: Licence Ouverte / Open Licence 2.0
+commercial_use: 'yes'
+category: cdd
 national_register: true
 ---
 
 # Overview
 
-INSEE's Sirene register, read through API Sirene: every French legal unit with a SIREN — companies, but also associations, foundations and public bodies, which the Registre National des Entreprises does not hold. Name, legal category, status, creation date and head-office address; for an association, its record in the Répertoire national des associations (title, purpose, declaration and dissolution dates). Sirene publishes no officers, shareholders or beneficial owners. Official national company / beneficial ownership register.
+INSEE's Sirene register, read through API Sirene: every French legal unit with a SIREN — companies, but also associations, foundations and public bodies, which the Registre National des Entreprises does not hold. Name, legal category, status, creation date and head-office address; for an association, its record in the Répertoire national des associations (title, purpose, declaration and dissolution dates). Sirene publishes no officers, shareholders or beneficial owners. Official national company / beneficial ownership register.[^register]
 
 - **Source id:** `sirene`
 - **Category:** cdd (customer due diligence / compliance)
@@ -30,15 +45,15 @@ INSEE's Sirene register, read through API Sirene: every French legal unit with a
 - **Attribution line:** Source: INSEE, Sirene (api.insee.fr), and the Ministry of the Interior, Répertoire national des associations (data.gouv.fr). Licence Ouverte / Open Licence 2.0.
 - Open licence; commercial use permitted with attribution.
 
-See the [licensing compatibility matrix](/licensing/matrix.md) for how this licence combines with others at export time.
+See the [licensing compatibility matrix](/licensing/matrix.md) for how this licence combines with others at export time.[^licence-matrix]
 
 # BODS mapping
 
 Records from this source are mapped to [Beneficial Ownership Data Standard (BODS) v0.4](/standards/bods.md)
-statements by OpenCheck's mapper (`opencheck.bods.map_sirene`). Cross-source
+statements by OpenCheck's mapper (`opencheck.bods.map_sirene`).[^adapter] Cross-source
 identifiers (LEI, national company numbers, Wikidata QIDs) are used to reconcile
 this source with others.
 
-# Citations
-
-- https://www.sirene.fr/
+[^register]: Sirene — INSEE register of legal units (France), with the RNA
+[^adapter]: OpenCheck sirene adapter
+[^licence-matrix]: OpenCheck licensing compatibility matrix

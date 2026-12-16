@@ -3,9 +3,19 @@ type: API Endpoint
 title: Deepen & lookup-source
 description: Fetch the full record for a single hit and map it to BODS; re-run one source for an existing lookup.
 tags: [api, deepen, bods]
+status: stable
+generated:
+  by: human:StephenAbbott
+  at: 2026-10-14T00:00:00Z
+sources:
+- id: bods
+  resource: /standards/bods.md
+  title: Beneficial Ownership Data Standard (BODS) v0.4
+- id: licence-matrix
+  resource: /licensing/matrix.md
+  title: Licensing compatibility matrix
 method: GET
 path: /deepen, /lookup-source
-timestamp: 2026-10-14
 ---
 
 # Overview
@@ -31,8 +41,3 @@ timestamp: 2026-10-14
 For sources whose licence forbids re-publication of raw records (e.g.
 OpenCorporates), `/deepen` returns a **redaction notice** in the `raw` field
 instead of the source payload; the mapped `bods` is unaffected.
-
-# Citations
-
-- /standards/bods.md
-- /licensing/matrix.md

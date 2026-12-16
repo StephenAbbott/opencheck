@@ -71,6 +71,7 @@ OpenCheck is a free, open-source tool that shows who owns and controls a company
 - REST API: {api}/docs (OpenAPI at {api}/openapi.json)
 - Every page of this site as Markdown: [/llms.txt]({f}/llms.txt), [/llms-full.txt]({f}/llms-full.txt)
 - Company reference pages, one per LEI: [{f}/browse]({f}/browse)
+- Knowledge bundle in the Open Knowledge Format (OKF) v0.2, to load OpenCheck's sources, licences and API into a catalogue or an agent: {REPOSITORY}/tree/main/okf
 
 A check runs live against the upstream sources, so use the API or the MCP server rather than crawling report pages.
 

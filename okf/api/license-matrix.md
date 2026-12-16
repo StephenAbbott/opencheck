@@ -3,9 +3,16 @@ type: API Endpoint
 title: License matrix
 description: Per-source licence terms and the combined commercial-use verdict for a set of contributing sources.
 tags: [api, licensing, compliance]
+status: stable
+generated:
+  by: human:StephenAbbott
+  at: 2026-06-14T00:00:00Z
+sources:
+- id: licence-matrix
+  resource: /licensing/matrix.md
+  title: Licensing compatibility matrix
 method: GET
 path: /license-matrix
-timestamp: 2026-06-14
 ---
 
 # Overview
@@ -25,7 +32,3 @@ makes the whole set non-commercial.
 `{ disclaimer, sources: [{source_id, name, license, terms}], licenses: [terms], assessment? }`
 where `terms` has `commercial_use` (yes/no/conditional), `attribution_required`,
 `share_alike`, `redistribution`, `color`, `summary`.
-
-# Citations
-
-- /licensing/matrix.md

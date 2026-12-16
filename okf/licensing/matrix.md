@@ -1,15 +1,28 @@
 ---
-type: "Reference"
-title: "Licensing compatibility matrix"
-description: "Per-source licence terms (commercial use, attribution, share-alike) for combining OpenCheck data in exports. Most-restrictive licence wins."
-resource: "/license-matrix"
-tags: ["licensing", "export", "compliance"]
-timestamp: "2026-12-14"
+type: Reference
+title: Licensing compatibility matrix
+description: Per-source licence terms (commercial use, attribution, share-alike) for combining OpenCheck data in exports. Most-restrictive licence wins.
+resource: /license-matrix
+tags: [licensing, export, compliance]
+status: stable
+generated:
+  by: process:generate_okf
+  at: 2026-12-15T10:04:34Z
+sources:
+- id: licensing-module
+  resource: https://github.com/StephenAbbott/opencheck/blob/main/backend/opencheck/licensing.py
+  title: OpenCheck licence classification (opencheck.licensing)
+  author: team:opencheck
+  last_modified: 2026-12-10T21:20:43Z
+- id: attributions
+  resource: https://github.com/StephenAbbott/opencheck/blob/main/ATTRIBUTIONS.md
+  title: OpenCheck source attributions
+  author: team:opencheck
 ---
 
 # Source licence matrix
 
-Generated from the live registry. The OpenCheck `/license-matrix` API endpoint and the `LICENSES.md` in every export bundle carry the same data.
+Generated from the live registry. The OpenCheck `/license-matrix` API endpoint and the `LICENSES.md` in every export bundle carry the same data.[^attributions]
 
 | Source | Licence | Commercial | Attribution | Share-alike |
 |---|---|---|---|---|
@@ -103,10 +116,9 @@ Generated from the live registry. The OpenCheck `/license-matrix` API endpoint a
 
 # How combined licensing is assessed
 
-When a result combines several sources, the **most restrictive** licence applies to the bundle: a single non-commercial source (e.g. OpenSanctions `CC-BY-NC-4.0`) makes the whole export non-commercial. OpenCheck computes this verdict at export time (`opencheck.licensing.assess`).
+When a result combines several sources, the **most restrictive** licence applies to the bundle: a single non-commercial source (e.g. OpenSanctions `CC-BY-NC-4.0`) makes the whole export non-commercial. OpenCheck computes this verdict at export time (`opencheck.licensing.assess`).[^licensing-module]
 
 > This licensing summary is informational only and is not legal advice. Verify each source's licence terms before commercial use or redistribution.
 
-# Citations
-
-- https://github.com/StephenAbbott/opencheck/blob/main/ATTRIBUTIONS.md
+[^licensing-module]: OpenCheck licence classification (opencheck.licensing)
+[^attributions]: OpenCheck source attributions

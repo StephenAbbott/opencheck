@@ -1,20 +1,38 @@
 ---
-type: "Data Source"
-title: "ChileCompra \u2014 Mercado P\u00fablico (Chilean public procurement)"
-description: "Chile's public procurement platform, run by the Direcci\u00f3n ChileCompra, published monthly as open data. For a company supplier: its latest tenders (won or bid) and purchase orders with buyer, value, procedure and a link to each on Mercado P\u00fablico, plus twelve-month totals. Matched on the RUT. Sole traders are not indexed. Procurement activity, not ownership."
-resource: "https://www.mercadopublico.cl/"
-tags: ["cdd", "aggregator", "CC0-1.0", "commercial-yes"]
-timestamp: "2026-11-10"
-source_id: "chilecompra"
-license: "CC0-1.0"
-commercial_use: "yes"
-category: "cdd"
+type: Data Source
+title: ChileCompra — Mercado Público (Chilean public procurement)
+description: 'Chile''s public procurement platform, run by the Dirección ChileCompra, published monthly as open data. For a company supplier: its latest tenders (won or bid) and purchase orders with buyer, value, procedure and a link to each on Mercado Público, plus twelve-month totals. Matched on the RUT. Sole traders are not indexed. Procurement activity, not ownership.'
+resource: https://www.mercadopublico.cl/
+tags: [cdd, aggregator, CC0-1.0, commercial-yes]
+status: stable
+generated:
+  by: process:generate_okf
+  at: 2026-12-15T08:22:31Z
+sources:
+- id: register
+  resource: https://www.mercadopublico.cl/
+  title: ChileCompra — Mercado Público (Chilean public procurement)
+- id: adapter
+  resource: https://github.com/StephenAbbott/opencheck/blob/main/backend/opencheck/sources/chilecompra.py
+  title: OpenCheck chilecompra adapter
+  author: team:opencheck
+  last_modified: 2026-12-15T08:22:31Z
+- id: licence
+  resource: https://creativecommons.org/publicdomain/zero/1.0/
+  title: Creative Commons Zero v1.0 (public domain)
+- id: licence-matrix
+  resource: /licensing/matrix.md
+  title: OpenCheck licensing compatibility matrix
+source_id: chilecompra
+license: CC0-1.0
+commercial_use: 'yes'
+category: cdd
 national_register: false
 ---
 
 # Overview
 
-Chile's public procurement platform, run by the Dirección ChileCompra, published monthly as open data. For a company supplier: its latest tenders (won or bid) and purchase orders with buyer, value, procedure and a link to each on Mercado Público, plus twelve-month totals. Matched on the RUT. Sole traders are not indexed. Procurement activity, not ownership. Aggregator, cross-border database or ESG source.
+Chile's public procurement platform, run by the Dirección ChileCompra, published monthly as open data. For a company supplier: its latest tenders (won or bid) and purchase orders with buyer, value, procedure and a link to each on Mercado Público, plus twelve-month totals. Matched on the RUT. Sole traders are not indexed. Procurement activity, not ownership. Aggregator, cross-border database or ESG source.[^register]
 
 - **Source id:** `chilecompra`
 - **Category:** cdd (customer due diligence / compliance)
@@ -25,20 +43,21 @@ Chile's public procurement platform, run by the Dirección ChileCompra, publishe
 
 # Licensing
 
-- **Licence:** `CC0-1.0` — Creative Commons Zero v1.0 (public domain)
+- **Licence:** `CC0-1.0` — Creative Commons Zero v1.0 (public domain)[^licence]
 - **Commercial use:** yes · **Attribution:** not required · **Share-alike:** no
 - **Attribution line:** Fuente: Dirección ChileCompra — monthly open data on tenders and purchase orders from Mercado Público (datos-abiertos.chilecompra.cl).
 - Public-domain dedication; no restrictions, no attribution required.
 
-See the [licensing compatibility matrix](/licensing/matrix.md) for how this licence combines with others at export time.
+See the [licensing compatibility matrix](/licensing/matrix.md) for how this licence combines with others at export time.[^licence-matrix]
 
 # BODS mapping
 
 Records from this source are mapped to [Beneficial Ownership Data Standard (BODS) v0.4](/standards/bods.md)
-statements by OpenCheck's mapper (`opencheck.bods.map_chilecompra`). Cross-source
+statements by OpenCheck's mapper (`opencheck.bods.map_chilecompra`).[^adapter] Cross-source
 identifiers (LEI, national company numbers, Wikidata QIDs) are used to reconcile
 this source with others.
 
-# Citations
-
-- https://www.mercadopublico.cl/
+[^register]: ChileCompra — Mercado Público (Chilean public procurement)
+[^adapter]: OpenCheck chilecompra adapter
+[^licence]: Creative Commons Zero v1.0 (public domain)
+[^licence-matrix]: OpenCheck licensing compatibility matrix

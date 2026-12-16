@@ -1,20 +1,38 @@
 ---
-type: "Data Source"
-title: "RPO Slovakia"
-description: "Slovak Register of Legal Persons (Register pr\u00e1vnick\u00fdch os\u00f4b), operated by the Statistical Office of the Slovak Republic."
-resource: "https://rpo.statistics.sk/"
-tags: ["cdd", "national-register", "CC-BY-4.0", "commercial-yes"]
-timestamp: "2026-12-04"
-source_id: "rpo_slovakia"
-license: "CC-BY-4.0"
-commercial_use: "yes"
-category: "cdd"
+type: Data Source
+title: RPO Slovakia
+description: Slovak Register of Legal Persons (Register právnických osôb), operated by the Statistical Office of the Slovak Republic.
+resource: https://rpo.statistics.sk/
+tags: [cdd, national-register, CC-BY-4.0, commercial-yes]
+status: stable
+generated:
+  by: process:generate_okf
+  at: 2026-12-01T10:27:11Z
+sources:
+- id: register
+  resource: https://rpo.statistics.sk/
+  title: RPO Slovakia
+- id: adapter
+  resource: https://github.com/StephenAbbott/opencheck/blob/main/backend/opencheck/sources/rpo_slovakia.py
+  title: OpenCheck rpo_slovakia adapter
+  author: team:opencheck
+  last_modified: 2026-12-01T10:27:11Z
+- id: licence
+  resource: https://creativecommons.org/licenses/by/4.0/
+  title: Creative Commons Attribution 4.0
+- id: licence-matrix
+  resource: /licensing/matrix.md
+  title: OpenCheck licensing compatibility matrix
+source_id: rpo_slovakia
+license: CC-BY-4.0
+commercial_use: 'yes'
+category: cdd
 national_register: true
 ---
 
 # Overview
 
-Slovak Register of Legal Persons (Register právnických osôb), operated by the Statistical Office of the Slovak Republic. Official national company / beneficial ownership register.
+Slovak Register of Legal Persons (Register právnických osôb), operated by the Statistical Office of the Slovak Republic. Official national company / beneficial ownership register.[^register]
 
 - **Source id:** `rpo_slovakia`
 - **Category:** cdd (customer due diligence / compliance)
@@ -25,20 +43,21 @@ Slovak Register of Legal Persons (Register právnických osôb), operated by the
 
 # Licensing
 
-- **Licence:** `CC-BY-4.0` — Creative Commons Attribution 4.0
+- **Licence:** `CC-BY-4.0` — Creative Commons Attribution 4.0[^licence]
 - **Commercial use:** yes · **Attribution:** required · **Share-alike:** no
 - **Attribution line:** Contains data from the Slovak Register of Legal Persons (RPO), published by the Statistical Office of the Slovak Republic (ŠÚ SR), CC BY 4.0.
 - Commercial use permitted with attribution.
 
-See the [licensing compatibility matrix](/licensing/matrix.md) for how this licence combines with others at export time.
+See the [licensing compatibility matrix](/licensing/matrix.md) for how this licence combines with others at export time.[^licence-matrix]
 
 # BODS mapping
 
 Records from this source are mapped to [Beneficial Ownership Data Standard (BODS) v0.4](/standards/bods.md)
-statements by OpenCheck's mapper (`opencheck.bods.map_rpo_slovakia`). Cross-source
+statements by OpenCheck's mapper (`opencheck.bods.map_rpo_slovakia`).[^adapter] Cross-source
 identifiers (LEI, national company numbers, Wikidata QIDs) are used to reconcile
 this source with others.
 
-# Citations
-
-- https://rpo.statistics.sk/
+[^register]: RPO Slovakia
+[^adapter]: OpenCheck rpo_slovakia adapter
+[^licence]: Creative Commons Attribution 4.0
+[^licence-matrix]: OpenCheck licensing compatibility matrix

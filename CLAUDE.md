@@ -188,10 +188,11 @@ provider's source; a source of OpenCheck's own still needs every item below.
       `okf/` changes **in the same commit as the adapter**. The CI `okf` job runs
       `generate_okf.py --check` and fails on drift, so a new/changed source that
       isn't regenerated breaks the build (this is what broke the four commits after
-      `malta_mbr`). `--check` ignores the `timestamp:` line, so restore the
-      timestamp on otherwise-unchanged source concepts to avoid committing pure
-      churn — only `sources/<name>.md` (new), `sources/index.md`,
-      `licensing/matrix.md` and `viz.html` should carry real changes.
+      `malta_mbr`). The dates in a concept (`generated.at`, `last_modified`) are
+      the last commit to the adapter, read from git, so a regeneration rewrites
+      only the concepts whose code changed: commit whatever it changes. Run it
+      in a full clone (in a shallow one it keeps the committed dates). Never
+      add `verified` by hand: see `docs/dev-notes/okf.md`.
 
 ---
 

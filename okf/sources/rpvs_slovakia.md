@@ -1,20 +1,38 @@
 ---
-type: "Data Source"
-title: "RPVS Slovakia"
-description: "Slovak Public Sector Partners Register (Register partnerov verejn\u00e9ho sektora), published by the Ministry of Justice of the Slovak Republic.  Lists entities supplying goods or services to public bodies above statutory thresholds, with verified ultimate beneficial owner (KUV) disclosures."
-resource: "https://rpvs.gov.sk/rpvs"
-tags: ["cdd", "national-register", "CC-BY-4.0", "commercial-yes"]
-timestamp: "2026-12-04"
-source_id: "rpvs_slovakia"
-license: "CC-BY-4.0"
-commercial_use: "yes"
-category: "cdd"
+type: Data Source
+title: RPVS Slovakia
+description: Slovak Public Sector Partners Register (Register partnerov verejného sektora), published by the Ministry of Justice of the Slovak Republic.  Lists entities supplying goods or services to public bodies above statutory thresholds, with verified ultimate beneficial owner (KUV) disclosures.
+resource: https://rpvs.gov.sk/rpvs
+tags: [cdd, national-register, CC-BY-4.0, commercial-yes]
+status: stable
+generated:
+  by: process:generate_okf
+  at: 2026-12-01T10:27:11Z
+sources:
+- id: register
+  resource: https://rpvs.gov.sk/rpvs
+  title: RPVS Slovakia
+- id: adapter
+  resource: https://github.com/StephenAbbott/opencheck/blob/main/backend/opencheck/sources/rpvs_slovakia.py
+  title: OpenCheck rpvs_slovakia adapter
+  author: team:opencheck
+  last_modified: 2026-12-01T10:27:11Z
+- id: licence
+  resource: https://creativecommons.org/licenses/by/4.0/
+  title: Creative Commons Attribution 4.0
+- id: licence-matrix
+  resource: /licensing/matrix.md
+  title: OpenCheck licensing compatibility matrix
+source_id: rpvs_slovakia
+license: CC-BY-4.0
+commercial_use: 'yes'
+category: cdd
 national_register: true
 ---
 
 # Overview
 
-Slovak Public Sector Partners Register (Register partnerov verejného sektora), published by the Ministry of Justice of the Slovak Republic.  Lists entities supplying goods or services to public bodies above statutory thresholds, with verified ultimate beneficial owner (KUV) disclosures. Official national company / beneficial ownership register.
+Slovak Public Sector Partners Register (Register partnerov verejného sektora), published by the Ministry of Justice of the Slovak Republic.  Lists entities supplying goods or services to public bodies above statutory thresholds, with verified ultimate beneficial owner (KUV) disclosures. Official national company / beneficial ownership register.[^register]
 
 - **Source id:** `rpvs_slovakia`
 - **Category:** cdd (customer due diligence / compliance)
@@ -25,20 +43,21 @@ Slovak Public Sector Partners Register (Register partnerov verejného sektora), 
 
 # Licensing
 
-- **Licence:** `CC-BY-4.0` — Creative Commons Attribution 4.0
+- **Licence:** `CC-BY-4.0` — Creative Commons Attribution 4.0[^licence]
 - **Commercial use:** yes · **Attribution:** required · **Share-alike:** no
 - **Attribution line:** Contains data from the Slovak Public Sector Partners Register (RPVS), published by the Ministry of Justice of the Slovak Republic, CC BY 4.0.
 - Commercial use permitted with attribution.
 
-See the [licensing compatibility matrix](/licensing/matrix.md) for how this licence combines with others at export time.
+See the [licensing compatibility matrix](/licensing/matrix.md) for how this licence combines with others at export time.[^licence-matrix]
 
 # BODS mapping
 
 Records from this source are mapped to [Beneficial Ownership Data Standard (BODS) v0.4](/standards/bods.md)
-statements by OpenCheck's mapper (`opencheck.bods.map_rpvs_slovakia`). Cross-source
+statements by OpenCheck's mapper (`opencheck.bods.map_rpvs_slovakia`).[^adapter] Cross-source
 identifiers (LEI, national company numbers, Wikidata QIDs) are used to reconcile
 this source with others.
 
-# Citations
-
-- https://rpvs.gov.sk/rpvs
+[^register]: RPVS Slovakia
+[^adapter]: OpenCheck rpvs_slovakia adapter
+[^licence]: Creative Commons Attribution 4.0
+[^licence-matrix]: OpenCheck licensing compatibility matrix

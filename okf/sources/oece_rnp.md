@@ -1,20 +1,35 @@
 ---
-type: "Data Source"
-title: "OECE \u2014 Registro Nacional de Proveedores, declared legal make-up of suppliers (Peru)"
-description: "The partners and shareholders, legal representatives and governing-body members that each supplier to the Peruvian state declares to the Registro Nacional de Proveedores, kept by OECE (formerly OSCE) and published monthly as open data. A supplier's self-declaration to a procurement regulator, not a company or beneficial ownership register: no percentages, no supplier name or status, and no document numbers of people (OpenCheck never stores them)."
-resource: "https://www.gob.pe/oece"
-tags: ["cdd", "national-register", "ODC-BY-1.0", "commercial-yes"]
-timestamp: "2026-12-04"
-source_id: "oece_rnp"
-license: "ODC-BY-1.0"
-commercial_use: "yes"
-category: "cdd"
+type: Data Source
+title: OECE — Registro Nacional de Proveedores, declared legal make-up of suppliers (Peru)
+description: 'The partners and shareholders, legal representatives and governing-body members that each supplier to the Peruvian state declares to the Registro Nacional de Proveedores, kept by OECE (formerly OSCE) and published monthly as open data. A supplier''s self-declaration to a procurement regulator, not a company or beneficial ownership register: no percentages, no supplier name or status, and no document numbers of people (OpenCheck never stores them).'
+resource: https://www.gob.pe/oece
+tags: [cdd, national-register, ODC-BY-1.0, commercial-yes]
+status: stable
+generated:
+  by: process:generate_okf
+  at: 2026-12-04T17:05:13Z
+sources:
+- id: register
+  resource: https://www.gob.pe/oece
+  title: OECE — Registro Nacional de Proveedores, declared legal make-up of suppliers (Peru)
+- id: adapter
+  resource: https://github.com/StephenAbbott/opencheck/blob/main/backend/opencheck/sources/oece_rnp.py
+  title: OpenCheck oece_rnp adapter
+  author: team:opencheck
+  last_modified: 2026-12-04T17:05:13Z
+- id: licence-matrix
+  resource: /licensing/matrix.md
+  title: OpenCheck licensing compatibility matrix
+source_id: oece_rnp
+license: ODC-BY-1.0
+commercial_use: 'yes'
+category: cdd
 national_register: true
 ---
 
 # Overview
 
-The partners and shareholders, legal representatives and governing-body members that each supplier to the Peruvian state declares to the Registro Nacional de Proveedores, kept by OECE (formerly OSCE) and published monthly as open data. A supplier's self-declaration to a procurement regulator, not a company or beneficial ownership register: no percentages, no supplier name or status, and no document numbers of people (OpenCheck never stores them). Official national company / beneficial ownership register.
+The partners and shareholders, legal representatives and governing-body members that each supplier to the Peruvian state declares to the Registro Nacional de Proveedores, kept by OECE (formerly OSCE) and published monthly as open data. A supplier's self-declaration to a procurement regulator, not a company or beneficial ownership register: no percentages, no supplier name or status, and no document numbers of people (OpenCheck never stores them). Official national company / beneficial ownership register.[^register]
 
 - **Source id:** `oece_rnp`
 - **Category:** cdd (customer due diligence / compliance)
@@ -30,15 +45,15 @@ The partners and shareholders, legal representatives and governing-body members 
 - **Attribution line:** Contains information from the Registro Nacional de Proveedores (Personas declaradas en la conformación jurídica de proveedores), Organismo Especializado para las Contrataciones Públicas Eficientes (OECE), Peru, published under the Open Data Commons Attribution License. OpenCheck removes every person's document number and decides from the name and document whether a member is a person or a company.
 - Open licence; commercial use permitted with attribution.
 
-See the [licensing compatibility matrix](/licensing/matrix.md) for how this licence combines with others at export time.
+See the [licensing compatibility matrix](/licensing/matrix.md) for how this licence combines with others at export time.[^licence-matrix]
 
 # BODS mapping
 
 Records from this source are mapped to [Beneficial Ownership Data Standard (BODS) v0.4](/standards/bods.md)
-statements by OpenCheck's mapper (`opencheck.bods.map_oece_rnp`). Cross-source
+statements by OpenCheck's mapper (`opencheck.bods.map_oece_rnp`).[^adapter] Cross-source
 identifiers (LEI, national company numbers, Wikidata QIDs) are used to reconcile
 this source with others.
 
-# Citations
-
-- https://www.gob.pe/oece
+[^register]: OECE — Registro Nacional de Proveedores, declared legal make-up of suppliers (Peru)
+[^adapter]: OpenCheck oece_rnp adapter
+[^licence-matrix]: OpenCheck licensing compatibility matrix

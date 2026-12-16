@@ -13,52 +13,168 @@ glossary, standards, api) are hand-authored and are NOT touched here.
 
 Usage:
     python backend/scripts/generate_okf.py            # (re)generate auto concepts
-    python backend/scripts/generate_okf.py --check    # validate OKF conformance only
+    python backend/scripts/generate_okf.py --check    # validate conformance and drift, write nothing
 """
 
 from __future__ import annotations
 
 import argparse
-import json
-from datetime import date
+import inspect
+import subprocess
+from datetime import datetime, timezone
+from functools import lru_cache
 from pathlib import Path
 
-from opencheck import licensing
+import yaml
+
+from opencheck import licensing, okf
 from opencheck.sources import REGISTRY
 
-OKF_ROOT = Path(__file__).resolve().parents[2] / "okf"
-TODAY = date.today().isoformat()
+REPO_ROOT = Path(__file__).resolve().parents[2]
+OKF_ROOT = REPO_ROOT / "okf"
 BODS_LINK = "/standards/bods.md"
 MATRIX_LINK = "/licensing/matrix.md"
+REPO_URL = "https://github.com/StephenAbbott/opencheck"
+
+#: Who wrote a generated concept, in the actor convention (OKF §7).
+GENERATOR = "process:generate_okf"
+#: Who wrote the code and files a generated concept is read from. ``team:`` is
+#: the form the spec's own sample bundles use for an organisation; trust tiers
+#: key off ``human:`` only, so it claims no review.
+OPENCHECK = "team:opencheck"
 
 
-# --- tiny, safe YAML frontmatter emitter (JSON scalars are valid YAML) --------
+# --- YAML frontmatter ---------------------------------------------------------
 
 
-def _scalar(v) -> str:
-    if isinstance(v, bool):
-        return "true" if v else "false"
-    if isinstance(v, (int, float)):
-        return str(v)
-    return json.dumps(str(v))  # double-quoted → safe for any content
+class _Timestamp(str):
+    """An ISO 8601 datetime written unquoted, as the spec writes them."""
+
+
+class _Flow(list):
+    """A list written on one line (``tags: [a, b]``), as the spec writes tags."""
+
+
+class _Dumper(yaml.SafeDumper):
+    pass
+
+
+_Dumper.add_representer(
+    _Flow,
+    lambda dumper, value: dumper.represent_sequence(
+        "tag:yaml.org,2002:seq", list(value), flow_style=True
+    ),
+)
+
+_Dumper.add_representer(
+    _Timestamp,
+    lambda dumper, value: dumper.represent_scalar("tag:yaml.org,2002:timestamp", str(value)),
+)
 
 
 def _frontmatter(fields: dict) -> str:
-    lines = ["---"]
-    for k, v in fields.items():
-        if v is None:
-            continue
-        if isinstance(v, (list, tuple)):
-            items = ", ".join(_scalar(x) for x in v)
-            lines.append(f"{k}: [{items}]")
-        else:
-            lines.append(f"{k}: {_scalar(v)}")
-    lines.append("---")
-    return "\n".join(lines)
+    kept = {k: v for k, v in fields.items() if v is not None}
+    if isinstance(kept.get("tags"), (list, tuple)):
+        kept["tags"] = _Flow(kept["tags"])
+    dumped = yaml.dump(
+        kept,
+        Dumper=_Dumper,
+        sort_keys=False,
+        allow_unicode=True,
+        default_flow_style=False,
+        width=10_000,
+    )
+    return "---\n" + dumped + "---"
 
 
 def _doc(fields: dict, body: str) -> str:
     return _frontmatter(fields) + "\n\n" + body.strip() + "\n"
+
+
+# --- dates that only move when something did -----------------------------------
+#
+# ``generated.at`` is "the content's last meaningful change" (OKF §5.2) and
+# ``sources[].last_modified`` "when the source itself last changed" (§5.1). For
+# a concept read from code, both are the last commit to that code — never
+# today's date, which would rewrite every concept on every run.
+
+
+@lru_cache(maxsize=None)
+def _history_available() -> bool:
+    """False in a shallow clone, where every file's last commit reads as the tip."""
+    try:
+        out = subprocess.run(
+            ["git", "rev-parse", "--is-shallow-repository"],
+            cwd=REPO_ROOT,
+            capture_output=True,
+            text=True,
+            check=True,
+            timeout=30,
+        ).stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        return False
+    return out == "false"
+
+
+@lru_cache(maxsize=None)
+def _git_last_changed(*paths: str) -> _Timestamp | None:
+    """UTC time of the last commit to any of ``paths`` (repo-relative), if known."""
+    if not _history_available():
+        return None
+    try:
+        out = subprocess.run(
+            ["git", "log", "-1", "--format=%cI", "--", *paths],
+            cwd=REPO_ROOT,
+            capture_output=True,
+            text=True,
+            check=True,
+            timeout=60,
+        ).stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        return None
+    if not out:
+        return None
+    moment = datetime.fromisoformat(out).astimezone(timezone.utc)
+    return _Timestamp(moment.strftime("%Y-%m-%dT%H:%M:%SZ"))
+
+
+def _committed_generated_at(path: Path) -> _Timestamp | None:
+    """The ``generated.at`` the committed concept already carries.
+
+    The fallback where git history is not to hand (CI's shallow checkout, a
+    source tarball): keep the date that was true when the concept was last
+    regenerated with history, instead of inventing one.
+    """
+    try:
+        meta, _ = okf.parse_concept(path.read_text(encoding="utf-8"))
+    except (OSError, okf.FrontmatterError):
+        return None
+    generated = meta.get("generated")
+    moment = okf.as_datetime(generated.get("at")) if isinstance(generated, dict) else None
+    if moment is None:
+        return None
+    return _Timestamp(moment.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"))
+
+
+def _last_changed(concept_path: Path, *paths: str) -> _Timestamp | None:
+    return _git_last_changed(*paths) or _committed_generated_at(concept_path)
+
+
+def _generated(at: _Timestamp | None) -> dict:
+    return {"by": GENERATOR, "at": at} if at else {"by": GENERATOR}
+
+
+def _adapter_path(adapter) -> str | None:
+    """The adapter module's path in the repo, or ``None`` for one defined elsewhere."""
+    try:
+        source = Path(inspect.getsourcefile(type(adapter)) or "").resolve()
+        return source.relative_to(REPO_ROOT).as_posix()
+    except (TypeError, ValueError):
+        return None
+
+
+def _footnotes(sources: list[dict]) -> str:
+    return "\n".join(f"[^{s['id']}]: {s['title']}" for s in sources)
 
 
 # --- per-source concept -------------------------------------------------------
@@ -79,13 +195,49 @@ def _source_concept(adapter) -> str:
         info.license,
         f"commercial-{terms.commercial_use}",
     ]
+
+    # What this concept was read from (OKF §5.1). Each claim in the body cites
+    # one of these by id, so a reader can tell the register's own page from
+    # OpenCheck's reading of it.
+    concept_path = OKF_ROOT / "sources" / f"{info.id}.md"
+    adapter_path = _adapter_path(adapter)
+    changed = _last_changed(concept_path, adapter_path) if adapter_path else None
+    sources: list[dict] = []
+    if info.homepage:
+        sources.append({"id": "register", "resource": info.homepage, "title": info.name})
+    if adapter_path:
+        entry = {
+            "id": "adapter",
+            "resource": f"{REPO_URL}/blob/main/{adapter_path}",
+            "title": f"OpenCheck {info.id} adapter",
+            "author": OPENCHECK,
+        }
+        if changed:
+            entry["last_modified"] = changed
+        sources.append(entry)
+    if terms.url:
+        sources.append({"id": "licence", "resource": terms.url, "title": terms.name})
+    sources.append(
+        {
+            "id": "licence-matrix",
+            "resource": MATRIX_LINK,
+            "title": "OpenCheck licensing compatibility matrix",
+        }
+    )
+    cited = {s["id"] for s in sources}
+
+    def cite(source_id: str) -> str:
+        return f"[^{source_id}]" if source_id in cited else ""
+
     fields = {
         "type": "Data Source",
         "title": info.name,
         "description": info.description or f"{info.name} data source.",
         "resource": info.homepage,
         "tags": tags,
-        "timestamp": TODAY,
+        "status": "stable",
+        "generated": _generated(changed),
+        "sources": sources,
         "source_id": info.id,
         "license": info.license,
         "commercial_use": terms.commercial_use,
@@ -106,7 +258,7 @@ def _source_concept(adapter) -> str:
     lead = (info.description or info.name).rstrip(". ")
     body = f"""# Overview
 
-{lead}. {register_kind}.
+{lead}. {register_kind}.{cite("register")}
 
 - **Source id:** `{info.id}`
 - **Category:** {info.category} ({"customer due diligence / compliance" if info.category == "cdd" else "environmental, social & governance"})
@@ -117,23 +269,21 @@ def _source_concept(adapter) -> str:
 
 # Licensing
 
-- **Licence:** `{info.license}` — {terms.name}
+- **Licence:** `{info.license}` — {terms.name}{cite("licence")}
 - **Commercial use:** {terms.commercial_use} · **Attribution:** {"required" if terms.attribution_required else "not required"} · **Share-alike:** {"yes" if terms.share_alike else "no"}
 - **Attribution line:** {info.attribution}
 - {terms.summary}
 
-See the [licensing compatibility matrix]({MATRIX_LINK}) for how this licence combines with others at export time.{raw_note}
+See the [licensing compatibility matrix]({MATRIX_LINK}) for how this licence combines with others at export time.{cite("licence-matrix")}{raw_note}
 
 # BODS mapping
 
 Records from this source are mapped to [Beneficial Ownership Data Standard (BODS) v0.4]({BODS_LINK})
-statements by OpenCheck's mapper (`opencheck.bods.map_{info.id}`). Cross-source
+statements by OpenCheck's mapper (`opencheck.bods.map_{info.id}`).{cite("adapter")} Cross-source
 identifiers (LEI, national company numbers, Wikidata QIDs) are used to reconcile
 this source with others.
 
-# Citations
-
-- {info.homepage}
+{_footnotes(sources)}
 """
     return _doc(fields, body)
 
@@ -169,6 +319,25 @@ def _licensing_matrix() -> str:
             f"| {s['name']} (`{s['source_id']}`) | `{t['license']}` | {t['commercial_use']} "
             f"| {'yes' if t['attribution_required'] else 'no'} | {'yes' if t['share_alike'] else 'no'} |"
         )
+    concept_path = OKF_ROOT / "licensing" / "matrix.md"
+    module = "backend/opencheck/licensing.py"
+    module_changed = _git_last_changed(module)
+    sources: list[dict] = [
+        {
+            "id": "licensing-module",
+            "resource": f"{REPO_URL}/blob/main/{module}",
+            "title": "OpenCheck licence classification (opencheck.licensing)",
+            "author": OPENCHECK,
+        },
+        {
+            "id": "attributions",
+            "resource": f"{REPO_URL}/blob/main/ATTRIBUTIONS.md",
+            "title": "OpenCheck source attributions",
+            "author": OPENCHECK,
+        },
+    ]
+    if module_changed:
+        sources[0]["last_modified"] = module_changed
     fields = {
         "type": "Reference",
         "title": "Licensing compatibility matrix",
@@ -178,12 +347,17 @@ def _licensing_matrix() -> str:
         ),
         "resource": "/license-matrix",
         "tags": ["licensing", "export", "compliance"],
-        "timestamp": TODAY,
+        "status": "stable",
+        # The matrix changes when the licence rules do or when a source is
+        # added, removed or relicensed.
+        "generated": _generated(_last_changed(concept_path, module, "backend/opencheck/sources")),
+        "sources": sources,
     }
     body = (
         "# Source licence matrix\n\n"
         "Generated from the live registry. The OpenCheck `/license-matrix` API "
-        "endpoint and the `LICENSES.md` in every export bundle carry the same data.\n\n"
+        "endpoint and the `LICENSES.md` in every export bundle carry the same data."
+        "[^attributions]\n\n"
         "| Source | Licence | Commercial | Attribution | Share-alike |\n"
         "|---|---|---|---|---|\n"
         + "\n".join(rows)
@@ -191,10 +365,9 @@ def _licensing_matrix() -> str:
         "When a result combines several sources, the **most restrictive** licence "
         "applies to the bundle: a single non-commercial source (e.g. OpenSanctions "
         "`CC-BY-NC-4.0`) makes the whole export non-commercial. OpenCheck computes "
-        "this verdict at export time (`opencheck.licensing.assess`).\n\n"
-        f"> {matrix['disclaimer']}\n\n"
-        "# Citations\n\n"
-        "- https://github.com/StephenAbbott/opencheck/blob/main/ATTRIBUTIONS.md\n"
+        "this verdict at export time (`opencheck.licensing.assess`)."
+        "[^licensing-module]\n\n"
+        f"> {matrix['disclaimer']}\n\n" + _footnotes(sources) + "\n"
     )
     return _doc(fields, body)
 
@@ -227,10 +400,17 @@ def generate() -> list[Path]:
     return list(expected)
 
 
+_VOLATILE = ("at:", "last_modified:")
+
+
 def _norm(text: str) -> str:
-    """Drop the timestamp line so a date-only difference isn't flagged as drift."""
+    """Drop the dated lines, so a date-only difference is not flagged as drift.
+
+    The dates are read from git history, which CI's shallow checkout does not
+    have; what the drift check guards is everything else.
+    """
     return "\n".join(
-        ln for ln in text.splitlines() if not ln.strip().startswith("timestamp:")
+        ln for ln in text.splitlines() if not ln.strip().startswith(_VOLATILE)
     )
 
 
@@ -244,39 +424,61 @@ def stale_concepts() -> list[Path]:
     return stale
 
 
-# --- conformance check (OKF v0.1 §9) ------------------------------------------
+# --- conformance check (OKF v0.2 §11, and the producer's SHOULDs of §5) ---------
+
+
+def bundle_issues(root: Path = OKF_ROOT) -> tuple[int, list[str]]:
+    """``(concepts checked, issues)`` for the bundle at ``root``."""
+    issues: list[str] = []
+    concepts = 0
+    for f in sorted(root.rglob("*.md")):
+        rel = f.relative_to(root)
+        text = f.read_text(encoding="utf-8")
+        if f.name == "index.md":
+            found = okf.index_issues(text, is_root=f.parent == root)
+        elif f.name == "log.md":
+            found = okf.log_issues(text)
+        else:
+            concepts += 1
+            try:
+                meta, body = okf.parse_concept(text)
+            except okf.FrontmatterError as exc:
+                found = [str(exc)]
+            else:
+                found = okf.concept_issues(meta, body)
+        issues.extend(f"{rel}: {issue}" for issue in found)
+    return concepts, issues
+
+
+def stale_after_passed(root: Path = OKF_ROOT) -> list[Path]:
+    """Concepts whose ``stale_after`` has passed. Reported, never a failure:
+    a date going by must not break a build that changed nothing."""
+    passed = []
+    for f in sorted(root.rglob("*.md")):
+        if f.name in okf.RESERVED:
+            continue
+        try:
+            meta, _ = okf.parse_concept(f.read_text(encoding="utf-8"))
+        except okf.FrontmatterError:
+            continue
+        if okf.is_stale(meta):
+            passed.append(f)
+    return passed
 
 
 def check() -> int:
-    issues: list[str] = []
-    md_files = sorted(OKF_ROOT.rglob("*.md")) if OKF_ROOT.is_dir() else []
-    if not md_files:
+    if not OKF_ROOT.is_dir() or not any(OKF_ROOT.rglob("*.md")):
         print(f"No OKF bundle found at {OKF_ROOT}")
         return 1
-    concepts = 0
-    for f in md_files:
-        if f.name in {"index.md", "log.md"}:
-            continue
-        concepts += 1
-        text = f.read_text(encoding="utf-8")
-        rel = f.relative_to(OKF_ROOT)
-        if not text.startswith("---"):
-            issues.append(f"{rel}: missing YAML frontmatter")
-            continue
-        end = text.find("\n---", 3)
-        if end == -1:
-            issues.append(f"{rel}: unterminated frontmatter")
-            continue
-        fm = text[3:end]
-        type_lines = [ln for ln in fm.splitlines() if ln.strip().startswith("type:")]
-        if not type_lines or not type_lines[0].split(":", 1)[1].strip():
-            issues.append(f"{rel}: missing/empty required `type` field")
+    concepts, issues = bundle_issues()
     for issue in issues:
         print("  ✗", issue)
     print(
-        f"OKF conformance: {concepts} concept docs checked, "
+        f"OKF v{okf.OKF_VERSION} conformance: {concepts} concept docs checked, "
         f"{len(issues)} issue(s)."
     )
+    for path in stale_after_passed():
+        print(f"  ! past its stale_after date (review it): {path.relative_to(OKF_ROOT)}")
     return 1 if issues else 0
 
 
