@@ -18,7 +18,8 @@ export type View =
   | "watchlist"
   | "features"
   | "changes"
-  | "analyse";
+  | "analyse"
+  | "glossary";
 
 /** Views that already render a heading of their own: `main` has the hero, or
  *  the report's sr-only heading once a lookup is on screen, and `batch` has
@@ -36,6 +37,7 @@ export const PAGE_TITLES: Record<Exclude<View, SelfTitledView>, string> = {
   changelog: "OpenCheck development history",
   changes: "Daily changes",
   analyse: "Analyse the data",
+  glossary: "Glossary",
 };
 
 /**
@@ -80,6 +82,7 @@ export function pathToView(path: string): View {
   if (path === "/watchlist") return "watchlist";
   if (path === "/changes") return "changes";
   if (path === "/analyse") return "analyse";
+  if (path === "/glossary") return "glossary";
   return "main";
 }
 
@@ -93,6 +96,7 @@ export function viewToPath(v: View): string {
   if (v === "watchlist") return "/watchlist";
   if (v === "changes") return "/changes";
   if (v === "analyse") return "/analyse";
+  if (v === "glossary") return "/glossary";
   return "/";
 }
 
@@ -108,6 +112,7 @@ export const VIEW_DOCUMENT_TITLES: Record<Exclude<View, "main">, string> = {
   watchlist: "Watchlist — OpenCheck",
   changes: "Daily changes — OpenCheck",
   analyse: "Analyse the data — OpenCheck",
+  glossary: "Glossary — OpenCheck",
 };
 
 /**

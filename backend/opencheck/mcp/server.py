@@ -30,6 +30,7 @@ from mcp.server.transport_security import TransportSecuritySettings
 from mcp.types import ToolAnnotations
 
 from .. import __version__
+from .. import glossary as _glossary
 from .. import lookup_budget
 from . import shaping
 from .skills import Skills
@@ -69,12 +70,8 @@ opencheck_export_bods (the full BODS v0.4 graph) and opencheck_subsidiaries \
 not ownership). opencheck_person_check screens one person; \
 opencheck_person_positions lists a person's positions by a register's own key.
 
-4. Read it honestly. degraded_sources names sources that did not answer: a \
-screen with any is incomplete, never clean. Every signal carries kind: risk \
-or context; context is never a finding. A "possible name match" is evidence \
-to weigh, not an identity. Integrated ownership figures are per source and \
-are never added across sources. Say what was read and what was not. Pass on \
-the license_notices: some sources are CC-BY-NC.
+4. Read it honestly. @@READING_RULES@@ Say what was read and what was not. \
+Pass on the license_notices: some sources are CC-BY-NC.
 
 5. Keep or hand on. opencheck_save_report keeps a check as a link with a \
 SHA-256 the reader can verify. opencheck_discrepancy_note drafts the note to \
@@ -97,7 +94,9 @@ retry, never at once.
 Skills. A client that reads MCP skills can load opencheck-due-diligence, \
 reading-opencheck-results and opencheck-ownership-questions for the longer \
 rules on reading and reporting a result.
-"""
+""".replace("@@READING_RULES@@", " ".join(_glossary.reading_rules()))
+# Step 4's rules are the glossary's, word for word (``opencheck.glossary``):
+# the same sentences are in ``/llms.txt`` and the results-reading skill.
 
 #: ``test_mcp.py`` fails the build when the handshake grows past this.
 _INSTRUCTIONS_MAX_WORDS = 450

@@ -8,8 +8,11 @@ agents understand a project, its data sources, and its standards.
 This script is OpenCheck's *enrichment agent*: it reads the live source registry
 and licensing module and writes one **Data Source** concept per registered
 adapter (plus the sources index and the licensing matrix), so those concepts
-stay in sync with the code. The narrative concepts (overview, architecture,
-glossary, standards, api) are hand-authored and are NOT touched here.
+stay in sync with the code. The glossary concept is written from
+``opencheck.glossary``, the one place each definition lives, with the copy the
+site's ``/glossary`` page reads (``frontend/src/lib/glossary.json``). The
+narrative concepts (overview, architecture, standards, api) are hand-authored
+and are NOT touched here.
 
 Usage:
     python backend/scripts/generate_okf.py            # (re)generate auto concepts
@@ -30,7 +33,7 @@ from pathlib import Path
 
 import yaml
 
-from opencheck import licensing, okf
+from opencheck import glossary, licensing, okf
 from opencheck.sources import REGISTRY
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -627,9 +630,67 @@ def _licensing_index() -> str:
     )
 
 
+# --- the glossary -------------------------------------------------------------
+
+GLOSSARY_JSON = REPO_ROOT / "frontend" / "src" / "lib" / "glossary.json"
+
+#: The files a definition is read from: the glossary itself and the two
+#: modules whose own text it quotes.
+_GLOSSARY_INPUTS = (
+    "backend/opencheck/glossary.py",
+    "backend/opencheck/integrated_ownership.py",
+    "backend/opencheck/disclosure.py",
+)
+
+
+def _glossary_concept() -> str:
+    """``okf/glossary.md``, from ``opencheck.glossary``.
+
+    One concept, not one per term (Stephen, 16 Dec 2026). Every definition
+    cites the authority it rests on by footnote. Like every concept, it
+    carries ``verified`` only while the review record holds a review of it.
+    """
+    concept_path = OKF_ROOT / "glossary.md"
+    sources: list[dict] = []
+    for a in glossary.used_authorities():
+        entry = {"id": a.id, "resource": a.url, "title": a.title, "author": a.author}
+        if a.author == OPENCHECK:
+            changed = _git_last_changed(a.url.removeprefix(f"{REPO_URL}/blob/main/"))
+            if changed:
+                entry["last_modified"] = changed
+        sources.append(entry)
+    fields = {
+        "type": "Reference",
+        "title": glossary.TITLE,
+        "description": glossary.DESCRIPTION,
+        "resource": glossary.SITE_PATH,
+        "tags": ["glossary", "terminology", "beneficial-ownership", "risk-signals"],
+        "status": "stable",
+        "generated": _generated(_last_changed(concept_path, *_GLOSSARY_INPUTS)),
+        "sources": sources,
+    }
+    body = (
+        "# Terms\n\n"
+        "Generated from `opencheck.glossary`, where each definition is written once. "
+        "The same text is the page at https://opencheck.world/glossary, and a term's "
+        "anchor there is its id here.\n\n"
+        + glossary.render_markdown(cite=True, heading_level=2)
+        + "\n"
+        + _footnotes(sources)
+        + "\n"
+    )
+    return _doc(_with_trust(fields, "glossary.md"), body)
+
+
+def _glossary_json() -> str:
+    return json.dumps(glossary.as_json(), ensure_ascii=False, indent=2) + "\n"
+
+
 def _expected_auto_concepts() -> dict[Path, str]:
-    """The auto-generated concepts (path -> content) derived from the registry."""
+    """The auto-generated files (path -> content) derived from the code."""
     exp: dict[Path, str] = {}
+    exp[OKF_ROOT / "glossary.md"] = _glossary_concept()
+    exp[GLOSSARY_JSON] = _glossary_json()
     for sid in sorted(REGISTRY):
         exp[OKF_ROOT / "sources" / f"{sid}.md"] = _source_concept(REGISTRY[sid])
     for sid in sorted(UNREGISTERED):
@@ -755,7 +816,7 @@ def main() -> int:
                 "registry — run `python backend/scripts/generate_okf.py`:"
             )
             for p in stale:
-                print("  ✗", p.relative_to(OKF_ROOT))
+                print("  ✗", p.relative_to(REPO_ROOT))
             rc = 1
         else:
             print("OKF generated concepts are in sync with the registry.")

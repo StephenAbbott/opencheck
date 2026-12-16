@@ -13,8 +13,10 @@ Reading one concept and confirming that what it says is true today:
   attribution and share-alike verdicts follow from that licence; the
   attribution line is the wording the source asks for; whether it needs an
   API key.
-- **A hand-written page** (overview, architecture, glossary, standards, API):
+- **A hand-written page** (overview, architecture, standards, API):
   every statement is still true of OpenCheck.
+- **The glossary** (generated from `opencheck/glossary.py`): each definition
+  is right. It is read most easily at https://opencheck.world/glossary.
 - **The licensing matrix**: the rule is right, and a spot-check of rows.
 
 A review vouches for the concept for 12 months

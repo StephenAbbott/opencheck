@@ -77,7 +77,7 @@ A check runs live against the upstream sources, so use the API or the MCP server
 
 ## Read more
 
-- [Features]({f}/features) · [Sources]({f}/sources) · [API]({f}/api) · [About]({f}/about) · [Changelog]({f}/changelog) · [Blog]({f}/blog)
+- [Features]({f}/features) · [Sources]({f}/sources) · [API]({f}/api) · [About]({f}/about) · [Glossary]({f}/glossary) · [Changelog]({f}/changelog) · [Blog]({f}/blog)
 - Source code: {REPOSITORY} (MIT licence)
 """
 
@@ -279,6 +279,18 @@ Licences travel with the data: results from OpenSanctions and EveryPolitician ar
 """
 
 
+def _glossary(f: str, api: str) -> str:
+    from . import glossary
+
+    return (
+        f"# {glossary.TITLE}\n\n{glossary.DESCRIPTION}\n\n"
+        f"{glossary.LEAD} A term's address is `{f}{glossary.SITE_PATH}#<id>`, for example "
+        f"{f}{glossary.SITE_PATH}#integrated-ownership. The same definitions are in the "
+        f"knowledge bundle: {REPOSITORY}/blob/main/okf/glossary.md\n\n"
+        + glossary.render_plain_markdown(base=f"{f}{glossary.SITE_PATH}")
+    )
+
+
 _WRITERS = {
     "/": _home,
     "/features": _features,
@@ -290,6 +302,7 @@ _WRITERS = {
     "/watchlist": _watchlist,
     "/changes": _changes,
     "/analyse": _analyse,
+    "/glossary": _glossary,
 }
 
 
@@ -405,6 +418,27 @@ def json_ld(path: str, frontend: str, api: str) -> list[dict[str, Any]]:
                 "termsOfService": f"{f}/api#limits",
                 "provider": {"@id": f"{f}/#organization"},
                 "isAccessibleForFree": True,
+            }
+        )
+    if norm == "/glossary":
+        from . import glossary
+
+        graph.append(
+            {
+                "@type": "DefinedTermSet",
+                "@id": f"{f}/glossary#terms",
+                "name": glossary.TITLE,
+                "url": f"{f}/glossary",
+                "hasDefinedTerm": [
+                    {
+                        "@type": "DefinedTerm",
+                        "@id": f"{f}/glossary#{t.id}",
+                        "name": t.term,
+                        "description": t.definition,
+                        "url": f"{f}/glossary#{t.id}",
+                    }
+                    for t in glossary.TERMS
+                ],
             }
         )
     return [{"@context": "https://schema.org", "@graph": graph}]

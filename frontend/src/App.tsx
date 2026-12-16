@@ -109,6 +109,7 @@ const BatchPage = lazyWithRetry(() => import("./components/BatchPage"));
 const WatchlistPage = lazyWithRetry(() => import("./components/WatchlistPage"));
 const ChangesPage = lazyWithRetry(() => import("./components/ChangesPage"));
 const AnalysePage = lazyWithRetry(() => import("./components/AnalysePage"));
+const GlossaryPage = lazyWithRetry(() => import("./components/GlossaryPage"));
 const ApiPage = lazyNamedWithRetry(() => import("./components/ApiPage"), "ApiPage");
 const BehindTheScenesPage = lazyNamedWithRetry(() => import("./components/BehindTheScenesPage"), "BehindTheScenesPage");
 const FeaturesPage = lazyNamedWithRetry(() => import("./components/FeaturesPage"), "FeaturesPage");
@@ -1684,6 +1685,12 @@ export default function App() {
         {view === "analyse" && (
           <LazyPage label="Analyse the data">
             <AnalysePage />
+          </LazyPage>
+        )}
+
+        {view === "glossary" && (
+          <LazyPage label="Glossary">
+            <GlossaryPage />
           </LazyPage>
         )}
       </main>

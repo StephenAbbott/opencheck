@@ -95,16 +95,16 @@ def test_verified_is_only_what_the_records_say() -> None:
 def test_a_review_gives_the_human_tier_and_an_expiry(monkeypatch: pytest.MonkeyPatch) -> None:
     reviews = {
         "review_interval_months": 12,
-        "reviews": {"glossary.md": {"by": "human:someone", "at": "2026-02-28T00:00:00Z"}},
+        "reviews": {"overview.md": {"by": "human:someone", "at": "2026-02-28T00:00:00Z"}},
     }
     monkeypatch.setattr(generate_okf, "load_reviews", lambda: reviews)
-    fields = generate_okf.trust_fields("glossary.md")
+    fields = generate_okf.trust_fields("overview.md")
     assert fields["verified"] == [{"by": "human:someone", "at": "2026-02-28T00:00:00Z"}]
     assert fields["stale_after"] == "2027-02-28T00:00:00Z"
     assert okf.trust_tier(fields) == "human-reviewed"
     # A hand-written concept takes the keys without a word of it changing.
-    before = (BUNDLE / "glossary.md").read_text(encoding="utf-8")
-    after = generate_okf._restamp_hand_written(BUNDLE / "glossary.md")
+    before = (BUNDLE / "overview.md").read_text(encoding="utf-8")
+    after = generate_okf._restamp_hand_written(BUNDLE / "overview.md")
     meta, body = okf.parse_concept(after)
     assert okf.trust_tier(meta) == "human-reviewed"
     assert body == okf.parse_concept(before)[1]

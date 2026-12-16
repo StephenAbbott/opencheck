@@ -19,6 +19,7 @@ const VIEWS: View[] = [
   "features",
   "changes",
   "analyse",
+  "glossary",
 ];
 
 describe("views", () => {
