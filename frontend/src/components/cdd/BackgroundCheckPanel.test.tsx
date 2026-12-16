@@ -37,7 +37,24 @@ const statements = [
     recordDetails: { personType: "knownPerson", names: [{ fullName: "PENDING, Robin" }] },
     source: { description: "UK Companies House" },
   },
-  ...["p-acsp", "p-none"].map((p) => ({
+  {
+    statementId: "p-late",
+    recordType: "person",
+    recordDetails: { personType: "knownPerson", names: [{ fullName: "LATE, Lee" }] },
+    source: { description: "UK Companies House" },
+    annotations: [
+      {
+        statementPointerTarget: "/recordDetails",
+        motivation: "commenting",
+        identityVerification: {
+          status: "overdue",
+          overdueRoles: 1,
+          earliestVerificationStatementDueOn: "2026-01-14",
+        },
+      },
+    ],
+  },
+  ...["p-acsp", "p-none", "p-late"].map((p) => ({
     statementId: `r-${p}`,
     recordType: "relationship",
     recordDetails: { interestedParty: p, subject: "co", interests: [{ type: "seniorManagingOfficial" }] },
@@ -63,5 +80,17 @@ describe("BackgroundCheck identity verification", () => {
     expect(sentence.closest("div")!.textContent).toContain("VERIFIED, Alex");
     expect(screen.getAllByText(/Identity verified/)).toHaveLength(1);
     expect(screen.getByText("PENDING, Robin").closest("div")!.textContent).not.toMatch(/verif/i);
+  });
+
+  // The early-filing ticket (16 Dec 2026): an overdue statement is said in
+  // words on the card of the officer concerned, with no tick and no warning.
+  it("says an overdue statement on that person's card only", async () => {
+    render(<BackgroundCheckPanel lei="213800EXAMPLE0000000" legalName="EXAMPLE PLC" />);
+    const sentence = await screen.findByText(
+      "Companies House shows no identity verification statement for one role; it was due on 14 January 2026."
+    );
+    expect(sentence.closest("div")!.textContent).toContain("LATE, Lee");
+    expect(screen.getAllByText(/no identity verification statement/)).toHaveLength(1);
+    expect(sentence.closest("div")!.textContent).not.toMatch(/Identity verified/);
   });
 });

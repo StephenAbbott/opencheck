@@ -24,7 +24,9 @@ import { readableDatesIn } from "./readableDate";
 import {
   ROUTE_ACSP,
   readIdentityVerification,
+  readIdentityVerificationOverdue,
   type IdentityVerification,
+  type IdentityVerificationOverdue,
 } from "./identityVerification";
 
 export type Stmt = Record<string, unknown>;
@@ -57,6 +59,10 @@ export interface ConnectedPerson {
   /** Companies House identity verification carried by any of this person's
    *  statements (Phase 203). Absent is "no such record", never "unverified". */
   identityVerification?: IdentityVerification;
+  /** Roles whose Companies House verification statement is past the
+   *  register's due date (the early-filing ticket, 16 Dec 2026). Can sit
+   *  beside `identityVerification`: another role may carry a statement. */
+  identityVerificationOverdue?: IdentityVerificationOverdue;
   /** Where the New Zealand register files this person as a director or
    *  shareholder: the company's number and the name as filed. What the
    *  "Companies on the New Zealand register" control asks about — the
@@ -534,6 +540,15 @@ export function extractConnectedPeople(statements: Stmt[]): ConnectedPerson[] {
         (person.identityVerification.route !== ROUTE_ACSP && verification.route === ROUTE_ACSP))
     ) {
       person.identityVerification = verification;
+    }
+    // Merged rows: keep the statement with the earliest due date.
+    const overdue = readIdentityVerificationOverdue(s);
+    if (
+      overdue &&
+      (!person.identityVerificationOverdue ||
+        overdue.earliestDueOn < person.identityVerificationOverdue.earliestDueOn)
+    ) {
+      person.identityVerificationOverdue = overdue;
     }
     const source = str(rec(s.source).description);
     if (source && !person.sources.includes(source)) person.sources.push(source);

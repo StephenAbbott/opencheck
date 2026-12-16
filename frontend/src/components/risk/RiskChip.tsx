@@ -141,6 +141,14 @@ export const RISK_PRESENTATION: Record<
     label: "Records compared",
     classes: CONTEXT_CLASSES,
   },
+  // Context, not risk (the early-filing ticket, 16 Dec 2026): Companies House
+  // shows an officer or PSC whose identity verification statement is past the
+  // register's due date. Common (15% of active private limited companies had
+  // a PSC in this state when measured), so never a warning colour.
+  IDENTITY_VERIFICATION_OVERDUE: {
+    label: "Identity verification overdue",
+    classes: CONTEXT_CLASSES,
+  },
   // Context, not risk (Phase 273): subsidiaries in FATF- or EU-listed
   // jurisdictions (the EU tax list too, since Phase 319). Until Phase 273 they fired the red list chips themselves,
   // worded as the company's ownership chain.

@@ -4,8 +4,10 @@ import {
   ROUTE_ACSP,
   ROUTE_COMPANIES_HOUSE,
   humanDate,
+  identityVerificationOverdueSentence,
   identityVerificationSentence,
   isIdentityVerified,
+  readIdentityVerificationOverdue,
   readIdentityVerification,
 } from "./identityVerification";
 
@@ -138,5 +140,63 @@ describe("humanDate", () => {
   it("formats a bare date without a timezone shift", () => {
     expect(humanDate("2026-01-01")).toBe("1 January 2026");
     expect(humanDate("2025-12-31")).toBe("31 December 2025");
+  });
+});
+
+// The early-filing ticket (16 Dec 2026). The object is the one
+// `backend/tests/test_identity_overdue.py` pins whole.
+describe("an overdue verification statement", () => {
+  const OVERDUE_ANNOTATION = {
+    statementPointerTarget: "/recordDetails",
+    motivation: "commenting",
+    identityVerification: {
+      status: "overdue",
+      recordedBy: {
+        name: "Companies House",
+        uri: "https://www.gov.uk/government/organisations/companies-house",
+      },
+      overdueRoles: 1,
+      earliestVerificationStatementDueOn: "2026-01-14",
+    },
+  };
+  const stmt = (annotations: unknown[]) => ({ recordType: "person", annotations });
+
+  it("is read from the person annotation", () => {
+    expect(readIdentityVerificationOverdue(stmt([OVERDUE_ANNOTATION]))).toEqual({
+      overdueRoles: 1,
+      earliestDueOn: "2026-01-14",
+    });
+  });
+
+  it("is not a verification, and a verification is not overdue", () => {
+    expect(isIdentityVerified(stmt([OVERDUE_ANNOTATION]))).toBe(false);
+    expect(readIdentityVerificationOverdue(stmt([ACSP_ANNOTATION]))).toBeNull();
+  });
+
+  it("can sit beside a verified annotation on one person", () => {
+    const both = stmt([ACSP_ANNOTATION, OVERDUE_ANNOTATION]);
+    expect(isIdentityVerified(both)).toBe(true);
+    expect(readIdentityVerificationOverdue(both)?.overdueRoles).toBe(1);
+  });
+
+  it("ignores the role-level annotation and one with no readable date", () => {
+    const role = { ...OVERDUE_ANNOTATION, statementPointerTarget: "/recordDetails/interestedParty" };
+    const undated = {
+      ...OVERDUE_ANNOTATION,
+      identityVerification: { status: "overdue", overdueRoles: 1 },
+    };
+    expect(readIdentityVerificationOverdue(stmt([role, undated]))).toBeNull();
+  });
+
+  it("says what the register shows, and never 'unverified'", () => {
+    const one = identityVerificationOverdueSentence({ overdueRoles: 1, earliestDueOn: "2026-01-14" });
+    expect(one).toBe(
+      "Companies House shows no identity verification statement for one role; it was due on 14 January 2026."
+    );
+    const two = identityVerificationOverdueSentence({ overdueRoles: 2, earliestDueOn: "2026-01-14" });
+    expect(two).toBe(
+      "Companies House shows no identity verification statement for 2 roles; the earliest was due on 14 January 2026."
+    );
+    for (const s of [one, two]) expect(s).not.toMatch(/unverified|not verified/i);
   });
 });

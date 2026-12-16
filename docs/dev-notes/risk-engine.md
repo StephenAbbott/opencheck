@@ -411,3 +411,34 @@ repeat to a fixed point. Stephen's decisions on the Phase 342 ticket:
   to `_caught`. `NOT_COMPUTED` names FAQ 402 (ended holdings), FAQ 398's
   ownership-or-control programmes and the SSI list (out of scope, decided
   15 Oct 2026); `OFAC_SOURCES` lists the three pages checked.
+
+## Identity verification overdue is context, and early filing is a fact inside it (the early-filing ticket, 16 Dec 2026)
+
+`IDENTITY_VERIFICATION_OVERDUE` (`backend/opencheck/identity_overdue.py`,
+fired from `assess_bundle`'s Companies House path) says that an officer or
+individual PSC of the subject has no verification statement after the
+register's own due date. Decisions Stephen took on the Notion ticket "Consider
+an early filing risk signal", after a test on the bulk files and 710 companies:
+
+- **Context only.** 15% of active private limited companies had an individual
+  PSC in this state on 16 Dec 2026. Do not move it to `kind="risk"`, and do not
+  add a risk escalation for "overdue plus early filing" before the March 2027
+  re-run (scheduled) has been read and Stephen has decided.
+- **No standalone early-filing signal.** Confirmed early filers (the paper by
+  Bomare, Collin and Nappert) were overdue at 19.5% against 7 to 8% for
+  controls, but no more than ordinary companies with the same due window
+  (17.5%). The early statement is `evidence.early_filing` and a sentence in
+  the summary, only when the signal fires and the filing history was read
+  whole (`ch_filings.history_of(...).complete`).
+- **The annotation is the source.** The mapper writes
+  `identityVerification.status: "overdue"` on the role and the person
+  (`bods/identity_verification.py`); the signal, the export and the
+  BackgroundCheck sentence all read it. The due date is the register's
+  `appointment_verification_statement_due_on`, never computed. Resigned
+  officers, ceased PSCs and companies whose status is not `active` are skipped.
+- **Time.** `identity_verification.today()` is the one clock; tests fix it.
+  A fixture with a due date in the past and an `active` profile now yields an
+  annotation and a signal.
+- The September rule "nothing renders an unverified state" still holds for a
+  statement that is not yet due, and there is still no mark: overdue is words
+  (the context chip, the BackgroundCheck sentence), never a tick variant.

@@ -46,7 +46,10 @@ import { clusterConnectedPeople } from "../../lib/clusterPeople";
 import { ClusterGroup } from "./ClusterGroup";
 import { RiskChip } from "../risk/RiskChip";
 import { IdentityTick } from "../ui/IdentityTick";
-import { identityVerificationSentence } from "../../lib/identityVerification";
+import {
+  identityVerificationOverdueSentence,
+  identityVerificationSentence,
+} from "../../lib/identityVerification";
 
 /** Cap for the "Check all" convenience action — keeps the fan-out to
  * upstream APIs (OpenSanctions free tier in particular) bounded. */
@@ -422,6 +425,13 @@ function PersonCard({
           {person.identityVerification && (
             <p className="text-oo-meta text-oo-ok-text mt-0.5">
               {identityVerificationSentence(person.identityVerification)}
+            </p>
+          )}
+          {/* The early-filing ticket (16 Dec 2026) — context, in muted ink:
+              what the register shows, not a finding about the person. */}
+          {person.identityVerificationOverdue && (
+            <p className="text-oo-meta text-oo-muted mt-0.5">
+              {identityVerificationOverdueSentence(person.identityVerificationOverdue)}
             </p>
           )}
           {person.nationalities.length > 0 && (
