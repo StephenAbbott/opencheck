@@ -309,6 +309,7 @@ SIGNAL_TIER: dict[str, str] = {
     "REGULATORY_ACTION": NOTE,
     "REGULATORY_WARNING": NOTE,
     "RECORD_CONSISTENCY": NOTE,
+    "IDENTITY_VERIFICATION_OVERDUE": NOTE,
     "SANCTIONS_OWNERSHIP_TEST_POSSIBLE": NOTE,
     # retired (Phase 272) — never diffed, kept so the table names every code
     "COMPLEX_CORPORATE_STRUCTURE": NOTE,

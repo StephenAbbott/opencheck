@@ -152,6 +152,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from . import debarment as _debarment
+from . import identity_overdue as _identity_overdue
 from . import ownership_math as _ownership_math
 from .bods import jurisdiction as _bods_jurisdiction
 from .bods.lifecycle import statement_lifecycle
@@ -261,6 +262,15 @@ EU_HIGH_RISK_THIRD_COUNTRY = "EU_HIGH_RISK_THIRD_COUNTRY"
 #: severity of the four lists, and its summary says it carries no AML
 #: enhanced-due-diligence obligation. See ``EU_TAX_NON_COOPERATIVE_CODES``.
 EU_TAX_NON_COOPERATIVE = "EU_TAX_NON_COOPERATIVE"
+
+#: The early-filing ticket (16 Dec 2026) — ``kind="context"``. Companies House
+#: shows an officer or individual PSC of the subject whose identity
+#: verification statement is past the register's due date. Built by
+#: ``identity_overdue.py`` from the mapper's ``status: "overdue"`` annotations;
+#: carries an early 2025 confirmation statement as a dated fact. Never a risk
+#: finding (Stephen, 16 Dec 2026): 15% of active private limited companies had
+#: an individual PSC in this state when it was measured.
+IDENTITY_VERIFICATION_OVERDUE = "IDENTITY_VERIFICATION_OVERDUE"
 
 #: Phase 273 — ``kind="context"``. Subsidiaries (entities BELOW the subject)
 #: registered in a jurisdiction on one of the three lists above. Until Phase
@@ -1328,6 +1338,22 @@ def assess_bundle(
 
     elif source_id == "dgcp_dominican":
         signals.extend(_dgcp_debarment_signals(raw, bods or [], hit_id=hit_id))
+
+    if bods and source_id == "companies_house":
+        overdue = _identity_overdue.facts(raw, bods)
+        if overdue is not None:
+            summary, evidence = overdue
+            signals.append(
+                RiskSignal(
+                    code=IDENTITY_VERIFICATION_OVERDUE,
+                    confidence="high",
+                    kind="context",
+                    summary=summary,
+                    source_id=source_id,
+                    hit_id=hit_id or evidence["company_number"],
+                    evidence=evidence,
+                )
+            )
 
     if bods:
         signals.extend(_opaque_ownership_signals(source_id, raw, bods, hit_id=hit_id))

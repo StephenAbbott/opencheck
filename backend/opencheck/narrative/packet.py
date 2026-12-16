@@ -229,6 +229,10 @@ _RISK_LABELS = {
         "Subsidiaries in FATF-, EU AML- or EU tax-listed jurisdictions "
         "(context, not a finding)"
     ),
+    "IDENTITY_VERIFICATION_OVERDUE": (
+        "Companies House identity verification statement overdue "
+        "(context, not a finding)"
+    ),
     "OFFSHORE_LEAKS": "Offshore Leaks match",
     "TRUST_OR_ARRANGEMENT": "Trust / arrangement",
     "NOMINEE": "Nominee arrangement",

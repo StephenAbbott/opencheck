@@ -86,6 +86,17 @@ def map_companies_house(bundle: dict[str, Any]) -> BODSBundle:
     return result
 
 
+def _ch_company_active(profile: dict[str, Any]) -> bool:
+    """Whether a verification due date still binds: the company is active.
+
+    A dissolved company's officers are not resigned on the register and keep
+    the due date they had, so an "overdue" there would be a stale fact. A
+    missing status (an appointment row without one) is not evidence of an
+    active company.
+    """
+    return str(profile.get("company_status") or "").strip().lower() == "active"
+
+
 def _annotate_verified_people(result: BODSBundle) -> None:
     """Phase 203: annotate each person whose identity Companies House verified.
 
@@ -97,6 +108,9 @@ def _annotate_verified_people(result: BODSBundle) -> None:
     statement was written first (Phase 193's first-writer-wins).
     """
     roles: dict[str, list[_idv.Verification]] = {}
+    # The early-filing ticket (16 Dec 2026): roles whose statement is overdue,
+    # read back the same way, so the person and the roles cannot disagree.
+    overdue: dict[str, list[str]] = {}
     for stmt in result.statements:
         if stmt.get("recordType") != "relationship":
             continue
@@ -107,22 +121,29 @@ def _annotate_verified_people(result: BODSBundle) -> None:
             verification = _idv.role_verification_from_annotation(annotation)
             if verification:
                 roles.setdefault(party, []).append(verification)
-    if not roles:
+            due_on = _idv.role_overdue_from_annotation(annotation)
+            if due_on:
+                overdue.setdefault(party, []).append(due_on)
+    if not roles and not overdue:
         return
     for stmt in result.statements:
         if stmt.get("recordType") != "person":
             continue
+        url = (stmt.get("source") or {}).get("url")
         found = roles.get(stmt.get("recordId"))
-        if not found:
-            continue
-        annotate(
-            stmt,
-            _idv.person_annotation(
-                pointer("recordDetails"),
-                found,
-                url=(stmt.get("source") or {}).get("url"),
-            ),
-        )
+        if found:
+            annotate(
+                stmt,
+                _idv.person_annotation(pointer("recordDetails"), found, url=url),
+            )
+        late = overdue.get(str(stmt.get("recordId") or ""))
+        if late:
+            annotate(
+                stmt,
+                _idv.overdue_person_annotation(
+                    pointer("recordDetails"), late, url=url
+                ),
+            )
 
 
 @dataclass
@@ -584,6 +605,7 @@ def _ch_director_statements(
     company_url: str,
     seen_sids: set[str],
     elf: str | None = None,
+    company_active: bool = True,
 ) -> list[dict[str, Any]]:
     """Emit person + relationship statements for active managing-official officers.
 
@@ -743,6 +765,17 @@ def _ch_director_statements(
                     url=_ch_officer_url(officer_id, company_url),
                 ),
             )
+        elif company_active:
+            due_on = _idv.read_overdue(officer)
+            if due_on:
+                annotate(
+                    rel,
+                    _idv.overdue_role_annotation(
+                        pointer("recordDetails", "interestedParty"),
+                        due_on,
+                        url=_ch_officer_url(officer_id, company_url),
+                    ),
+                )
 
         rel_sid = rel["recordId"]
         if rel_sid not in seen_sids:
@@ -1381,6 +1414,17 @@ def _emit_company_statements(
                         url=f"{company_url}/persons-with-significant-control",
                     ),
                 )
+            elif _ch_company_active(profile):
+                due_on = _idv.read_overdue(psc)
+                if due_on:
+                    annotate(
+                        rel,
+                        _idv.overdue_role_annotation(
+                            pointer("recordDetails", "interestedParty"),
+                            due_on,
+                            url=f"{company_url}/persons-with-significant-control",
+                        ),
+                    )
 
         rel_sid = rel["recordId"]
         if rel_sid not in seen_sids:
@@ -1410,7 +1454,8 @@ def _emit_company_statements(
 
     # Directors → seniorManagingOfficial person + relationship statements.
     director_stmts = _ch_director_statements(
-        number, officers_payload, entity_sid, company_url, seen_sids, company_elf
+        number, officers_payload, entity_sid, company_url, seen_sids, company_elf,
+        company_active=_ch_company_active(profile),
     )
     result.statements.extend(director_stmts)
     return company
@@ -1737,6 +1782,17 @@ def _map_companies_house_officer(bundle: dict[str, Any]) -> BODSBundle:
                         url=person_url,
                     ),
                 )
+            elif _ch_company_active(appointed_to):
+                due_on = _idv.read_overdue(appointment)
+                if due_on:
+                    annotate(
+                        rel,
+                        _idv.overdue_role_annotation(
+                            pointer("recordDetails", "interestedParty"),
+                            due_on,
+                            url=person_url,
+                        ),
+                    )
         result.statements.append(rel)
 
     _annotate_verified_people(result)
