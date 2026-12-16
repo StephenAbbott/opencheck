@@ -68,6 +68,12 @@ OpenCheck downloaded on another. The RDF export writes them as `oc:sourceAsOf`
 and `oc:readAs` on the source. A statement mapped with nothing observed
 carries none of the three.
 
+How these fields, and BODS' own source, date and publication fields, relate
+to the W3C provenance ontology (PROV-O) is set out term by term in a crosswalk
+in the BODS registry:
+[BODS v0.4 to W3C PROV-O](https://github.com/StephenAbbott/bods-registry/blob/main/crosswalks/bods-prov-o/README.md).
+It is a crosswalk only: OpenCheck writes no PROV term to any export.
+
 Either may be `None` where it is genuinely unknown — an index built before
 its build time was recorded, a dataset that publishes no cut — and neither is
 ever guessed. Resolution takes the oldest of each clock separately. The
