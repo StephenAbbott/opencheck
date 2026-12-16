@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 763** — The Open Knowledge Format bundle moved to OKF v0.2, so each concept names who wrote it, when it last changed and the sources behind each claim.
+**Latest: Phase 764** — OpenCheck now says, as context and never as a risk finding, when Companies House shows an officer or person with significant control whose identity verification statement is past the register's due date.
 
 → [Full development history](docs/status.md)
 
