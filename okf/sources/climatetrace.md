@@ -8,6 +8,9 @@ status: stable
 generated:
   by: process:generate_okf
   at: 2026-12-07T12:44:40Z
+verified:
+- by: process:source-health-sweep
+  at: 2026-12-15T04:03:52Z
 sources:
 - id: register
   resource: https://globalenergymonitor.org/
