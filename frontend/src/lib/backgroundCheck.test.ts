@@ -220,6 +220,30 @@ describe("extractConnectedPeople — Companies House identity verification (Phas
   it("leaves it absent for a person with no such annotation", () => {
     const people = extractConnectedPeople([person("p1", "SMITH, Jane")]);
     expect(people[0]).not.toHaveProperty("identityVerification");
+    expect(people[0]).not.toHaveProperty("identityVerificationOverdue");
+  });
+
+  it("carries an overdue statement onto the person row, beside a verification", () => {
+    const overdue = {
+      statementPointerTarget: "/recordDetails",
+      motivation: "commenting",
+      identityVerification: {
+        status: "overdue",
+        overdueRoles: 2,
+        earliestVerificationStatementDueOn: "2026-01-14",
+      },
+    };
+    const people = extractConnectedPeople([
+      {
+        ...person("p1", "SMITH, Jane", { birthDate: "1975-03" }),
+        annotations: [...verified("companiesHouse"), overdue],
+      },
+    ]);
+    expect(people[0].identityVerification?.route).toBe("companiesHouse");
+    expect(people[0].identityVerificationOverdue).toEqual({
+      overdueRoles: 2,
+      earliestDueOn: "2026-01-14",
+    });
   });
 
   it("keeps the record that says more when a merged row holds two", () => {

@@ -1,0 +1,9 @@
+{
+ "review_interval_months": 12,
+ "reviews": {
+  "glossary.md": {
+   "by": "human:StephenAbbott",
+   "at": "2026-12-16T00:00:00Z"
+  }
+ }
+}

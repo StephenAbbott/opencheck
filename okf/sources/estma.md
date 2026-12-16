@@ -8,6 +8,9 @@ status: stable
 generated:
   by: process:generate_okf
   at: 2026-12-01T10:27:11Z
+verified:
+- by: process:source-health-sweep
+  at: 2026-12-15T04:03:52Z
 sources:
 - id: register
   resource: https://natural-resources.canada.ca/minerals-mining/services-mining-industry/extractive-sector-transparency/links-estma-reports

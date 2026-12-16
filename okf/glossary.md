@@ -8,6 +8,10 @@ status: stable
 generated:
   by: process:generate_okf
   at: 2026-12-16T16:17:46Z
+verified:
+- by: human:StephenAbbott
+  at: 2026-12-16T00:00:00Z
+stale_after: 2027-12-16T00:00:00Z
 sources:
 - id: risk-signals
   resource: https://github.com/StephenAbbott/opencheck/blob/main/docs/risk-signals.md
@@ -385,6 +389,7 @@ Every code a check can return, with the label the results page gives it and its 
 | `OFFSHORE_LEAKS` | Offshore leaks | risk | A name on the ownership path matches a record in the ICIJ Offshore Leaks database. |
 | `OPAQUE_OWNERSHIP` | Opaque ownership | risk | A source states that an owner exists whose identity is withheld or could not be obtained. |
 | `GLEIF_REPORTING_EXCEPTION` | GLEIF parent exception | context | The company gave GLEIF a permitted reason for reporting no consolidating parent, such as control by natural persons. |
+| `IDENTITY_VERIFICATION_OVERDUE` | Identity verification overdue | context | Companies House shows an officer or individual person with significant control of the company with no identity verification statement after the register's own due date. Common, so never a finding on its own. |
 | `RECORD_CONSISTENCY` | Records compared | context | Where two or more sources describe the company: what they agree on and each disagreement, with both values. |
 | `STATE_CONTROLLED` | State-controlled | risk | A state or state body owns or controls the company, directly or further up the path. |
 | `TRUST_OR_ARRANGEMENT` | Trust / arrangement | risk | The company, or an entity above it on the ownership path, is a trust, foundation or similar legal arrangement. |

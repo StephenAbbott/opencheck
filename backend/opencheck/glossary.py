@@ -738,6 +738,14 @@ SIGNALS: tuple[Signal, ...] = (
         "such as control by natural persons.",
     ),
     Signal(
+        "IDENTITY_VERIFICATION_OVERDUE",
+        "Identity verification overdue",
+        CONTEXT,
+        "Companies House shows an officer or individual person with significant control of "
+        "the company with no identity verification statement after the register's own due "
+        "date. Common, so never a finding on its own.",
+    ),
+    Signal(
         "RECORD_CONSISTENCY",
         "Records compared",
         CONTEXT,

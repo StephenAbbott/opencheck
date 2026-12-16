@@ -40,10 +40,13 @@ people and agents can link to a term.
 - **A new signal code** fails `test_the_signal_table_names_every_code…` until
   it has a row here, beside the label tables `test_signal_label_coverage`
   already checks.
-- **No `verified` yet.** The OKF concept is written by `process:generate_okf`
-  and carries no `verified`. Stephen reviews each definition; the review
-  record (the OKF v0.2 ticket's Phase 3) is what will let the concept carry
-  `verified: human:StephenAbbott`. Never add it by hand.
+- **`verified` comes from the review record.** Stephen reviewed the
+  definitions on 16 Dec 2026 and the review is recorded under `glossary.md`
+  in `backend/opencheck/data/okf_reviews.json`, so the concept carries
+  `verified: human:StephenAbbott` and a `stale_after` 12 months later. The
+  review is of the definitions as they read that day: after a material change
+  to a definition, ask him to review again and record it with
+  `scripts/okf_review.py --confirm glossary.md --on <day>`. Never add it by hand.
 - **Not yet read from the glossary:** `docs/risk-signals.md` (the long rule
   per code, hand-written), `narrative/packet._RISK_LABELS` and
   `og_image.SIGNAL_STYLE` (shorter labels for a card and a prompt), and the

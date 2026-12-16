@@ -33,9 +33,10 @@ not a verification, and neither is ``identity_verified_on`` without a statement
 
 What is deliberately not published
 ----------------------------------
-* **Nothing for an unverified person.** Absence is not asserted: until November
-  a missing statement is the ordinary state of a compliant director, and people
-  reached through other sources carry no Companies House data at all.
+* **Nothing for an unverified person whose statement is not yet due.** Absence
+  is not asserted: a missing statement before its due date is the ordinary
+  state of a compliant director, and people reached through other sources
+  carry no Companies House data at all.
 * **``preferred_name``.** A second name for the person adds nothing to the
   verification claim, and an annotation should not be the place a name first
   appears in the output.
@@ -52,6 +53,27 @@ can be included within the Annotation object to provide structured data where
 required". ``source.type: "verified"`` was considered and rejected (Stephen,
 10 Sept 2026): it marks the whole statement as verified, when the register
 verified the identity, not the service address or the nationality.
+
+Overdue statements (the early-filing ticket, 16 Dec 2026)
+---------------------------------------------------------
+The transition year ended on 18 November 2026, and the September decision to
+say nothing about an unverified person was revisited (Stephen, 16 Dec 2026).
+One further state is now published, and only one:
+
+    overdue  ⇔  no verification statement is in place for the role
+                and appointment_verification_statement_due_on is before today
+
+The due date is the register's own: nothing is computed from the confirmation
+statement or a birth month. A role with no due date, or a due date of today or
+later, still earns nothing. The annotation carries ``status: "overdue"`` and
+the due date, on the role; the person is annotated when any of their roles in
+the data is overdue, **beside** a verified annotation where another role
+carries a statement (verifying an identity and linking it to a role are two
+steps, so both can be true of one person). The mappers skip resigned officers,
+ceased PSCs and companies that are not active, where a due date is stale.
+The risk engine reads these annotations into one ``kind="context"`` signal,
+``IDENTITY_VERIFICATION_OVERDUE`` (``opencheck/identity_overdue.py``); it is
+never a risk finding.
 """
 
 from __future__ import annotations
@@ -65,6 +87,10 @@ from .annotations import commenting
 #: The custom property name on the annotation. Read by the frontend
 #: (``frontend/src/lib/identityVerification.ts``) — change both together.
 ANNOTATION_KEY = "identityVerification"
+
+#: ``status`` values. Closed vocabulary.
+STATUS_VERIFIED = "verified"
+STATUS_OVERDUE = "overdue"
 
 #: ``route`` values. Closed vocabulary; the frontend accepts only these.
 ROUTE_ACSP = "authorisedCorporateServiceProvider"
@@ -95,6 +121,12 @@ class Verification:
     def richness(self) -> int:
         """How much the register said: an ACSP record names who and when."""
         return (self.route == ROUTE_ACSP) + bool(self.identity_verified_on)
+
+
+def today() -> date:
+    """The day "overdue" and "still in place" are judged against. A function so
+    a test can fix it: every fixture's due date is otherwise a moving target."""
+    return date.today()
 
 
 def _iso(value: Any) -> str | None:
@@ -130,7 +162,7 @@ def read_verification(
         if end is None:
             # A value we cannot read is not evidence the statement is in place.
             return None
-        if date.fromisoformat(end) <= (today or date.today()):
+        if date.fromisoformat(end) <= (today or globals()["today"]()):
             return None
 
     verifier = details.get("authorised_corporate_service_provider_name")
@@ -149,6 +181,28 @@ def read_verification(
             supervisors=supervisors,
         )
     return Verification(statement_on=start, route=ROUTE_COMPANIES_HOUSE)
+
+
+def read_overdue(
+    item: dict[str, Any] | None, *, today: date | None = None
+) -> str | None:
+    """The due date of a verification statement that is overdue, or ``None``.
+
+    Overdue means the register set a due date, that date has passed, and no
+    statement is in place for the role. The due date itself is not overdue.
+    The caller decides whether the role is still one (not resigned, not
+    ceased, the company active).
+    """
+    details = (item or {}).get("identity_verification_details")
+    if not isinstance(details, dict):
+        return None
+    now = today or globals()["today"]()
+    if read_verification(item, today=now):
+        return None
+    due = _iso(details.get("appointment_verification_statement_due_on"))
+    if not due or date.fromisoformat(due) >= now:
+        return None
+    return due
 
 
 def _human_date(iso: str) -> str:
@@ -186,7 +240,7 @@ def _who_clause(v: Verification) -> str:
 
 def _structure(v: Verification) -> dict[str, Any]:
     out: dict[str, Any] = {
-        "status": "verified",
+        "status": STATUS_VERIFIED,
         "recordedBy": dict(_RECORDED_BY),
         "route": v.route,
     }
@@ -254,6 +308,70 @@ def person_annotation(
     return annotation
 
 
+def overdue_role_annotation(
+    target: str, due_on: str, *, url: str | None = None
+) -> dict[str, Any]:
+    """The annotation for one role whose verification statement is overdue."""
+    annotation = commenting(
+        target,
+        (
+            "Companies House records no identity verification statement for "
+            f"this role. The register gives {_human_date(due_on)} as the date "
+            "one was due."
+        ),
+    )
+    annotation[ANNOTATION_KEY] = {
+        "status": STATUS_OVERDUE,
+        "recordedBy": dict(_RECORDED_BY),
+        "verificationStatementDueOn": due_on,
+    }
+    if url:
+        annotation["url"] = url
+    return annotation
+
+
+def role_overdue_from_annotation(annotation: dict[str, Any]) -> str | None:
+    """Read an overdue role annotation back: its due date, or ``None``."""
+    structure = annotation.get(ANNOTATION_KEY)
+    if not isinstance(structure, dict) or structure.get("status") != STATUS_OVERDUE:
+        return None
+    return _iso(structure.get("verificationStatementDueOn"))
+
+
+def overdue_person_annotation(
+    target: str, due_dates: list[str], *, url: str | None = None
+) -> dict[str, Any] | None:
+    """The annotation for a person with one or more overdue roles in the output.
+
+    States a count and the earliest due date, never that the person is
+    "unverified": a person can hold a verified identity that has not been
+    linked to this role.
+    """
+    if not due_dates:
+        return None
+    earliest = min(due_dates)
+    count = len(due_dates)
+    roles = "one role" if count == 1 else f"{count} roles"
+    was = "It was" if count == 1 else "The earliest was"
+    annotation = commenting(
+        target,
+        (
+            "Companies House records no identity verification statement for "
+            f"{roles} this person holds in this data, although one was due. "
+            f"{was} due on {_human_date(earliest)}."
+        ),
+    )
+    annotation[ANNOTATION_KEY] = {
+        "status": STATUS_OVERDUE,
+        "recordedBy": dict(_RECORDED_BY),
+        "overdueRoles": count,
+        "earliestVerificationStatementDueOn": earliest,
+    }
+    if url:
+        annotation["url"] = url
+    return annotation
+
+
 def _ordinal(iso: str) -> int:
     return date.fromisoformat(iso).toordinal()
 
@@ -264,7 +382,7 @@ def role_verification_from_annotation(
     """Read a role annotation back — the mapper's post-pass derives the person
     from the relationships it has already written, so the two cannot disagree."""
     structure = annotation.get(ANNOTATION_KEY)
-    if not isinstance(structure, dict) or structure.get("status") != "verified":
+    if not isinstance(structure, dict) or structure.get("status") != STATUS_VERIFIED:
         return None
     statement_on = _iso(structure.get("verificationStatementSuppliedOn"))
     route = structure.get("route")

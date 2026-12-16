@@ -22,6 +22,8 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import calendar
+import importlib
 import inspect
 import json
 import subprocess
@@ -181,6 +183,244 @@ def _footnotes(sources: list[dict]) -> str:
     return "\n".join(f"[^{s['id']}]: {s['title']}" for s in sources)
 
 
+# --- who has checked a concept (OKF §5.2) ---------------------------------------
+#
+# ``verified`` is only ever written from one of two committed records, never
+# by hand and never by default:
+#
+# * ``okf_reviews.json`` — a person read the concept against its sources and
+#   confirmed it (``scripts/okf_review.py`` writes it). Gives the
+#   "human-reviewed" tier and a ``stale_after`` one review interval later.
+# * ``okf_machine_checks.json`` — the weekly source-health sweep reached the
+#   live source through the adapter and got the shape and provenance it
+#   expects (``scripts/record_okf_checks.py`` writes it). Gives the
+#   "machine-confirmed" tier.
+
+DATA_DIR = REPO_ROOT / "backend" / "opencheck" / "data"
+REVIEWS_FILE = DATA_DIR / "okf_reviews.json"
+MACHINE_CHECKS_FILE = DATA_DIR / "okf_machine_checks.json"
+SWEEP = "process:source-health-sweep"
+
+
+def _stamp(moment: datetime) -> _Timestamp:
+    return _Timestamp(moment.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"))
+
+
+def load_reviews() -> dict:
+    """``{"review_interval_months": n, "reviews": {concept path: {by, at, note}}}``."""
+    if not REVIEWS_FILE.exists():
+        return {"review_interval_months": 12, "reviews": {}}
+    return json.loads(REVIEWS_FILE.read_text(encoding="utf-8"))
+
+
+def load_machine_checks() -> dict:
+    """``{"sources": {source id: {last_ok, last_status}}}``."""
+    if not MACHINE_CHECKS_FILE.exists():
+        return {"sources": {}}
+    return json.loads(MACHINE_CHECKS_FILE.read_text(encoding="utf-8"))
+
+
+def _add_months(moment: datetime, months: int) -> datetime:
+    index = moment.month - 1 + months
+    year, month = moment.year + index // 12, index % 12 + 1
+    day = min(moment.day, calendar.monthrange(year, month)[1])
+    return moment.replace(year=year, month=month, day=day)
+
+
+def trust_fields(concept: str) -> dict:
+    """The ``verified`` / ``stale_after`` a concept has earned, or ``{}``.
+
+    ``concept`` is the bundle-relative path (``sources/gleif.md``).
+    """
+    events: list[dict] = []
+    fields: dict = {}
+    reviews = load_reviews()
+    review = reviews["reviews"].get(concept)
+    if review:
+        at = okf.as_datetime(review["at"])
+        if at is None or not str(review.get("by", "")).startswith("human:"):
+            raise ValueError(f"{REVIEWS_FILE.name}: bad review record for {concept}")
+        events.append({"by": review["by"], "at": _stamp(at)})
+        # A review vouches for the concept for one interval, from a stored
+        # date — never from today, which would move on every run.
+        fields["stale_after"] = _stamp(_add_months(at, int(reviews["review_interval_months"])))
+    if concept.startswith("sources/"):
+        check = load_machine_checks()["sources"].get(Path(concept).stem)
+        # A source the last sweep could not read is not confirmed, whatever an
+        # earlier sweep found.
+        if check and check.get("last_ok") and check.get("last_status") != "fail":
+            at = okf.as_datetime(check["last_ok"])
+            if at is not None:
+                events.append({"by": SWEEP, "at": _stamp(at)})
+    if events:
+        fields = {"verified": events, **fields}
+    return fields
+
+
+def _with_trust(fields: dict, concept: str) -> dict:
+    """``fields`` with the earned trust keys placed after ``generated``."""
+    out: dict = {}
+    for key, value in fields.items():
+        if key in ("verified", "stale_after"):
+            continue
+        out[key] = value
+        if key == "generated":
+            out.update(trust_fields(concept))
+    return out
+
+
+def _restamp_hand_written(path: Path) -> str:
+    """A hand-written concept with its trust keys set from the records.
+
+    Nothing else in the file is the generator's: the body is returned as it
+    is, and the other frontmatter keys in the order they were written.
+    """
+    text = path.read_text(encoding="utf-8")
+    meta, _ = okf.parse_concept(text)
+    raw, _ = okf.split_frontmatter(text)
+    body = text[text.index(raw) + len(raw) :].split("---", 1)[1].lstrip("\n")
+    return _frontmatter(_with_trust(_plain(meta), path.relative_to(OKF_ROOT).as_posix())) + "\n\n" + body
+
+
+def _plain(value):
+    """Parsed YAML back into what ``_frontmatter`` writes: datetimes unquoted."""
+    if isinstance(value, datetime):
+        return _stamp(value)
+    if isinstance(value, dict):
+        return {k: _plain(v) for k, v in value.items()}
+    if isinstance(value, list):
+        return [_plain(v) for v in value]
+    return value
+
+
+def hand_written_concepts() -> list[Path]:
+    generated = set(_expected_auto_concepts())
+    return [
+        f
+        for f in sorted(OKF_ROOT.rglob("*.md"))
+        if f.name not in okf.RESERVED and f not in generated
+    ]
+
+
+# --- sources a lookup does not reach ---------------------------------------------
+#
+# An adapter module that is deliberately not in the registry (the same list as
+# ``_DELIBERATELY_UNREGISTERED`` in tests/test_sources.py; a test holds the two
+# together). Each still gets a concept, so a reader of the bundle is not left
+# to assume it is live: ``draft`` for one that works only where an operator
+# has set it up, ``deprecated`` for one that can no longer be enabled.
+
+UNREGISTERED: dict[str, dict] = {
+    "bods_gleif": {
+        "status": "draft",
+        "class": "BODSGleifAdapter",
+        "why": (
+            "Not in the source registry: it reads Open Ownership's bulk BODS files "
+            "for GLEIF from local Parquet files that an operator has to download "
+            "first (`BODS_GLEIF_PARQUET_DIR`). No check queries it; GLEIF is read "
+            "through the [GLEIF source](/sources/gleif.md)."
+        ),
+    },
+    "bods_uk_psc": {
+        "status": "draft",
+        "class": "BODSUKPSCAdapter",
+        "why": (
+            "Not in the source registry: it reads Open Ownership's bulk BODS files "
+            "for the UK PSC register from local Parquet files that an operator has "
+            "to download first (`BODS_UK_PSC_PARQUET_DIR`). No check queries it; "
+            "the PSC register is read through the "
+            "[Companies House source](/sources/companies_house.md)."
+        ),
+    },
+    "brightquery": {
+        "status": "deprecated",
+        "class": "BrightQueryAdapter",
+        "name": "BrightQuery (OpenData.org)",
+        "homepage": "https://opendata.org/",
+        "license": "ODC-By",
+        "description": (
+            "Open US company and executive data from BrightQuery, published on "
+            "opendata.org."
+        ),
+        "why": (
+            "Retired: the adapter module is kept for history, but the setting that "
+            "pointed it at its data no longer exists, so it cannot be enabled. No "
+            "check queries it."
+        ),
+    },
+}
+
+
+def _unregistered_facts(source_id: str) -> dict:
+    """Name, homepage, licence and description of an unregistered adapter.
+
+    Read from the adapter where it can still be built; a retired one states
+    them in ``UNREGISTERED``.
+    """
+    spec = UNREGISTERED[source_id]
+    if "name" in spec:
+        return spec
+    module = importlib.import_module(f"opencheck.sources.{source_id}")
+    info = getattr(module, spec["class"])().info
+    return {
+        **spec,
+        "name": info.name,
+        "homepage": info.homepage,
+        "license": info.license,
+        "description": info.description,
+    }
+
+
+def _unregistered_concept(source_id: str) -> str:
+    facts = _unregistered_facts(source_id)
+    terms = licensing.classify(facts["license"])
+    concept_path = OKF_ROOT / "sources" / f"{source_id}.md"
+    adapter_path = f"backend/opencheck/sources/{source_id}.py"
+    changed = _last_changed(concept_path, adapter_path)
+    adapter_source = {
+        "id": "adapter",
+        "resource": f"{REPO_URL}/blob/main/{adapter_path}",
+        "title": f"OpenCheck {source_id} adapter",
+        "author": OPENCHECK,
+    }
+    if changed:
+        adapter_source["last_modified"] = changed
+    sources = [
+        {"id": "register", "resource": facts["homepage"], "title": facts["name"]},
+        adapter_source,
+    ]
+    fields = {
+        "type": "Data Source",
+        "title": facts["name"],
+        "description": facts["description"],
+        "resource": facts["homepage"],
+        "tags": ["not-queried", facts["license"], f"commercial-{terms.commercial_use}"],
+        "status": facts["status"],
+        "generated": _generated(changed),
+        "sources": sources,
+        "source_id": source_id,
+        "license": facts["license"],
+        "registered": False,
+    }
+    lead = facts["description"].rstrip(". ")
+    body = f"""# Overview
+
+{lead}.[^register]
+
+# Status
+
+**{facts["status"].capitalize()}.** {facts["why"]}[^adapter]
+
+# Licensing
+
+- **Licence:** `{facts["license"]}` — {terms.name}
+- **Commercial use:** {terms.commercial_use} · **Attribution:** {"required" if terms.attribution_required else "not required"} · **Share-alike:** {"yes" if terms.share_alike else "no"}
+
+{_footnotes(sources)}
+"""
+    return _doc(_with_trust(fields, f"sources/{source_id}.md"), body)
+
+
 # --- per-source concept -------------------------------------------------------
 
 
@@ -289,7 +529,7 @@ this source with others.
 
 {_footnotes(sources)}
 """
-    return _doc(fields, body)
+    return _doc(_with_trust(fields, f"sources/{info.id}.md"), body)
 
 
 def _sources_index() -> str:
@@ -310,6 +550,12 @@ def _sources_index() -> str:
         + "\n".join(agg)
         + "\n\n# ESG / climate sources\n\n"
         + "\n".join(esg)
+        + "\n\n# Not queried by a check\n\n"
+        + "\n".join(
+            f"* [{facts['name']}](/sources/{sid}.md) - {facts['status'].capitalize()}: "
+            f"{facts['description']}"
+            for sid, facts in ((sid, _unregistered_facts(sid)) for sid in sorted(UNREGISTERED))
+        )
         + "\n"
     )
 
@@ -373,7 +619,7 @@ def _licensing_matrix() -> str:
         "[^licensing-module]\n\n"
         f"> {matrix['disclaimer']}\n\n" + _footnotes(sources) + "\n"
     )
-    return _doc(fields, body)
+    return _doc(_with_trust(fields, "licensing/matrix.md"), body)
 
 
 def _licensing_index() -> str:
@@ -401,8 +647,8 @@ def _glossary_concept() -> str:
     """``okf/glossary.md``, from ``opencheck.glossary``.
 
     One concept, not one per term (Stephen, 16 Dec 2026). Every definition
-    cites the authority it rests on by footnote. It carries no ``verified``:
-    a definition gains it when Stephen's review of it is recorded.
+    cites the authority it rests on by footnote. Like every concept, it
+    carries ``verified`` only while the review record holds a review of it.
     """
     concept_path = OKF_ROOT / "glossary.md"
     sources: list[dict] = []
@@ -433,7 +679,7 @@ def _glossary_concept() -> str:
         + _footnotes(sources)
         + "\n"
     )
-    return _doc(fields, body)
+    return _doc(_with_trust(fields, "glossary.md"), body)
 
 
 def _glossary_json() -> str:
@@ -447,6 +693,8 @@ def _expected_auto_concepts() -> dict[Path, str]:
     exp[GLOSSARY_JSON] = _glossary_json()
     for sid in sorted(REGISTRY):
         exp[OKF_ROOT / "sources" / f"{sid}.md"] = _source_concept(REGISTRY[sid])
+    for sid in sorted(UNREGISTERED):
+        exp[OKF_ROOT / "sources" / f"{sid}.md"] = _unregistered_concept(sid)
     exp[OKF_ROOT / "sources" / "index.md"] = _sources_index()
     exp[OKF_ROOT / "licensing" / "matrix.md"] = _licensing_matrix()
     exp[OKF_ROOT / "licensing" / "index.md"] = _licensing_index()
@@ -459,6 +707,10 @@ def generate() -> list[Path]:
     expected = _expected_auto_concepts()
     for path, content in expected.items():
         path.write_text(content, encoding="utf-8")
+    # The hand-written concepts keep their words; only the trust keys a review
+    # has earned them are written.
+    for path in hand_written_concepts():
+        path.write_text(_restamp_hand_written(path), encoding="utf-8")
     return list(expected)
 
 
@@ -482,6 +734,9 @@ def stale_concepts() -> list[Path]:
     for path, content in _expected_auto_concepts().items():
         current = path.read_text(encoding="utf-8") if path.exists() else ""
         if _norm(current) != _norm(content):
+            stale.append(path)
+    for path in hand_written_concepts():
+        if _norm(path.read_text(encoding="utf-8")) != _norm(_restamp_hand_written(path)):
             stale.append(path)
     return stale
 

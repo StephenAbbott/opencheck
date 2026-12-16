@@ -889,6 +889,13 @@
         "retired": false
       },
       {
+        "code": "IDENTITY_VERIFICATION_OVERDUE",
+        "label": "Identity verification overdue",
+        "kind": "context",
+        "meaning": "Companies House shows an officer or individual person with significant control of the company with no identity verification statement after the register's own due date. Common, so never a finding on its own.",
+        "retired": false
+      },
+      {
         "code": "RECORD_CONSISTENCY",
         "label": "Records compared",
         "kind": "context",

@@ -14,9 +14,16 @@
  *
  * - **The tick only ever asserts a positive fact.** No annotation means "this
  *   data carries no Companies House verification" — for a person who came from
- *   OpenCorporates or Wikidata that is simply no data, and until November a
- *   director without a statement is not in breach. Nothing here renders an
+ *   OpenCorporates or Wikidata that is simply no data, and a director whose
+ *   statement is not yet due is not in breach. Nothing here renders an
  *   "unverified" state (Stephen, 10 Sept 2026).
+ * - **One further state is read, and only when the register dates it**
+ *   (Stephen, 16 Dec 2026, the early-filing ticket): `status: "overdue"`, a
+ *   role whose verification statement is past the register's own due date.
+ *   It is read by `readIdentityVerificationOverdue`, shown as a sentence on
+ *   BackgroundCheck and never drawn as a mark; a person can carry it beside a
+ *   verified annotation, because verifying an identity and linking it to a
+ *   role are two steps.
  * - **The words say what the register said.** For the direct route Companies
  *   House publishes no verification date and names no provider; the sentence
  *   gives neither.
@@ -86,6 +93,51 @@ export function readIdentityVerification(stmt: unknown): IdentityVerification | 
     };
   }
   return null;
+}
+
+/** A person with one or more roles whose verification statement is overdue. */
+export interface IdentityVerificationOverdue {
+  overdueRoles: number;
+  earliestDueOn: string;
+}
+
+/**
+ * The overdue verification statement(s) a person statement carries, or null.
+ * Reads the person-level annotation only, like `readIdentityVerification`.
+ */
+export function readIdentityVerificationOverdue(
+  stmt: unknown
+): IdentityVerificationOverdue | null {
+  const s = rec(stmt);
+  if (!s) return null;
+  const annotations = Array.isArray(s.annotations) ? s.annotations : [];
+  for (const raw of annotations) {
+    const a = rec(raw);
+    if (!a || a.statementPointerTarget !== "/recordDetails") continue;
+    const iv = rec(a[IDENTITY_VERIFICATION_KEY]);
+    if (!iv || iv.status !== "overdue") continue;
+    const earliestDueOn = isoDate(iv.earliestVerificationStatementDueOn);
+    if (!earliestDueOn) continue;
+    const n = iv.overdueRoles;
+    return {
+      overdueRoles: typeof n === "number" && Number.isInteger(n) && n > 0 ? n : 1,
+      earliestDueOn,
+    };
+  }
+  return null;
+}
+
+/**
+ * The sentence shown beside a person on BackgroundCheck, e.g.
+ * "Companies House shows no identity verification statement for one role;
+ * it was due on 14 January 2026."
+ * Says what the register shows, never that the person is "unverified".
+ */
+export function identityVerificationOverdueSentence(v: IdentityVerificationOverdue): string {
+  const lead = "Companies House shows no identity verification statement for";
+  return v.overdueRoles === 1
+    ? `${lead} one role; it was due on ${humanDate(v.earliestDueOn)}.`
+    : `${lead} ${v.overdueRoles} roles; the earliest was due on ${humanDate(v.earliestDueOn)}.`;
 }
 
 export function isIdentityVerified(stmt: unknown): boolean {

@@ -8,6 +8,9 @@ status: stable
 generated:
   by: process:generate_okf
   at: 2026-12-15T10:04:34Z
+verified:
+- by: process:source-health-sweep
+  at: 2026-12-15T04:03:52Z
 sources:
 - id: register
   resource: https://www.donneesquebec.ca/recherche/dataset/registre-des-entreprises

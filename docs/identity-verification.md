@@ -91,9 +91,47 @@ Deliberate omissions:
   the route itself: the scheme has two routes, so a verification that names no
   provider was made with Companies House, and the sentence says so in those
   terms.
-- **Nothing for an unverified person.** Until November a director without a
-  statement is the ordinary case, and a person reached through any other source
-  carries no Companies House data at all.
+- **Nothing for an unverified person whose statement is not yet due.** A
+  director without a statement before the due date is the ordinary case, and a
+  person reached through any other source carries no Companies House data at
+  all.
+
+## Overdue statements
+
+Since 16 December 2026 one further state is published, and only where the
+register dates it: a role is **overdue** when no verification statement is in
+place and the register's own `appointment_verification_statement_due_on` is
+before today. Nothing is computed from the confirmation statement or a birth
+month, a due date of today is not overdue, and resigned officers, ceased PSCs
+and companies that are not active are left out.
+
+The role's relationship statement carries:
+
+```json
+{
+  "statementPointerTarget": "/recordDetails/interestedParty",
+  "motivation": "commenting",
+  "description": "Companies House records no identity verification statement for this role. The register gives 14 January 2026 as the date one was due.",
+  "identityVerification": {
+    "status": "overdue",
+    "recordedBy": {"name": "Companies House", "uri": "https://www.gov.uk/government/organisations/companies-house"},
+    "verificationStatementDueOn": "2026-01-14"
+  }
+}
+```
+
+The person statement carries `status: "overdue"` with `overdueRoles` and
+`earliestVerificationStatementDueOn`. It can sit beside a `verified`
+annotation: verifying an identity and linking it to a role are two steps, so a
+person can be verified on one board and overdue on another.
+
+The risk engine reads the subject company's overdue roles into one **context**
+signal, `IDENTITY_VERIFICATION_OVERDUE` (see [risk-signals.md](risk-signals.md)).
+It is never a risk finding: when it was measured on 16 December 2026, 15% of
+active private limited companies had an individual PSC in this state. Where
+the company's filing history shows that its 2025 confirmation statement was
+made up early, before verification became mandatory on 18 November 2025, the
+signal states that as a dated fact. There is no signal for early filing alone.
 
 The RDF export carries the annotation's `description`; the custom object is a
 JSON-only extension. Companies with a stored Open Ownership bundle bypass the
@@ -111,5 +149,8 @@ payload — so the page and the export cannot disagree:
 - beside the name on **BackgroundCheck** cards, with a sentence naming the
   provider and date where the register gives them.
 
-There is no "not verified" mark. Code: `backend/opencheck/bods/identity_verification.py`,
+There is no "not verified" mark. An overdue statement is a sentence on the
+**BackgroundCheck** card of the officer concerned, in muted ink, and the
+"Identity verification overdue" context chip on the company's signals. Code:
+`backend/opencheck/identity_overdue.py`, `backend/opencheck/bods/identity_verification.py`,
 `frontend/src/lib/identityVerification.ts`, `frontend/src/components/ui/IdentityTick.tsx`.

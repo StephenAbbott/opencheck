@@ -196,7 +196,11 @@ EXTENSIONS: tuple[dict[str, str], ...] = (
             "`antiMoneyLaunderingSupervisoryBodies`) and `identityVerifiedOn`. On "
             "a role, `verificationStatementSuppliedOn`; on a person, "
             "`firstVerificationStatementOn` — a statement date, never a "
-            "verification date. Absent where nothing is verified."
+            "verification date. Or `status` `overdue`, where no statement is in "
+            "place and the register's own due date has passed: on a role, "
+            "`verificationStatementDueOn`; on a person, `overdueRoles` and "
+            "`earliestVerificationStatementDueOn`. A person can carry both. "
+            "Absent where nothing is verified and nothing is overdue."
         ),
         "example": (
             '{"status": "verified", "route": "companiesHouse", '

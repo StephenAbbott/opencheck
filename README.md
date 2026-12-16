@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 762** — The knowability table now records Jordan's new beneficial ownership register, BORITS, kept by the Companies Control Department and open to authorities and banks.
+**Latest: Phase 764** — OpenCheck now says, as context and never as a risk finding, when Companies House shows an officer or person with significant control whose identity verification statement is past the register's due date.
 
 → [Full development history](docs/status.md)
 

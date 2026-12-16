@@ -8,6 +8,9 @@ status: stable
 generated:
   by: process:generate_okf
   at: 2026-12-14T09:59:36Z
+verified:
+- by: process:source-health-sweep
+  at: 2026-12-15T04:03:52Z
 sources:
 - id: register
   resource: https://www.prh.fi/en/index.html
