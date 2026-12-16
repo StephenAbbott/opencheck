@@ -46,6 +46,8 @@ from collections.abc import Iterable, Iterator
 from pathlib import Path
 from typing import Any
 
+from . import glossary as _glossary
+
 DOC_PATH = "docs/data-dictionary.md"
 DOC_URL = "https://github.com/StephenAbbott/opencheck/blob/main/docs/data-dictionary.md"
 
@@ -1682,7 +1684,7 @@ def render_markdown() -> str:
         _table(
             ["Field", "Values"],
             [
-                [_code("kind"), "`risk` — an adverse finding, counted in \"N risk signals\"; `context` — a structural observation worth showing, never counted as a finding."],
+                [_code("kind"), f"`risk`: {_glossary.KIND_RISK} `context`: {_glossary.KIND_CONTEXT} Each is defined in the [glossary]({_glossary.SITE_URL})."],
                 [_code("confidence"), "`high`, `medium`, `low`."],
             ],
         )

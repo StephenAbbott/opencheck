@@ -346,6 +346,13 @@ export function SiteFooter({ onNavigate }: { onNavigate: (v: View) => void }) {
                   Analyse the data
                 </a>
                 <a
+                  href="/glossary"
+                  onClick={(e) => { e.preventDefault(); onNavigate("glossary"); }}
+                  className="block font-mono text-oo-meta text-oo-blue hover:text-oo-burst mb-2"
+                >
+                  Glossary
+                </a>
+                <a
                   href="/features"
                   onClick={(e) => { e.preventDefault(); onNavigate("features"); }}
                   className="block font-mono text-oo-meta text-oo-blue hover:text-oo-burst mb-2"

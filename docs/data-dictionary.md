@@ -862,7 +862,7 @@ Closed vocabularies on a signal:
 
 | Field | Values |
 |---|---|
-| `kind` | `risk` — an adverse finding, counted in "N risk signals"; `context` — a structural observation worth showing, never counted as a finding. |
+| `kind` | `risk`: An adverse finding about the company or a party related to it, counted in "N risk signals". `context`: A structural observation worth showing, never counted as a finding. Each is defined in the [glossary](https://opencheck.world/glossary). |
 | `confidence` | `high`, `medium`, `low`. |
 
 ### `DegradedSource`

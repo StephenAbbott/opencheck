@@ -461,6 +461,7 @@ applies across the codebase belongs in this file.
 ### Cross-cutting areas
 
 - `docs/dev-notes/okf.md`: read when changing the `okf/` bundle or its generators. Sections: "Open Knowledge Format (OKF) bundle — `okf/`".
+- `docs/dev-notes/glossary.md`: read when changing a definition, a reading rule, a signal's label or kind, the `/glossary` page, or wording in the MCP instructions, `/llms.txt` or the results-reading skill. Sections: "Each definition is written once, in `opencheck/glossary.py` (the glossary ticket, 16 Dec 2026)".
 - `docs/dev-notes/licensing-and-demo-data.md`: read when changing `data/demo/` licences, or a proposal for a hosted graph database. Sections: "Phase 8 — Licensing & AuraDB deferral (recorded 2026-06-07)".
 - `docs/dev-notes/search.md`: read when changing name search, `/search/registers`, the National ID tab, GLEIF reverse lookup. Sections: "Current state (Phase 46)"; "Name search never holds the event loop (the search-speed ticket, 1 Dec 2026)"; "A register name search for companies with no LEI (the no-LEI search ticket, Step 1, 1 Dec 2026)"; "GLEIF reverse-lookup: local ID → LEI".
 - `docs/dev-notes/frontend-graph.md`: read when changing `BODSGraph.tsx`, `graphStyle.ts`, `graphScale.ts`, the PDF diagram's parity with the canvas. Sections: "Current state (Phase 45)"; "Frontend: BODSGraph (Cytoscape.js)"; "The graph surface (Phase 124)"; "The graph at scale (Phase 243)"; "Readable at Fit, marks that do not collide (Phase 250)".

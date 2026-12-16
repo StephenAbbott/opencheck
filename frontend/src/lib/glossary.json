@@ -1,0 +1,1054 @@
+{
+  "title": "OpenCheck glossary",
+  "description": "What OpenCheck's words mean: risk and context signals, degraded sources, possible name matches, integrated ownership, disclosure status and every signal code, with the general terms of beneficial ownership.",
+  "lead": "Each definition is written once, in OpenCheck's code, and this page is generated from it. Link to a term by its anchor.",
+  "groups": [
+    {
+      "id": "reading-a-result",
+      "title": "Reading a result",
+      "lead": "OpenCheck's own words for what a check found, and for what it could not find.",
+      "terms": [
+        {
+          "id": "risk-signal",
+          "term": "Risk signal",
+          "definition": "A signal with `kind: risk`. An adverse finding about the company or a party related to it, counted in \"N risk signals\". Each one states its code, a confidence (high, medium or low), a one-sentence summary and the evidence behind it. OpenCheck does not score or rank companies.",
+          "names": [
+            "risk_signals[]",
+            "kind: risk"
+          ],
+          "seeAlso": [
+            {
+              "id": "context-signal",
+              "label": "Context signal"
+            },
+            {
+              "id": "signal-count",
+              "label": "Signal count"
+            },
+            {
+              "id": "signal-codes",
+              "label": "Signal codes"
+            }
+          ],
+          "authority": {
+            "title": "OpenCheck risk signals: the codes and their rules",
+            "url": "https://github.com/StephenAbbott/opencheck/blob/main/docs/risk-signals.md"
+          }
+        },
+        {
+          "id": "context-signal",
+          "term": "Context signal",
+          "definition": "A signal with `kind: context`. A structural observation worth showing, never counted as a finding. Examples: an owner registered outside the EU and EEA, a permitted GLEIF reporting exception, the records-compared note.",
+          "names": [
+            "kind: context"
+          ],
+          "seeAlso": [
+            {
+              "id": "risk-signal",
+              "label": "Risk signal"
+            },
+            {
+              "id": "signal-codes",
+              "label": "Signal codes"
+            }
+          ],
+          "authority": {
+            "title": "OpenCheck risk signals: the codes and their rules",
+            "url": "https://github.com/StephenAbbott/opencheck/blob/main/docs/risk-signals.md"
+          }
+        },
+        {
+          "id": "signal-count",
+          "term": "Signal count",
+          "definition": "How many signals a check found, counted one way on every surface: risk findings are the distinct codes of risk signals that are not name-only leads; possible name matches are counted by related party and listed for review; context is the distinct codes of context signals.",
+          "names": [
+            "counts.risk_signals",
+            "counts.context_signals"
+          ],
+          "seeAlso": [
+            {
+              "id": "possible-name-match",
+              "label": "Possible name match"
+            }
+          ],
+          "authority": {
+            "title": "How OpenCheck counts signals (opencheck.signal_tally)",
+            "url": "https://github.com/StephenAbbott/opencheck/blob/main/backend/opencheck/signal_tally.py"
+          }
+        },
+        {
+          "id": "possible-name-match",
+          "term": "Possible name match",
+          "definition": "A match between a related party and a sanctions, PEP or leaks record that rests on the name, and perhaps a birth year, with no shared identifier. It is a lead to review. It is never counted as a risk finding and never asserted as the same person or company.",
+          "names": [],
+          "seeAlso": [
+            {
+              "id": "signal-count",
+              "label": "Signal count"
+            },
+            {
+              "id": "related-party",
+              "label": "Related party"
+            }
+          ],
+          "authority": {
+            "title": "How OpenCheck counts signals (opencheck.signal_tally)",
+            "url": "https://github.com/StephenAbbott/opencheck/blob/main/backend/opencheck/signal_tally.py"
+          }
+        },
+        {
+          "id": "degraded-source",
+          "term": "Degraded source",
+          "definition": "A source or screen that did not fully run: it failed, timed out, was rate limited or answered only in part. Each entry names the source, the check it was running and the reason. A check with any degraded source is incomplete for what that source would have covered.",
+          "names": [
+            "degraded_sources[]"
+          ],
+          "seeAlso": [
+            {
+              "id": "coverage",
+              "label": "Coverage"
+            }
+          ],
+          "authority": {
+            "title": "Sources that did not answer (opencheck.degradation)",
+            "url": "https://github.com/StephenAbbott/opencheck/blob/main/backend/opencheck/degradation.py"
+          }
+        },
+        {
+          "id": "coverage",
+          "term": "Coverage",
+          "definition": "Which of the sources that apply to a company answered. A source is counted as with data (it returned a record), no record (it answered that it holds nothing on the company) or did not answer (it failed). No record is an answer; did not answer is not.",
+          "names": [
+            "coverage"
+          ],
+          "seeAlso": [
+            {
+              "id": "degraded-source",
+              "label": "Degraded source"
+            },
+            {
+              "id": "knowability",
+              "label": "Knowability"
+            }
+          ],
+          "authority": {
+            "title": "Which sources applied to a lookup (opencheck.coverage)",
+            "url": "https://github.com/StephenAbbott/opencheck/blob/main/backend/opencheck/coverage.py"
+          }
+        },
+        {
+          "id": "disclosure-status",
+          "term": "Disclosure status",
+          "definition": "What each source says about the company's owners, in a fixed set of values: Declared, Source says none exist, Exempt, Not provided, None on record, Not public, Not read, No record of the company, Not an ownership source. It describes and never judges: exempt (a listed company) and not public (a closed register) are different from none.",
+          "names": [
+            "disclosure_status"
+          ],
+          "seeAlso": [
+            {
+              "id": "knowability",
+              "label": "Knowability"
+            },
+            {
+              "id": "coverage",
+              "label": "Coverage"
+            }
+          ],
+          "authority": {
+            "title": "What each source says about owners (docs/disclosure-status.md)",
+            "url": "https://github.com/StephenAbbott/opencheck/blob/main/docs/disclosure-status.md"
+          }
+        },
+        {
+          "id": "knowability",
+          "term": "Knowability",
+          "definition": "What a country's registers publish about owners, who may see it, and which OpenCheck sources read it, stated as dated facts. It separates a register that does not publish owners from one OpenCheck does not read, so that \"no owner found\" is not mistaken for a finding.",
+          "names": [
+            "opencheck_knowability"
+          ],
+          "seeAlso": [
+            {
+              "id": "disclosure-status",
+              "label": "Disclosure status"
+            },
+            {
+              "id": "legitimate-interest",
+              "label": "Legitimate interest access"
+            }
+          ],
+          "authority": {
+            "title": "What is knowable per jurisdiction (docs/knowability.md)",
+            "url": "https://github.com/StephenAbbott/opencheck/blob/main/docs/knowability.md"
+          }
+        },
+        {
+          "id": "integrated-ownership",
+          "term": "Integrated ownership",
+          "definition": "How much of the company each party holds, directly and through the companies it holds: shares are multiplied along each path and added across paths, and a company's own shares are given back to its other holders. Each source is computed on its own; figures from two sources are listed side by side, never added. Shareholdings only — voting rights, roles and control are not shares. For a person it is arithmetic on what was filed, not a determination of beneficial ownership. Context, not a finding.",
+          "names": [
+            "integrated_ownership"
+          ],
+          "seeAlso": [
+            {
+              "id": "accounting-consolidation",
+              "label": "Accounting consolidation"
+            },
+            {
+              "id": "ended-relationship",
+              "label": "Ended relationship"
+            }
+          ],
+          "authority": {
+            "title": "Integrated ownership along the path (opencheck.integrated_ownership)",
+            "url": "https://github.com/StephenAbbott/opencheck/blob/main/backend/opencheck/integrated_ownership.py"
+          }
+        },
+        {
+          "id": "accounting-consolidation",
+          "term": "Accounting consolidation",
+          "definition": "The relationship GLEIF Level 2 records: which parent consolidates a company in its financial statements. It is not a shareholding and carries no percentage, so OpenCheck says \"consolidated by\", never \"owned by\", and leaves these links out of ownership figures.",
+          "names": [],
+          "seeAlso": [
+            {
+              "id": "integrated-ownership",
+              "label": "Integrated ownership"
+            },
+            {
+              "id": "gleif",
+              "label": "GLEIF"
+            }
+          ],
+          "authority": {
+            "title": "GLEIF Level 2 data: who owns whom",
+            "url": "https://www.gleif.org/en/lei-data/access-and-use-lei-data/level-2-data-who-owns-whom"
+          }
+        },
+        {
+          "id": "records-compared",
+          "term": "Records compared",
+          "definition": "The one note OpenCheck makes when two or more sources describe the same company: the fields on which independent sources agree, and each disagreement with both values. A context signal, never a finding.",
+          "names": [
+            "RECORD_CONSISTENCY"
+          ],
+          "seeAlso": [
+            {
+              "id": "discrepancy-note",
+              "label": "Discrepancy note"
+            },
+            {
+              "id": "context-signal",
+              "label": "Context signal"
+            }
+          ],
+          "authority": {
+            "title": "Records compared (opencheck.consistency)",
+            "url": "https://github.com/StephenAbbott/opencheck/blob/main/backend/opencheck/consistency.py"
+          }
+        },
+        {
+          "id": "discrepancy-note",
+          "term": "Discrepancy note",
+          "definition": "A drafted note that hands a disagreement between two sources back to the register that holds the record, naming both values and where each was read. OpenCheck drafts it; the reader decides whether to send it.",
+          "names": [
+            "opencheck_discrepancy_note"
+          ],
+          "seeAlso": [
+            {
+              "id": "records-compared",
+              "label": "Records compared"
+            }
+          ],
+          "authority": {
+            "title": "The discrepancy note (opencheck.discrepancy_note)",
+            "url": "https://github.com/StephenAbbott/opencheck/blob/main/backend/opencheck/discrepancy_note.py"
+          }
+        },
+        {
+          "id": "subject",
+          "term": "Subject",
+          "definition": "The company a check is about. Owners and controllers sit above it on the ownership path; subsidiaries sit below it and are reported separately.",
+          "names": [],
+          "seeAlso": [
+            {
+              "id": "related-party",
+              "label": "Related party"
+            },
+            {
+              "id": "declaration-subject",
+              "label": "Declaration subject"
+            }
+          ],
+          "authority": {
+            "title": "The OpenCheck output data dictionary",
+            "url": "https://github.com/StephenAbbott/opencheck/blob/main/docs/data-dictionary.md"
+          }
+        },
+        {
+          "id": "related-party",
+          "term": "Related party",
+          "definition": "A person or entity the sources connect to the subject as an owner, controller or officer. A former related party held a role or stake that has ended.",
+          "names": [],
+          "seeAlso": [
+            {
+              "id": "subject",
+              "label": "Subject"
+            },
+            {
+              "id": "ended-relationship",
+              "label": "Ended relationship"
+            }
+          ],
+          "authority": {
+            "title": "The OpenCheck output data dictionary",
+            "url": "https://github.com/StephenAbbott/opencheck/blob/main/docs/data-dictionary.md"
+          }
+        },
+        {
+          "id": "check-mode",
+          "term": "Check mode",
+          "definition": "The view of a report. QuickCheck: identity, owners, controllers and risk signals. FullCheck: the ownership network, grown one layer at a time. BackgroundCheck: the people around the company, screened. Subsidiaries, History and Climate & ESG are topic tabs on the same report.",
+          "names": [],
+          "seeAlso": [],
+          "authority": {
+            "title": "The check modes (frontend/src/lib/checkMode.ts)",
+            "url": "https://github.com/StephenAbbott/opencheck/blob/main/frontend/src/lib/checkMode.ts"
+          }
+        },
+        {
+          "id": "saved-report",
+          "term": "Saved report",
+          "definition": "OpenCheck's own stored copy of one check, at a link, with a SHA-256 the reader can verify. It replays what the sources said on the day it ran.",
+          "names": [
+            "opencheck_save_report"
+          ],
+          "seeAlso": [],
+          "authority": {
+            "title": "Saved reports (opencheck.saved_reports)",
+            "url": "https://github.com/StephenAbbott/opencheck/blob/main/backend/opencheck/saved_reports.py"
+          }
+        }
+      ]
+    },
+    {
+      "id": "dates-and-records",
+      "title": "Dates and records",
+      "lead": "How a statement is dated and identified in the BODS v0.4 data OpenCheck writes.",
+      "terms": [
+        {
+          "id": "statement-date",
+          "term": "Statement date",
+          "definition": "The date a statement's content was true according to its source: the source's own date for the claim where it gives one, else the date of the source's file or extract. It is the source's clock, not OpenCheck's.",
+          "names": [
+            "statementDate"
+          ],
+          "seeAlso": [
+            {
+              "id": "retrieved-at",
+              "label": "Retrieved at"
+            }
+          ],
+          "authority": {
+            "title": "Dates in OpenCheck (docs/dates.md)",
+            "url": "https://github.com/StephenAbbott/opencheck/blob/main/docs/dates.md"
+          }
+        },
+        {
+          "id": "retrieved-at",
+          "term": "Retrieved at",
+          "definition": "When OpenCheck read the record from the source: the live request, or the download or build time of a bulk file. It is OpenCheck's clock and says nothing about when the claim became true.",
+          "names": [
+            "source.retrievedAt"
+          ],
+          "seeAlso": [
+            {
+              "id": "statement-date",
+              "label": "Statement date"
+            }
+          ],
+          "authority": {
+            "title": "Dates in OpenCheck (docs/dates.md)",
+            "url": "https://github.com/StephenAbbott/opencheck/blob/main/docs/dates.md"
+          }
+        },
+        {
+          "id": "ended-relationship",
+          "term": "Ended relationship",
+          "definition": "An ownership or control relationship whose every interest has an end date that has passed. It is kept and marked closed, never dropped, and it is left out of current ownership figures.",
+          "names": [],
+          "seeAlso": [
+            {
+              "id": "undated-relationship",
+              "label": "Undated relationship"
+            }
+          ],
+          "authority": {
+            "title": "Dates in OpenCheck (docs/dates.md)",
+            "url": "https://github.com/StephenAbbott/opencheck/blob/main/docs/dates.md"
+          }
+        },
+        {
+          "id": "undated-relationship",
+          "term": "Undated relationship",
+          "definition": "An ownership or control relationship that no source dates: it is not closed and none of its interests has a start or end date. It is kept and labelled \"no date given\".",
+          "names": [],
+          "seeAlso": [
+            {
+              "id": "ended-relationship",
+              "label": "Ended relationship"
+            }
+          ],
+          "authority": {
+            "title": "Dates in OpenCheck (docs/dates.md)",
+            "url": "https://github.com/StephenAbbott/opencheck/blob/main/docs/dates.md"
+          }
+        },
+        {
+          "id": "declaration-subject",
+          "term": "Declaration subject",
+          "definition": "In BODS v0.4, the record id of the subject of a beneficial ownership network, carried by every statement about that network. In OpenCheck each source's statements name that source's own record of the subject.",
+          "names": [
+            "declarationSubject"
+          ],
+          "seeAlso": [
+            {
+              "id": "statement-id-and-record-id",
+              "label": "Statement id and record id"
+            },
+            {
+              "id": "subject",
+              "label": "Subject"
+            }
+          ],
+          "authority": {
+            "title": "Beneficial Ownership Data Standard v0.4",
+            "url": "https://standard.openownership.org/en/0.4.0/"
+          }
+        },
+        {
+          "id": "statement-id-and-record-id",
+          "term": "Statement id and record id",
+          "definition": "A record id names the thing a statement is about (a company, a person, a relationship) and stays the same over time. A statement id names one version of what is said about it and changes when the content changes.",
+          "names": [
+            "statementId",
+            "recordId"
+          ],
+          "seeAlso": [
+            {
+              "id": "declaration-subject",
+              "label": "Declaration subject"
+            }
+          ],
+          "authority": {
+            "title": "Beneficial Ownership Data Standard v0.4",
+            "url": "https://standard.openownership.org/en/0.4.0/"
+          }
+        }
+      ]
+    },
+    {
+      "id": "beneficial-ownership",
+      "title": "Beneficial ownership terms",
+      "lead": "The general vocabulary of beneficial ownership registers and due diligence.",
+      "terms": [
+        {
+          "id": "beneficial-owner",
+          "term": "Beneficial owner (BO)",
+          "definition": "The natural person or persons who ultimately own or control a legal entity or arrangement, directly or through other entities. Each country's law sets its own test, often a holding of more than 25%.",
+          "names": [],
+          "seeAlso": [
+            {
+              "id": "ubo",
+              "label": "Ultimate beneficial owner (UBO)"
+            },
+            {
+              "id": "psc",
+              "label": "Person with significant control (PSC)"
+            }
+          ],
+          "authority": {
+            "title": "FATF Glossary",
+            "url": "https://www.fatf-gafi.org/en/pages/fatf-glossary.html"
+          }
+        },
+        {
+          "id": "ubo",
+          "term": "Ultimate beneficial owner (UBO)",
+          "definition": "Another name for a beneficial owner. \"Ultimate\" stresses that the owner is the natural person at the end of the chain, not a company along it. OpenCheck says beneficial owner.",
+          "names": [],
+          "seeAlso": [
+            {
+              "id": "beneficial-owner",
+              "label": "Beneficial owner (BO)"
+            }
+          ],
+          "authority": {
+            "title": "FATF Glossary",
+            "url": "https://www.fatf-gafi.org/en/pages/fatf-glossary.html"
+          }
+        },
+        {
+          "id": "psc",
+          "term": "Person with significant control (PSC)",
+          "definition": "The United Kingdom's term for a beneficial owner of a company, filed at Companies House: a person who holds more than 25% of the shares or voting rights, can appoint or remove a majority of the board, or otherwise has significant influence or control.",
+          "names": [],
+          "seeAlso": [
+            {
+              "id": "rle",
+              "label": "Relevant legal entity (RLE)"
+            },
+            {
+              "id": "beneficial-owner",
+              "label": "Beneficial owner (BO)"
+            }
+          ],
+          "authority": {
+            "title": "UK guidance: people with significant control",
+            "url": "https://www.gov.uk/guidance/people-with-significant-control-pscs"
+          }
+        },
+        {
+          "id": "rle",
+          "term": "Relevant legal entity (RLE)",
+          "definition": "A company entered on a UK PSC register in place of a person: it meets a PSC condition and is itself subject to disclosure rules, so its own controllers can be found on its own record.",
+          "names": [],
+          "seeAlso": [
+            {
+              "id": "psc",
+              "label": "Person with significant control (PSC)"
+            }
+          ],
+          "authority": {
+            "title": "UK guidance: people with significant control",
+            "url": "https://www.gov.uk/guidance/people-with-significant-control-pscs"
+          }
+        },
+        {
+          "id": "roe",
+          "term": "Register of Overseas Entities (ROE)",
+          "definition": "The UK register, held at Companies House since August 2022, on which an overseas entity that owns UK land must declare its beneficial owners.",
+          "names": [],
+          "seeAlso": [
+            {
+              "id": "psc",
+              "label": "Person with significant control (PSC)"
+            },
+            {
+              "id": "nominee",
+              "label": "Nominee arrangement"
+            }
+          ],
+          "authority": {
+            "title": "UK guidance: register an overseas entity",
+            "url": "https://www.gov.uk/guidance/register-an-overseas-entity"
+          }
+        },
+        {
+          "id": "nominee",
+          "term": "Nominee arrangement",
+          "definition": "An arrangement in which one party (the nominee) holds an interest on behalf of another (the nominator). OpenCheck reports one only where a register states it or a filing says so, as the NOMINEE signal.",
+          "names": [],
+          "seeAlso": [
+            {
+              "id": "signal-codes",
+              "label": "Signal codes"
+            }
+          ],
+          "authority": {
+            "title": "Nominee arrangements a register states (opencheck.bods.nominees)",
+            "url": "https://github.com/StephenAbbott/opencheck/blob/main/backend/opencheck/bods/nominees.py"
+          }
+        },
+        {
+          "id": "pep",
+          "term": "Politically exposed person (PEP)",
+          "definition": "A person who holds or has held a prominent public function, and under most rules their family members and close associates. Being a PEP is not an accusation; it calls for closer due diligence.",
+          "names": [],
+          "seeAlso": [
+            {
+              "id": "signal-codes",
+              "label": "Signal codes"
+            }
+          ],
+          "authority": {
+            "title": "FATF Glossary",
+            "url": "https://www.fatf-gafi.org/en/pages/fatf-glossary.html"
+          }
+        },
+        {
+          "id": "legitimate-interest",
+          "term": "Legitimate interest access",
+          "definition": "The basis on which people other than authorities and obliged entities may see a beneficial ownership register in the European Union, since the Court of Justice ended general public access in November 2022.",
+          "names": [],
+          "seeAlso": [
+            {
+              "id": "knowability",
+              "label": "Knowability"
+            }
+          ],
+          "authority": {
+            "title": "Directive (EU) 2024/1640 (the sixth Anti-Money Laundering Directive)",
+            "url": "https://eur-lex.europa.eu/eli/dir/2024/1640/oj"
+          }
+        }
+      ]
+    },
+    {
+      "id": "identifiers-and-standards",
+      "title": "Identifiers and standards",
+      "lead": "The identifier OpenCheck anchors on and the standards it writes.",
+      "terms": [
+        {
+          "id": "lei",
+          "term": "Legal Entity Identifier (LEI)",
+          "definition": "A 20-character identifier for a legal entity, defined by ISO 17442. OpenCheck anchors a check on it: the LEI record names the company's register and number, which lead to the other sources.",
+          "names": [],
+          "seeAlso": [
+            {
+              "id": "gleif",
+              "label": "GLEIF"
+            },
+            {
+              "id": "ra-code",
+              "label": "Registration Authority code (RA code)"
+            },
+            {
+              "id": "register-anchored-lookup",
+              "label": "Register-anchored lookup"
+            }
+          ],
+          "authority": {
+            "title": "GLEIF: Introducing the Legal Entity Identifier",
+            "url": "https://www.gleif.org/en/about-lei/introducing-the-legal-entity-identifier-lei"
+          }
+        },
+        {
+          "id": "gleif",
+          "term": "GLEIF",
+          "definition": "The Global Legal Entity Identifier Foundation, which oversees the LEI system and publishes every LEI record as open data, including Level 2 parent relationships.",
+          "names": [],
+          "seeAlso": [
+            {
+              "id": "lei",
+              "label": "Legal Entity Identifier (LEI)"
+            },
+            {
+              "id": "accounting-consolidation",
+              "label": "Accounting consolidation"
+            }
+          ],
+          "authority": {
+            "title": "GLEIF: Introducing the Legal Entity Identifier",
+            "url": "https://www.gleif.org/en/about-lei/introducing-the-legal-entity-identifier-lei"
+          }
+        },
+        {
+          "id": "ra-code",
+          "term": "Registration Authority code (RA code)",
+          "definition": "GLEIF's code for the register a company is registered at, for example RA000585 for UK Companies House. OpenCheck uses it to choose which national source to read.",
+          "names": [],
+          "seeAlso": [
+            {
+              "id": "lei",
+              "label": "Legal Entity Identifier (LEI)"
+            }
+          ],
+          "authority": {
+            "title": "GLEIF Registration Authorities List",
+            "url": "https://www.gleif.org/en/about-lei/code-lists/gleif-registration-authorities-list"
+          }
+        },
+        {
+          "id": "register-anchored-lookup",
+          "term": "Register-anchored lookup",
+          "definition": "A check that starts from a company's register number where it has no LEI. Sources that are keyed on the LEI are not read, and the report says so.",
+          "names": [
+            "opencheck_register_lookup"
+          ],
+          "seeAlso": [
+            {
+              "id": "lei",
+              "label": "Legal Entity Identifier (LEI)"
+            }
+          ],
+          "authority": {
+            "title": "The OpenCheck output data dictionary",
+            "url": "https://github.com/StephenAbbott/opencheck/blob/main/docs/data-dictionary.md"
+          }
+        },
+        {
+          "id": "bods",
+          "term": "Beneficial Ownership Data Standard (BODS)",
+          "definition": "Open Ownership's open standard for publishing who owns and controls companies as linked statements. OpenCheck maps every source to BODS v0.4.",
+          "names": [],
+          "seeAlso": [
+            {
+              "id": "bods-statements",
+              "label": "Entity, person and relationship statements"
+            },
+            {
+              "id": "interest-type",
+              "label": "Interest type"
+            }
+          ],
+          "authority": {
+            "title": "Beneficial Ownership Data Standard v0.4",
+            "url": "https://standard.openownership.org/en/0.4.0/"
+          }
+        },
+        {
+          "id": "bods-statements",
+          "term": "Entity, person and relationship statements",
+          "definition": "The three BODS record types. An entity statement describes a company, arrangement or state body; a person statement a natural person; a relationship statement the interests one party holds in another.",
+          "names": [],
+          "seeAlso": [
+            {
+              "id": "bods",
+              "label": "Beneficial Ownership Data Standard (BODS)"
+            },
+            {
+              "id": "interest-type",
+              "label": "Interest type"
+            },
+            {
+              "id": "statement-id-and-record-id",
+              "label": "Statement id and record id"
+            }
+          ],
+          "authority": {
+            "title": "Beneficial Ownership Data Standard v0.4",
+            "url": "https://standard.openownership.org/en/0.4.0/"
+          }
+        },
+        {
+          "id": "interest-type",
+          "term": "Interest type",
+          "definition": "The kind of ownership or control a relationship statement records, from BODS' codelist: for example `shareholding`, `votingRights`, `appointmentOfBoard` or `seniorManagingOfficial`.",
+          "names": [],
+          "seeAlso": [
+            {
+              "id": "bods-statements",
+              "label": "Entity, person and relationship statements"
+            }
+          ],
+          "authority": {
+            "title": "Beneficial Ownership Data Standard v0.4",
+            "url": "https://standard.openownership.org/en/0.4.0/"
+          }
+        },
+        {
+          "id": "bovs",
+          "term": "Beneficial Ownership Visualisation System (BOVS)",
+          "definition": "Open Ownership's conventions for drawing ownership structures: the icons and line styles OpenCheck's ownership diagram follows.",
+          "names": [],
+          "seeAlso": [
+            {
+              "id": "bods",
+              "label": "Beneficial Ownership Data Standard (BODS)"
+            }
+          ],
+          "authority": {
+            "title": "Beneficial Ownership Visualisation System",
+            "url": "https://www.openownership.org/en/publications/beneficial-ownership-visualisation-system/"
+          }
+        }
+      ]
+    }
+  ],
+  "signals": {
+    "id": "signal-codes",
+    "title": "Signal codes",
+    "lead": "Every code a check can return, with the label the results page gives it and its kind. The full rule behind each code is in the risk signals reference.",
+    "authority": {
+      "title": "OpenCheck risk signals: the codes and their rules",
+      "url": "https://github.com/StephenAbbott/opencheck/blob/main/docs/risk-signals.md"
+    },
+    "codes": [
+      {
+        "code": "PEP",
+        "label": "PEP",
+        "kind": "risk",
+        "meaning": "The subject's own record is a politically exposed person's.",
+        "retired": false
+      },
+      {
+        "code": "SANCTIONED",
+        "label": "Sanctioned",
+        "kind": "risk",
+        "meaning": "The subject's own record is on a sanctions list.",
+        "retired": false
+      },
+      {
+        "code": "COUNTER_SANCTIONED",
+        "label": "Counter-sanctioned",
+        "kind": "risk",
+        "meaning": "The record is listed under a counter-sanctions regime: designations a country imposes in answer to sanctions on it.",
+        "retired": false
+      },
+      {
+        "code": "SANCTIONED_SECURITY",
+        "label": "Sanctioned securities",
+        "kind": "risk",
+        "meaning": "Securities the company issued are subject to sanctions or an investment ban.",
+        "retired": false
+      },
+      {
+        "code": "SANCTIONS_CONTROLLED",
+        "label": "Sanction ownership or control",
+        "kind": "risk",
+        "meaning": "OpenSanctions records the company as owned or controlled, directly or indirectly, by a designated party. No percentage threshold is applied.",
+        "retired": false
+      },
+      {
+        "code": "SANCTIONS_OWNERSHIP_TEST",
+        "label": "Sanctions 50% test met",
+        "kind": "risk",
+        "meaning": "Designated parties hold enough of the company, on the lowest reading of the stated shareholdings, to meet a sanctions ownership test (OFAC, EU, UK or Canada). Ownership only; it does not say the company is sanctioned.",
+        "retired": false
+      },
+      {
+        "code": "SANCTIONS_OWNERSHIP_TEST_POSSIBLE",
+        "label": "Sanctions 50% test: may meet",
+        "kind": "context",
+        "meaning": "The same computation where a test may be met: only the high ends of the stated bands reach the threshold, or a name-only match would tip it.",
+        "retired": false
+      },
+      {
+        "code": "SANCTIONS_LINKED",
+        "label": "Sanctions-linked",
+        "kind": "risk",
+        "meaning": "The record is one step from a designated party (an owner, director, associate or family member) and is not itself designated.",
+        "retired": false
+      },
+      {
+        "code": "DEBARMENT",
+        "label": "Debarred",
+        "kind": "risk",
+        "meaning": "The record is excluded from public contracts or procurement.",
+        "retired": false
+      },
+      {
+        "code": "CRIME_RECORD",
+        "label": "Crime record",
+        "kind": "risk",
+        "meaning": "The company's own OpenSanctions record, matched on its LEI, carries a crime topic. The tag does not say how a case ended.",
+        "retired": false
+      },
+      {
+        "code": "REGULATORY_ACTION",
+        "label": "Regulatory action",
+        "kind": "context",
+        "meaning": "The company's own record carries a supervisor's enforcement action, which the record does not grade.",
+        "retired": false
+      },
+      {
+        "code": "REGULATORY_WARNING",
+        "label": "Regulator warning",
+        "kind": "context",
+        "meaning": "The company's own record carries a supervisor's warning or notice.",
+        "retired": false
+      },
+      {
+        "code": "EXPORT_CONTROLLED",
+        "label": "Export controlled",
+        "kind": "risk",
+        "meaning": "The record is itself subject to export-control restrictions.",
+        "retired": false
+      },
+      {
+        "code": "EXPORT_CONTROL_LINKED",
+        "label": "Export control-linked",
+        "kind": "risk",
+        "meaning": "The record is adjacent to an export-controlled party and is not itself restricted.",
+        "retired": false
+      },
+      {
+        "code": "EXPORT_RISK",
+        "label": "Trade risk",
+        "kind": "risk",
+        "meaning": "The record is flagged for trade-diversion risk, short of a listing.",
+        "retired": false
+      },
+      {
+        "code": "OFFSHORE_LEAKS",
+        "label": "Offshore leaks",
+        "kind": "risk",
+        "meaning": "A name on the ownership path matches a record in the ICIJ Offshore Leaks database.",
+        "retired": false
+      },
+      {
+        "code": "OPAQUE_OWNERSHIP",
+        "label": "Opaque ownership",
+        "kind": "risk",
+        "meaning": "A source states that an owner exists whose identity is withheld or could not be obtained.",
+        "retired": false
+      },
+      {
+        "code": "GLEIF_REPORTING_EXCEPTION",
+        "label": "GLEIF parent exception",
+        "kind": "context",
+        "meaning": "The company gave GLEIF a permitted reason for reporting no consolidating parent, such as control by natural persons.",
+        "retired": false
+      },
+      {
+        "code": "RECORD_CONSISTENCY",
+        "label": "Records compared",
+        "kind": "context",
+        "meaning": "Where two or more sources describe the company: what they agree on and each disagreement, with both values.",
+        "retired": false
+      },
+      {
+        "code": "STATE_CONTROLLED",
+        "label": "State-controlled",
+        "kind": "risk",
+        "meaning": "A state or state body owns or controls the company, directly or further up the path.",
+        "retired": false
+      },
+      {
+        "code": "TRUST_OR_ARRANGEMENT",
+        "label": "Trust / arrangement",
+        "kind": "risk",
+        "meaning": "The company, or an entity above it on the ownership path, is a trust, foundation or similar legal arrangement.",
+        "retired": false
+      },
+      {
+        "code": "NON_EU_JURISDICTION",
+        "label": "Outside EU/EEA",
+        "kind": "context",
+        "meaning": "An entity above the company on the ownership path is registered outside the EU and EEA.",
+        "retired": false
+      },
+      {
+        "code": "NOMINEE",
+        "label": "Nominee",
+        "kind": "risk",
+        "meaning": "A register or filing states a nominee shareholder or director arrangement.",
+        "retired": false
+      },
+      {
+        "code": "COMPLEX_OWNERSHIP_LAYERS",
+        "label": "Layered ownership",
+        "kind": "risk",
+        "meaning": "Two or more intermediate corporate layers sit between the company and the top of its ownership path.",
+        "retired": false
+      },
+      {
+        "code": "POSSIBLE_OBFUSCATION",
+        "label": "Opacity with layering (advisory)",
+        "kind": "risk",
+        "meaning": "A withheld or unidentified owner together with layered ownership. Advisory, low confidence.",
+        "retired": false
+      },
+      {
+        "code": "COMPLEX_CORPORATE_STRUCTURE",
+        "label": "Complex structure (withdrawn draft rule)",
+        "kind": "risk",
+        "meaning": "Retired and never emitted. It appears only in reports saved before the draft rule it mirrored was withdrawn.",
+        "retired": true
+      },
+      {
+        "code": "FATF_BLACK_LIST",
+        "label": "FATF black list",
+        "kind": "risk",
+        "meaning": "The company or an owner is registered in a FATF high-risk jurisdiction subject to a call for action.",
+        "retired": false
+      },
+      {
+        "code": "FATF_GREY_LIST",
+        "label": "FATF grey list",
+        "kind": "risk",
+        "meaning": "The company or an owner is registered in a jurisdiction under increased FATF monitoring.",
+        "retired": false
+      },
+      {
+        "code": "EU_HIGH_RISK_THIRD_COUNTRY",
+        "label": "EU high-risk country",
+        "kind": "risk",
+        "meaning": "The company or an owner is registered in a country on the EU's list of high-risk third countries.",
+        "retired": false
+      },
+      {
+        "code": "EU_TAX_NON_COOPERATIVE",
+        "label": "EU tax list",
+        "kind": "risk",
+        "meaning": "The company or an owner is registered in a jurisdiction on Annex I of the EU list of non-cooperative jurisdictions for tax purposes.",
+        "retired": false
+      },
+      {
+        "code": "SUBSIDIARY_LISTED_JURISDICTION",
+        "label": "Subsidiaries in listed jurisdictions",
+        "kind": "context",
+        "meaning": "Subsidiaries of the company are registered in a jurisdiction on one of the lists above.",
+        "retired": false
+      },
+      {
+        "code": "RELATED_PEP",
+        "label": "Related PEP",
+        "kind": "risk",
+        "meaning": "A related person matches a politically exposed person's record.",
+        "retired": false
+      },
+      {
+        "code": "RELATED_PEP_SUBJECT_ROLE",
+        "label": "PEP by virtue of this role",
+        "kind": "context",
+        "meaning": "A related person is listed as politically exposed only because of a role at this company.",
+        "retired": false
+      },
+      {
+        "code": "RELATED_SANCTIONED",
+        "label": "Related sanctioned",
+        "kind": "risk",
+        "meaning": "A related party matches a record on a sanctions list.",
+        "retired": false
+      },
+      {
+        "code": "RELATED_COUNTER_SANCTIONED",
+        "label": "Related counter-sanctioned",
+        "kind": "risk",
+        "meaning": "A related party matches a record listed under a counter-sanctions regime.",
+        "retired": false
+      },
+      {
+        "code": "RELATED_SANCTIONS_CONTROLLED",
+        "label": "Related sanction ownership or control",
+        "kind": "risk",
+        "meaning": "A related party matches a record owned or controlled by a designated party.",
+        "retired": false
+      },
+      {
+        "code": "RELATED_SANCTIONS_LINKED",
+        "label": "Related sanctions-linked",
+        "kind": "risk",
+        "meaning": "A related party matches a record one step from a designated party.",
+        "retired": false
+      },
+      {
+        "code": "RELATED_DEBARMENT",
+        "label": "Related debarred",
+        "kind": "risk",
+        "meaning": "A related party matches a record excluded from public contracts.",
+        "retired": false
+      },
+      {
+        "code": "RELATED_EXPORT_CONTROLLED",
+        "label": "Related export controlled",
+        "kind": "risk",
+        "meaning": "A related party matches a record subject to export-control restrictions.",
+        "retired": false
+      },
+      {
+        "code": "RELATED_EXPORT_CONTROL_LINKED",
+        "label": "Related export control-linked",
+        "kind": "risk",
+        "meaning": "A related party matches a record adjacent to an export-controlled party.",
+        "retired": false
+      },
+      {
+        "code": "RELATED_EXPORT_RISK",
+        "label": "Related trade risk",
+        "kind": "risk",
+        "meaning": "A related party matches a record flagged for trade-diversion risk.",
+        "retired": false
+      }
+    ]
+  }
+}

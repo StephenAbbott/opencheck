@@ -21,8 +21,9 @@ endpoint); `sources/` (one **Data Source** concept per registered adapter);
 **Two halves:**
 
 - **Hand-authored** narrative concepts (project / standards / api). Edit these by
-  hand.
-- **Auto-generated** from the live registry: `sources/*.md`, `sources/index.md`,
+  hand. `glossary.md` is not one of them: it is generated from
+  `opencheck/glossary.py` (see `docs/dev-notes/glossary.md`).
+- **Auto-generated** from the code: `glossary.md`, `sources/*.md`, `sources/index.md`,
   `licensing/matrix.md`, `licensing/index.md`. **Do not hand-edit these** — they
   are produced by the generator below and pull `SourceInfo` + `licensing.classify`.
 

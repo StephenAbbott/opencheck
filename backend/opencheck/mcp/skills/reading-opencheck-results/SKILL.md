@@ -25,14 +25,20 @@ answer" is not.
 
 Every signal has `kind`:
 
-- `risk` is a finding against the subject or a related party: sanctioned,
+- `risk` is a finding about the subject or a related party: sanctioned,
   sanctions-linked, PEP, debarment, export control, offshore leaks, the
-  sanctions 50% ownership test.
-- `context` describes how the company is put together: a non-EU
-  jurisdiction, ownership layers, a trust in the chain, state control, the
+  sanctions 50% ownership test, and the structure findings (state control,
+  a trust or nominee in the chain, layered ownership, a listed
+  jurisdiction).
+- `context` is an observation worth showing: an owner outside the EU and
+  EEA, a permitted GLEIF reporting exception, a regulator's action or
+  warning on the company's own record, subsidiaries in listed
+  jurisdictions, a PEP listed only for a role at this company, the
   records-compared note. **Context is never a finding.** Do not list it
   among the risks or count it as one. `counts.risk_signals` and
   `counts.context_signals` are kept apart for this reason.
+
+Read `kind` from the signal itself; do not infer it from the code's name.
 
 OpenCheck does not grade or rank companies. Do not add a score.
 
@@ -78,3 +84,15 @@ came from.
 End a report by naming the sources that answered and the ones that did not,
 and the date you ran the check (or the saved report's date). A reader
 should be able to tell an empty answer from an unasked question.
+
+## The rules in one line each
+
+These are the glossary's own sentences, the ones the server's instructions
+give. Every term OpenCheck uses is defined at https://opencheck.world/glossary,
+each with its own anchor (for example `#degraded-source`).
+
+- degraded_sources names sources that did not answer: a screen with any is incomplete, never clean.
+- Every signal carries kind: risk or context; context is never a finding.
+- A "possible name match" is evidence to weigh, not an identity.
+- Integrated ownership figures are per source and are never added across sources.
+- GLEIF Level 2 is accounting consolidation, not ownership.
