@@ -95,16 +95,16 @@ def test_verified_is_only_what_the_records_say() -> None:
 def test_a_review_gives_the_human_tier_and_an_expiry(monkeypatch: pytest.MonkeyPatch) -> None:
     reviews = {
         "review_interval_months": 12,
-        "reviews": {"glossary.md": {"by": "human:someone", "at": "2026-02-28T00:00:00Z"}},
+        "reviews": {"overview.md": {"by": "human:someone", "at": "2026-02-28T00:00:00Z"}},
     }
     monkeypatch.setattr(generate_okf, "load_reviews", lambda: reviews)
-    fields = generate_okf.trust_fields("glossary.md")
+    fields = generate_okf.trust_fields("overview.md")
     assert fields["verified"] == [{"by": "human:someone", "at": "2026-02-28T00:00:00Z"}]
     assert fields["stale_after"] == "2027-02-28T00:00:00Z"
     assert okf.trust_tier(fields) == "human-reviewed"
     # A hand-written concept takes the keys without a word of it changing.
-    before = (BUNDLE / "glossary.md").read_text(encoding="utf-8")
-    after = generate_okf._restamp_hand_written(BUNDLE / "glossary.md")
+    before = (BUNDLE / "overview.md").read_text(encoding="utf-8")
+    after = generate_okf._restamp_hand_written(BUNDLE / "overview.md")
     meta, body = okf.parse_concept(after)
     assert okf.trust_tier(meta) == "human-reviewed"
     assert body == okf.parse_concept(before)[1]
@@ -378,3 +378,35 @@ def test_bundle_title_leaves_the_site_name_alone():
     assert REGISTRY["gleif"].info.name == "GLEIF"
     assert generate_okf.okf_title("gleif", "GLEIF").startswith("GLEIF — ")
     assert generate_okf.okf_title("wikidata", "Wikidata") == "Wikidata"
+
+
+def test_a_review_ends_when_what_it_vouched_for_changes(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A review is of the concept as it read that day."""
+    fingerprint = generate_okf.review_fingerprint("sources/gleif.md")
+    record = {"by": "human:someone", "at": "2026-02-28T00:00:00Z", "fingerprint": fingerprint}
+    reviews = {"review_interval_months": 12, "reviews": {"sources/gleif.md": record}}
+    monkeypatch.setattr(generate_okf, "load_reviews", lambda: reviews)
+    monkeypatch.setattr(generate_okf, "load_machine_checks", lambda: {"sources": {}})
+    assert okf.trust_tier(generate_okf.trust_fields("sources/gleif.md")) == "human-reviewed"
+    # The licence, description or attribution changed after the review.
+    record["fingerprint"] = "0" * 16
+    assert generate_okf.trust_fields("sources/gleif.md") == {}
+    # The title is not a claim: a longer bundle title leaves the review alone.
+    monkeypatch.setitem(generate_okf.OKF_TITLES, "gleif", "Another title")
+    assert generate_okf.review_fingerprint("sources/gleif.md") == fingerprint
+    # The matrix has no fingerprint: the source reviews cover its rows.
+    assert generate_okf.review_fingerprint("licensing/matrix.md") is None
+
+
+def test_every_recorded_review_says_what_it_vouched_for() -> None:
+    """Each stored review carries a fingerprint (the matrix has none)."""
+    for concept, record in generate_okf.load_reviews()["reviews"].items():
+        if concept != "licensing/matrix.md":
+            assert record.get("fingerprint"), concept
+
+
+def test_no_review_is_recorded_for_a_concept_that_is_gone() -> None:
+    present = {
+        f.relative_to(BUNDLE).as_posix() for f in BUNDLE.rglob("*.md") if f.name not in okf.RESERVED
+    }
+    assert set(generate_okf.load_reviews()["reviews"]) <= present

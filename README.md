@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 764** — OpenCheck now says, as context and never as a risk finding, when Companies House shows an officer or person with significant control whose identity verification statement is past the register's due date.
+**Latest: Phase 766** — The identity verification overdue context signal now names each current officer or person with significant control it concerns, and can never read a closed relationship.
 
 → [Full development history](docs/status.md)
 

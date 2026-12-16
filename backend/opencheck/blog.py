@@ -525,6 +525,7 @@ def _footer(frontend: str) -> str:
             (f"{f}/watchlist", "Watchlist"),
             (f"{f}/changes", "Daily changes"),
             (f"{f}/analyse", "Analyse the data"),
+            (f"{f}/glossary", "Glossary"),
             (f"{f}/features", "Features"),
             ("/blog", "Blog"),
             (f"{f}/about", "About"),

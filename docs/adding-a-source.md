@@ -264,6 +264,7 @@ forgotten and placed again.
   `backend/`.
 - Regenerate and commit the OKF bundle, `docs/api-keys.md`,
   `docs/sources-by-country.md`, `frontend/src/lib/lineage.json` and the data
-  dictionary (section 1).
+  dictionary (section 1). The new source's OKF concept starts unreviewed:
+  [okf-review.md](okf-review.md) says how a person's review is recorded.
 - Add a row for the source to [sources.md](sources.md), and name it in
   `README.md` and `ATTRIBUTIONS.md` if your instance publishes those.

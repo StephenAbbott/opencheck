@@ -6,7 +6,7 @@ okf_version: "0.2"
 
 * [Project overview](/overview.md) - What OpenCheck is: an open beneficial ownership and corporate-data aggregator that queries national registers and other open sources and synthesises Beneficial Ownership Data Standard (BODS) v0.4 output.
 * [Architecture](/architecture.md) - The lookup pipeline, source adapters, BODS mapper, reconciler, risk engine, and React frontend.
-* [Glossary](/glossary.md) - Beneficial ownership terminology: BO, UBO, PSC, RLE, LEI, nominee.
+* [Glossary](/glossary.md) - What OpenCheck's words mean: risk and context signals, degraded sources, possible name matches, integrated ownership, every signal code, and the general terms of beneficial ownership.
 
 # Subdirectories
 

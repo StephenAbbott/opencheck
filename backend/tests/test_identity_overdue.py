@@ -248,9 +248,9 @@ class TestSignal:
         assert signal.confidence == "high"
         assert signal.source_id == "companies_house"
         assert signal.summary == (
-            "Companies House records no identity verification statement for 1 officer and "
-            "1 person with significant control of this company. The register's due dates "
-            "have passed; the earliest was 14 January 2026."
+            "Companies House records no identity verification statement for 1 current officer "
+            "(LATE, Lee) and 1 current person with significant control (Mx Pat Late-Owner) of "
+            "this company. The register's due dates have passed; the earliest was 14 January 2026."
         )
         matches = signal.evidence["matches"]
         assert [(m["name"], m["role"], m["due_on"]) for m in matches] == [
@@ -261,6 +261,46 @@ class TestSignal:
         assert {m["statement_id"] for m in matches} <= people
         assert signal.evidence["overdue_roles"] == 2
         assert "early_filing" not in signal.evidence
+
+    def test_a_ceased_psc_and_a_resigned_director_are_never_named(self):
+        # Company 11702747 as it stood on 16 Dec 2026: one man left as PSC and
+        # director in October 2025; the other is verified as PSC and has no
+        # statement on his directorship. Only the current director is named.
+        bundle = _company(
+            [
+                _officer("STAYED, Sam", "ofc-stayed", OVERDUE),
+                _officer("LEFT, Lou", "ofc-left", OVERDUE, resigned_on="2025-10-28"),
+            ],
+            [
+                _psc("Mr Sam Stayed", "psc-stayed", ACSP),
+                _psc("Lou Left", "psc-left", OVERDUE_PSC, ceased_on="2025-10-28"),
+            ],
+        )
+        (signal,) = _signals(bundle)
+        assert [m["name"] for m in signal.evidence["matches"]] == ["STAYED, Sam"]
+        assert "Left" not in signal.summary and "LEFT" not in signal.summary
+        assert "1 current officer (STAYED, Sam)" in signal.summary
+
+    def test_a_closed_relationship_never_reaches_the_signal(self):
+        # The second hold of the rule: even if a closed relationship carried
+        # the annotation, the signal would not read it.
+        bundle = _company([_officer("LATE, Lee", "ofc-late", OVERDUE)])
+        bods = list(map_companies_house(bundle))
+        for stmt in bods:
+            if stmt["recordType"] == "relationship":
+                stmt["recordStatus"] = "closed"
+        assert identity_overdue.overdue_roles(bundle, bods) == []
+        for stmt in bods:
+            if stmt["recordType"] == "relationship":
+                stmt["recordStatus"] = "new"
+                for interest in stmt["recordDetails"]["interests"]:
+                    interest["endDate"] = "2025-10-28"
+        assert identity_overdue.overdue_roles(bundle, bods) == []
+
+    def test_many_people_are_named_up_to_three(self):
+        bundle = _company([_officer(f"LATE, {n}", f"ofc-{n}", OVERDUE) for n in "ABCDE"])
+        (signal,) = _signals(bundle)
+        assert "5 current officers (LATE, A, LATE, B, LATE, C, 2 more)" in signal.summary
 
     def test_never_counted_as_risk(self):
         (signal,) = _signals(_company([_officer("LATE, Lee", "ofc-late", OVERDUE)]))

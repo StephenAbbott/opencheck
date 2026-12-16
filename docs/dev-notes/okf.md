@@ -21,8 +21,9 @@ endpoint); `sources/` (one **Data Source** concept per registered adapter);
 **Two halves:**
 
 - **Hand-authored** narrative concepts (project / standards / api). Edit these by
-  hand.
-- **Auto-generated** from the live registry: `sources/*.md`, `sources/index.md`,
+  hand. `glossary.md` is not one of them: it is generated from
+  `opencheck/glossary.py` (see `docs/dev-notes/glossary.md`).
+- **Auto-generated** from the code: `glossary.md`, `sources/*.md`, `sources/index.md`,
   `licensing/matrix.md`, `licensing/index.md`. **Do not hand-edit these** — they
   are produced by the generator below and pull `SourceInfo` + `licensing.classify`.
 
@@ -108,9 +109,6 @@ on the Notion ticket "Update OKF bundles to v0.2".
   `team:open-ownership` follow. Trust tiers key off `human:` only.
 - **Found from the site:** `/llms.txt` and the home page's Markdown link the
   bundle on GitHub.
-
----
-
 - **A concept's title can be longer than the source's name** (Stephen, 16 Dec
   2026). `OKF_TITLES` in `generate_okf.py` gives the bundle its own title where
   `SourceInfo.name` leaves an acronym unexplained ("GLEIF" becomes "GLEIF —
@@ -118,3 +116,38 @@ on the Notion ticket "Update OKF bundles to v0.2".
   never lengthen `SourceInfo.name` for the bundle's sake. Pattern: "ACRONYM —
   full name (country)". Leave a source out rather than guess an expansion. A
   new source whose name is an unexplained acronym gets an entry.
+- **A review ends when what it vouched for changes** (16 Dec 2026).
+  `okf_review.py --confirm` stores `generate_okf.review_fingerprint(concept)`
+  in the record: for a source, a hash of its description, licence and the
+  terms read from it, attribution, home page and key requirement; for the
+  glossary, its rendered definitions; for a hand-written page, its body.
+  `trust_fields` ignores a review whose fingerprint no longer matches
+  (`review_stands`), so the regeneration that follows a code change drops the
+  human tier by itself and `--pending` lists the concept as changed. Titles
+  and dates are not in the hash. The licensing matrix has no fingerprint (it
+  would lapse with every new source). Never copy a fingerprint by hand to keep
+  a review alive: the person reads the concept again.
+
+### Keeping the bundle current (what each kind of change needs)
+
+`docs/okf-review.md`, "When OpenCheck changes", is the table, written for
+Stephen and for whoever makes the change. In short:
+
+- **New source:** regenerate both files and commit with the adapter; add an
+  `OKF_TITLES` entry if the name is an unexplained acronym; add a row to the
+  Notion board "OKF concept reviews" (under the ticket "Update OKF bundles to
+  v0.2") with Review "To review"; tell Stephen it is waiting. Never record a
+  review for him.
+- **Changed source facts, an edited hand-written page, a changed glossary
+  definition:** regenerate; the review ends by itself; set the board row back
+  to To review.
+- **New feature that needs its own concept:** a hand-written page under
+  `okf/` with `generated.by: human:<id>`, linked from its folder's `index.md`,
+  a line in `okf/log.md`, both generators, a board row. A change to an
+  existing endpoint belongs in that endpoint's page, not a new one.
+- **Removed source:** regenerate, delete its entry from `okf_reviews.json`
+  (a test fails a review for a concept that does not exist), archive the row.
+- **"Sync the OKF reviews"** (Stephen's phrase): read the board; for each
+  Confirmed row whose concept `--pending` still lists, run
+  `okf_review.py --confirm <Path…> --on <the day he read it>`; fix each Needs
+  change row in the code and set it back to To review; one pull request.

@@ -89,6 +89,14 @@ PAGES: tuple[SitePage, ...] = (
         "SPARQL stores, DuckDB, Senzing, FollowTheMoney, BigQuery Graph) and "
         "how far each has been tested.",
     ),
+    SitePage(
+        "/glossary",
+        "Glossary — OpenCheck",
+        "What OpenCheck's words mean: risk and context signals, degraded "
+        "sources, possible name matches, integrated ownership, disclosure "
+        "status, every signal code and the general terms of beneficial "
+        "ownership.",
+    ),
 )
 
 _BY_PATH = {p.path: p for p in PAGES}
@@ -261,11 +269,16 @@ def llms_txt(frontend: str, api: str) -> str:
         "",
         "## Reading results honestly",
         "",
-        "- A source listed under degraded_sources did not answer: the check is "
-        "incomplete, not clean.",
-        "- A risk signal has a kind: risk or context. Context is never a finding.",
-        "- A possible name match is evidence to weigh, not an identity.",
+    ]
+    # The glossary's own sentences (``opencheck.glossary``), the ones the MCP
+    # server's instructions give: one wording, wherever an agent meets it.
+    from . import glossary
+
+    lines += [f"- {rule}" for rule in glossary.reading_rules()]
+    lines += [
         "- Some sources are licensed CC BY-NC; pass on the licence notices.",
+        f"- Every term is defined in the [glossary]({base}{glossary.SITE_PATH}), "
+        f"each with its own anchor ({base}{glossary.SITE_PATH}#degraded-source).",
         "",
     ]
     return "\n".join(lines)
