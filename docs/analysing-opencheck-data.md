@@ -131,6 +131,50 @@ For more than one bundle, DuckDB reads the BODS JSON Lines directly, and
 Open Ownership's [bodsdata](https://github.com/openownership/bodsdata) tools
 flatten BODS into CSV, SQLite, PostgreSQL or Parquet.
 
+### Drawing the tables as a graph: Kineviz.gl
+
+[Kineviz.gl](https://gl.kineviz.com/) is a GPU graph viewer (2D, 3D or on a
+map, with a time bar) whose [gl-mcp](https://gl.kineviz.com/docs/manual/gl-mcp/)
+server lets an AI assistant build the graph from local CSV files. Add it with
+`claude mcp add kineviz-gl -- npx -y @kineviz/gl-mcp` (Node 20+); the canvas
+opens at `127.0.0.1:8765` and the rows stay on your machine. Its licence is
+**free for non-commercial use only**; any business use needs a written licence
+from Kineviz.
+
+The mapping for the three tables of the `csv` export:
+
+```json
+{
+  "nodes": [
+    {"from": "entity_nodes", "id": "record_id", "category": "Entity", "label": "name"},
+    {"from": "person_nodes", "id": "record_id", "category": "Person", "label": "name"}
+  ],
+  "edges": [
+    {"from": "ownership_edges", "id": "statement_id",
+     "source": {"column": "interested_party"}, "target": {"column": "subject"},
+     "relationship": {"column": "interest_types"}, "createMissingNodes": false}
+  ]
+}
+```
+
+- **Key edges on `statement_id`, not `record_id`.** In a bundle of many
+  companies one relationship record can appear in more than one statement,
+  and gl-mcp drops a row whose id it has already seen.
+- **Withheld owners are dropped.** An edge whose `interested_party` is
+  `_unspecified_…` has no node row; gl-mcp reports it as an unknown endpoint.
+- **Sources are not merged.** GLEIF and the register describe the same
+  company under different `record_id`s, so a network can draw as separate
+  clusters. That is OpenCheck's rule; gl-mcp's `mergeNodes` can collapse them
+  on a key you add, but a merged node keeps one source's values.
+- **Dates work as they are.** The time bar reads the ISO strings in
+  `interest_start_date` and `interest_end_date`.
+
+Tested 15 December 2026 with gl-mcp 0.19.0: BP p.l.c.'s `csv` export
+(`213800LH1BZH3DI6G760`) loaded as 243 nodes and 314 edges, and the three
+tables built from the Laundromat release (5,327 statements) as 2,432 nodes and
+2,837 edges; centrality measures and the time bar ran on both. The Kineviz
+platform (formerly GraphXR) is not yet tested.
+
 ## BigQuery Graph (GQL)
 
 The `gql` export is the CSV tables plus a `CREATE PROPERTY GRAPH` statement

@@ -35,7 +35,7 @@ describe("analyse", () => {
   // Add one only with the test that backs it.
   it("says tested only where a test is recorded", () => {
     const tested = ALL_TOOLS.filter((t) => t.tested).map((t) => t.name).sort();
-    expect(tested).toEqual(["FalkorDB", "Memgraph", "Neo4j 5", "Relate"]);
+    expect(tested).toEqual(["FalkorDB", "Kineviz.gl", "Memgraph", "Neo4j 5", "Relate"]);
     for (const t of ALL_TOOLS) expect(Boolean(t.tested && t.untested)).toBe(false);
     for (const t of ALL_TOOLS.filter((x) => x.tested)) expect(t.tested).toMatch(/^Tested/);
   });

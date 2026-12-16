@@ -118,9 +118,15 @@ export const ANALYSE_CARDS: readonly AnalyseCard[] = [
     formats: ["csv", "xlsx"],
     summary:
       "Three tables: companies, people and the ownership or control edges between them, described column by column in the data dictionary.",
-    opensIn: "spreadsheets, DuckDB, pandas and any SQL database",
+    opensIn: "spreadsheets, DuckDB, pandas, any SQL database and graph viewers such as Kineviz.gl",
     tools: [
       { name: "Spreadsheets", how: "The Excel file has one sheet per table, and every cell is text." },
+      {
+        name: "Kineviz.gl",
+        url: "https://gl.kineviz.com/",
+        how: "Its gl-mcp server lets an AI assistant draw the three tables as a graph in your browser, with a time bar and a map. Key edges on statement_id. Free for non-commercial use only.",
+        tested: "Tested with a BP export (243 nodes) and the Laundromat tables (2,432 nodes), 15 December 2026",
+      },
       { name: "DuckDB", url: "https://duckdb.org/", how: "Reads the CSV tables, or the BODS JSON Lines directly." },
       {
         name: "bodsdata",
