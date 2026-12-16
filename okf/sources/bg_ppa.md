@@ -8,6 +8,10 @@ status: stable
 generated:
   by: process:generate_okf
   at: 2026-12-15T08:22:31Z
+verified:
+- by: human:StephenAbbott
+  at: 2026-12-16T00:00:00Z
+stale_after: 2027-12-16T00:00:00Z
 sources:
 - id: register
   resource: https://app.eop.bg/today/reporting/open-data

@@ -8,6 +8,10 @@ status: deprecated
 generated:
   by: process:generate_okf
   at: 2026-04-30T15:42:08Z
+verified:
+- by: human:StephenAbbott
+  at: 2026-12-16T00:00:00Z
+stale_after: 2027-12-16T00:00:00Z
 sources:
 - id: register
   resource: https://opendata.org/

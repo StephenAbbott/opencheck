@@ -1,4 +1,530 @@
 {
  "review_interval_months": 12,
- "reviews": {}
+ "reviews": {
+  "api/deepen.md": {
+   "by": "human:StephenAbbott",
+   "at": "2026-12-16T00:00:00Z",
+   "note": "Reviewed on the OKF concept reviews board"
+  },
+  "api/export.md": {
+   "by": "human:StephenAbbott",
+   "at": "2026-12-16T00:00:00Z",
+   "note": "Reviewed on the OKF concept reviews board"
+  },
+  "api/license-matrix.md": {
+   "by": "human:StephenAbbott",
+   "at": "2026-12-16T00:00:00Z",
+   "note": "Reviewed on the OKF concept reviews board"
+  },
+  "api/lookup.md": {
+   "by": "human:StephenAbbott",
+   "at": "2026-12-16T00:00:00Z",
+   "note": "Reviewed on the OKF concept reviews board"
+  },
+  "api/person-check.md": {
+   "by": "human:StephenAbbott",
+   "at": "2026-12-16T00:00:00Z",
+   "note": "Reviewed on the OKF concept reviews board"
+  },
+  "api/saved-reports.md": {
+   "by": "human:StephenAbbott",
+   "at": "2026-12-16T00:00:00Z",
+   "note": "Reviewed on the OKF concept reviews board"
+  },
+  "api/search-report.md": {
+   "by": "human:StephenAbbott",
+   "at": "2026-12-16T00:00:00Z",
+   "note": "Reviewed on the OKF concept reviews board"
+  },
+  "api/sources.md": {
+   "by": "human:StephenAbbott",
+   "at": "2026-12-16T00:00:00Z",
+   "note": "Reviewed on the OKF concept reviews board"
+  },
+  "api/watch.md": {
+   "by": "human:StephenAbbott",
+   "at": "2026-12-16T00:00:00Z",
+   "note": "Reviewed on the OKF concept reviews board"
+  },
+  "architecture.md": {
+   "by": "human:StephenAbbott",
+   "at": "2026-12-16T00:00:00Z",
+   "note": "Reviewed on the OKF concept reviews board"
+  },
+  "glossary.md": {
+   "by": "human:StephenAbbott",
+   "at": "2026-12-16T00:00:00Z",
+   "note": "Reviewed on the OKF concept reviews board"
+  },
+  "licensing/matrix.md": {
+   "by": "human:StephenAbbott",
+   "at": "2026-12-16T00:00:00Z",
+   "note": "Reviewed on the OKF concept reviews board"
+  },
+  "overview.md": {
+   "by": "human:StephenAbbott",
+   "at": "2026-12-16T00:00:00Z",
+   "note": "Reviewed on the OKF concept reviews board"
+  },
+  "sources/abr_australia.md": {
+   "by": "human:StephenAbbott",
+   "at": "2026-12-16T00:00:00Z",
+   "note": "Reviewed on the OKF concept reviews board"
+  },
+  "sources/acra_singapore.md": {
+   "by": "human:StephenAbbott",
+   "at": "2026-12-16T00:00:00Z",
+   "note": "Reviewed on the OKF concept reviews board"
+  },
+  "sources/anaf_romania.md": {
+   "by": "human:StephenAbbott",
+   "at": "2026-12-16T00:00:00Z",
+   "note": "Reviewed on the OKF concept reviews board"
+  },
+  "sources/apr_serbia.md": {
+   "by": "human:StephenAbbott",
+   "at": "2026-12-16T00:00:00Z",
+   "note": "Reviewed on the OKF concept reviews board"
+  },
+  "sources/ares.md": {
+   "by": "human:StephenAbbott",
+   "at": "2026-12-16T00:00:00Z",
+   "note": "Reviewed on the OKF concept reviews board"
+  },
+  "sources/ariregister.md": {
+   "by": "human:StephenAbbott",
+   "at": "2026-12-16T00:00:00Z",
+   "note": "Reviewed on the OKF concept reviews board"
+  },
+  "sources/asic_companies.md": {
+   "by": "human:StephenAbbott",
+   "at": "2026-12-16T00:00:00Z",
+   "note": "Reviewed on the OKF concept reviews board"
+  },
+  "sources/asp_moldova.md": {
+   "by": "human:StephenAbbott",
+   "at": "2026-12-16T00:00:00Z",
+   "note": "Reviewed on the OKF concept reviews board"
+  },
+  "sources/austender.md": {
+   "by": "human:StephenAbbott",
+   "at": "2026-12-16T00:00:00Z",
+   "note": "Reviewed on the OKF concept reviews board"
+  },
+  "sources/bce_belgium.md": {
+   "by": "human:StephenAbbott",
+   "at": "2026-12-16T00:00:00Z",
+   "note": "Reviewed on the OKF concept reviews board"
+  },
+  "sources/bg_ppa.md": {
+   "by": "human:StephenAbbott",
+   "at": "2026-12-16T00:00:00Z",
+   "note": "Reviewed on the OKF concept reviews board"
+  },
+  "sources/bg_tr.md": {
+   "by": "human:StephenAbbott",
+   "at": "2026-12-16T00:00:00Z",
+   "note": "Reviewed on the OKF concept reviews board"
+  },
+  "sources/bods_gleif.md": {
+   "by": "human:StephenAbbott",
+   "at": "2026-12-16T00:00:00Z",
+   "note": "Reviewed on the OKF concept reviews board"
+  },
+  "sources/bods_uk_psc.md": {
+   "by": "human:StephenAbbott",
+   "at": "2026-12-16T00:00:00Z",
+   "note": "Reviewed on the OKF concept reviews board"
+  },
+  "sources/bolagsverket.md": {
+   "by": "human:StephenAbbott",
+   "at": "2026-12-16T00:00:00Z",
+   "note": "Reviewed on the OKF concept reviews board"
+  },
+  "sources/borme.md": {
+   "by": "human:StephenAbbott",
+   "at": "2026-12-16T00:00:00Z",
+   "note": "Reviewed on the OKF concept reviews board"
+  },
+  "sources/brightquery.md": {
+   "by": "human:StephenAbbott",
+   "at": "2026-12-16T00:00:00Z",
+   "note": "Reviewed on the OKF concept reviews board"
+  },
+  "sources/brreg.md": {
+   "by": "human:StephenAbbott",
+   "at": "2026-12-16T00:00:00Z",
+   "note": "Reviewed on the OKF concept reviews board"
+  },
+  "sources/burtgel_mongolia.md": {
+   "by": "human:StephenAbbott",
+   "at": "2026-12-16T00:00:00Z",
+   "note": "Reviewed on the OKF concept reviews board"
+  },
+  "sources/cac_nigeria.md": {
+   "by": "human:StephenAbbott",
+   "at": "2026-12-16T00:00:00Z",
+   "note": "Reviewed on the OKF concept reviews board"
+  },
+  "sources/ccew.md": {
+   "by": "human:StephenAbbott",
+   "at": "2026-12-16T00:00:00Z",
+   "note": "Reviewed on the OKF concept reviews board"
+  },
+  "sources/ccni.md": {
+   "by": "human:StephenAbbott",
+   "at": "2026-12-16T00:00:00Z",
+   "note": "Reviewed on the OKF concept reviews board"
+  },
+  "sources/chilecompra.md": {
+   "by": "human:StephenAbbott",
+   "at": "2026-12-16T00:00:00Z",
+   "note": "Reviewed on the OKF concept reviews board"
+  },
+  "sources/climatetrace.md": {
+   "by": "human:StephenAbbott",
+   "at": "2026-12-16T00:00:00Z",
+   "note": "Reviewed on the OKF concept reviews board"
+  },
+  "sources/cnpj_brazil.md": {
+   "by": "human:StephenAbbott",
+   "at": "2026-12-16T00:00:00Z",
+   "note": "Reviewed on the OKF concept reviews board"
+  },
+  "sources/companies_house.md": {
+   "by": "human:StephenAbbott",
+   "at": "2026-12-16T00:00:00Z",
+   "note": "Reviewed on the OKF concept reviews board"
+  },
+  "sources/compras_gov_br.md": {
+   "by": "human:StephenAbbott",
+   "at": "2026-12-16T00:00:00Z",
+   "note": "Reviewed on the OKF concept reviews board"
+  },
+  "sources/corporations_canada.md": {
+   "by": "human:StephenAbbott",
+   "at": "2026-12-16T00:00:00Z",
+   "note": "Reviewed on the OKF concept reviews board"
+  },
+  "sources/cr_hongkong.md": {
+   "by": "human:StephenAbbott",
+   "at": "2026-12-16T00:00:00Z",
+   "note": "Reviewed on the OKF concept reviews board"
+  },
+  "sources/cro.md": {
+   "by": "human:StephenAbbott",
+   "at": "2026-12-16T00:00:00Z",
+   "note": "Reviewed on the OKF concept reviews board"
+  },
+  "sources/ct_sots.md": {
+   "by": "human:StephenAbbott",
+   "at": "2026-12-16T00:00:00Z",
+   "note": "Reviewed on the OKF concept reviews board"
+  },
+  "sources/cvr_denmark.md": {
+   "by": "human:StephenAbbott",
+   "at": "2026-12-16T00:00:00Z",
+   "note": "Reviewed on the OKF concept reviews board"
+  },
+  "sources/cyprus_drcor.md": {
+   "by": "human:StephenAbbott",
+   "at": "2026-12-16T00:00:00Z",
+   "note": "Reviewed on the OKF concept reviews board"
+  },
+  "sources/dart_korea.md": {
+   "by": "human:StephenAbbott",
+   "at": "2026-12-16T00:00:00Z",
+   "note": "Reviewed on the OKF concept reviews board"
+  },
+  "sources/dgcp_dominican.md": {
+   "by": "human:StephenAbbott",
+   "at": "2026-12-16T00:00:00Z",
+   "note": "Reviewed on the OKF concept reviews board"
+  },
+  "sources/dlcp_dc.md": {
+   "by": "human:StephenAbbott",
+   "at": "2026-12-16T00:00:00Z",
+   "note": "Reviewed on the OKF concept reviews board"
+  },
+  "sources/edr_ukraine.md": {
+   "by": "human:StephenAbbott",
+   "at": "2026-12-16T00:00:00Z",
+   "note": "Reviewed on the OKF concept reviews board"
+  },
+  "sources/eiti.md": {
+   "by": "human:StephenAbbott",
+   "at": "2026-12-16T00:00:00Z",
+   "note": "Reviewed on the OKF concept reviews board"
+  },
+  "sources/eiti_assessment.md": {
+   "by": "human:StephenAbbott",
+   "at": "2026-12-16T00:00:00Z",
+   "note": "Reviewed on the OKF concept reviews board"
+  },
+  "sources/eiti_bo.md": {
+   "by": "human:StephenAbbott",
+   "at": "2026-12-16T00:00:00Z",
+   "note": "Reviewed on the OKF concept reviews board"
+  },
+  "sources/eiti_soe.md": {
+   "by": "human:StephenAbbott",
+   "at": "2026-12-16T00:00:00Z",
+   "note": "Reviewed on the OKF concept reviews board"
+  },
+  "sources/eiti_zambia.md": {
+   "by": "human:StephenAbbott",
+   "at": "2026-12-16T00:00:00Z",
+   "note": "Reviewed on the OKF concept reviews board"
+  },
+  "sources/estma.md": {
+   "by": "human:StephenAbbott",
+   "at": "2026-12-16T00:00:00Z",
+   "note": "Reviewed on the OKF concept reviews board"
+  },
+  "sources/everypolitician.md": {
+   "by": "human:StephenAbbott",
+   "at": "2026-12-16T00:00:00Z",
+   "note": "Reviewed on the OKF concept reviews board"
+  },
+  "sources/find_tender_uk.md": {
+   "by": "human:StephenAbbott",
+   "at": "2026-12-16T00:00:00Z",
+   "note": "Reviewed on the OKF concept reviews board"
+  },
+  "sources/firmenbuch.md": {
+   "by": "human:StephenAbbott",
+   "at": "2026-12-16T00:00:00Z",
+   "note": "Reviewed on the OKF concept reviews board"
+  },
+  "sources/gcis_taiwan.md": {
+   "by": "human:StephenAbbott",
+   "at": "2026-12-16T00:00:00Z",
+   "note": "Reviewed on the OKF concept reviews board"
+  },
+  "sources/gemi_greece.md": {
+   "by": "human:StephenAbbott",
+   "at": "2026-12-16T00:00:00Z",
+   "note": "Reviewed on the OKF concept reviews board"
+  },
+  "sources/gleif.md": {
+   "by": "human:StephenAbbott",
+   "at": "2026-12-16T00:00:00Z",
+   "note": "Reviewed on the OKF concept reviews board"
+  },
+  "sources/hatvp_lobbying.md": {
+   "by": "human:StephenAbbott",
+   "at": "2026-12-16T00:00:00Z",
+   "note": "Reviewed on the OKF concept reviews board"
+  },
+  "sources/ica_israel.md": {
+   "by": "human:StephenAbbott",
+   "at": "2026-12-16T00:00:00Z",
+   "note": "Reviewed on the OKF concept reviews board"
+  },
+  "sources/inpi.md": {
+   "by": "human:StephenAbbott",
+   "at": "2026-12-16T00:00:00Z",
+   "note": "Reviewed on the OKF concept reviews board"
+  },
+  "sources/jar_lithuania.md": {
+   "by": "human:StephenAbbott",
+   "at": "2026-12-16T00:00:00Z",
+   "note": "Reviewed on the OKF concept reviews board"
+  },
+  "sources/kimdis_greece.md": {
+   "by": "human:StephenAbbott",
+   "at": "2026-12-16T00:00:00Z",
+   "note": "Reviewed on the OKF concept reviews board"
+  },
+  "sources/krs_poland.md": {
+   "by": "human:StephenAbbott",
+   "at": "2026-12-16T00:00:00Z",
+   "note": "Reviewed on the OKF concept reviews board"
+  },
+  "sources/kvk.md": {
+   "by": "human:StephenAbbott",
+   "at": "2026-12-16T00:00:00Z",
+   "note": "Reviewed on the OKF concept reviews board"
+  },
+  "sources/malta_mbr.md": {
+   "by": "human:StephenAbbott",
+   "at": "2026-12-16T00:00:00Z",
+   "note": "Reviewed on the OKF concept reviews board"
+  },
+  "sources/mca_india.md": {
+   "by": "human:StephenAbbott",
+   "at": "2026-12-16T00:00:00Z",
+   "note": "Reviewed on the OKF concept reviews board"
+  },
+  "sources/meip.md": {
+   "by": "human:StephenAbbott",
+   "at": "2026-12-16T00:00:00Z",
+   "note": "Reviewed on the OKF concept reviews board"
+  },
+  "sources/mtender_moldova.md": {
+   "by": "human:StephenAbbott",
+   "at": "2026-12-16T00:00:00Z",
+   "note": "Reviewed on the OKF concept reviews board"
+  },
+  "sources/nrgi_noc.md": {
+   "by": "human:StephenAbbott",
+   "at": "2026-12-16T00:00:00Z",
+   "note": "Reviewed on the OKF concept reviews board"
+  },
+  "sources/nta_japan.md": {
+   "by": "human:StephenAbbott",
+   "at": "2026-12-16T00:00:00Z",
+   "note": "Reviewed on the OKF concept reviews board"
+  },
+  "sources/ny_dos.md": {
+   "by": "human:StephenAbbott",
+   "at": "2026-12-16T00:00:00Z",
+   "note": "Reviewed on the OKF concept reviews board"
+  },
+  "sources/nz_companies.md": {
+   "by": "human:StephenAbbott",
+   "at": "2026-12-16T00:00:00Z",
+   "note": "Reviewed on the OKF concept reviews board"
+  },
+  "sources/oece_rnp.md": {
+   "by": "human:StephenAbbott",
+   "at": "2026-12-16T00:00:00Z",
+   "note": "Reviewed on the OKF concept reviews board"
+  },
+  "sources/onrc_romania.md": {
+   "by": "human:StephenAbbott",
+   "at": "2026-12-16T00:00:00Z",
+   "note": "Reviewed on the OKF concept reviews board"
+  },
+  "sources/openaleph.md": {
+   "by": "human:StephenAbbott",
+   "at": "2026-12-16T00:00:00Z",
+   "note": "Reviewed on the OKF concept reviews board"
+  },
+  "sources/opencorporates.md": {
+   "by": "human:StephenAbbott",
+   "at": "2026-12-16T00:00:00Z",
+   "note": "Reviewed on the OKF concept reviews board"
+  },
+  "sources/opensanctions.md": {
+   "by": "human:StephenAbbott",
+   "at": "2026-12-16T00:00:00Z",
+   "note": "Reviewed on the OKF concept reviews board"
+  },
+  "sources/pa_dos.md": {
+   "by": "human:StephenAbbott",
+   "at": "2026-12-16T00:00:00Z",
+   "note": "Reviewed on the OKF concept reviews board"
+  },
+  "sources/prh.md": {
+   "by": "human:StephenAbbott",
+   "at": "2026-12-16T00:00:00Z",
+   "note": "Reviewed on the OKF concept reviews board"
+  },
+  "sources/prozorro_ukraine.md": {
+   "by": "human:StephenAbbott",
+   "at": "2026-12-16T00:00:00Z",
+   "note": "Reviewed on the OKF concept reviews board"
+  },
+  "sources/registro_sociedades_argentina.md": {
+   "by": "human:StephenAbbott",
+   "at": "2026-12-16T00:00:00Z",
+   "note": "Reviewed on the OKF concept reviews board"
+  },
+  "sources/req_quebec.md": {
+   "by": "human:StephenAbbott",
+   "at": "2026-12-16T00:00:00Z",
+   "note": "Reviewed on the OKF concept reviews board"
+  },
+  "sources/rpo_slovakia.md": {
+   "by": "human:StephenAbbott",
+   "at": "2026-12-16T00:00:00Z",
+   "note": "Reviewed on the OKF concept reviews board"
+  },
+  "sources/rpvs_slovakia.md": {
+   "by": "human:StephenAbbott",
+   "at": "2026-12-16T00:00:00Z",
+   "note": "Reviewed on the OKF concept reviews board"
+  },
+  "sources/rues_colombia.md": {
+   "by": "human:StephenAbbott",
+   "at": "2026-12-16T00:00:00Z",
+   "note": "Reviewed on the OKF concept reviews board"
+  },
+  "sources/ruz_slovakia.md": {
+   "by": "human:StephenAbbott",
+   "at": "2026-12-16T00:00:00Z",
+   "note": "Reviewed on the OKF concept reviews board"
+  },
+  "sources/seao_quebec.md": {
+   "by": "human:StephenAbbott",
+   "at": "2026-12-16T00:00:00Z",
+   "note": "Reviewed on the OKF concept reviews board"
+  },
+  "sources/sec_edgar.md": {
+   "by": "human:StephenAbbott",
+   "at": "2026-12-16T00:00:00Z",
+   "note": "Reviewed on the OKF concept reviews board"
+  },
+  "sources/si_prs.md": {
+   "by": "human:StephenAbbott",
+   "at": "2026-12-16T00:00:00Z",
+   "note": "Reviewed on the OKF concept reviews board"
+  },
+  "sources/sii_chile.md": {
+   "by": "human:StephenAbbott",
+   "at": "2026-12-16T00:00:00Z",
+   "note": "Reviewed on the OKF concept reviews board"
+  },
+  "sources/sirene.md": {
+   "by": "human:StephenAbbott",
+   "at": "2026-12-16T00:00:00Z",
+   "note": "Reviewed on the OKF concept reviews board"
+  },
+  "sources/sudreg_croatia.md": {
+   "by": "human:StephenAbbott",
+   "at": "2026-12-16T00:00:00Z",
+   "note": "Reviewed on the OKF concept reviews board"
+  },
+  "sources/sunbiz_florida.md": {
+   "by": "human:StephenAbbott",
+   "at": "2026-12-16T00:00:00Z",
+   "note": "Reviewed on the OKF concept reviews board"
+  },
+  "sources/ted_eu.md": {
+   "by": "human:StephenAbbott",
+   "at": "2026-12-16T00:00:00Z",
+   "note": "Reviewed on the OKF concept reviews board"
+  },
+  "sources/ur_latvia.md": {
+   "by": "human:StephenAbbott",
+   "at": "2026-12-16T00:00:00Z",
+   "note": "Reviewed on the OKF concept reviews board"
+  },
+  "sources/wikidata.md": {
+   "by": "human:StephenAbbott",
+   "at": "2026-12-16T00:00:00Z",
+   "note": "Reviewed on the OKF concept reviews board"
+  },
+  "sources/wikirate.md": {
+   "by": "human:StephenAbbott",
+   "at": "2026-12-16T00:00:00Z",
+   "note": "Reviewed on the OKF concept reviews board"
+  },
+  "sources/zefix.md": {
+   "by": "human:StephenAbbott",
+   "at": "2026-12-16T00:00:00Z",
+   "note": "Reviewed on the OKF concept reviews board"
+  },
+  "standards/bods.md": {
+   "by": "human:StephenAbbott",
+   "at": "2026-12-16T00:00:00Z",
+   "note": "Reviewed on the OKF concept reviews board"
+  },
+  "standards/lei-anchoring.md": {
+   "by": "human:StephenAbbott",
+   "at": "2026-12-16T00:00:00Z",
+   "note": "Reviewed on the OKF concept reviews board"
+  }
+ }
 }

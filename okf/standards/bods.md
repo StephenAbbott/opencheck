@@ -8,6 +8,10 @@ status: stable
 generated:
   by: human:StephenAbbott
   at: 2026-06-14T00:00:00Z
+verified:
+- by: human:StephenAbbott
+  at: 2026-12-16T00:00:00Z
+stale_after: 2027-12-16T00:00:00Z
 sources:
 - id: bods-standard
   resource: https://standard.openownership.org/en/0.4.0/

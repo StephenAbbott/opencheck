@@ -8,6 +8,10 @@ status: draft
 generated:
   by: process:generate_okf
   at: 2026-10-09T18:40:36Z
+verified:
+- by: human:StephenAbbott
+  at: 2026-12-16T00:00:00Z
+stale_after: 2027-12-16T00:00:00Z
 sources:
 - id: register
   resource: https://bods-data.openownership.org/source/gleif_version_0_4/
