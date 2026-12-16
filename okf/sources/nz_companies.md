@@ -1,6 +1,6 @@
 ---
 type: Data Source
-title: New Zealand Companies Register (NZBN)
+title: New Zealand Companies Register and New Zealand Business Number (NZBN)
 description: 'New Zealand company data from the NZBN API (Companies Office / MBIE): entity details, directors, shareholders with share allocations, and the ultimate holding company.'
 resource: https://companies-register.companiesoffice.govt.nz/
 tags: [cdd, national-register, CC-BY-4.0, commercial-yes]

@@ -1,6 +1,6 @@
 ---
 type: Data Source
-title: Nigeria CAC — Persons with Significant Control register
+title: Nigeria CAC — Corporate Affairs Commission, Persons with Significant Control register
 description: 'Beneficial ownership (Persons with Significant Control) from Nigeria''s Corporate Affairs Commission public register — Africa''s first public beneficial ownership register. Curated example set: 30 LEI-anchored Nigerian companies harvested from the CAC''s public register, with each filing''s status, and mapped to BODS v0.4. Not a live feed — the CAC''s official API is restricted to Nigerian government agencies.'
 resource: https://bor.cac.gov.ng
 tags: [cdd, national-register, Public register (bor.cac.gov.ng), commercial-conditional]

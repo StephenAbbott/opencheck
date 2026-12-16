@@ -1,6 +1,6 @@
 ---
 type: Data Source
-title: Colombia RUES — chambers of commerce (Confecámaras)
+title: Colombia RUES — Registro Único Empresarial y Social, chambers of commerce (Confecámaras)
 description: 'Colombian company records from the Registro Único Empresarial y Social (RUES), the joined mercantile registers of Colombia''s chambers of commerce, looked up by NIT: name, legal form, status, registration and renewal dates, the chamber and matrícula, and the legal representative named on the record.'
 resource: https://www.datos.gov.co/Comercio-Industria-y-Turismo/Personas-Naturales-Personas-Jur-dicas-y-Entidades-/c82u-588k
 tags: [cdd, national-register, CC-BY-SA-4.0, commercial-yes]

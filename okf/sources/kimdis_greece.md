@@ -1,6 +1,6 @@
 ---
 type: Data Source
-title: ΚΗΜΔΗΣ — Greek public contracts
+title: ΚΗΜΔΗΣ — Central Electronic Registry of Public Contracts (Greece)
 description: 'Public contracts Greek contracting authorities post to ΚΗΜΔΗΣ, the Central Electronic Registry of Public Contracts, read live from its Open Data API (from 2017). For a supplier: its latest and largest contracts with authority, value, period, procedure and a link to each contract document, plus totals. Matched on the tax number (ΑΦΜ) the company''s ΓΕΜΗ record publishes. Contracts won, not ownership.'
 resource: https://cerpp.eprocurement.gov.gr/khmdhs-opendata/help
 tags: [cdd, aggregator, CC-BY-4.0, commercial-yes]

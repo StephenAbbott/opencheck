@@ -1,6 +1,6 @@
 ---
 type: Data Source
-title: Open DART — Korean disclosure filings (FSS)
+title: Open DART — Data Analysis, Retrieval and Transfer System, Korean disclosure filings (Financial Supervisory Service)
 description: 'South Korea''s DART disclosure system, run by the Financial Supervisory Service, read through the Open DART API: a filer''s profile and registration numbers, the largest shareholder and its related persons and the executives from its latest periodic report, and its 5% holding reports. Covers listed companies and other disclosure filers only. Korea has no public beneficial ownership register.'
 resource: https://opendart.fss.or.kr/
 tags: [cdd, national-register, KR-Public-Data, commercial-yes]

@@ -110,3 +110,11 @@ on the Notion ticket "Update OKF bundles to v0.2".
   bundle on GitHub.
 
 ---
+
+- **A concept's title can be longer than the source's name** (Stephen, 16 Dec
+  2026). `OKF_TITLES` in `generate_okf.py` gives the bundle its own title where
+  `SourceInfo.name` leaves an acronym unexplained ("GLEIF" becomes "GLEIF —
+  Global Legal Entity Identifier Foundation"). The site keeps the short name;
+  never lengthen `SourceInfo.name` for the bundle's sake. Pattern: "ACRONYM —
+  full name (country)". Leave a source out rather than guess an expansion. A
+  new source whose name is an unexplained acronym gets an entry.

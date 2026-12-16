@@ -1,6 +1,6 @@
 ---
 type: Data Source
-title: Open Ownership UK PSC (BODS bulk)
+title: Open Ownership — UK Persons with Significant Control as Beneficial Ownership Data Standard (BODS) bulk files
 description: UK Persons with Significant Control data processed into BODS v0.4 by Open Ownership. Covers millions of entities and PSC individuals with ownership and control interests.
 resource: https://bods-data.openownership.org/source/uk_version_0_4/
 tags: [not-queried, OGL-UK-3.0, commercial-yes]

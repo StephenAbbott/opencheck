@@ -1,6 +1,6 @@
 ---
 type: Data Source
-title: Sirene — INSEE register of legal units (France), with the RNA
+title: Sirene — INSEE (Institut national de la statistique et des études économiques) register of legal units (France), with the Répertoire National des Associations (RNA)
 description: 'INSEE''s Sirene register, read through API Sirene: every French legal unit with a SIREN — companies, but also associations, foundations and public bodies, which the Registre National des Entreprises does not hold. Name, legal category, status, creation date and head-office address; for an association, its record in the Répertoire national des associations (title, purpose, declaration and dissolution dates). Sirene publishes no officers, shareholders or beneficial owners.'
 resource: https://www.sirene.fr/
 tags: [cdd, national-register, Licence Ouverte / Open Licence 2.0, commercial-yes]

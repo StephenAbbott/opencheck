@@ -1,6 +1,6 @@
 ---
 type: Data Source
-title: CAIS EOP — Bulgarian public contracts
+title: CAIS EOP — Centralised Automated Information System for Electronic Public Procurement (Bulgaria)
 description: 'Public contracts published by the Bulgarian Public Procurement Agency from CAIS EOP, the national e-procurement system every contracting authority uses, rebuilt weekly from the agency''s open data (JSON since 2020, OCDS since 2026). For a company, by its ЕИК: its latest and largest contracts with buyer, value, procedure and signing date, plus totals since 2020. Contracts won, not ownership.'
 resource: https://app.eop.bg/today/reporting/open-data
 tags: [cdd, aggregator, CC0-1.0, commercial-yes]

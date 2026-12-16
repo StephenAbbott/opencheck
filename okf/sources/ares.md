@@ -1,6 +1,6 @@
 ---
 type: Data Source
-title: ARES (Czechia)
+title: ARES — Administrative Register of Economic Subjects (Czechia)
 description: Czech ARES business register (Administrativní registr ekonomických subjektů), aggregating data from the commercial register (Obchodní rejstřík), trade licence register, and other sub-registers.  Published by the Ministry of Finance under CC BY 4.0.
 resource: https://ares.gov.cz/
 tags: [cdd, national-register, CC-BY-4.0, commercial-yes]

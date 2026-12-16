@@ -1,6 +1,6 @@
 ---
 type: Data Source
-title: SEAO — Québec public contracts
+title: SEAO — Système électronique d'appel d'offres, Québec public contracts
 description: 'Contracts awarded by Québec public bodies — government departments and agencies, the education and health networks and municipalities — as published on the Système électronique d''appel d''offres (SEAO), from the Open Contracting Partnership''s Data Registry copy, rebuilt monthly. For a company (by its NEQ): its latest and largest awards with buyer, published value, procurement method and a link to the SEAO notice, plus totals since 2004. Awards won, not ownership. Sole proprietorships are left out.'
 resource: https://www.donneesquebec.ca/recherche/dataset/systeme-electronique-dappel-doffres-seao
 tags: [cdd, aggregator, CC-BY-4.0, commercial-yes]

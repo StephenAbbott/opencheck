@@ -1,6 +1,6 @@
 ---
 type: Data Source
-title: Open Ownership GLEIF (BODS bulk)
+title: Open Ownership — GLEIF data as Beneficial Ownership Data Standard (BODS) bulk files
 description: GLEIF LEI data processed into BODS v0.4 by Open Ownership. Covers 4 M+ legal entities with LEI, registered name, jurisdiction, addresses, and direct/ultimate parent links.
 resource: https://bods-data.openownership.org/source/gleif_version_0_4/
 tags: [not-queried, CC-BY-4.0, commercial-yes]

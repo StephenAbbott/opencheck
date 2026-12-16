@@ -3,6 +3,7 @@
 ## 2026-12-16
 * **Update**: Moved the bundle to OKF v0.2. Every concept now carries `generated` (who wrote it and when it last changed), `status` and a `sources` list in place of `timestamp` and a `# Citations` section; the generated [source](/sources/) and [licensing](/licensing/matrix.md) concepts attribute each claim to a source with a footnote. `verified` is written only from two records: a person's review, and the weekly source-health sweep, which makes a source the latest sweep did not fail read as machine-confirmed. No concept has a recorded review yet.
 * **Review**: All 105 concepts were reviewed by human:StephenAbbott on 2026-12-16 and now read as human-reviewed. Each review lapses after 12 months (`stale_after`).
+* **Update**: Concept titles that left an acronym unexplained now spell it out (for example "GLEIF — Global Legal Entity Identifier Foundation"). The names shown on opencheck.world are unchanged.
 * **Creation**: Added concepts for the three adapters a check does not query ([Open Ownership GLEIF](/sources/bods_gleif.md), [Open Ownership UK PSC](/sources/bods_uk_psc.md), [BrightQuery](/sources/brightquery.md)), marked draft or deprecated.
 * **Tooling**: `generate_okf.py --check` now parses the YAML and checks the v0.2 fields; `opencheck/okf.py` is the one reader shared by the generator, the viewer and the tests.
 

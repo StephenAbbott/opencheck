@@ -1,6 +1,6 @@
 ---
 type: Data Source
-title: GLEIF
+title: GLEIF — Global Legal Entity Identifier Foundation
 description: Legal entity information from the Global Legal Entity Identifier Foundation.
 resource: https://search.gleif.org/#/search/
 tags: [cdd, aggregator, CC0-1.0, commercial-yes]

@@ -356,3 +356,25 @@ def test_a_missing_or_broken_block_is_named() -> None:
         okf.parse_concept("---\ntype: T\n\nnever closed\n")
     with pytest.raises(okf.FrontmatterError):
         okf.parse_concept("---\n- a list\n---\n")
+
+
+def test_bundle_titles_name_known_sources_and_reach_the_concept():
+    """A longer bundle title is for a real source, and the concept carries it."""
+    from opencheck.sources import REGISTRY
+
+    known = set(REGISTRY) | set(generate_okf.UNREGISTERED)
+    assert set(generate_okf.OKF_TITLES) <= known
+    for source_id, title in generate_okf.OKF_TITLES.items():
+        meta, _ = okf.parse_concept(
+            (generate_okf.OKF_ROOT / "sources" / f"{source_id}.md").read_text(encoding="utf-8")
+        )
+        assert meta["title"] == title
+
+
+def test_bundle_title_leaves_the_site_name_alone():
+    """The site keeps SourceInfo.name: GLEIF stays GLEIF on a result card."""
+    from opencheck.sources import REGISTRY
+
+    assert REGISTRY["gleif"].info.name == "GLEIF"
+    assert generate_okf.okf_title("gleif", "GLEIF").startswith("GLEIF — ")
+    assert generate_okf.okf_title("wikidata", "Wikidata") == "Wikidata"

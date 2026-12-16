@@ -299,6 +299,59 @@ def hand_written_concepts() -> list[Path]:
     ]
 
 
+# Bundle titles (Stephen, 16 Dec 2026). A concept's title is the source's name
+# as the site shows it, except where that name leaves an acronym unexplained:
+# an importer may index the title alone, so the bundle spells it out. This
+# changes nothing on the site, which keeps ``SourceInfo.name``. Pattern:
+# "ACRONYM — full name (country)". Leave a source out rather than guess an
+# expansion. ``tests/test_okf.py`` fails a key that is not a known source.
+
+OKF_TITLES: dict[str, str] = {
+    "abr_australia": "Australian Business Register (Australian Business Number Lookup)",
+    "ares": "ARES — Administrative Register of Economic Subjects (Czechia)",
+    "asic_companies": "ASIC — Australian Securities and Investments Commission company register",
+    "asp_moldova": "ASP — Public Services Agency, State Register of Legal Entities (Moldova)",
+    "bg_ppa": "CAIS EOP — Centralised Automated Information System for Electronic Public Procurement (Bulgaria)",
+    "bods_gleif": "Open Ownership — GLEIF data as Beneficial Ownership Data Standard (BODS) bulk files",
+    "bods_uk_psc": "Open Ownership — UK Persons with Significant Control as Beneficial Ownership Data Standard (BODS) bulk files",
+    "cac_nigeria": "Nigeria CAC — Corporate Affairs Commission, Persons with Significant Control register",
+    "cnpj_brazil": "Receita Federal — Cadastro Nacional da Pessoa Jurídica (CNPJ), Brazil",
+    "corporations_canada": "Corporations Canada — federal register (Innovation, Science and Economic Development Canada)",
+    "cvr_denmark": "CVR — Det Centrale Virksomhedsregister (Danish Central Business Register)",
+    "cyprus_drcor": "Cyprus DRCOR — Department of Registrar of Companies and Intellectual Property",
+    "dart_korea": "Open DART — Data Analysis, Retrieval and Transfer System, Korean disclosure filings (Financial Supervisory Service)",
+    "dgcp_dominican": "DGCP — Dirección General de Contrataciones Públicas (Dominican Republic public procurement)",
+    "eiti_assessment": "EITI Company Assessment (Extractive Industries Transparency Initiative)",
+    "eiti_bo": "EITI countries — national beneficial ownership registers (Extractive Industries Transparency Initiative)",
+    "eiti_soe": "EITI State-Owned Enterprises Database (Extractive Industries Transparency Initiative)",
+    "eiti_zambia": "Zambia EITI data portal (Extractive Industries Transparency Initiative)",
+    "estma": "ESTMA — Extractive Sector Transparency Measures Act payments to governments (Canada)",
+    "gcis_taiwan": "Taiwan company register (Ministry of Economic Affairs, GCIS open data)",
+    "gleif": "GLEIF — Global Legal Entity Identifier Foundation",
+    "hatvp_lobbying": "HATVP — Haute Autorité pour la transparence de la vie publique, register of interest representatives (France)",
+    "inpi": "INPI — Institut national de la propriété industrielle, Registre National des Entreprises (France)",
+    "kimdis_greece": "ΚΗΜΔΗΣ — Central Electronic Registry of Public Contracts (Greece)",
+    "nrgi_noc": "Natural Resource Governance Institute (NRGI) National Oil Company Database",
+    "nz_companies": "New Zealand Companies Register and New Zealand Business Number (NZBN)",
+    "oece_rnp": "OECE — Organismo Especializado para las Contrataciones Públicas Eficientes, Registro Nacional de Proveedores (Peru)",
+    "registro_sociedades_argentina": "Argentina — Registro Nacional de Sociedades and Inspección General de Justicia (IGJ)",
+    "rpo_slovakia": "RPO — Register of Legal Entities, Entrepreneurs and Public Authorities (Slovakia)",
+    "rpvs_slovakia": "RPVS — Register of Public Sector Partners (Slovakia)",
+    "rues_colombia": "Colombia RUES — Registro Único Empresarial y Social, chambers of commerce (Confecámaras)",
+    "ruz_slovakia": "RÚZ — Register of Financial Statements (Slovakia)",
+    "seao_quebec": "SEAO — Système électronique d'appel d'offres, Québec public contracts",
+    "sec_edgar": "SEC EDGAR — US Securities and Exchange Commission filings (Schedule 13D/13G)",
+    "si_prs": "AJPES — Agency for Public Legal Records and Related Services, Slovenian Business Register (PRS)",
+    "sii_chile": "SII — Servicio de Impuestos Internos company lists and Registro de Empresas y Sociedades (Chile)",
+    "sirene": "Sirene — INSEE (Institut national de la statistique et des études économiques) register of legal units (France), with the Répertoire National des Associations (RNA)",
+}
+
+
+def okf_title(source_id: str, name: str) -> str:
+    """The concept's title: the longer bundle title where one is set."""
+    return OKF_TITLES.get(source_id, name)
+
+
 # --- sources a lookup does not reach ---------------------------------------------
 #
 # An adapter module that is deliberately not in the registry (the same list as
@@ -388,7 +441,7 @@ def _unregistered_concept(source_id: str) -> str:
     ]
     fields = {
         "type": "Data Source",
-        "title": facts["name"],
+        "title": okf_title(source_id, facts["name"]),
         "description": facts["description"],
         "resource": facts["homepage"],
         "tags": ["not-queried", facts["license"], f"commercial-{terms.commercial_use}"],
@@ -472,7 +525,7 @@ def _source_concept(adapter) -> str:
 
     fields = {
         "type": "Data Source",
-        "title": info.name,
+        "title": okf_title(info.id, info.name),
         "description": info.description or f"{info.name} data source.",
         "resource": info.homepage,
         "tags": tags,
@@ -533,7 +586,7 @@ def _sources_index() -> str:
     nat, agg, esg = [], [], []
     for sid in sorted(REGISTRY):
         info = REGISTRY[sid].info
-        line = f"* [{info.name}](/sources/{sid}.md) - {info.description or info.name}"
+        line = f"* [{okf_title(sid, info.name)}](/sources/{sid}.md) - {info.description or info.name}"
         if info.category == "esg":
             esg.append(line)
         elif info.is_national_register:
@@ -549,7 +602,7 @@ def _sources_index() -> str:
         + "\n".join(esg)
         + "\n\n# Not queried by a check\n\n"
         + "\n".join(
-            f"* [{facts['name']}](/sources/{sid}.md) - {facts['status'].capitalize()}: "
+            f"* [{okf_title(sid, facts['name'])}](/sources/{sid}.md) - {facts['status'].capitalize()}: "
             f"{facts['description']}"
             for sid, facts in ((sid, _unregistered_facts(sid)) for sid in sorted(UNREGISTERED))
         )

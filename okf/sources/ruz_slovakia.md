@@ -1,6 +1,6 @@
 ---
 type: Data Source
-title: RÚZ Slovakia
+title: RÚZ — Register of Financial Statements (Slovakia)
 description: 'Slovak Register of Financial Statements (Register účtovných závierok), published by the Ministry of Finance of the Slovak Republic: which financial statements and annual reports a company filed, with links to the filed documents.'
 resource: https://www.registeruz.sk/
 tags: [cdd, national-register, CC0-1.0, commercial-yes]

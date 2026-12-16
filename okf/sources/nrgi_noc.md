@@ -1,6 +1,6 @@
 ---
 type: Data Source
-title: NRGI National Oil Company Database
+title: Natural Resource Governance Institute (NRGI) National Oil Company Database
 description: 'Comparable figures for 71 national oil companies, 2011–2025, from the Natural Resource Governance Institute: revenue, net income, assets, production, reserves, employees, transfers to government (royalties, income tax, dividends, bonuses, profit petroleum) and whether the reports were audited. The database names companies by a short name and carries no LEI; OpenCheck links 40 of them to LEIs through a hand-reviewed crosswalk. It publishes no ownership, and OpenCheck reads none into it. Edition: December 2025.'
 resource: https://www.nationaloilcompanydata.org/
 tags: [esg, aggregator, CC-BY-SA-4.0, commercial-yes]

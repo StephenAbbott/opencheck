@@ -1,6 +1,6 @@
 ---
 type: Data Source
-title: Receita Federal — CNPJ register (Brazil)
+title: Receita Federal — Cadastro Nacional da Pessoa Jurídica (CNPJ), Brazil
 description: Brazilian company data from the Receita Federal CNPJ register (open data), including the QSA — partners and administrators. Served key-lessly via OpenCNPJ with a BrasilAPI fallback.
 resource: https://www.gov.br/receitafederal/
 tags: [cdd, national-register, BR-Open-Data, commercial-conditional]
