@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 766** — The identity verification overdue context signal now names each current officer or person with significant control it concerns, and can never read a closed relationship.
+**Latest: Phase 767** — All 105 concepts in the OKF bundle carry a recorded review by a person, so an importer reads them as human-reviewed.
 
 → [Full development history](docs/status.md)
 
