@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 759** — The knowability table now records the trust registers of Kenya, the Netherlands, the United Kingdom, Ireland, Luxembourg, Cyprus and Namibia, with who keeps each one and who may see it.
+**Latest: Phase 760** — The Netherlands now shows its legitimate-interest decree (in force 10 December 2026, KVK's application route not yet open), with updated pending changes for Bulgaria, Czechia and Lithuania.
 
 → [Full development history](docs/status.md)
 
