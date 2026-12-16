@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 761** — The /analyse page lists Kineviz.gl as a tested way to draw OpenCheck's CSV tables as a graph, with the mapping in the docs.
+**Latest: Phase 762** — The knowability table now records Jordan's new beneficial ownership register, BORITS, kept by the Companies Control Department and open to authorities and banks.
 
 → [Full development history](docs/status.md)
 
