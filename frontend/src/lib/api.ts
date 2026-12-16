@@ -1706,6 +1706,8 @@ export interface DispositionRecord {
   run_id: string;
   prompt_version: string;
   model: string;
+  /** The name the analyst typed into the summary panel. Self-declared, not
+   * verified (OpenCheck has no accounts); null when none was given. */
   reviewer: string | null;
   dispositions: ClaimDisposition[];
   /** The analyst has read the summary as a whole. Never derived from the
@@ -1724,7 +1726,7 @@ export async function putDispositions(
   lei: string,
   runId: string,
   dispositions: { claim_id: string; status: DispositionStatus; comment: string | null }[],
-  meta: { prompt_version?: string; model?: string; reviewed?: boolean } = {},
+  meta: { prompt_version?: string; model?: string; reviewed?: boolean; reviewer?: string | null } = {},
 ): Promise<DispositionRecord> {
   const r = await fetch(`${BASE_URL}/narrative/dispositions`, {
     method: "PUT",
@@ -1739,6 +1741,9 @@ export async function putDispositions(
       // leaving it out on a withdrawal would make "reviewed" impossible to
       // clear.
       reviewed: meta.reviewed ?? false,
+      // The name the analyst typed — self-declared, not verified. Always
+      // sent, for the same whole-sheet reason as `reviewed`.
+      reviewer: meta.reviewer ?? null,
     }),
   });
   if (!r.ok) {

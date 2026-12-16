@@ -18,7 +18,7 @@
  * controls are hidden until the user regenerates live.
  */
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { trackEvent } from "../../lib/analytics";
 import {
   citeGroupDescription,
@@ -42,6 +42,35 @@ import {
 import { CONFIDENCE_GLYPH, CONFIDENCE_LABEL } from "../ui/Chip";
 import { Button, Chip, SectionHeading } from "../ui";
 import { scrollBehavior } from "../../lib/motion";
+
+/** Where this browser remembers the analyst's name between summaries. */
+const REVIEWER_STORAGE_KEY = "oc:reviewer-name";
+/** Mirrors `MAX_REVIEWER_LENGTH` in backend/opencheck/dispositions.py. */
+const MAX_REVIEWER_LENGTH = 120;
+
+function storedReviewer(): string {
+  try {
+    return window.localStorage.getItem(REVIEWER_STORAGE_KEY) ?? "";
+  } catch {
+    return "";
+  }
+}
+
+function rememberReviewer(name: string): void {
+  try {
+    const tidy = name.trim();
+    if (tidy) window.localStorage.setItem(REVIEWER_STORAGE_KEY, tidy);
+    else window.localStorage.removeItem(REVIEWER_STORAGE_KEY);
+  } catch {
+    /* private mode or storage refused: the name still goes with this sheet */
+  }
+}
+
+/** The name as it is sent and exported: one line, single spaces, or null. */
+function tidyReviewer(name: string): string | null {
+  const tidy = name.split(/\s+/).filter(Boolean).join(" ");
+  return tidy ? tidy : null;
+}
 
 const CONF_BADGE: Record<string, string> = {
   high: "bg-emerald-50 text-emerald-700 border-emerald-200",
@@ -309,6 +338,13 @@ export function NarrativePanel({
   // claim in it, so it is stored and rendered separately from the per-claim
   // dispositions and never derived from them.
   const [reviewed, setReviewed] = useState(false);
+  // Who is reviewing: the name the analyst typed. Self-declared — there are
+  // no accounts — so it is labelled that way wherever it is shown. Kept in
+  // this browser between summaries so it is typed once, but it only reaches
+  // the server with a decision (a disposition or "Mark as reviewed").
+  const [reviewer, setReviewer] = useState("");
+  const reviewerId = useId();
+  const reviewerHintId = useId();
   const dirtyRef = useRef(false);
   // The stored sheet has been fetched (or confirmed absent). No save may run
   // before it is true: a whole-sheet overwrite racing its own hydration is how
@@ -340,6 +376,7 @@ export function NarrativePanel({
     setSaveState("idle");
     setEvidenceExpanded(false);
     setReviewed(Boolean(saved?.dispositions?.reviewed));
+    setReviewer(saved ? (saved.dispositions?.reviewer ?? "") : storedReviewer());
     dirtyRef.current = false;
     pendingRef.current = false;
     hydratedRef.current = false;
@@ -365,7 +402,12 @@ export function NarrativePanel({
           stored[d.claim_id] = { status: d.status, comment: d.comment ?? "" };
         }
         setDisp((local) => ({ ...stored, ...local }));
-        if (!dirtyRef.current) setReviewed(Boolean(record.reviewed));
+        if (!dirtyRef.current) {
+          setReviewed(Boolean(record.reviewed));
+          // The stored sheet names who reviewed it; show that rather than
+          // this browser's remembered name, which may be someone else's.
+          if (record.reviewer) setReviewer(record.reviewer);
+        }
       }
       // Set last, and on both branches: until it is true no save may run, or
       // the save would race the very sheet it is about to overwrite.
@@ -395,7 +437,7 @@ export function NarrativePanel({
             status: d.status,
             comment: d.comment.trim() ? d.comment.trim() : null,
           })),
-          { prompt_version: promptVersion, model, reviewed },
+          { prompt_version: promptVersion, model, reviewed, reviewer: tidyReviewer(reviewer) },
         );
         setSaveState("saved");
       } catch {
@@ -416,13 +458,25 @@ export function NarrativePanel({
       // an idempotent whole-sheet overwrite, so a duplicate is harmless.
       if (pendingRef.current) void save();
     };
-  }, [disp, reviewed, data, lei, saved]);
+  }, [disp, reviewed, reviewer, data, lei, saved]);
 
   // Set on every analyst edit and cleared once a save completes, so the
   // unmount flush above can tell "nothing to write" from "a write is due".
   useEffect(() => {
     if (saveState === "saved") pendingRef.current = false;
   }, [saveState]);
+
+  function changeReviewer(name: string) {
+    setReviewer(name);
+    rememberReviewer(name);
+    // A name alone is not a decision, so it does not write a sheet; it goes
+    // with the first disposition or review. Once there is a sheet, a changed
+    // name is saved like any other edit.
+    if (Object.keys(disp).length > 0 || reviewed) {
+      dirtyRef.current = true;
+      pendingRef.current = true;
+    }
+  }
 
   function toggleReviewed() {
     dirtyRef.current = true;
@@ -471,7 +525,7 @@ export function NarrativePanel({
       run_id: data.run_id,
       prompt_version: data.prompt_version,
       model: data.model,
-      reviewer: null,
+      reviewer: tidyReviewer(reviewer),
       reviewed,
       dispositions: entries.map(([claimId, d]) => ({
         claim_id: claimId,
@@ -517,7 +571,7 @@ export function NarrativePanel({
     onExportPayload?.({ narrative: data, dispositions: record });
     // `record` is rebuilt every render, so depend on what it is derived from.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [data, disp, reviewed, onExportPayload]);
+  }, [data, disp, reviewed, reviewer, onExportPayload]);
 
   const decidedCount = data ? data.claims.filter((c) => disp[c.id]).length : 0;
   // Long evidence lists start collapsed to a preview — except while sign-off
@@ -629,6 +683,34 @@ export function NarrativePanel({
             {saved && (
               <span className={reviewed ? "text-oo-ok-text font-medium" : "text-oo-muted"}>
                 {reviewed ? "Marked as reviewed when saved" : "Not marked as reviewed when saved"}
+              </span>
+            )}
+            {saved && tidyReviewer(reviewer) && (
+              <span className="text-oo-muted">
+                Reviewer: {tidyReviewer(reviewer)} (self-declared)
+              </span>
+            )}
+            {canSignOff && (
+              <span className="inline-flex items-center gap-1.5">
+                <label htmlFor={reviewerId} className="text-oo-muted">
+                  Reviewer
+                </label>
+                <input
+                  id={reviewerId}
+                  type="text"
+                  value={reviewer}
+                  onChange={(e) => changeReviewer(e.target.value)}
+                  maxLength={MAX_REVIEWER_LENGTH}
+                  autoComplete="name"
+                  placeholder="Your name (optional)"
+                  aria-describedby={reviewerHintId}
+                  className="w-44 rounded-oo border border-oo-rule px-2 py-1 text-oo-small text-oo-ink placeholder:text-oo-muted focus:border-oo-blue focus:outline-none focus:ring-1 focus:ring-oo-blue/30"
+                />
+                {/* Said beside the box, not in a tooltip: the name leaves this
+                    page in every saved report and export. */}
+                <span id={reviewerHintId} className="text-oo-muted">
+                  Shown in saved reports and exports. Not verified.
+                </span>
               </span>
             )}
             {canSignOff && (
