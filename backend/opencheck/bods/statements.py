@@ -438,6 +438,7 @@ def _publication_details_block(publication_date: str | None = None) -> dict[str,
         # The instance's own name (Stephen, 10 Dec 2026): "OpenCheck" on the
         # reference instance, a provider's own name on its copy.
         "publisher": _instance.publisher(),
+        **_instance.software(),
     }
 
 
@@ -922,9 +923,23 @@ def _source_block(source_id: str, source_url: str | None) -> dict[str, Any]:
     # no claim at all. (Previously every statement asserted datetime.utcnow()
     # at mapping time, which was false for cached, snapshot, curated and stub
     # payloads alike.)
-    retrieved_at = _provenance.current_mapping_provenance().retrieved_at_iso()
+    provenance = _provenance.current_mapping_provenance()
+    retrieved_at = provenance.retrieved_at_iso()
     if retrieved_at:
         block["retrievedAt"] = retrieved_at
+    # How OpenCheck read the source for this statement, and the source's own
+    # cut of the data, so both travel with the statement and not only in the
+    # lookup response's ``source_liveness`` (the PROV-O alignment ticket,
+    # 16 Dec 2026). Like ``retrievedAt`` they are claims, made only when
+    # something was observed: a statement mapped under the stub default says
+    # neither. The key is ``opencheckReadAs`` and not "liveness" because
+    # ``bods/liveness.py`` already uses that word for whether the *register*
+    # still treats an entity as existing.
+    if provenance.liveness != "stub":
+        block["opencheckReadAs"] = provenance.liveness
+    source_as_of = provenance.source_as_of_iso()
+    if source_as_of:
+        block["opencheckSourceAsOf"] = source_as_of
     if source_url:
         block["url"] = source_url
     return block

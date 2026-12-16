@@ -87,6 +87,60 @@ EXTENSIONS: tuple[dict[str, str], ...] = (
         "since": "Phase 267",
     },
     {
+        "key": "opencheckReadAs",
+        "where": "/source (statements OpenCheck maps, when a read was observed)",
+        "type": "string",
+        "description": (
+            "How OpenCheck read the source for this statement: `live` (fetched "
+            "at lookup time), `cached` (OpenCheck's own response cache), "
+            "`snapshot` (a bulk dataset built earlier) or `curated` (a fixture "
+            "in the repository). The same word the lookup response gives per "
+            "source in `source_liveness`, carried on the statement so an "
+            "export says it too. Left out when nothing was observed. Where a "
+            "source was read in several requests it is the least current of "
+            "them."
+        ),
+        "example": '"snapshot"',
+        "since": "the PROV-O alignment ticket (16 Dec 2026)",
+    },
+    {
+        "key": "opencheckSourceAsOf",
+        "where": "/source (statements OpenCheck maps from a dated bulk dataset)",
+        "type": "string (date-time)",
+        "description": (
+            "The source's own cut of the data the statement was mapped from: "
+            "a bulk extract's date, a register's monthly cut, a release date. "
+            "The source's clock, where `retrievedAt` is OpenCheck's: when the "
+            "register published the file, not when OpenCheck downloaded it. "
+            "Present only for a source that declares a cut."
+        ),
+        "example": '"2026-12-01T00:00:00Z"',
+        "since": "the PROV-O alignment ticket (16 Dec 2026)",
+    },
+    {
+        "key": "opencheckVersion",
+        "where": "/publicationDetails (every statement OpenCheck publishes)",
+        "type": "string",
+        "description": (
+            "The OpenCheck release that wrote the statement, as in "
+            "`CHANGELOG.md` and a saved report's `generator.version`."
+        ),
+        "example": '"2026.12.1"',
+        "since": "the PROV-O alignment ticket (16 Dec 2026)",
+    },
+    {
+        "key": "opencheckCommit",
+        "where": "/publicationDetails (where the host names the deployed commit)",
+        "type": "string",
+        "description": (
+            "The git commit of the deployed OpenCheck that wrote the "
+            "statement. Present on opencheck.world; left out where the host "
+            "does not name one."
+        ),
+        "example": '"e44d689c0f2a4f0e9a1b2c3d4e5f60718293a4b5"',
+        "since": "the PROV-O alignment ticket (16 Dec 2026)",
+    },
+    {
         "key": "opencheckOfficerPosition",
         "where": "/recordDetails/interests[] (relationship statements)",
         "type": "string",
@@ -343,7 +397,7 @@ _GQL_COMMON = {
     "publisher_name": "`publicationDetails.publisher.name` — \"OpenCheck\" for statements OpenCheck mapped, the OECD / Open Ownership for statements passed through verbatim.",
     "publication_date": "`publicationDetails.publicationDate` — when the statement was published.",
     "bods_version": "`publicationDetails.bodsVersion` — always `0.4`.",
-    "source_json": "The statement's `source` object as JSON: `type`, `description`, `url`, `retrievedAt` and `opencheckSourceId`.",
+    "source_json": "The statement's `source` object as JSON: `type`, `description`, `url`, `retrievedAt`, `assertedBy` and the `opencheck…` keys.",
     "annotations_json": "The statement's `annotations` array as JSON — see *Annotations*. Empty when none.",
     "identifiers_json": "Every `identifiers[]` entry as JSON (`scheme`, `id`, `schemeName`, `uri`).",
     "addresses_json": "Every `addresses[]` entry as JSON (`type`, `address`, `postCode`, `country`).",
@@ -590,25 +644,43 @@ def sample_bundle() -> list[dict[str, Any]]:
         make_relationship_statement,
         refresh_statement_id,
     )
+    from datetime import datetime, timezone
+
+    from . import provenance as _prov
     from .listing import apply_to_bods
 
-    holdco = make_entity_statement(
-        source_id="gleif",
-        local_id="DD-HOLDCO",
-        name="Example Holdings Limited",
-        jurisdiction=("United Kingdom", "GB"),
-        identifiers=[
-            {"scheme": "XI-LEI", "id": "52990000EXAMPLE00001", "schemeName": "LEI"},
-            {"scheme": "GB-COH", "id": "01234567", "schemeName": "Companies House"},
-        ],
-        founding_date="1998-03-12",
-        addresses=[
-            {**_addr("registered", "1 Example Street, London", "GB"), "postCode": "EC1A 1AA"},
-            _addr("business", "2 Trading Row, Leeds", "GB"),
-        ],
-        alternate_names=["Example Holdings PLC", "Example Group Holdings Limited"],
-        entity_details="Private limited company",
-        source_url="https://example.invalid/holdco",
+    # Read from a dated bulk file, so the source block carries the read kind
+    # and both clocks (``opencheckReadAs``, ``opencheckSourceAsOf``,
+    # ``retrievedAt``) as a snapshot source's statements do in production.
+    with _prov.mapping_provenance(
+        _prov.Provenance(
+            liveness="snapshot",
+            retrieved_at=datetime(2026, 12, 2, 4, 30, tzinfo=timezone.utc),
+            source_as_of=datetime(2026, 12, 1, tzinfo=timezone.utc),
+        )
+    ):
+        holdco = make_entity_statement(
+            source_id="gleif",
+            local_id="DD-HOLDCO",
+            name="Example Holdings Limited",
+            jurisdiction=("United Kingdom", "GB"),
+            identifiers=[
+                {"scheme": "XI-LEI", "id": "52990000EXAMPLE00001", "schemeName": "LEI"},
+                {"scheme": "GB-COH", "id": "01234567", "schemeName": "Companies House"},
+            ],
+            founding_date="1998-03-12",
+            addresses=[
+                {**_addr("registered", "1 Example Street, London", "GB"), "postCode": "EC1A 1AA"},
+                _addr("business", "2 Trading Row, Leeds", "GB"),
+            ],
+            alternate_names=["Example Holdings PLC", "Example Group Holdings Limited"],
+            entity_details="Private limited company",
+            source_url="https://example.invalid/holdco",
+        )
+    # The deployed commit comes from the host (``instance.software``); the
+    # sample names one so the key is exercised wherever this runs.
+    holdco["publicationDetails"].setdefault(
+        "opencheckCommit", "e44d689c0f2a4f0e9a1b2c3d4e5f60718293a4b5"
     )
     holdco["recordDetails"]["legalFormLabel"] = "Private Limited Company"
     holdco["recordDetails"]["legalFormCode"] = "H0PO"

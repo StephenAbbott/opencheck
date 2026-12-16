@@ -288,3 +288,34 @@ page `docs/dates.md` § "Relationships no source dates". Stephen's decisions:
 - **Integrated ownership keeps undated figures** with `undated_note` on the
   payload and `undated` per figure in MCP; a holder credited the company's own
   shares is never routed "through" the subsidiary holding them.
+
+## What a statement says about its own read, and what wrote it (the PROV-O alignment ticket, 16 Dec 2026)
+
+Three facts OpenCheck held that an export did not carry, found while mapping
+OpenCheck's provenance to W3C PROV-O and fixed before any PROV work
+(Stephen, 16 Dec 2026). Things that will be re-derived otherwise:
+
+- **`source.opencheckReadAs` and `source.opencheckSourceAsOf`** are written by
+  `_source_block` from the mapping provenance, on the rule `retrievedAt`
+  already follows: a claim only where something was observed, so a statement
+  mapped under the stub default has neither. They are the statement's copy of
+  `source_liveness` (worst read kind, oldest cut), not a per-request record.
+- **The key is `opencheckReadAs`, never "liveness".** `bods/liveness.py`
+  already uses that word for whether the *register* still treats an entity as
+  existing. Two meanings of one word on one statement would be read wrongly.
+- **`publicationDetails.opencheckVersion` / `opencheckCommit`** come from
+  `instance.software()`: the package version, and `RENDER_GIT_COMMIT` where
+  the host sets it. The same two facts as a saved report's `generator`, whose
+  hashed shape was left alone. Both blocks are outside the content digest, so
+  none of these keys moves a `statementId`
+  (`test_statement_provenance_fields.py` pins that).
+- **Another publisher's statements get none of it.** Open Ownership's and the
+  OECD's statements do not pass through the factories.
+- **`bods:assertedBy` was a published vocabulary term the RDF export never
+  wrote**, so a GEM claim repeated from OpenSanctions kept its attribution in
+  JSON and lost it in TriG (27 statements in one Shell export). `_add_source`
+  writes it now. The other new values have no vocabulary term and are
+  `oc:readAs`, `oc:sourceAsOf`, `oc:softwareVersion`, `oc:softwareCommit`.
+- **A new key means a new row in `data_dictionary.EXTENSIONS` and a statement
+  in `sample_bundle()` that carries it**: the sample's holding company is
+  built under a snapshot provenance for that reason.

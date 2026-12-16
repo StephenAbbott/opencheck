@@ -19,9 +19,11 @@ What this projection carries that no other OpenCheck export format can:
 
 Only the analytical *values* need private terms, in the ``oc:`` namespace:
 ``oc:sourceId``, ``oc:signalCode``, ``oc:confidence``, ``oc:evidenceStatement``,
-``oc:linkedStatement``, and one for a value BODS has no term for:
-``oc:legalFormCode`` (GLEIF's ISO 20275 ELF code). Everything else is the
-published vocabulary.
+``oc:linkedStatement``, and a few for values BODS has no term for:
+``oc:legalFormCode`` (GLEIF's ISO 20275 ELF code), ``oc:readAs`` and
+``oc:sourceAsOf`` on a source (how OpenCheck read it, and the source's own
+cut), ``oc:softwareVersion`` / ``oc:softwareCommit`` on a statement (the
+release that wrote it). Everything else is the published vocabulary.
 
 Deliberate mapping choices (see the spike ticket for the full rationale):
 
@@ -250,6 +252,29 @@ def _add_source(g, stmt_uri, stmt: dict[str, Any]) -> None:
         g.add((node, BODS.url, src_url))
     if src.get("retrievedAt"):
         g.add((node, BODS.retrievedAt, _date_lit(src["retrievedAt"])))
+    # ``source.assertedBy`` is a published vocabulary term (domain
+    # bods:Source, range bods:Agent) and was not written until the PROV-O
+    # alignment ticket: a GEM claim repeated from OpenSanctions lost its
+    # attribution to GEM in this format alone.
+    for asserter in src.get("assertedBy") or []:
+        if not isinstance(asserter, dict):
+            continue
+        name, uri = asserter.get("name"), _uri_or_none(asserter.get("uri"))
+        if not name and uri is None:
+            continue
+        agent = BNode()
+        g.add((node, BODS.assertedBy, agent))
+        g.add((agent, RDF.type, BODS.Agent))
+        if name:
+            g.add((agent, BODS.agentName, Literal(name)))
+        if uri is not None:
+            g.add((agent, BODS.uri, uri))
+    # How OpenCheck read the source, and the source's own cut: no vocabulary
+    # term for either, so they are private (see ``_source_block``).
+    if src.get("opencheckReadAs"):
+        g.add((node, OC.readAs, Literal(src["opencheckReadAs"])))
+    if src.get("opencheckSourceAsOf"):
+        g.add((node, OC.sourceAsOf, _date_lit(src["opencheckSourceAsOf"])))
     for sid in sorted(_source_ids_of(stmt)):
         g.add((node, OC.sourceId, Literal(sid)))
 
@@ -501,6 +526,11 @@ def _build_dataset(bods_statements: Iterable[dict[str, Any]]) -> tuple[Dataset, 
             g.add((stmt_uri, BODS.bodsVersion, Literal(pub["bodsVersion"])))
         if pub.get("publicationDate"):
             g.add((stmt_uri, BODS.publicationDate, _date_lit(pub["publicationDate"])))
+        # The release that wrote the statement (``instance.software``).
+        if pub.get("opencheckVersion"):
+            g.add((stmt_uri, OC.softwareVersion, Literal(pub["opencheckVersion"])))
+        if pub.get("opencheckCommit"):
+            g.add((stmt_uri, OC.softwareCommit, Literal(pub["opencheckCommit"])))
         publisher = (pub.get("publisher") or {}).get("name")
         if publisher:
             agent = BNode()

@@ -114,6 +114,28 @@ def publisher() -> dict[str, str]:
     return {"name": name()}
 
 
+def software() -> dict[str, str]:
+    """The OpenCheck release that published a statement, as extension keys of
+    ``publicationDetails`` (the PROV-O alignment ticket, 16 Dec 2026).
+
+    ``opencheckVersion`` is the package version (``vYYYY.MM.N``, bumped by
+    ``release.yml``); ``opencheckCommit`` is the deployed commit where the
+    host names one (Render sets ``RENDER_GIT_COMMIT``) and is left out
+    otherwise. The same two facts a saved report's ``generator`` carries, so a
+    statement taken out of a report still says which software wrote it. A
+    named instance runs the same software and reports the same version.
+    """
+    import os
+
+    from . import __version__
+
+    out = {"opencheckVersion": __version__}
+    commit = (os.environ.get("RENDER_GIT_COMMIT") or "").strip()
+    if commit:
+        out["opencheckCommit"] = commit
+    return out
+
+
 def party() -> dict[str, str]:
     """The instance as the author of an annotation (``createdBy``) or the
     party asserting an assembled record (``assertedBy``).
