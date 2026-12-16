@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 765** — OpenCheck's glossary is now written once in the code and published as a page at /glossary, in the knowledge bundle, and in the instructions agents are given.
+**Latest: Phase 766** — The identity verification overdue context signal now names each current officer or person with significant control it concerns, and can never read a closed relationship.
 
 → [Full development history](docs/status.md)
 
