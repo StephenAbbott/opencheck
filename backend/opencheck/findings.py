@@ -3577,7 +3577,10 @@ def finding_corporations_canada(bundle: dict[str, Any]) -> str | None:
     year = str(row.get("last_filing_year") or "").strip()
     filing_clause = f"last annual return {year}" if year.isdigit() else None
     return clauses_to_sentence(
-        [lead, act_clause, directors_clause, _corporations_canada_isc_clause(bundle), filing_clause]
+        # Who controls it comes straight after the status: the sentence is cut
+        # from the end at MAX_FINDING_CHARS, and a declaration of no individual
+        # was lost behind the Act and the directors (FCA Canada, 17 Dec 2026).
+        [lead, _corporations_canada_isc_clause(bundle), act_clause, directors_clause, filing_clause]
     )
 
 
