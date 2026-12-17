@@ -732,7 +732,7 @@ Data generated 2026-12-17T14:08:21+00:00; sentences rendered as of 2026-12-17. *
 
 ### Canada (CA) — verified 2026-12-17
 
-> Individuals with significant control register is open to the public (current arrangement since 1 Jan 2024). OpenCheck reads beneficial owners from Corporations Canada — ISED federal register.
+> Individuals with significant control register is open to the public (current arrangement since 1 Jan 2024). It records an individual who directly or indirectly owns or controls at least 25% of the corporation. OpenCheck reads beneficial owners from Corporations Canada — ISED federal register.
 
 | Field | Value |
 |---|---|
@@ -740,7 +740,7 @@ Data generated 2026-12-17T14:08:21+00:00; sentences rendered as of 2026-12-17. *
 | BO register | Individuals with significant control register — https://ised-isde.canada.ca/cc/lgcy/fdrlCrpSrch.html |
 | Access | `public` |
 | Access since / next change | 2024-01-01 / — |
-| Threshold wording | — |
+| Threshold wording | An individual who directly or indirectly owns or controls at least 25% of the corporation |
 | Fields published | — |
 | Reporting basis | — |
 | Covers | — |
@@ -749,7 +749,7 @@ Data generated 2026-12-17T14:08:21+00:00; sentences rendered as of 2026-12-17. *
 | Next FATF/FSRB assessment | FATF / APG; onsite 2025-11-01; plenary 2026-06-01 |
 | OpenCheck reads | `corporations_canada` (BO), `req_quebec` |
 | OpenCheck source (note) | corporations_canada |
-| Sources | https://api.ised-isde.canada.ca/en/docs?api=corporation · https://api.ised-isde.canada.ca/swagger/spec/corporation-en.json · https://www.canada.ca/en/transparency/terms.html · https://github.com/StephenAbbott/bods-registry/pull/18 |
+| Sources | https://api.ised-isde.canada.ca/en/docs?api=corporation · https://api.ised-isde.canada.ca/swagger/spec/corporation-en.json · https://www.canada.ca/en/transparency/terms.html · https://github.com/StephenAbbott/bods-registry/pull/18 · https://fintrac-canafe.canada.ca/guidance-directives/client-clientele/bor-eng#s2 |
 | Notes | Corporations Canada federal register launched on 1st January 2024. In November 2026 Corporations Canada released the Federal Corporation API (free user key), which serves individuals with significant control as BODS 0.4 statements per corporation, in a paginated list and in whole-register bulk files (GZIP JSON Lines). Tested 17 Dec 2026: the statements are close to valid BODS 0.4 but most fail the schema on two repeated differences (record references written as objects; address country without a name). Published per individual: name, address for service or residential address, interest type, share band (25–50, 51–75, 76–100), direct or indirect, start date. Not published: date of birth, citizenship, tax residence, exact percentages, intermediaries, history. No search by person. No licence stated on the API; open data is under the Open Government Licence – Canada 2.0. |
 
 ### Cayman Islands (KY) — **unverified draft**
