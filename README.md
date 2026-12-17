@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 772** — Mongolia's and Namibia's "What can be known" sentences now read cleanly, and a test keeps descriptions out of the register name that opens the sentence.
+**Latest: Phase 773** — The Netherlands knowability row now covers the draft Implementatiebesluit FIU-Nederland next to the other two Iwt decrees.
 
 → [Full development history](docs/status.md)
 
