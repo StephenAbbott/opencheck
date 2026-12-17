@@ -471,8 +471,14 @@ class CorporationsCanadaAdapter(SourceAdapter):
                 "including the Canada Business Corporations Act: a daily index "
                 "of the Federal Corporations open data (every corporation, "
                 "dissolved ones included, with its status, governing Act and "
-                "registered office), and the ISED API for each lookup's dated "
-                "activities and current directors."
+                "registered office), the ISED API for each lookup's dated "
+                "activities and current directors, and beneficial ownership "
+                "data from the register of individuals with significant "
+                "control (ISC), read from the Federal Corporation API, which "
+                "publishes it using the Beneficial Ownership Data Standard: "
+                "the named individuals with the band of shares or the control "
+                "each holds, or the corporation's declaration that it has "
+                "none, cannot identify one or is exempt."
             ),
             license="OGL-Canada-2.0",
             attribution=(
