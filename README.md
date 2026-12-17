@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 775** — /changes now lists an LEI-bearing organisation whose sanctions list changed its entry at the source, and the watchlist says so when it re-runs one.
+**Latest: Phase 776** — The Corporations Canada card now shows a federal corporation's individuals with significant control, or its declaration that there is none, read from the Federal Corporation API that serves them as BODS 0.4.
 
 → [Full development history](docs/status.md)
 

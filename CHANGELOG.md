@@ -12,6 +12,7 @@ Everything else that changed is in [docs/status.md](docs/status.md).
 - Phase 741: The default WIKIDATA_SPARQL_ENDPOINT is now https://query-next.wikidata.org/sparql; an instance that sets the old query.wikidata.org endpoint should change it before Blazegraph is switched off on 30 June 2027.
 - Phase 768: Statements gain four optional extension keys (`source.opencheckReadAs`, `source.opencheckSourceAsOf`, `publicationDetails.opencheckVersion` and `publicationDetails.opencheckCommit`); a reader that ignores unknown keys needs no change.
 - Phase 770: An instance that moves the AI summary to another model provider must change the data-handling sentences in frontend/src/lib/aiDataNote.ts, which name Anthropic.
+- Phase 776: Set `CORPORATION_CANADA_V1_API_KEY` (a free user key for Corporations Canada's Federal Corporation API, separate from `CORPORATIONS_CANADA_API_KEY`) to show individuals with significant control on Canadian federal corporations.
 
 ## v2026.12.1 (12 December 2026)
 
