@@ -628,9 +628,9 @@ _add(BORegime(
         "or in concert with others, or who has direct or indirect influence "
         "that, if exercised, would result in control in fact."
     ),
-    threshold_wording=None,
-    threshold_operator=None,
-    threshold_value=None,
+    threshold_wording="Individuals who directly or indirectly own or control at least 25% of the corporation",
+    threshold_operator=">=",
+    threshold_value=25.0,
     reporting_basis=(
         "Each corporation files its individuals with significant control; "
         "the register publishes the name, an address, the kind of interest, "
@@ -647,14 +647,18 @@ _add(BORegime(
     notes=(
         "Directors come from the same source and are never beneficial "
         "owners: the mapper states false on them itself",
-        "The statutory threshold is not recorded here: the Act's wording has "
-        "not been read into this entry, so no threshold is stated",
+        "The threshold wording is condensed from FINTRAC's beneficial "
+        "ownership guidance (Stephen, 17 Dec 2026), which states the 25% "
+        "test for Canada; it is not quoted from the Canada Business "
+        "Corporations Act, and the register's lowest published share band "
+        "(25-50) agrees with it",
         "Applies to corporations under the Canada Business Corporations Act; "
         "a not-for-profit or cooperative has no statements",
     ),
     sources=(
         "https://api.ised-isde.canada.ca/en/docs?api=corporation",
         "https://laws-lois.justice.gc.ca/eng/acts/C-44/",
+        "https://fintrac-canafe.canada.ca/guidance-directives/client-clientele/bor-eng#s2",
     ),
     last_verified="2026-12-17",
     review_status="draft",

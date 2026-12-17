@@ -1793,7 +1793,7 @@
         "access": "public",
         "access_since": "2024-01-01",
         "next_change_expected": null,
-        "threshold_wording": null,
+        "threshold_wording": "Individuals who directly or indirectly own or control at least 25% of the corporation",
         "fields_published": [],
         "reporting_basis": null,
         "covers": [],
@@ -1845,6 +1845,9 @@
         },
         {
           "url": "https://github.com/StephenAbbott/bods-registry/pull/18"
+        },
+        {
+          "url": "https://fintrac-canafe.canada.ca/guidance-directives/client-clientele/bor-eng#s2"
         }
       ],
       "notion_page_id": "3df7f3dc-2928-81da-bd31-ecb8cf4340d2"
