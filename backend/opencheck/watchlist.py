@@ -2045,8 +2045,17 @@ def _os_versions(client: Any) -> list[str]:
 
 def scan_os_delta(lines: Iterable[str], watched: dict[str, list[str]], version: str) -> list[dict[str, Any]]:
     """Every (LEI, trigger) a delta file yields, one per LEI (first match
-    wins; the trigger names the entity and the op)."""
+    wins; the trigger names the entity and the op).
+
+    A Sanction in the same file that names the matched entity and whose
+    ``modifiedAt`` falls in the delta's window adds ``source_changed`` (the
+    list and the day) to the trigger, so the entry can say the list itself
+    changed. It never queues a re-run of its own (Stephen, 17 Dec 2026)."""
+    from .daily_changes import os_sanction_projection, source_changed_in_window, version_day
+
+    day = version_day(version)
     triggers: dict[str, dict[str, Any]] = {}
+    source_changes: dict[str, list[dict[str, Any]]] = {}
     for raw in lines:
         raw = raw.strip()
         if not raw:
@@ -2056,6 +2065,16 @@ def scan_os_delta(lines: Iterable[str], watched: dict[str, list[str]], version: 
         except json.JSONDecodeError:
             continue
         entity = rec.get("entity") or {}
+        sanction = os_sanction_projection(entity)
+        if sanction is not None:
+            if str(rec.get("op") or "").upper() != "DEL" and source_changed_in_window(
+                sanction["modified_at"], day
+            ):
+                change = {"datasets": sanction["datasets"], "modified_at": sanction["modified_at"]}
+                for target in sanction["entities"]:
+                    if change not in source_changes.setdefault(target, []):
+                        source_changes[target].append(change)
+            continue
         for hit in match_os_entity(entity, watched):
             triggers.setdefault(
                 hit["lei"],
@@ -2072,6 +2091,10 @@ def scan_os_delta(lines: Iterable[str], watched: dict[str, list[str]], version: 
                     "score": hit["score"],
                 },
             )
+    for trigger in triggers.values():
+        changed = source_changes.get(str(trigger.get("entity_id") or ""))
+        if changed:
+            trigger["source_changed"] = changed[:8]
     return [{"lei": lei, "trigger": t} for lei, t in triggers.items()]
 
 

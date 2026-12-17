@@ -1221,6 +1221,10 @@ def _entry_content(entry: dict[str, Any]) -> str:
             + (f"; datasets: {', '.join(trig.get('datasets') or [])}" if trig.get("datasets") else "")
             + "."
         )
+        for sc in trig.get("source_changed") or []:
+            lists = ", ".join(sc.get("datasets") or []) or "A sanctions list"
+            when = ui_date(sc.get("modified_at")) or sc.get("modified_at")
+            lines.append(f"The list itself changed its entry: {lists}, on {when}.")
     if entry["tier"] == wl.TIER_CATCHUP:
         lines[0] = _catch_up_sentence(trig)
     if entry["tier"] == wl.TIER_REGISTER:

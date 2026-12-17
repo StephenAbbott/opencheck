@@ -69,6 +69,20 @@ describe("dailyChanges", () => {
     expect(changeLines(two, { a: "List A" })).toEqual([{ what: "Added to these lists: List A; b" }]);
   });
 
+  it("says which list changed its entry at the source, and when", () => {
+    const os = row({
+      source: "opensanctions",
+      band: "record",
+      reasons: ["os_source_changed"],
+      changes: [{ source_changed: [{ datasets: ["us_ofac_sdn"], modified_at: "2026-12-16" }] }],
+    });
+    expect(changeLines(os, { us_ofac_sdn: "US OFAC Specially Designated Nationals (SDN) List" })).toEqual([
+      { what: "US OFAC Specially Designated Nationals (SDN) List changed its entry on 16 December 2026" },
+    ]);
+    expect(changeLines(os)[0].what).toBe("us_ofac_sdn changed its entry on 16 December 2026");
+    expect(rowChip(os)).toEqual({ label: "Source changed listing", tone: "neutral" });
+  });
+
   it("links a row to the record its change is on", () => {
     expect(recordLink(row()).href).toContain("search.gleif.org");
     const os = row({ source: "opensanctions", ref: { opensanctions_id: "NK-a", url: "https://www.opensanctions.org/entities/NK-a/" } });

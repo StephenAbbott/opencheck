@@ -126,6 +126,8 @@ REASON_BAND: dict[str, str] = {
     "os_topic_removed": RECORD,
     "os_dataset_added": RECORD,
     "os_removed": RECORD,
+    # OpenSanctions — a sanctions list changed its own entry (``modifiedAt``)
+    "os_source_changed": RECORD,
 }
 
 #: GLEIF material field -> reason, for the fields whose reason does not depend
@@ -199,6 +201,13 @@ OS_RISK_TOPICS: frozenset[str] = frozenset(
 OS_LIST_TAGS: frozenset[str] = frozenset(
     {"list.sanction", "list.export", "list.debarment", "list.enforcement"}
 )
+
+#: How far before a version's day a Sanction's ``modifiedAt`` may fall and
+#: still be read as a change the source made in that delta's window. A source
+#: changes its list on a day; OpenSanctions crawls it that day or the next,
+#: and a weekend can add two more (the "Use OpenSanctions' new Sanction
+#: dates" ticket, 17 Dec 2026).
+OS_SOURCE_CHANGE_DAYS = 7
 
 OS_VERSIONS_URL = "https://data.opensanctions.org/artifacts/default/versions.json"
 OS_DELTA_URL = "https://data.opensanctions.org/artifacts/default/{version}/entities.delta.json"
@@ -337,6 +346,53 @@ def os_projection(entity: dict[str, Any]) -> dict[str, Any] | None:
     }
 
 
+def os_sanction_projection(entity: dict[str, Any]) -> dict[str, Any] | None:
+    """What the store remembers of an OpenSanctions ``Sanction``: the entities
+    it names, its datasets and the latest ``modifiedAt`` (an ISO day, or
+    ``None``). ``None`` for anything that is not a Sanction."""
+    if entity.get("schema") != "Sanction":
+        return None
+    props = entity.get("properties") or {}
+    days = [str(v)[:10] for v in props.get("modifiedAt") or [] if v and len(str(v)) >= 10]
+    days = [d for d in days if d[4:5] == "-" and d[7:8] == "-"]
+    return {
+        "entities": sorted({str(v) for v in props.get("entity") or [] if v}),
+        "datasets": sorted({str(d) for d in entity.get("datasets") or [] if d}),
+        "modified_at": max(days) if days else None,
+    }
+
+
+def source_changed_in_window(modified_at: str | None, day: str) -> bool:
+    """Whether a Sanction's ``modifiedAt`` falls in the window a delta of
+    ``day`` covers: no later than that day, no earlier than
+    ``OS_SOURCE_CHANGE_DAYS`` before it."""
+    if not modified_at:
+        return False
+    try:
+        end = datetime.strptime(day, "%Y-%m-%d")
+    except ValueError:
+        return False
+    start = (end - timedelta(days=OS_SOURCE_CHANGE_DAYS)).strftime("%Y-%m-%d")
+    return start <= modified_at <= day
+
+
+def grade_os_sanction(
+    op: str, prior: dict[str, Any] | None, current: dict[str, Any] | None, *, day: str
+) -> dict[str, Any] | None:
+    """A Sanction's change as ``{"datasets", "modified_at"}`` when its source
+    changed the entry in the delta's window: a ``modifiedAt`` that moved (or a
+    Sanction not seen before) and falls in that window. ``None`` otherwise:
+    OpenSanctions' own reprocessing leaves ``modifiedAt`` where it was."""
+    if str(op or "").upper() == "DEL" or not current:
+        return None
+    modified = current.get("modified_at")
+    if not modified or modified == (prior or {}).get("modified_at"):
+        return None
+    if not source_changed_in_window(modified, day):
+        return None
+    return {"datasets": current["datasets"], "modified_at": modified}
+
+
 def grade_os(
     op: str,
     prior: dict[str, Any] | None,
@@ -436,10 +492,25 @@ INSERT OR IGNORE INTO os_leis (lei, id)
     SELECT j.value, e.id FROM os_entities e, json_each(e.state, '$.leis') j
 """
 
+#: The "Use OpenSanctions' new Sanction dates" ticket (17 Dec 2026): the
+#: Sanctions that name an LEI-bearing organisation, so a delta can tell a
+#: source's own change (``modifiedAt`` moved) from OpenSanctions' reprocessing.
+_OS_SANCTIONS = """
+CREATE TABLE IF NOT EXISTS os_sanctions (
+    id TEXT PRIMARY KEY,
+    state TEXT NOT NULL
+)
+"""
+
 MIGRATIONS: tuple[sqlite_schema.Migration, ...] = (
     sqlite_schema.Migration(1, "the shadow list", sqlite_schema.statements(_SCHEMA)),
     sqlite_schema.Migration(2, "the OpenSanctions LEI index", sqlite_schema.statements(_OS_LEIS)),
+    sqlite_schema.Migration(3, "the OpenSanctions Sanctions", sqlite_schema.statements(_OS_SANCTIONS)),
 )
+
+#: Meta key: the version the Sanctions were last read in full from. Unset on
+#: a store from before they were kept, which reads them once (``_seed_sanctions``).
+OS_SANCTIONS_META = "opensanctions_sanctions_version"
 
 #: Meta key: when the OpenSanctions projections were last known to hold every
 #: version published (a tick that read them all, or a baseline).
@@ -603,6 +674,44 @@ class DailyChangesStore:
     def os_count(self) -> int:
         with self._conn() as conn:
             return int(conn.execute("SELECT COUNT(*) FROM os_entities").fetchone()[0])
+
+    def os_ids(self) -> set[str]:
+        with self._conn() as conn:
+            return {r[0] for r in conn.execute("SELECT id FROM os_entities")}
+
+    def sanction_get(self, sanction_id: str) -> dict[str, Any] | None:
+        with self._conn() as conn:
+            r = conn.execute("SELECT state FROM os_sanctions WHERE id = ?", (sanction_id,)).fetchone()
+        return json.loads(r["state"]) if r else None
+
+    def sanction_put(self, sanction_id: str, state: dict[str, Any] | None) -> None:
+        with self._conn() as conn:
+            if state is None:
+                conn.execute("DELETE FROM os_sanctions WHERE id = ?", (sanction_id,))
+            else:
+                conn.execute(
+                    "INSERT INTO os_sanctions (id, state) VALUES (?, ?) "
+                    "ON CONFLICT(id) DO UPDATE SET state = excluded.state",
+                    (sanction_id, json.dumps(state, sort_keys=True)),
+                )
+
+    def sanctions_replace_all(self, states: dict[str, dict[str, Any]]) -> None:
+        with self._conn() as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            try:
+                conn.execute("DELETE FROM os_sanctions")
+                conn.executemany(
+                    "INSERT INTO os_sanctions (id, state) VALUES (?, ?)",
+                    [(k, json.dumps(v, sort_keys=True)) for k, v in states.items()],
+                )
+                conn.execute("COMMIT")
+            except BaseException:
+                conn.execute("ROLLBACK")
+                raise
+
+    def sanction_count(self) -> int:
+        with self._conn() as conn:
+            return int(conn.execute("SELECT COUNT(*) FROM os_sanctions").fetchone()[0])
 
     def os_for_lei(self, lei: str) -> dict[str, dict[str, Any]]:
         """Every LEI-bearing OpenSanctions organisation carrying ``lei``, as
@@ -898,29 +1007,56 @@ def _stored_titles(store: DailyChangesStore) -> dict[str, str]:
     return {str(k): str(v) for k, v in value.items()} if isinstance(value, dict) else {}
 
 
-def seed_states(lines: Iterable[str | bytes]) -> dict[str, dict[str, Any]]:
+def seed_all(
+    lines: Iterable[str | bytes], *, org_ids: set[str] | None = None
+) -> tuple[dict[str, dict[str, Any]], dict[str, dict[str, Any]]]:
     """Every LEI-bearing organisation in a full ``entities.ftm.json`` stream,
-    as ``{entity id: projection}``. Lines without ``leiCode`` are not parsed."""
-    out: dict[str, dict[str, Any]] = {}
+    as ``{entity id: projection}``, and every Sanction naming one of them
+    (``org_ids`` when given, else the organisations read), as ``{sanction id:
+    projection}`` keeping only those organisations. Lines carrying neither
+    ``leiCode`` nor a Sanction are not parsed."""
+    states: dict[str, dict[str, Any]] = {}
+    sanctions: dict[str, dict[str, Any]] = {}
     for raw in lines:
         text = raw.decode("utf-8", "replace") if isinstance(raw, bytes) else raw
-        if '"leiCode"' not in text:
+        lei = '"leiCode"' in text
+        if not lei and '"Sanction"' not in text:
             continue
         try:
             entity = json.loads(text)
         except json.JSONDecodeError:
             continue
-        state = os_projection(entity)
-        if state and entity.get("id"):
-            out[str(entity["id"])] = state
-    return out
+        if not entity.get("id"):
+            continue
+        if lei and org_ids is None:
+            state = os_projection(entity)
+            if state:
+                states[str(entity["id"])] = state
+        sanction = os_sanction_projection(entity)
+        if sanction and sanction["entities"]:
+            sanctions[str(entity["id"])] = sanction
+    known = org_ids if org_ids is not None else set(states)
+    kept: dict[str, dict[str, Any]] = {}
+    for sid, sanction in sanctions.items():
+        named = [e for e in sanction["entities"] if e in known]
+        if named:
+            kept[sid] = {**sanction, "entities": named}
+    return states, kept
+
+
+def seed_states(lines: Iterable[str | bytes]) -> dict[str, dict[str, Any]]:
+    """Every LEI-bearing organisation in a full ``entities.ftm.json`` stream,
+    as ``{entity id: projection}``."""
+    return seed_all(lines)[0]
 
 
 def _seed(client: Any, store: DailyChangesStore, version: str) -> int:
     with client.stream("GET", OS_FULL_URL.format(version=version), timeout=1800.0) as r:
         r.raise_for_status()
-        states = seed_states(r.iter_lines())
+        states, sanctions = seed_all(r.iter_lines())
     store.os_replace_all(states)
+    store.sanctions_replace_all(sanctions)
+    store.set_meta(OS_SANCTIONS_META, version)
     store.set_meta("opensanctions_version", version)
     store.set_meta("opensanctions_seeded_at", _now_iso())
     store.set_meta(OS_CURRENT_META, _now_iso())
@@ -933,6 +1069,20 @@ def _seed(client: Any, store: DailyChangesStore, version: str) -> int:
     return len(states)
 
 
+def _seed_sanctions(client: Any, store: DailyChangesStore, version: str) -> int:
+    """Read the Sanctions once for a store from before they were kept, from
+    the full export of the version the organisations already stand at, so
+    the first deltas after the upgrade grade against what was there."""
+    org_ids = store.os_ids()
+    with client.stream("GET", OS_FULL_URL.format(version=version), timeout=1800.0) as r:
+        r.raise_for_status()
+        _, sanctions = seed_all(r.iter_lines(), org_ids=org_ids)
+    store.sanctions_replace_all(sanctions)
+    store.set_meta(OS_SANCTIONS_META, version)
+    log.info("daily changes: OpenSanctions Sanctions %s — %d naming an LEI-bearing organisation", version, len(sanctions))
+    return len(sanctions)
+
+
 def scan_os_delta(
     lines: Iterable[str],
     store: DailyChangesStore,
@@ -940,11 +1090,17 @@ def scan_os_delta(
     list_datasets: frozenset[str] | None,
     mirror: Any | None,
     touched: set[str] | None = None,
+    day: str | None = None,
 ) -> tuple[list[dict[str, Any]], Counter[str]]:
     """Grade one delta file against the stored projections and move them on.
     Returns the rows to store and the counters. ``touched``, when given,
     gathers every record id the file names (its own, and every id-shaped
-    value in its properties) for ``opensanctions_cache.invalidate``."""
+    value in its properties) for ``opensanctions_cache.invalidate``. ``day``
+    is the version's day, the end of the window a Sanction's ``modifiedAt``
+    is read against (today, UTC, when not given)."""
+    day = day or datetime.now(UTC).strftime("%Y-%m-%d")
+    sanction_records: list[tuple[str, dict[str, Any]]] = []
+    by_lei: dict[str, dict[str, Any]] = {}
     rows: list[dict[str, Any]] = []
     counts: Counter[str] = Counter()
     for raw in lines:
@@ -965,6 +1121,10 @@ def scan_os_delta(
 
             touched.add(entity_id)
             touched |= referenced_ids(entity)
+        if entity.get("schema") == "Sanction":
+            # Graded after the file, once every organisation in it is stored.
+            sanction_records.append((op, entity))
+            continue
         prior = store.os_get(entity_id)
         current = None if op == "DEL" else os_projection(entity)
         if prior is None and current is None:
@@ -977,23 +1137,77 @@ def scan_os_delta(
             continue
         ref = {"opensanctions_id": entity_id, "url": OS_ENTITY_URL.format(id=entity_id)}
         for lei in sorted(set((current or prior or {}).get("leis") or [])):
-            row = mirror.get(lei) if mirror is not None else None
-            if mirror is not None and row is None:
-                counts["not_an_lei_here"] += 1
-                continue
-            if row is not None and str((row.detail or {}).get("category") or "").upper() == _SOLE_PROPRIETOR:
-                counts["sole_proprietor"] += 1
-                continue
-            rows.append(
-                {
-                    "lei": lei,
-                    "name": getattr(row, "name", None),
-                    "jurisdiction": getattr(row, "jurisdiction", None),
-                    "ref": ref,
-                    **graded,
-                }
-            )
+            _add_os_row(rows, by_lei, lei, ref, graded, mirror, counts)
+
+    for op, entity in sanction_records:
+        sanction_id = str(entity.get("id"))
+        prior_s = store.sanction_get(sanction_id)
+        current_s = None if op == "DEL" else os_sanction_projection(entity)
+        named: dict[str, dict[str, Any]] = {}
+        if current_s is not None:
+            for e in current_s["entities"]:
+                org = store.os_get(e)
+                if org:
+                    named[e] = org
+            current_s = {**current_s, "entities": sorted(named)} if named else None
+        if prior_s is None and current_s is None:
+            continue
+        change = grade_os_sanction(op, prior_s, current_s, day=day)
+        store.sanction_put(sanction_id, current_s)
+        if change is None:
+            continue
+        graded_s = {
+            "band": REASON_BAND["os_source_changed"],
+            "reasons": ["os_source_changed"],
+            "changes": [{"source_changed": [change]}],
+        }
+        for org_id, org in sorted(named.items()):
+            ref = {"opensanctions_id": org_id, "url": OS_ENTITY_URL.format(id=org_id)}
+            for lei in sorted(set(org.get("leis") or [])):
+                _add_os_row(rows, by_lei, lei, ref, graded_s, mirror, counts)
     return rows, counts
+
+
+def _add_os_row(
+    rows: list[dict[str, Any]],
+    by_lei: dict[str, dict[str, Any]],
+    lei: str,
+    ref: dict[str, Any],
+    graded: dict[str, Any],
+    mirror: Any | None,
+    counts: Counter[str],
+) -> None:
+    """Add one graded change for ``lei``, folded into the row already made
+    for it from this file: the store keeps one row per LEI per version."""
+    existing = by_lei.get(lei)
+    if existing is not None:
+        reasons = sorted(
+            set(existing["reasons"]) | set(graded["reasons"]),
+            key=lambda r: (_RANK[REASON_BAND[r]], r),
+        )
+        existing["reasons"] = reasons
+        existing["band"] = worst(REASON_BAND[r] for r in reasons) or existing["band"]
+        existing["changes"] = list(existing["changes"]) + [
+            c for c in graded["changes"] if c not in existing["changes"]
+        ]
+        return
+    row = mirror.get(lei) if mirror is not None else None
+    if mirror is not None and row is None:
+        counts["not_an_lei_here"] += 1
+        return
+    if row is not None and str((row.detail or {}).get("category") or "").upper() == _SOLE_PROPRIETOR:
+        counts["sole_proprietor"] += 1
+        return
+    new = {
+        "lei": lei,
+        "name": getattr(row, "name", None),
+        "jurisdiction": getattr(row, "jurisdiction", None),
+        "ref": ref,
+        **graded,
+        "changes": list(graded["changes"]),
+    }
+    rows.append(new)
+    by_lei[lei] = new
 
 
 def _read_os_delta(
@@ -1009,7 +1223,7 @@ def _read_os_delta(
         r.raise_for_status()
         rows, counts = scan_os_delta(
             r.iter_lines(), store, list_datasets=list_datasets, mirror=ep.get_store(),
-            touched=touched,
+            touched=touched, day=version_day(version),
         )
     stored = store.record(version_day(version), SOURCE_OPENSANCTIONS, version, rows, dict(counts))
     opensanctions_cache.invalidate(touched)
@@ -1049,6 +1263,14 @@ def opensanctions_tick(client: Any | None = None) -> dict[str, Any]:
             # A store seeded before the cache was watched (or a cache dir
             # that moved): start the watch at the version already held.
             opensanctions_cache.restart_watch(last)
+        if store.get_meta(OS_SANCTIONS_META) is None and last in versions:
+            # A store from before the Sanctions were kept reads them once.
+            try:
+                result["sanctions_seeded"] = _seed_sanctions(client, store, last)
+            except Exception as exc:  # noqa: BLE001 — retried on the next tick
+                log.warning(
+                    "daily changes: OpenSanctions Sanctions read failed: %s", describe_exception(exc)
+                )
         pending = [v for v in versions if v > last]
         if pending and last not in versions and last < versions[0]:
             store.record(version_day(versions[-1]), SOURCE_OPENSANCTIONS, f"gap:{last}", [], {"gap": 1})
@@ -1201,7 +1423,10 @@ def _titles_for(rows: list[dict[str, Any]], titles: dict[str, str]) -> dict[str,
         for row in rows
         for change in row.get("changes") or []
         if isinstance(change, dict)
-        for d in change.get("datasets_added") or []
+        for d in [
+            *(change.get("datasets_added") or []),
+            *(x for sc in change.get("source_changed") or [] for x in sc.get("datasets") or []),
+        ]
     }
     return {d: titles[d] for d in sorted(named) if d in titles}
 
@@ -1217,6 +1442,7 @@ def stats() -> dict[str, Any]:
     try:
         days = store.days()[:14]
         baseline = store.os_count()
+        sanctions = store.sanction_count()
         version = store.get_meta("opensanctions_version")
     except Exception as exc:  # noqa: BLE001
         return {"enabled": True, "error": type(exc).__name__}
@@ -1224,6 +1450,7 @@ def stats() -> dict[str, Any]:
         "enabled": True,
         "days": days,
         "opensanctions_baseline": baseline,
+        "opensanctions_sanctions": sanctions,
         "opensanctions_version": version,
         "gleif_last_publish": state.get("gleif_last_publish"),
         "last_tick_at": state.get("last_tick_at"),

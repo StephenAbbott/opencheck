@@ -26,6 +26,9 @@ export interface DailyChange {
   topics_added?: string[];
   topics_removed?: string[];
   datasets_added?: string[];
+  /** A sanctions list changed its own entry: the list and the day its
+   *  `modifiedAt` gives (the "Use OpenSanctions' new Sanction dates" ticket). */
+  source_changed?: { datasets: string[]; modified_at: string }[];
 }
 
 export interface DailyRow {
@@ -92,7 +95,8 @@ export const BAND_SENTENCES: Record<"headline" | "ceased" | "ceased_lapsed" | "r
     "GLEIF now records the company as inactive, or recorded an ending such as a dissolution, liquidation or bankruptcy.",
   ceased_lapsed:
     "These companies ended some time ago and their LEI had already lapsed. GLEIF's record caught up on this day.",
-  record: "The name, legal form, jurisdiction, address country or status changed.",
+  record:
+    "The name, legal form, jurisdiction, address country or status changed, or a sanctions list changed its entry at the source.",
 };
 
 /** One short phrase per reason, for the chip on a row. */
@@ -123,6 +127,7 @@ export const REASON_WORDS: Record<string, string> = {
   os_topic_removed: "Listing removed",
   os_dataset_added: "New dataset",
   os_removed: "Record removed",
+  os_source_changed: "Source changed listing",
 };
 
 const FIELD_WORDS: Record<string, string> = {
@@ -211,6 +216,12 @@ export function changeLines(row: DailyRow, datasetTitles: Record<string, string>
       // the catalogue gave no title (Steve, 27 Nov 2026).
       const names = c.datasets_added.map((d) => datasetTitles[d] ?? d);
       out.push({ what: `${names.length === 1 ? "Added to" : "Added to these lists"}: ${names.join("; ")}` });
+    }
+    for (const sc of c.source_changed ?? []) {
+      // The list says when it changed its entry; what changed is on the
+      // OpenSanctions record (CC BY-NC: the row carries references only).
+      const names = sc.datasets.map((d) => datasetTitles[d] ?? d).join("; ");
+      out.push({ what: `${names || "A sanctions list"} changed its entry on ${longDay(sc.modified_at)}` });
     }
   }
   return out;

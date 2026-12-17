@@ -602,6 +602,10 @@ export interface WatchEntry {
     topics?: string[];
     matched_on?: "lei" | "name";
     score?: number;
+    /** A Sanction in the same delta naming the entity, whose list changed its
+     *  entry in the delta's window (the "Use OpenSanctions' new Sanction
+     *  dates" ticket): the list and the day its `modifiedAt` gives. */
+    source_changed?: { datasets: string[]; modified_at: string }[];
     reason?: "aged_out" | "delta_missing" | "register_gap" | "list_expiring";
     /** The review tier (stage C): the expiry notice's dates and numbers. */
     notice_at?: string;
@@ -1327,7 +1331,11 @@ export function triggerSentence(e: WatchEntry): string {
     const who = t.caption || t.entity_id || "an entity";
     const how = t.matched_on === "lei" ? "by LEI" : "by name";
     const sets = t.datasets?.length ? ` — ${t.datasets.join(", ")}` : "";
-    return `OpenSanctions ${op} ${who}, matching this company ${how}${sets}.`;
+    const lists = (t.source_changed ?? []).map(
+      (sc) => `${sc.datasets.join(", ") || "a sanctions list"} on ${readableDate(sc.modified_at)}`,
+    );
+    const source = lists.length ? ` The list itself changed its entry: ${lists.join("; ")}.` : "";
+    return `OpenSanctions ${op} ${who}, matching this company ${how}${sets}.${source}`;
   }
   if (e.tier === "register" && t.register === "bodacc") {
     const n = t.changes?.notices?.length ?? 0;

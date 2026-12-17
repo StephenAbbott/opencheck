@@ -150,6 +150,24 @@ describe("triggerSentence and headline", () => {
     expect(triggerSentence(e)).toBe("OpenSanctions added Vosper Limited, matching this company by name — eu_fsf.");
   });
 
+  it("adds the list's own change when a Sanction in the delta says so", () => {
+    const e = entry({
+      tier: "opensanctions",
+      trigger: {
+        tier: "opensanctions",
+        op: "MOD",
+        caption: "Vosper Limited",
+        matched_on: "lei",
+        datasets: ["us_ofac_sdn"],
+        source_changed: [{ datasets: ["us_ofac_sdn"], modified_at: "2026-12-16" }],
+      },
+    });
+    expect(triggerSentence(e)).toBe(
+      "OpenSanctions changed Vosper Limited, matching this company by LEI — us_ofac_sdn. " +
+        "The list itself changed its entry: us_ofac_sdn on 16 Dec 2026.",
+    );
+  });
+
   it("headlines the worst change first", () => {
     expect(entryHeadline(entry())).toBe("Vosper Ltd: re-run found no difference");
     expect(entryHeadline(entry({ changes: [{ kind: "gleif_field" }, { kind: "signal_new" }] }))).toBe("Vosper Ltd: new risk signal");
