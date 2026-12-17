@@ -615,6 +615,26 @@ def test_no_published_threshold_is_marked_unconfirmed() -> None:
         assert "to confirm" not in (j.bo_register.threshold_wording or "").lower(), code
 
 
+
+@pytest.mark.parametrize(
+    "wording",
+    [
+        "25% shareholding (chart value; legal wording to confirm)",
+        "25% shareholding (per FATF MER 2026 para 128; statutory wording still to confirm)",
+    ],
+)
+def test_sync_leaves_out_any_threshold_still_to_confirm(wording: str) -> None:
+    """A threshold read off a chart and one taken from an assessment report
+    both say they are not yet the law's words; neither is published."""
+    import sys
+
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+    import sync_jurisdictions as sync
+
+    row = {prop: None for prop in sync._COLUMNS}
+    row.update({"Country": "Mexico", "ISO code": "MX", "Threshold wording": wording})
+    assert sync.transform([row])[0]["bo_register"]["threshold_wording"] is None
+
 # ----------------------------------------------------------------------
 # The path panel's words (the BO-registers wording ticket, 1 Dec 2026)
 # ----------------------------------------------------------------------

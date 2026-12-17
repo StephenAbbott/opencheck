@@ -124,8 +124,11 @@ _COLUMNS: dict[str, tuple[str, str]] = {
     "Last verified": ("last_verified", "date"),
 }
 
-#: The marker the table puts on a threshold read off a comparison chart.
-_UNCONFIRMED = "legal wording to confirm"
+#: The marker the table puts on a threshold that is not yet a quotation of the
+#: law: "legal wording to confirm" on one read off a comparison chart,
+#: "statutory wording still to confirm" on one taken from an assessment report
+#: (Mexico's, from the 2026 FATF MER). Any "to confirm" keeps it in Notion.
+_UNCONFIRMED = "to confirm"
 
 _URL_RE = re.compile(r"https?://[^\s|,;]+")
 
