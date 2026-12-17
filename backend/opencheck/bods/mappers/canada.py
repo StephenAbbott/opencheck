@@ -187,7 +187,8 @@ def _cc_isc_interest(interest: dict[str, Any]) -> dict[str, Any] | None:
         asserted=flag if isinstance(flag, bool) else None,
         record_kind="isc_individual",
     )
-    share_in = interest.get("share") if isinstance(interest.get("share"), dict) else {}
+    share_raw = interest.get("share")
+    share_in: dict[str, Any] = share_raw if isinstance(share_raw, dict) else {}
     share = {
         k: n
         for k in ("exact", "minimum", "maximum", "exclusiveMinimum", "exclusiveMaximum")
@@ -218,7 +219,8 @@ def _cc_isc_statements(
     withheld: list[dict[str, Any]] = []
     relationships: list[dict[str, Any]] = []
     for stmt in served:
-        details = stmt.get("recordDetails") if isinstance(stmt.get("recordDetails"), dict) else {}
+        details_raw = stmt.get("recordDetails")
+        details: dict[str, Any] = details_raw if isinstance(details_raw, dict) else {}
         kind = stmt.get("recordType")
         if kind == "entity":
             unspecified = details.get("unspecifiedEntityDetails")
@@ -286,8 +288,9 @@ def _cc_isc_statements(
             for a in pdetails.get("addresses") or []:
                 if not isinstance(a, dict) or not str(a.get("address") or "").strip():
                     continue
-                kind_ = a.get("type") if a.get("type") in ("residence", "service") else "service"
-                country = a.get("country") if isinstance(a.get("country"), dict) else {}
+                kind_ = str(a["type"]) if a.get("type") in ("residence", "service") else "service"
+                country_raw = a.get("country")
+                country: dict[str, Any] = country_raw if isinstance(country_raw, dict) else {}
                 built = _addr(kind_, str(a["address"]).strip(), str(country.get("code") or ""))
                 if str(a.get("postCode") or "").strip():
                     built["postCode"] = str(a["postCode"]).strip()

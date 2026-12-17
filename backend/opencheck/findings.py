@@ -3596,7 +3596,7 @@ def _corporations_canada_isc_clause(bundle: dict[str, Any]) -> str | None:
                 named += 1
         elif stmt.get("recordType") == "entity":
             reason = (details.get("unspecifiedEntityDetails") or {}).get("reason")
-            declared = {
+            wording: dict[str, str | None] = {
                 "noBeneficialOwners": "declares no individual with significant control",
                 "subjectUnableToConfirmOrIdentifyBeneficialOwner": (
                     "declares it cannot identify an individual with significant control"
@@ -3604,7 +3604,8 @@ def _corporations_canada_isc_clause(bundle: dict[str, Any]) -> str | None:
                 "subjectExemptFromDisclosure": (
                     "exempt from the register of individuals with significant control"
                 ),
-            }.get(reason, declared)
+            }
+            declared = wording.get(str(reason or ""), declared)
     if named or withheld:
         n = named + withheld
         clause = f"{n} individual{'' if n == 1 else 's'} with significant control"
