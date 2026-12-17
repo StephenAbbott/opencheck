@@ -15,8 +15,15 @@ the sheet as it stood at save time. When the file is unset (local dev, the
 test suite) the sheet is filesystem JSON under
 ``data/dispositions/<LEI>/<run_id>.json`` as before, and a store-backed read
 still falls back to that file for sheets written before the store existed.
-Writes are whole-record overwrites (last-write-wins; single-analyst v1 —
-``reviewer`` is reserved for when identity lands).
+Writes are whole-record overwrites (last-write-wins; single-analyst v1).
+
+``reviewer`` is the name the analyst typed into the summary panel — free
+text, self-declared and **not verified**: OpenCheck has no accounts, so it
+records who said they reviewed the summary, not who logged in. It is one
+name for the whole sheet (the person who saved it last), it travels into
+saved reports and the PDF / HTML / Markdown exports, and it is the agent of
+the AI summary's review in the provenance record. Blank means "not given",
+never "anonymous reviewer". See :func:`normalise_reviewer`.
 """
 
 from __future__ import annotations
@@ -24,11 +31,12 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+import unicodedata
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 from . import identifiers
 from .cache import data_root
@@ -45,6 +53,31 @@ _LEI_RE = identifiers.LEI_PATH_SHAPE
 _RUN_ID_RE = re.compile(r"^[0-9a-f]{16}$")
 
 MAX_COMMENT_LENGTH = 2000
+#: Long enough for any real name with a role or team ("Jane Doe, KYC team"),
+#: short enough that the field cannot carry a note — that is what the
+#: per-claim comment is for.
+MAX_REVIEWER_LENGTH = 120
+
+
+def normalise_reviewer(value: str | None) -> str | None:
+    """Tidy the typed reviewer name, or refuse it.
+
+    Runs of whitespace collapse to one space and the ends are stripped, so
+    "Jane  Doe " and "Jane Doe" are the same reviewer in an audit trail.
+    Blank becomes ``None`` (not given). Control characters (newlines, tabs,
+    NUL) are refused rather than removed: the name is printed inline in the
+    exports, and a newline in it would break the Markdown report's lines.
+    """
+    if value is None:
+        return None
+    if any(unicodedata.category(ch) == "Cc" for ch in value.strip()):
+        raise ValueError("reviewer must be one line with no control characters")
+    tidy = " ".join(value.split())
+    if not tidy:
+        return None
+    if len(tidy) > MAX_REVIEWER_LENGTH:
+        raise ValueError(f"reviewer must be at most {MAX_REVIEWER_LENGTH} characters")
+    return tidy
 
 
 class ClaimDisposition(BaseModel):
@@ -63,7 +96,9 @@ class DispositionRecord(BaseModel):
     run_id: str  # binds the decisions to one exact narrative (see compute_run_id)
     prompt_version: str = ""
     model: str = ""
-    reviewer: str | None = None  # reserved for v2 (reviewer identity)
+    #: The name the analyst typed — self-declared, not verified (no accounts).
+    #: See the module docstring and :func:`normalise_reviewer`.
+    reviewer: str | None = None
     dispositions: list[ClaimDisposition] = Field(default_factory=list)
     #: The analyst has read the summary as a whole. Deliberately separate from
     #: the per-claim dispositions and never derived from them: "I have read
@@ -75,6 +110,11 @@ class DispositionRecord(BaseModel):
     reviewed: bool = False
     reviewed_at: datetime | None = None  # server-set when reviewed flips true
     updated_at: datetime | None = None  # server-set on save
+
+    @field_validator("reviewer", mode="before")
+    @classmethod
+    def _tidy_reviewer(cls, value: object) -> object:
+        return normalise_reviewer(value) if isinstance(value, str) else value
 
 
 def compute_run_id(

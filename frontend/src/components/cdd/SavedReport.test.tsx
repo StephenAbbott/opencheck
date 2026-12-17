@@ -170,6 +170,28 @@ describe("NarrativePanel on a saved report", () => {
     fetchSpy.mockRestore();
   });
 
+  it("names the self-declared reviewer and offers no box to change it", () => {
+    render(
+      <NarrativePanel
+        lei={LEI}
+        saved={{
+          narrative: NARRATIVE,
+          dispositions: {
+            lei: LEI,
+            run_id: "0123456789abcdef",
+            prompt_version: "p",
+            model: "m",
+            reviewer: "Jane Doe",
+            reviewed: true,
+            dispositions: [],
+          },
+        }}
+      />,
+    );
+    expect(screen.getByText("Reviewer: Jane Doe (self-declared)")).toBeInTheDocument();
+    expect(screen.queryByRole("textbox", { name: "Reviewer" })).toBeNull();
+  });
+
   it("says when no summary was saved", () => {
     render(<NarrativePanel lei={LEI} saved={{ narrative: null, dispositions: null }} />);
     expect(screen.getByText("No summary was saved with this report.")).toBeInTheDocument();

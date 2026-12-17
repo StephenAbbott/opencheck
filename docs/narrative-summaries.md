@@ -138,3 +138,31 @@ line show how close each packet comes to the ceiling.
 - Reuse the packet for the PDF export.
 - A/B Sonnet vs Opus via `OPENCHECK_NARRATIVE_MODEL`; broaden the golden set.
 - Optional "stream the paragraph after validation" for perceived latency.
+
+## Who reviewed it: the reviewer name (the ACRA responsible-AI ticket, 16 Dec 2026)
+
+Singapore's ACRA asks auditors who use AI to record who checked an output and
+to own the result (Audit Practice Guidance No. 1 of 2026), and the same
+question is asked of KYB teams. The disposition sheet said *what* was decided
+and *when*, but not *by whom*: `DispositionRecord.reviewer` had been reserved
+since the sheet existed.
+
+- **Free text, self-declared, not verified.** OpenCheck has no accounts, so
+  the field records the name the analyst typed, nothing more. Every place it
+  is shown says so: the panel's hint ("Shown in saved reports and exports.
+  Not verified."), the saved report ("Reviewer: … (self-declared)") and the
+  exports ("reviewer … (self-declared)" in the run line under the summary).
+- **One name per sheet** — whoever saved it last, like the rest of the
+  whole-sheet overwrite. A save that omits the field clears it.
+- **Tidied, or refused.** `normalise_reviewer()` collapses whitespace, turns
+  blank into `null` (not given) and refuses control characters, newlines and
+  anything over `MAX_REVIEWER_LENGTH` (120) with a 400: the name is printed
+  inline in the exports.
+- **A name alone writes nothing.** The panel remembers the name in this
+  browser (`localStorage`, `oc:reviewer-name`) so it is typed once, but it
+  reaches the server only with a decision — a claim disposition or "Mark as
+  reviewed". When a stored sheet already names a reviewer, the panel shows
+  that name rather than this browser's.
+- It travels everywhere the sheet does: `PUT`/`GET /narrative/dispositions`,
+  the frozen sheet in a saved report, and the PDF / HTML / Markdown exports.
+  It is the agent of the summary's review in the provenance record.

@@ -461,9 +461,13 @@ def _summary(
     # record does not do the audit-trail job it exists for.
     reviewed_at = escape(str((dispositions or {}).get("reviewed_at") or "")[:19])
     reviewed = bool((dispositions or {}).get("reviewed"))
+    reviewer = escape(" ".join(str((dispositions or {}).get("reviewer") or "").split()))
     run_bits = [b for b in [
         f"run {run_id}" if run_id else "",
         f"generated {generated_at}" if generated_at else "",
+        # Self-declared: OpenCheck has no accounts, so the export says the
+        # name was typed, not that anyone was identified.
+        f"reviewer {reviewer} (self-declared)" if reviewer else "",
         f"dispositions updated {updated_at}" if updated_at else "",
         (
             f"marked reviewed {reviewed_at}" if reviewed and reviewed_at

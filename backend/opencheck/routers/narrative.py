@@ -25,12 +25,14 @@ from pydantic import BaseModel, Field
 
 from ..config import get_settings
 from ..dispositions import (
+    MAX_REVIEWER_LENGTH,
     UTC,
     ClaimDisposition,
     DispositionRecord,
     DispositionStatus,
     compute_run_id,
     load_dispositions,
+    normalise_reviewer,
     save_dispositions,
 )
 from ..narrative import build_evidence_packet
@@ -197,6 +199,17 @@ class DispositionsPutRequest(BaseModel):
     #: The analyst has read the summary as a whole. Not derived from the
     #: per-claim dispositions — see DispositionRecord.reviewed.
     reviewed: bool = False
+    #: The analyst's own name, as typed — self-declared, not verified
+    #: (OpenCheck has no accounts). Blank or omitted means not given. Sent on
+    #: every save like ``reviewed``: the sheet is a whole-sheet overwrite.
+    reviewer: str | None = Field(
+        default=None,
+        max_length=1000,  # transport bound; the real limit is MAX_REVIEWER_LENGTH after tidying
+        description=(
+            "Name of the person reviewing the summary, as they typed it. Not verified. "
+            f"At most {MAX_REVIEWER_LENGTH} characters once whitespace is tidied."
+        ),
+    )
 
 
 @router.put("/narrative/dispositions", response_model=DispositionRecord)
@@ -213,6 +226,10 @@ async def put_dispositions(
     their original ``decided_at``. No model call is involved — dispositions are
     pure metadata around an existing narrative.
     """
+    try:
+        reviewer = normalise_reviewer(req.reviewer)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
     record = DispositionRecord(
         lei=req.lei.strip().upper(),
         run_id=req.run_id.strip(),
@@ -223,6 +240,7 @@ async def put_dispositions(
             for d in req.dispositions
         ],
         reviewed=req.reviewed,
+        reviewer=reviewer,
     )
     try:
         return await asyncio.to_thread(save_dispositions, record)
