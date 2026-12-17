@@ -2,7 +2,7 @@
 title: Canada's individuals with significant control, from the new Federal Corporation API.
 readme: The Corporations Canada card now shows a federal corporation's individuals with significant control, or its declaration that there is none, read from the Federal Corporation API that serves them as BODS 0.4.
 reuser: Set `CORPORATION_CANADA_V1_API_KEY` (a free user key for Corporations Canada's Federal Corporation API, separate from `CORPORATIONS_CANADA_API_KEY`) to show individuals with significant control on Canadian federal corporations.
-tests: backend +19
+tests: backend +18
 ---
 Corporations Canada released a Federal Corporation API in November 2026 that serves the register of individuals with significant control (ISC) as BODS 0.4 statements. `corporations_canada` now calls it once per lookup (`GET /cc/api/v1/corporations/{id}?include=isc`, header `user_key`, key `CORPORATION_CANADA_V1_API_KEY`, cached a day; a failure is a `source_read` degradation and is never cached; without the key nothing is asked). It is a hybrid, not a switch: the daily open-data index and the older record stay, because on 17 Dec 2026 the new API's bulk file was four months old, its bulk metadata answered 501, `updatedSince` answered 500 and the new record has no name history.
 

@@ -7,7 +7,7 @@ tags: [cdd, national-register, OGL-Canada-2.0, commercial-yes]
 status: stable
 generated:
   by: process:generate_okf
-  at: 2026-12-01T11:47:52Z
+  at: 2026-12-17T18:02:19Z
 verified:
 - by: human:StephenAbbott
   at: 2026-12-16T00:00:00Z
@@ -22,7 +22,7 @@ sources:
   resource: https://github.com/StephenAbbott/opencheck/blob/main/backend/opencheck/sources/corporations_canada.py
   title: OpenCheck corporations_canada adapter
   author: team:opencheck
-  last_modified: 2026-12-01T11:47:52Z
+  last_modified: 2026-12-17T18:02:19Z
 - id: licence-matrix
   resource: /licensing/matrix.md
   title: OpenCheck licensing compatibility matrix
