@@ -1,5 +1,0 @@
----
-title: The Corporations Canada entry on the sources page says it carries beneficial ownership data from the ISC register.
-readme: The Corporations Canada source description now names the beneficial ownership data read from the register of individuals with significant control.
----
-Stephen noticed on 17 December 2026 that the sources page still described Corporations Canada as an index plus activities and directors, although the Federal Corporation API work had added the individuals with significant control the same day. The adapter's `SourceInfo.description` now says so: the named individuals with their band of shares or their control, or the corporation's declaration, read from the Federal Corporation API, which publishes it using the Beneficial Ownership Data Standard. The OKF bundle is regenerated, which ends the concept's recorded review, as intended for a changed description. To check after deploy: the Corporations Canada card on /sources mentions individuals with significant control.

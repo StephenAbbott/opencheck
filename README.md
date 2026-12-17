@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 777** — The Corporations Canada row sentence now states the individuals with significant control, or the declaration that there are none, straight after the status, so the length cap no longer cuts it.
+**Latest: Phase 778** — The Corporations Canada source description now names the beneficial ownership data read from the register of individuals with significant control.
 
 → [Full development history](docs/status.md)
 
