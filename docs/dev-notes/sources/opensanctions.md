@@ -106,3 +106,32 @@ record: one sentence (authority, decision, period, reason quoted as filed) and
 - Name-screen matches carry no nested sanctions: `describe_debarment_signals`
   reads each record once (cached `fetch`, max 25), after the PEP
   consolidation in all three pipelines. A failed read changes nothing.
+
+## A sanctions listing says when it was made and last changed (the "Use OpenSanctions' new Sanction dates" ticket, 17 Dec 2026)
+
+`opencheck/sanction_dates.py`. From 15 Dec 2026 OpenSanctions' `Sanction`
+entities on 27 lists (changelog 55) carry `listingDate`, `startDate` and
+`modifiedAt`; many other lists already did. `SANCTIONED` (subject, from the
+deepened record in `risk.py`) and `RELATED_SANCTIONED` (via
+`describe_sanction_signals`, after the debarment pass in all three pipelines)
+gain one sentence and `evidence.designation_dates`. Coverage measured on the
+bulk export (17 Dec 2026): 1,087 of the 1,881 LEI-bearing organisations a
+Sanction names carry a listing date, 760 a `modifiedAt`; France's Trésor
+list (191 LEI organisations) and EU travel bans carry none. Things that will
+be re-derived otherwise (Stephen's decisions, 17 Dec 2026):
+
+- **Describes, never decides**: no new code, no confidence change, no
+  `SIGNAL_RULES` bump.
+- **No date stands in for another.** The debarment terms fall back from
+  `startDate` to `listingDate`; designation dates do not: listed, in effect
+  and changed are three claims. A missing `modifiedAt` is not "unchanged".
+- **The summary is short**: the earliest listing, the latest change at a
+  source, and a count of dated listings. Every listing is in the evidence.
+- **Debarment lists keep their own wording** (`DEBARMENT_DATASETS` are
+  skipped here) and **counter-sanctions lists are not designations**
+  (`COUNTER_DATASETS`, the catalogue's `list.sanction.counter` tag on 17 Dec
+  2026; China's `cn_sanctions` is one). Refresh both from the catalogue.
+- **The authority as named**, passing over OpenSanctions' own name and a bare
+  code ("UK") when a fuller value is there.
+- Related reads share the debarment pattern: one cached read per record, at
+  most 25, counted under the `sanction_dates` purpose on `/signalstats`.

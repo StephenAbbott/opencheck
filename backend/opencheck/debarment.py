@@ -232,7 +232,7 @@ def enrich(signal: dict[str, Any], entity: dict[str, Any] | None, *, today: str 
     return {**signal, "summary": f"{summary} {terms_summary(terms)}".strip(), "evidence": evidence}
 
 
-async def _read_record(upstream_id: str) -> dict[str, Any] | None:
+async def _read_record(upstream_id: str, *, purpose: str = "debarment") -> dict[str, Any] | None:
     from .sources import REGISTRY
 
     adapter = REGISTRY.get("opensanctions")
@@ -241,10 +241,10 @@ async def _read_record(upstream_id: str) -> dict[str, Any] | None:
     try:
         from . import opensanctionsstats
 
-        with opensanctionsstats.purpose("debarment"):
+        with opensanctionsstats.purpose(purpose):
             bundle = await adapter.fetch(upstream_id)
     except Exception as exc:  # noqa: BLE001 — a refinement; never fail the lookup
-        _LOG.info("Debarment terms: could not read %s (%s)", upstream_id, type(exc).__name__)
+        _LOG.info("%s: could not read %s (%s)", purpose, upstream_id, type(exc).__name__)
         return None
     if not isinstance(bundle, dict) or bundle.get("is_stub"):
         return None

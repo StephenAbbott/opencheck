@@ -59,6 +59,7 @@ PURPOSES = frozenset(
         "subject_name",  # a register-anchored lookup's own name
         "pep_role",  # pep_merge reading a PEP's positions
         "debarment",  # debarment reading a ban's terms
+        "sanction_dates",  # sanction_dates reading a listing's dates
         "search",  # the /search route and opencheck_search
         "person_check",  # /person-check and BackgroundCheck
         "other",

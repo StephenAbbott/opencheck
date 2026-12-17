@@ -152,6 +152,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from . import debarment as _debarment
+from . import sanction_dates as _sanction_dates
 from . import identity_overdue as _identity_overdue
 from . import ownership_math as _ownership_math
 from .bods import jurisdiction as _bods_jurisdiction
@@ -1517,19 +1518,27 @@ def _opensanctions_topic_signals_from_entity(
     # Direct listing ("sanction") → SANCTIONED.
     direct_topics = list(sanctions.direct)
     if direct_topics:
+        summary = f"OpenSanctions lists {record} as sanctioned."
+        sanction_evidence: dict[str, Any] = {
+            "topics": direct_topics,
+            "statement_id": stmt_id,
+            # Phase 342: which lists — the regime is in the dataset.
+            **_datasets_evidence(entity),
+        }
+        # A full record (``/entities/{id}``) nests its Sanction entities;
+        # when each listing was made and last changed (``sanction_dates``).
+        dates = _sanction_dates.designation_dates(entity)
+        if dates:
+            summary = f"{summary} {_sanction_dates.dates_summary(dates)}"
+            sanction_evidence["designation_dates"] = dates
         out.append(
             RiskSignal(
                 code=SANCTIONED,
                 confidence="high",
-                summary=f"OpenSanctions lists {record} as sanctioned.",
+                summary=summary,
                 source_id=source_id,
                 hit_id=hit_id,
-                evidence={
-                    "topics": direct_topics,
-                    "statement_id": stmt_id,
-                    # Phase 342: which lists — the regime is in the dataset.
-                    **_datasets_evidence(entity),
-                },
+                evidence=sanction_evidence,
             )
         )
     # Counter-designation ("sanction.counter") → COUNTER_SANCTIONED. Also a
