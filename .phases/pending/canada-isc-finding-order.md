@@ -1,6 +1,0 @@
----
-title: The Canada card's sentence says who controls the corporation before the Act and the directors.
-readme: The Corporations Canada row sentence now states the individuals with significant control, or the declaration that there are none, straight after the status, so the length cap no longer cuts it.
-tests: backend +1
----
-The production check of the Federal Corporation API work (17 Dec 2026) found the data right and the sentence wrong for one shape of record. FCA Canada Inc. (358185) declares that no individual has significant control; the API served the declaration, the mapper wrote the relationship with its unspecified party, and the row read "Active since 31 December 1979, under the Canada Business Corporations Act, 3 directors on file." The clause was built and then dropped: `clauses_to_sentence` cuts from the end at 140 characters and the ISC clause came fourth. It now comes second, after the status, so a long record loses the filing year or the director count instead. One test pins the FCA shape. Checked in production on the same day: Dakos Holdings Inc. (9923179) shows two named individuals, each with a 25 to 50 per cent direct shareholding dated by the register, and no BODS issues. To check after this deploys: 358185 reads "declares no individual with significant control".

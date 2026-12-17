@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 776** — The Corporations Canada card now shows a federal corporation's individuals with significant control, or its declaration that there is none, read from the Federal Corporation API that serves them as BODS 0.4.
+**Latest: Phase 777** — The Corporations Canada row sentence now states the individuals with significant control, or the declaration that there are none, straight after the status, so the length cap no longer cuts it.
 
 → [Full development history](docs/status.md)
 
