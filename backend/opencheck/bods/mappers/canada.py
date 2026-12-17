@@ -19,6 +19,7 @@ from ..statements import (
     make_entity_statement,
     make_person_statement,
     make_relationship_statement,
+    set_beneficial_ownership,
 )
 
 
@@ -102,6 +103,243 @@ def ca_act_elf(act_name: str) -> str | None:
     return CA_ACT_ELF.get(key)
 
 
+# ----------------------------------------------------------------------
+# Individuals with significant control — the Federal Corporation API
+# ----------------------------------------------------------------------
+#
+# The API (November 2026) serves the ISC register as BODS 0.4 statements.
+# They are read, never passed through, for four reasons (tested on the whole
+# register, 17 Dec 2026; docs/dev-notes/sources/canada-corporations.md):
+#
+# * a relationship names its parties as ``{"description": "<recordId>"}``,
+#   where BODS 0.4 takes the recordId as a string;
+# * a person's address country has a code and no name;
+# * the corporation's declaration that it has no such individual, cannot
+#   identify one or is exempt sits in ``unspecifiedEntityDetails`` on its own
+#   entity statement — BODS, and every reader in OpenCheck, expects it on a
+#   relationship whose interested party is unspecified;
+# * nothing carries a source or publication details.
+
+#: How a holding is held, in the register's codes → words. ``UNKNOWN`` says
+#: nothing and is left out.
+_CC_HELD: dict[str, str] = {
+    "INDIVIDUALLY": "Held individually",
+    "JOINTLY": "Held jointly",
+    "IN_CONCERT": "Held in concert with others",
+}
+
+#: The register's declaration codes → the sentence kept beside the BODS reason.
+_CC_DECLARATIONS: dict[str, str] = {
+    "NO_INDIVIDUALS": "The corporation declared that no individual has significant control over it.",
+    "NONE_IDENTIFIABLE": (
+        "The corporation declared that it could not identify an individual "
+        "with significant control."
+    ),
+}
+
+_CC_REASONS = frozenset({
+    "noBeneficialOwners",
+    "subjectUnableToConfirmOrIdentifyBeneficialOwner",
+    "interestedPartyHasNotProvidedInformation",
+    "subjectExemptFromDisclosure",
+    "interestedPartyExemptFromDisclosure",
+    "unknown",
+    "informationUnknownToPublisher",
+})
+
+_CC_DIRECTNESS = frozenset({"direct", "indirect", "unknown"})
+
+
+def _cc_party_ref(value: Any) -> str:
+    """The recordId a served ``subject`` / ``interestedParty`` names: the
+    string BODS asks for, or the ``description`` of the object the API writes.
+    An object with a ``reason`` is a real unspecified party and names nothing."""
+    if isinstance(value, str):
+        return value.strip()
+    if isinstance(value, dict) and not value.get("reason"):
+        return str(value.get("description") or "").strip()
+    return ""
+
+
+def _cc_number(value: Any) -> float | int | None:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return None
+    return value if 0 <= value <= 100 else None
+
+
+def _cc_isc_interest(interest: dict[str, Any]) -> dict[str, Any] | None:
+    kind = str(interest.get("type") or "").strip()
+    if not kind:
+        return None
+    how = interest.get("directOrIndirect")
+    out: dict[str, Any] = {
+        "type": kind,
+        # Missing on some interests; BODS says "unknown" when it is not known.
+        "directOrIndirect": how if how in _CC_DIRECTNESS else "unknown",
+    }
+    # The register's own flag where it sets one. Where it leaves it off (a
+    # control-in-fact interest beside a shareholding), the regime answers:
+    # everyone on this register is an individual with significant control.
+    flag = interest.get("beneficialOwnershipOrControl")
+    set_beneficial_ownership(
+        out,
+        "corporations_canada",
+        asserted=flag if isinstance(flag, bool) else None,
+        record_kind="isc_individual",
+    )
+    share_raw = interest.get("share")
+    share_in: dict[str, Any] = share_raw if isinstance(share_raw, dict) else {}
+    share = {
+        k: n
+        for k in ("exact", "minimum", "maximum", "exclusiveMinimum", "exclusiveMaximum")
+        if (n := _cc_number(share_in.get(k))) is not None
+    }
+    if share:
+        out["share"] = share
+    held = _CC_HELD.get(str(interest.get("details") or "").strip().upper())
+    if held:
+        out["details"] = held
+    for key in ("startDate", "endDate"):
+        if interest.get(key):
+            out[key] = str(interest[key])
+    return out
+
+
+def _cc_isc_statements(
+    corp_id: str,
+    company_record_id: str,
+    served: list[dict[str, Any]],
+    source_url: str,
+) -> Iterable[dict[str, Any]]:
+    """BODS statements for what the Federal Corporation API serves about one
+    corporation's individuals with significant control."""
+    persons: dict[str, dict[str, Any]] = {}
+    declaration: dict[str, Any] | None = None
+    declaration_date: str | None = None
+    withheld: list[dict[str, Any]] = []
+    relationships: list[dict[str, Any]] = []
+    for stmt in served:
+        details_raw = stmt.get("recordDetails")
+        details: dict[str, Any] = details_raw if isinstance(details_raw, dict) else {}
+        kind = stmt.get("recordType")
+        if kind == "entity":
+            unspecified = details.get("unspecifiedEntityDetails")
+            if isinstance(unspecified, dict) and unspecified.get("reason") in _CC_REASONS:
+                declaration = unspecified
+                declaration_date = stmt.get("statementDate") or None
+        elif kind == "person":
+            if details.get("personType") == "anonymousPerson":
+                withheld.append(stmt)
+            elif stmt.get("recordId"):
+                persons[str(stmt["recordId"])] = stmt
+        elif kind == "relationship":
+            relationships.append(stmt)
+
+    # ── The corporation's own declaration, moved onto a relationship ──────
+    if declaration is not None:
+        code = str(declaration.get("description") or "").strip()
+        words = _CC_DECLARATIONS.get(code) or (
+            f"The corporation is exempt from the register (register code: {code})."
+            if code and declaration["reason"] == "subjectExemptFromDisclosure"
+            else code or "No reason recorded."
+        )
+        yield make_relationship_statement(
+            source_id="corporations_canada",
+            local_id=f"{corp_id}:isc-declaration",
+            subject_statement_id=company_record_id,
+            interested_party_unspecified={
+                "reason": declaration["reason"],
+                "description": words,
+            },
+            source_url=source_url,
+            statement_date=declaration_date,
+        )
+
+    # ── Named individuals ─────────────────────────────────────────────────
+    emitted_people: dict[str, str] = {}
+    seen_relationships: set[str] = set()
+    for stmt in relationships:
+        details = stmt.get("recordDetails") or {}
+        served_id = str(stmt.get("recordId") or stmt.get("statementId") or "")
+        if not served_id or served_id in seen_relationships:
+            continue
+        person = persons.get(_cc_party_ref(details.get("interestedParty")))
+        if person is None:
+            continue
+        pdetails = person.get("recordDetails") or {}
+        full_name = ""
+        for entry in pdetails.get("names") or []:
+            if isinstance(entry, dict) and str(entry.get("fullName") or "").strip():
+                full_name = str(entry["fullName"]).strip()
+                break
+        if not full_name:
+            continue
+        interests = [
+            mapped
+            for i in details.get("interests") or []
+            if isinstance(i, dict) and (mapped := _cc_isc_interest(i)) is not None
+        ]
+        if not interests:
+            continue
+        seen_relationships.add(served_id)
+        person_key = str(person["recordId"])
+        if person_key not in emitted_people:
+            addresses: list[dict[str, Any]] = []
+            for a in pdetails.get("addresses") or []:
+                if not isinstance(a, dict) or not str(a.get("address") or "").strip():
+                    continue
+                kind_ = str(a["type"]) if a.get("type") in ("residence", "service") else "service"
+                country_raw = a.get("country")
+                country: dict[str, Any] = country_raw if isinstance(country_raw, dict) else {}
+                built = _addr(kind_, str(a["address"]).strip(), str(country.get("code") or ""))
+                if str(a.get("postCode") or "").strip():
+                    built["postCode"] = str(a["postCode"]).strip()
+                addresses.append(built)
+            person_stmt = make_person_statement(
+                source_id="corporations_canada",
+                # The register's person key is per corporation: the same
+                # individual under two corporations has two keys.
+                local_id=f"{corp_id}:isc:{person_key}",
+                full_name=full_name,
+                addresses=addresses,
+                source_url=source_url,
+                statement_date=person.get("statementDate") or None,
+            )
+            emitted_people[person_key] = person_stmt["recordId"]
+            yield person_stmt
+        yield make_relationship_statement(
+            source_id="corporations_canada",
+            local_id=f"{corp_id}:isc-rel:{served_id}",
+            subject_statement_id=company_record_id,
+            interested_party_statement_id=emitted_people[person_key],
+            interested_party_type="person",
+            interests=interests,
+            source_url=source_url,
+            statement_date=stmt.get("statementDate") or None,
+        )
+
+    # ── Individuals whose information is withheld ─────────────────────────
+    # Served as anonymous persons tied to no relationship, so which interest
+    # each holds is not known: an unspecified party, and no interest invented.
+    for idx, stmt in enumerate(withheld):
+        unspecified = (stmt.get("recordDetails") or {}).get("unspecifiedPersonDetails") or {}
+        reason = unspecified.get("reason")
+        yield make_relationship_statement(
+            source_id="corporations_canada",
+            local_id=f"{corp_id}:isc-withheld:{stmt.get('recordId') or idx}",
+            subject_statement_id=company_record_id,
+            interested_party_unspecified={
+                "reason": reason if reason in _CC_REASONS else "interestedPartyExemptFromDisclosure",
+                "description": (
+                    "An individual with significant control whose information "
+                    "the register does not make public."
+                ),
+            },
+            source_url=source_url,
+            statement_date=stmt.get("statementDate") or None,
+        )
+
+
 @content_addressed
 def map_corporations_canada(bundle: dict[str, Any]) -> Iterable[dict[str, Any]]:
     """Map a CorporationsCanadaAdapter fetch bundle to BODS v0.4 statements.
@@ -117,6 +355,11 @@ def map_corporations_canada(bundle: dict[str, Any]) -> Iterable[dict[str, Any]]:
     * One entityStatement for the Canadian federal corporation.
     * One personStatement per current director.
     * One relationshipStatement (seniorManagingOfficial) per director.
+    * The individuals with significant control the Federal Corporation API
+      serves (``control_statements``): a personStatement and a
+      relationshipStatement each, and a relationship with an unspecified
+      interested party for a declaration that there is none, that none can
+      be identified, or that the corporation is exempt.
     """
     if not bundle or bundle.get("is_stub") or bundle.get("not_found"):
         return
@@ -279,3 +522,8 @@ def map_corporations_canada(bundle: dict[str, Any]) -> Iterable[dict[str, Any]]:
             interests=interests,
             source_url=source_url,
         )
+
+    # ── 3. Individuals with significant control ───────────────────────────
+    yield from _cc_isc_statements(
+        corp_id, company_stmt_id, bundle.get("control_statements") or [], source_url
+    )

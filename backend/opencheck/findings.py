@@ -3519,9 +3519,12 @@ def finding_corporations_canada(bundle: dict[str, Any]) -> str | None:
     * The director count is said in the same voice when it is zero (rule 6),
       but only when the directors were read — without the API key, or when
       the call failed, nothing is said (the failure is a degradation).
-    * Deliberately **not** said: shareholders or individuals with significant
-      control. Neither the open data nor the API carries them for any
-      company (the ISC register is on ISED's website search only).
+    * Individuals with significant control, from the Federal Corporation
+      API (17 Dec 2026): how many are named, or the corporation's own
+      declaration that there is none, that none can be identified, or that
+      it is exempt. Said only when the API was read **and** served something:
+      a corporation with no statements may be outside the regime (a
+      not-for-profit) or may not have filed, and the API does not say which.
     """
     from .sources.corporations_canada import (
         COVERAGE_BN_UNRESOLVED,
@@ -3573,7 +3576,43 @@ def finding_corporations_canada(bundle: dict[str, Any]) -> str | None:
         directors_clause = f"{n} director{'' if n == 1 else 's'} on file"
     year = str(row.get("last_filing_year") or "").strip()
     filing_clause = f"last annual return {year}" if year.isdigit() else None
-    return clauses_to_sentence([lead, act_clause, directors_clause, filing_clause])
+    return clauses_to_sentence(
+        [lead, act_clause, directors_clause, _corporations_canada_isc_clause(bundle), filing_clause]
+    )
+
+
+def _corporations_canada_isc_clause(bundle: dict[str, Any]) -> str | None:
+    if not bundle.get("isc_read"):
+        return None
+    named = 0
+    withheld = 0
+    declared: str | None = None
+    for stmt in bundle.get("control_statements") or []:
+        details = stmt.get("recordDetails") or {}
+        if stmt.get("recordType") == "person":
+            if details.get("personType") == "anonymousPerson":
+                withheld += 1
+            else:
+                named += 1
+        elif stmt.get("recordType") == "entity":
+            reason = (details.get("unspecifiedEntityDetails") or {}).get("reason")
+            wording: dict[str, str | None] = {
+                "noBeneficialOwners": "declares no individual with significant control",
+                "subjectUnableToConfirmOrIdentifyBeneficialOwner": (
+                    "declares it cannot identify an individual with significant control"
+                ),
+                "subjectExemptFromDisclosure": (
+                    "exempt from the register of individuals with significant control"
+                ),
+            }
+            declared = wording.get(str(reason or ""), declared)
+    if named or withheld:
+        n = named + withheld
+        clause = f"{n} individual{'' if n == 1 else 's'} with significant control"
+        if withheld:
+            clause += f" ({withheld} not made public)"
+        return clause
+    return declared
 
 
 def finding_sunbiz_florida(bundle: dict[str, Any]) -> str | None:

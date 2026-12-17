@@ -39,3 +39,67 @@ Things that will be re-derived otherwise:
 - **Not on the persistent disk** (it was full on 4 Nov 2026): the default
   data-root path, re-downloaded at boot. Nothing touches the response `Cache`
   for the index (the Phase 325 rule); the API record and directors do.
+
+## Individuals with significant control come from the Federal Corporation API (the Canada ISC ticket, 17 Dec 2026)
+
+`sources/corporations_canada.py::_get_isc`, `bods/mappers/canada.py::_cc_isc_statements`,
+`tests/test_corporations_canada_isc.py`. The spec comparison, the whole-register
+test and Stephen's four decisions are on the Notion ticket; the public write-up
+is the `corporations-canada-isc` profile and the `canada-isc-bods` crosswalk in
+the BODS Registry.
+
+- **A second API, a second key.** The Federal Corporation API (November 2026,
+  `…/cc/api/v1`) takes the header `user_key` (underscore) and its own
+  subscription, `CORPORATION_CANADA_V1_API_KEY`. The older gateway API takes
+  `user-key` and `CORPORATIONS_CANADA_API_KEY`. Neither key works on the other.
+  Without the new key nothing is asked and nothing is degraded (`isc_read`
+  False); the card then says nothing about individuals with significant control.
+- **Hybrid on purpose.** One call, `GET /corporations/{id}?include=isc`, cached
+  a day; only `controlStatements` is kept. The daily open-data index and the
+  older record stay: the new API's `expanded` bulk file was four months old,
+  its bulk metadata answers 501, `updatedSince` answers 500 and
+  `page.totalElements` only repeats the page size (all 17 Dec 2026), and the
+  new record has no name history or dated activities. Directors still come
+  from the older v2 call; moving them to `include=directors` (which adds
+  addresses) is a follow-up.
+- **The served statements are read, never passed through.** They are BODS 0.4
+  in structure and fail the 0.4 schema two ways: `subject` and
+  `interestedParty` are `{"description": "<recordId>"}` (BODS takes the string;
+  `_cc_party_ref` reads both forms, for the day it is corrected), and a
+  person's address `country` has a code and no name. They also carry no
+  `source` or `publicationDetails`, and the entity statement holds only the
+  `CA-CC` identifier. So the mapper builds OpenCheck statements with the
+  factories and keeps the register's `statementDate` on each.
+- **A declaration moves to a relationship.** "No individual", "cannot
+  identify" and "exempt" are served in `unspecifiedEntityDetails` on the
+  corporation's own entity statement, with the register's code
+  (`NO_INDIVIDUALS`, `NONE_IDENTIFIABLE`, `PUBLIC_CORP`, `REPORTING_ISSUER`,
+  `CROWN_CORP`) in `description`. The mapper writes a relationship whose
+  interested party is unspecified with that reason, which is where BODS and
+  `disclosure.entries_from_statements` look. No interest is invented.
+- **A withheld individual** is served as an `anonymousPerson` tied to no
+  relationship (81 of 2,389 with no `recordId`): an unspecified party with
+  `interestedPartyExemptFromDisclosure`, and no interest, because which
+  interest each holds is not served.
+- **Interests.** `shareholding` and `otherInfluenceOrControl`; the share is
+  always a band (25–50, 51–75, 76–100, rarely 0–24 and 0–100) and is copied as
+  `minimum` / `maximum`. `details` is a code (`INDIVIDUALLY`, `JOINTLY`,
+  `IN_CONCERT`, `UNKNOWN`) and becomes words; `UNKNOWN` is dropped. A missing
+  `directOrIndirect` (95,176 interests) is `unknown`, never assumed direct.
+  `beneficialOwnershipOrControl` is the register's own where it sets it; where
+  it leaves it off (control in fact beside a shareholding) the regime's
+  `isc_individual` policy states true. The API does not say whether a band is
+  of votes or of value, and names no intermediaries.
+- **A person's key is per corporation.** The same individual under two
+  corporations has two `recordId`s, so the person's local id includes the
+  corporation number and nothing is merged across corporations here.
+- **Addresses are shown in full** (Stephen, 17 Dec 2026): the register
+  publishes an address for service, or the residential address when none was
+  given, and the bundle's raw statements reach the Data drawer unchanged.
+- **Nothing served is not a finding.** A not-for-profit or cooperative has no
+  statements, and so has a CBCA corporation that has not filed; the API does
+  not tell them apart, so the row sentence stays silent and the disclosure
+  status reads "None on record".
+- **The regime entry is a draft** (`bo_regimes.py`): no threshold is stated
+  because the Act's wording has not been read into it.
+

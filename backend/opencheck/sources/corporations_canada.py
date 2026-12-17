@@ -27,6 +27,14 @@ Two tiers, one source id (the Canada index ticket, 9 Nov 2026)
    * ``GET /v2/corporations/<corpId>/directors`` (``Accept-Language: en``) — current
      directors, gateway only (the legacy endpoint has none). Cached a week.
 
+   * ``GET /cc/api/v1/corporations/<corpId>?include=isc`` on the **Federal
+     Corporation API** (released November 2026; its own key,
+     ``CORPORATION_CANADA_V1_API_KEY``, sent as ``user_key``) — the
+     corporation's individuals with significant control, as BODS 0.4
+     statements (``controlStatements``). Cached a day. See
+     ``docs/dev-notes/sources/canada-corporations.md`` for how the served
+     statements differ from the standard and what the mapper does about it.
+
    A number the index lacks (newer than the cut) is read from the API alone;
    one neither holds is a note card. An index hit whose API read failed keeps
    the index answer and records a ``source_read`` degradation; a failure with
@@ -77,6 +85,10 @@ _API_BASE = "https://apigateway-passerelledapi.ised-isde.canada.ca/corporations/
 #: The keyless legacy JSON endpoint (the 2020 docs' ``www.ic.gc.ca`` URL
 #: 301s here). Same record body as the gateway's v1; no directors, no search.
 LEGACY_API_BASE = "https://ised-isde.canada.ca/cc/lgcy/api"
+#: The Federal Corporation API (November 2026). Header ``user_key`` (an
+#: underscore; the older gateway API above takes ``user-key``).
+FEDERAL_API_BASE = "https://apigateway-passerelledapi.ised-isde.canada.ca/cc/api/v1"
+ISC_MAX_AGE_DAYS = 1
 _CACHE_NS = "corporations_canada"
 _LOG = logging.getLogger(__name__)
 logger = _LOG
@@ -435,7 +447,7 @@ class CorporationsCanadaAdapter(SourceAdapter):
     """Source adapter for Corporations Canada — ISED federal register."""
 
     id = "corporations_canada"
-    supplies = frozenset({"identity", "status", "officers"})
+    supplies = frozenset({"identity", "status", "officers", "beneficial_owners"})
 
     lookup_derivers = (
         LookupDeriver(frozenset({CA_CORP_RA_CODE}), "ca_corp_id", normalise_corp_id),
@@ -627,6 +639,7 @@ class CorporationsCanadaAdapter(SourceAdapter):
             )
 
         directors, directors_read = await self._get_directors(corp_id)
+        control_statements, isc_read = await self._get_isc(corp_id)
 
         if index_row is not None:
             # Declared only once a row is in hand: a miss is not a read of data.
@@ -639,6 +652,8 @@ class CorporationsCanadaAdapter(SourceAdapter):
             "record_via": record_via,
             "directors": directors,
             "directors_read": directors_read,
+            "control_statements": control_statements,
+            "isc_read": isc_read,
             "index": index_row,
             "tier": "index" if index_row is not None else "api",
             "cut": meta.get("cut") if index_row is not None else None,
@@ -774,6 +789,60 @@ class CorporationsCanadaAdapter(SourceAdapter):
         self._cache.put(cache_key, payload)
         return _directors_of(payload), True
 
+    async def _get_isc(self, corp_id: str) -> tuple[list[dict[str, Any]], bool]:
+        """``(control statements, read)`` — the corporation's individuals with
+        significant control from the Federal Corporation API, as it serves
+        them (BODS 0.4 statements; the mapper repairs and re-issues them).
+
+        ``read`` is False when they could not be asked (no key, live calls
+        off) or the call failed; a failure with a key is a ``source_read``
+        degradation and is never cached. A 404 is a definitive "no such
+        corporation". A corporation the API knows with no
+        ``controlStatements`` is ``([], True)``: nothing filed, or outside
+        the regime.
+        """
+        cache_key = f"{_CACHE_NS}/federal-v1/isc/{corp_id}"
+        cached = self._cache.get_payload(cache_key, max_age_days=ISC_MAX_AGE_DAYS)
+        if cached is not None:
+            return _control_statements_of(cached[0]), True
+        settings = get_settings()
+        key = settings.corporation_canada_v1_api_key
+        if not (settings.allow_live and key):
+            return [], False
+        failure: str | None = None
+        payload: Any = None
+        try:
+            async with build_client() as client:
+                response = await client.get(
+                    f"{FEDERAL_API_BASE}/corporations/{corp_id}",
+                    params={"include": "isc"},
+                    headers={"user_key": key, "Accept": "application/json"},
+                )
+            if response.status_code == 404:
+                self._cache.put_absent(cache_key)
+                return [], True
+            if response.is_success:
+                payload = response.json()
+            else:
+                failure = f"HTTP {response.status_code}"
+        except (httpx.HTTPError, ValueError) as exc:
+            failure = type(exc).__name__
+        if failure is not None or not isinstance(payload, dict):
+            degradation.record(
+                self.id,
+                "The Federal Corporation API did not return the corporation's "
+                "individuals with significant control; none are shown, which "
+                "is not a confirmation that there are none.",
+                check=degradation.CHECK_SOURCE_READ,
+                reason=degradation.reason_for_failure(failure or "unreadable body"),
+            )
+            return [], False
+        # Only the statements are kept: the rest of the record repeats what
+        # the index and the older API already supply.
+        kept = {"controlStatements": _control_statements_of(payload)}
+        self._cache.put(cache_key, kept)
+        return kept["controlStatements"], True
+
     # ------------------------------------------------------------------
     # Hit factory
     # ------------------------------------------------------------------
@@ -805,3 +874,9 @@ def _directors_of(payload: Any) -> list[dict[str, Any]]:
     if not isinstance(payload, dict):
         return []
     return list((payload.get("_embedded") or {}).get("directors") or [])
+
+
+def _control_statements_of(payload: Any) -> list[dict[str, Any]]:
+    if not isinstance(payload, dict):
+        return []
+    return [s for s in payload.get("controlStatements") or [] if isinstance(s, dict)]

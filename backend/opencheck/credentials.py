@@ -129,6 +129,14 @@ CREDENTIALS: tuple[Credential, ...] = (
         optional=True,
     ),
     Credential(
+        "CORPORATION_CANADA_V1_API_KEY", ("corporations_canada",), "free",
+        "User key for the Federal Corporation API, which serves individuals "
+        "with significant control. Optional: without it the card shows no "
+        "individuals with significant control.",
+        "https://api.ised-isde.canada.ca/en/docs?api=corporation",
+        optional=True,
+    ),
+    Credential(
         "INSEE_SIRENE_API_KEY", ("sirene",), "free",
         "API Sirene key from INSEE's API portal (30 requests a minute).",
         "https://portail-api.insee.fr/",

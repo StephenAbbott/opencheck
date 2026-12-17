@@ -39,6 +39,10 @@ class CorpCanadaBundle(_Base):
     directors: list[dict[str, Any]] = Field(default_factory=list)
     #: False when the directors could not be asked (no key) or the call failed.
     directors_read: bool = False
+    #: The Federal Corporation API's ``controlStatements`` for the corporation
+    #: (BODS 0.4 statements as served), and whether they were read.
+    control_statements: list[dict[str, Any]] = Field(default_factory=list)
+    isc_read: bool = False
     #: The daily open-data index's row (``INDEX_COLUMNS``), None on the API tier.
     index: dict[str, Any] | None = None
     #: ``index`` when the open data held the corporation, ``api`` otherwise.

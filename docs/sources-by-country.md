@@ -116,7 +116,7 @@ State registers have their own tables: CA-QC.
 | Register status | Corporations Canada — ISED federal register (`corporations_canada`; read from an index OpenCheck builds, then read live; OGL-Canada-2.0) |
 | Officers and directors | Corporations Canada — ISED federal register (`corporations_canada`; read from an index OpenCheck builds, then read live; OGL-Canada-2.0) |
 | Shareholders and registered holders | — no OpenCheck source |
-| Beneficial owners | — no OpenCheck source |
+| Beneficial owners | Corporations Canada — ISED federal register (`corporations_canada`; read from an index OpenCheck builds, then read live; OGL-Canada-2.0) |
 | Parent company (accounting consolidation) | — no OpenCheck source |
 | Changes over time | — no OpenCheck source |
 

@@ -530,8 +530,16 @@ from .mappers.belgium import (  # noqa: F401  (re-exported, Phase 246)
     map_bce_belgium,
 )
 from .mappers.canada import (  # noqa: F401  (re-exported, Phase 246)
+    _CC_DECLARATIONS,
+    _CC_DIRECTNESS,
+    _CC_HELD,
+    _CC_REASONS,
     _cc_api_names,
     _cc_corp_url,
+    _cc_isc_interest,
+    _cc_isc_statements,
+    _cc_number,
+    _cc_party_ref,
     _cc_current_name,
     _cc_index_address,
     map_corporations_canada,

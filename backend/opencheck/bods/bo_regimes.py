@@ -609,6 +609,58 @@ _add(BORegime(
 ))
 
 _add(BORegime(
+    source_id="corporations_canada",
+    jurisdiction="Canada (federal)",
+    jurisdiction_code="CA",
+    register_name=(
+        "Register of individuals with significant control, Corporations "
+        "Canada (Federal Corporation API)"
+    ),
+    regime_kind="bo_register",
+    legal_basis=(
+        "Canada Business Corporations Act, R.S.C. 1985, c. C-44, s. 21.1 "
+        "(the corporation's register) and the provisions under which the "
+        "Director makes part of it public",
+    ),
+    bo_definition=(
+        "Individual with significant control: an individual who holds a "
+        "significant number of a corporation's shares, individually, jointly "
+        "or in concert with others, or who has direct or indirect influence "
+        "that, if exercised, would result in control in fact."
+    ),
+    threshold_wording=None,
+    threshold_operator=None,
+    threshold_value=None,
+    reporting_basis=(
+        "Each corporation files its individuals with significant control; "
+        "the register publishes the name, an address, the kind of interest, "
+        "a share band (25-50, 51-75, 76-100), direct or indirect, and the "
+        "start date. Intermediaries are not published. A corporation may "
+        "instead declare that there is none, that none can be identified, or "
+        "that it is exempt"
+    ),
+    natural_person_only=True,
+    fallback=None,
+    record_kinds={
+        "isc_individual": "assert_true",
+    },
+    notes=(
+        "Directors come from the same source and are never beneficial "
+        "owners: the mapper states false on them itself",
+        "The statutory threshold is not recorded here: the Act's wording has "
+        "not been read into this entry, so no threshold is stated",
+        "Applies to corporations under the Canada Business Corporations Act; "
+        "a not-for-profit or cooperative has no statements",
+    ),
+    sources=(
+        "https://api.ised-isde.canada.ca/en/docs?api=corporation",
+        "https://laws-lois.justice.gc.ca/eng/acts/C-44/",
+    ),
+    last_verified="2026-12-17",
+    review_status="draft",
+))
+
+_add(BORegime(
     source_id="burtgel_mongolia",
     jurisdiction="Mongolia",
     jurisdiction_code="MN",

@@ -610,6 +610,14 @@ class Settings(BaseSettings):
     corporations_canada_api_key: str | None = Field(
         default=None, alias="CORPORATIONS_CANADA_API_KEY"
     )
+    # User key for the Federal Corporation API (released November 2026), the
+    # one that serves individuals with significant control as BODS 0.4
+    # statements. A separate subscription from the key above, sent as the
+    # ``user_key`` header. Register at:
+    # https://api.ised-isde.canada.ca/en/docs?api=corporation
+    corporation_canada_v1_api_key: str | None = Field(
+        default=None, alias="CORPORATION_CANADA_V1_API_KEY"
+    )
     # The daily index of the Federal Corporations open data (four English
     # CSVs on open.canada.ca, OGL-Canada), built by
     # scripts/build_corporations_canada_index.py in

@@ -35,6 +35,7 @@ Every credential, with what it unlocks and where to sign up, is in [API keys](ap
 | `ARIREGISTER_QUEUE_WAIT_S` | How long a caller waits for the contract's one-query-at-a-time slot before it is refused as a degradation (default 20). |
 | `BRIGHTQUERY_DB_FILE` | Path to the SQLite database built by `scripts/extract_brightquery.py`. When set, the BrightQuery adapter provides LEI-keyed lookup of US entities and their executives from OpenData.org bulk data. |
 | `CORPORATIONS_CANADA_API_KEY` | API key for the ISED Corporations Canada API Gateway. |
+| `CORPORATION_CANADA_V1_API_KEY` | User key for Corporations Canada's Federal Corporation API (individuals with significant control). A separate subscription from the key above. |
 | `FIRMENBUCH_API_KEY` | Free API key for the Austrian Firmenbuch (Justiz Online) SOAP service. |
 | `OPENSANCTIONS_API_KEY` | OpenSanctions API key (also unlocks the EveryPolitician PEPs dataset). |
 | `OPENALEPH_API_KEY` | OpenAleph API key (optional — unlocks restricted collections **and enables the two POST steps** in the lookup cascade: the FtM `POST /api/2/match` step and the text-based percolation name step (`POST /api/2/beta/percolate`, OpenAleph 5.3.1). The flagship instance rejects anonymous POSTs to both paths, so without the key both steps are skipped and only the free-text name fallback runs). Set on Render as well as in `.env`. |
