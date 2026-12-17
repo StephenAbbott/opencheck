@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 778** — The Corporations Canada source description now names the beneficial ownership data read from the register of individuals with significant control.
+**Latest: Phase 779** — Canada's beneficial ownership entry now states its threshold, at least 25% owned or controlled directly or indirectly.
 
 → [Full development history](docs/status.md)
 
