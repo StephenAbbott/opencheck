@@ -732,7 +732,7 @@ Data generated 2026-12-17T14:08:21+00:00; sentences rendered as of 2026-12-17. *
 
 ### Canada (CA) — verified 2026-12-17
 
-> Individuals with significant control register is open to the public (current arrangement since 1 Jan 2024). It records holders of individuals who directly or indirectly own or control at least 25% of the corporation. OpenCheck reads beneficial owners from Corporations Canada — ISED federal register.
+> Individuals with significant control register is open to the public (current arrangement since 1 Jan 2024). It records an individual who directly or indirectly owns or controls at least 25% of the corporation. OpenCheck reads beneficial owners from Corporations Canada — ISED federal register.
 
 | Field | Value |
 |---|---|
@@ -740,7 +740,7 @@ Data generated 2026-12-17T14:08:21+00:00; sentences rendered as of 2026-12-17. *
 | BO register | Individuals with significant control register — https://ised-isde.canada.ca/cc/lgcy/fdrlCrpSrch.html |
 | Access | `public` |
 | Access since / next change | 2024-01-01 / — |
-| Threshold wording | Individuals who directly or indirectly own or control at least 25% of the corporation |
+| Threshold wording | An individual who directly or indirectly owns or controls at least 25% of the corporation |
 | Fields published | — |
 | Reporting basis | — |
 | Covers | — |

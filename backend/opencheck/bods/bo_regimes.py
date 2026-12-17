@@ -628,7 +628,7 @@ _add(BORegime(
         "or in concert with others, or who has direct or indirect influence "
         "that, if exercised, would result in control in fact."
     ),
-    threshold_wording="Individuals who directly or indirectly own or control at least 25% of the corporation",
+    threshold_wording="An individual who directly or indirectly owns or controls at least 25% of the corporation",
     threshold_operator=">=",
     threshold_value=25.0,
     reporting_basis=(
