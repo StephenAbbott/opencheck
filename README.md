@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 769** — The AI summary's review sheet now records the reviewer's name, typed by the analyst and labelled as self-declared in saved reports and exports.
+**Latest: Phase 770** — The AI summary panel now says, before a summary is generated, that the check's evidence goes to Anthropic's API and how Anthropic handles it, and a new variance check measures how consistent summaries are.
 
 → [Full development history](docs/status.md)
 
