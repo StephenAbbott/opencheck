@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 774** — SANCTIONED and RELATED_SANCTIONED now give each listing's dates from OpenSanctions, with the first listing and the latest change at a source in the summary.
+**Latest: Phase 775** — /changes now lists an LEI-bearing organisation whose sanctions list changed its entry at the source, and the watchlist says so when it re-runs one.
 
 → [Full development history](docs/status.md)
 
