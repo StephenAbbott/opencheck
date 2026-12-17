@@ -318,6 +318,24 @@ that will be re-derived otherwise:
   watchlist's. A new dataset is `os_list_added` only when OpenSanctions'
   catalogue tags it (`OS_LIST_TAGS`, without `list.sanction.counter`); with
   the catalogue unread it is `os_dataset_added`, never guessed.
+- **A list's own change is `os_source_changed`, in Record changes** (the "Use
+  OpenSanctions' new Sanction dates" ticket, Stephen's decisions of 17 Dec
+  2026). The store also keeps every `Sanction` that names an LEI-bearing
+  organisation (`os_sanctions`: `{entities, datasets, modified_at}`,
+  migration 3). A delta's Sanctions are graded after its organisations; one
+  whose `modifiedAt` moved (or is new) and falls within
+  `OS_SOURCE_CHANGE_DAYS` (7) before the version's day is a change the source
+  made, and each named organisation's LEI gets the reason, folded into the
+  row the same delta already made for it (one row per LEI per version). The
+  same `modifiedAt` again is OpenSanctions' reprocessing, never a row. The
+  change carries the list and the day only (`source_changed: [{datasets,
+  modified_at}]`); the page names the list by its catalogue title. Not the
+  headline band: `modifiedAt` moves for an alias or an address as well as a
+  designation. A store from before the Sanctions were kept reads them once
+  from the full export of the version it stands at (`_seed_sanctions`,
+  marker `meta.opensanctions_sanctions_version`). **The watchlist only
+  rewords**: a Sanction in the same delta adds `source_changed` to a re-run
+  its organisation already queued, and never queues one itself.
 - **Sole proprietors are counted and left out.** `/signalstats` →
   `daily_changes` carries counts by closed keys only.
 - **Off unless `OPENCHECK_DAILY_CHANGES_DB_FILE` is set** (503 on the routes,
