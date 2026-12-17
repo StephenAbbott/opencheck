@@ -70,6 +70,7 @@ from .. import production_locations as _production_locations
 from .. import ra_codes as _ra_codes
 from .. import register_links as _register_links
 from .. import debarment as _debarment
+from .. import sanction_dates as _sanction_dates
 from .. import pep_merge as _pep_merge
 from ..subject_identity import subject_identity
 from ..verdict import build_verdict
@@ -885,6 +886,8 @@ async def _build_report(
     )
     # The ban's authority, decision, reason and dates (``debarment``).
     related = await _debarment.describe_debarment_signals(related)
+    # When each sanctions listing was made and last changed (``sanction_dates``).
+    related = await _sanction_dates.describe_sanction_signals(related)
 
     all_signals = _merge_signals(
         search_signals, deepen_signals, related, icij_signals, bods=bods_all
@@ -2818,6 +2821,8 @@ async def _lookup_pipeline(
     )
     # The ban's authority, decision, reason and dates (``debarment``).
     related = await _debarment.describe_debarment_signals(related)
+    # When each sanctions listing was made and last changed (``sanction_dates``).
+    related = await _sanction_dates.describe_sanction_signals(related)
 
     # The EveryPolitician rows' statement counts, as a second ``bods_counts``
     # event (the UI merges it into the first). A row whose record maps to a
@@ -3405,6 +3410,8 @@ async def _register_lookup_pipeline(
     )
     # The ban's authority, decision, reason and dates (``debarment``).
     related = await _debarment.describe_debarment_signals(related)
+    # When each sanctions listing was made and last changed (``sanction_dates``).
+    related = await _sanction_dates.describe_sanction_signals(related)
 
     # The EveryPolitician rows' statement counts, as a second ``bods_counts``
     # event (the UI merges it into the first). A row whose record maps to a
