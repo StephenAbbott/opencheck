@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 771** — The knowability table now records what the 2026 FATF–GAFILAT evaluation of Mexico found, including that the beneficial ownership register created in July 2025 is not yet running.
+**Latest: Phase 772** — Mongolia's and Namibia's "What can be known" sentences now read cleanly, and a test keeps descriptions out of the register name that opens the sentence.
 
 → [Full development history](docs/status.md)
 
