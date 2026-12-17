@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 767** — All 105 concepts in the OKF bundle carry a recorded review by a person, so an importer reads them as human-reviewed.
+**Latest: Phase 768** — Every statement OpenCheck publishes now carries how its source was read, the source's own cut date and the OpenCheck release that wrote it, and the RDF export keeps the attribution of a claim repeated from another publisher.
 
 → [Full development history](docs/status.md)
 

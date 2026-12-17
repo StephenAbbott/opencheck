@@ -10,6 +10,7 @@ Everything else that changed is in [docs/status.md](docs/status.md).
 ## Unreleased
 
 - Phase 741: The default WIKIDATA_SPARQL_ENDPOINT is now https://query-next.wikidata.org/sparql; an instance that sets the old query.wikidata.org endpoint should change it before Blazegraph is switched off on 30 June 2027.
+- Phase 768: Statements gain four optional extension keys (`source.opencheckReadAs`, `source.opencheckSourceAsOf`, `publicationDetails.opencheckVersion` and `publicationDetails.opencheckCommit`); a reader that ignores unknown keys needs no change.
 
 ## v2026.12.1 (12 December 2026)
 
