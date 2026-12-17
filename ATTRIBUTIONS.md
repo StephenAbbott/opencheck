@@ -518,6 +518,7 @@ OpenCheck's own source code is MIT-licensed (see [`LICENSE`](LICENSE)).
 - **API:** ISED API Gateway — `https://apigateway-passerelledapi.ised-isde.canada.ca/corporations/api`; without a key, the record (no directors) from the keyless legacy endpoint `https://ised-isde.canada.ca/cc/lgcy/api/corporations/<corpId>.json`
   - `GET /v1/corporations/<corpId>.json?lang=eng` — full corporation record
   - `GET /v2/corporations/<corpId>/directors.json?lang=eng` — current directors
+- **Individuals with significant control:** the Federal Corporation API (released November 2026) — `https://apigateway-passerelledapi.ised-isde.canada.ca/cc/api/v1/corporations/<corpId>?include=isc`, with its own key (`CORPORATION_CANADA_V1_API_KEY`, from <https://api.ised-isde.canada.ca/en/docs?api=corporation>). The API states no licence of its own; OpenCheck treats it as the same Open Government Licence – Canada that covers the open data (Stephen, 17 Dec 2026; Government of Canada [terms and conditions](https://www.canada.ca/en/transparency/terms.html)), and has asked Corporations Canada to confirm
 - **License:** [Open Government Licence – Canada (OGL-Canada 2.0)](https://open.canada.ca/en/open-government-licence-canada)
 - **Attribution:** "Contains information licensed under the Open Government Licence – Canada. Source: Corporations Canada, Innovation, Science and Economic Development Canada."
 - **Entry point:** `ca_corp_id` (numeric corporation number) derived from GLEIF RA code `RA000072`

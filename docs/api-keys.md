@@ -35,6 +35,7 @@ Free, self-service: sign up and the key is issued at once.
 | `NZBN_ROLE_SEARCH_API_KEY` | New Zealand associations (BackgroundCheck) | Optional | A separate subscription to the Companies Entity Role Search product on the same portal: a person's other New Zealand companies on BackgroundCheck. [Link](https://portal.api.business.govt.nz/) |
 | `ABN_GUID` | Australian Business Register (ABN Lookup) (`abr_australia`, Creative Commons Attribution 3.0 Australia) | Required | Australian Business Register web services GUID: free registration on the ABR web services page. [Link](https://abr.business.gov.au/Tools/WebServices) |
 | `CORPORATIONS_CANADA_API_KEY` | Corporations Canada — ISED federal register (`corporations_canada`, Open Government Licence – Canada 2.0) | Optional | Public-plan key from the ISED API Gateway. Optional: without it the record comes from the keyless legacy endpoint, without directors. [Link](https://api.ised-isde.canada.ca/corporations/api) |
+| `CORPORATION_CANADA_V1_API_KEY` | Corporations Canada — ISED federal register (`corporations_canada`, Open Government Licence – Canada 2.0) | Optional | User key for the Federal Corporation API, which serves individuals with significant control. Optional: without it the card shows no individuals with significant control. [Link](https://api.ised-isde.canada.ca/en/docs?api=corporation) |
 | `INSEE_SIRENE_API_KEY` | Sirene — INSEE register of legal units (France), with the RNA (`sirene`, Licence Ouverte / Open Licence 2.0) | Required | API Sirene key from INSEE's API portal (30 requests a minute). [Link](https://portail-api.insee.fr/) |
 | `OPENDART_API_KEY` | Open DART — Korean disclosure filings (FSS) (`dart_korea`, Korean public data, no restriction on the scope of use (공공데이터법; Open DART terms)) | Required | Personal Open DART key from South Korea's FSS. The terms forbid sharing it with anyone else. [Link](https://opendart.fss.or.kr/) |
 | `DATA_GOV_IN_API_KEY` | Ministry of Corporate Affairs — Company Master Data (India) (`mca_india`, GODL-India) | Required | India's Open Government Data Platform key: register at data.gov.in, then My Account, Generate API key. Never use the platform's shared sample key. [Link](https://data.gov.in/) |
@@ -107,5 +108,5 @@ Runs your own instance's operations; no data source needs it.
 | `OPENCHECK_BACKUP_PASSPHRASE` | Backups | Optional | A passphrase of your choosing that encrypts each backup before it is uploaded. Keep it somewhere other than the server: a backup cannot be restored without it. |
 | `OPENCHECK_QA_BYPASS_TOKEN` | Bot gate | Optional | A long random value your own test agents send to pass the bot gate. Leave unset unless you run automated browser tests against the instance. |
 
-43 variables in all. Providers change their portals:
+44 variables in all. Providers change their portals:
 check a link before relying on it, and open an issue when one has moved.
