@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 773** — The Netherlands knowability row now covers the draft Implementatiebesluit FIU-Nederland next to the other two Iwt decrees.
+**Latest: Phase 774** — SANCTIONED and RELATED_SANCTIONED now give each listing's dates from OpenSanctions, with the first listing and the latest change at a source in the summary.
 
 → [Full development history](docs/status.md)
 
