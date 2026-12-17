@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 770** — The AI summary panel now says, before a summary is generated, that the check's evidence goes to Anthropic's API and how Anthropic handles it, and a new variance check measures how consistent summaries are.
+**Latest: Phase 771** — The knowability table now records what the 2026 FATF–GAFILAT evaluation of Mexico found, including that the beneficial ownership register created in July 2025 is not yet running.
 
 → [Full development history](docs/status.md)
 
