@@ -343,3 +343,23 @@ async def test_a_corporation_with_no_statements_was_still_read(live) -> None:
     )
     bundle = await CorporationsCanadaAdapter().fetch(CORP)
     assert bundle["isc_read"] is True and bundle["control_statements"] == []
+
+
+def test_a_long_record_keeps_the_declaration_and_drops_a_later_clause() -> None:
+    """FCA Canada on production (17 Dec 2026): the status, the Act and three
+    directors filled the sentence, and the declaration, placed after them, was
+    cut by the length cap. Who controls the corporation now follows the status."""
+    served = [_entity({"reason": "noBeneficialOwners", "description": "NO_INDIVIDUALS"})]
+    bundle = _bundle(served)
+    bundle["index"] = {
+        "status": "Active",
+        "anniversary": "1979-12-31",
+        "act": "Canada Business Corporations Act",
+        "last_filing_year": "2026",
+    }
+    bundle["directors"] = [{"name": "A"}, {"name": "B"}, {"name": "C"}]
+    sentence = finding_corporations_canada(bundle)
+    assert sentence is not None
+    assert sentence.startswith(
+        "Active since 31 December 1979, declares no individual with significant control"
+    )
