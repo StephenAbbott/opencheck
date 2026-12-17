@@ -615,6 +615,40 @@ def test_no_published_threshold_is_marked_unconfirmed() -> None:
         assert "to confirm" not in (j.bo_register.threshold_wording or "").lower(), code
 
 
+#: Long enough for the longest real name in use (Paraguay's, 119 characters).
+_MAX_REGISTER_NAME = 120
+
+
+def test_a_register_name_that_opens_a_sentence_is_a_name() -> None:
+    """Once a row has an access status, its "National BO register" value opens
+    the "What can be known" sentence ("<register> is open to the public"). A
+    description there garbles it: Mongolia's read "…; ultimate owners published
+    on its open data portal is open to the public", and Namibia's ran three
+    sentences before "is open to the public after registration". A description
+    belongs in Notes; the column holds a name, at most one bracketed aside."""
+    for code, j in JURISDICTIONS.items():
+        name = j.bo_register.name
+        if not j.bo_register.access or not name:
+            continue
+        assert ";" not in name, f"{code}: {name!r}"
+        assert not re.search(r"\.\s+[A-Z]", name), f"{code}: {name!r}"
+        assert len(name) <= _MAX_REGISTER_NAME, f"{code}: {len(name)} characters"
+
+
+def test_mongolia_and_namibia_sentences_read_as_sentences() -> None:
+    today = date(2026, 12, 17)
+    mn = statement_for("MN", today).sentence
+    na = statement_for("NA", today).sentence
+    assert mn.startswith(
+        "State Registry of Legal Entities (General Authority for State Registration) "
+        "is open to the public (current arrangement since 1 May 2022)."
+    ), mn
+    assert na.startswith(
+        "Register of beneficial owners (Registrar of Companies and Close Corporations, BIPA) "
+        "is open to the public after registration or a stated reason, since 21 Jul 2023."
+    ), na
+
+
 
 @pytest.mark.parametrize(
     "wording",
