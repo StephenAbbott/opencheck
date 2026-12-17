@@ -18,6 +18,9 @@ are the subject of [Identifiers](identifiers.md).)
 | `statementDate` | When did the source declare it? | The register's own declaration date where published, else the source's cut date for a bulk dataset, else the retrieval date, else (stubs only) today |
 | `source.retrievedAt` | When did OpenCheck download it? | Observed at fetch time, or the download / build time of a bulk index — never the register's cut. See [Data currency](sources.md#data-currency) |
 | `publicationDetails.publicationDate` | When did OpenCheck publish this statement? | Today |
+| `source.opencheckSourceAsOf` | When did the source cut the data? | A bulk dataset's own cut date, where the source declares one. An OpenCheck extension |
+| `source.opencheckReadAs` | How did OpenCheck read the source? | `live`, `cached`, `snapshot` or `curated`, as observed. An OpenCheck extension |
+| `publicationDetails.opencheckVersion` | Which OpenCheck release wrote it? | The package version, and `opencheckCommit` where the host names the deployed commit. OpenCheck extensions |
 
 They are genuinely different, and until Phase 99 they were all `date.today()`.
 Two rules follow, and both have been violated in the past:
@@ -55,6 +58,21 @@ provenance.record_snapshot(
     detail="…",
 )
 ```
+
+Both clocks travel on the statement. `source.retrievedAt` is OpenCheck's;
+`source.opencheckSourceAsOf` is the cut, beside `source.opencheckReadAs`
+(`snapshot` for a bulk dataset). Until December 2026 the cut and the read kind
+were only in the lookup response's `source_liveness`, so an exported statement
+could not say that it came from a file the register cut on one day and
+OpenCheck downloaded on another. The RDF export writes them as `oc:sourceAsOf`
+and `oc:readAs` on the source. A statement mapped with nothing observed
+carries none of the three.
+
+How these fields, and BODS' own source, date and publication fields, relate
+to the W3C provenance ontology (PROV-O) is set out term by term in a crosswalk
+in the BODS registry:
+[BODS v0.4 to W3C PROV-O](https://github.com/StephenAbbott/bods-registry/blob/main/crosswalks/bods-prov-o/README.md).
+It is a crosswalk only: OpenCheck writes no PROV term to any export.
 
 Either may be `None` where it is genuinely unknown — an index built before
 its build time was recorded, a dataset that publishes no cut — and neither is

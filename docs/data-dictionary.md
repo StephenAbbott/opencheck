@@ -801,6 +801,10 @@ Keys BODS v0.4 does not define. Its objects are open, and libcovebods reports an
 | Key | Where | Type | Meaning | Example | Since |
 |---|---|---|---|---|---|
 | `opencheckSourceId` | /source (every statement OpenCheck publishes) | string | The adapter id of the source the statement was mapped from — `companies_house`, `gleif`, `meip` … — the key of the REGISTRY and of `/sources`. Beside `source.description` (a display name) so licence decisions never have to recover the adapter from a label: RDF `bods:license`, Senzing `DATA_LICENSE`, the FullCheck network's `contributing_source_ids` and `LICENSES.md` all read it. On the OECD's MEIP statements it is the one key OpenCheck adds. | `"companies_house"` | Phase 267 |
+| `opencheckReadAs` | /source (statements OpenCheck maps, when a read was observed) | string | How OpenCheck read the source for this statement: `live` (fetched at lookup time), `cached` (OpenCheck's own response cache), `snapshot` (a bulk dataset built earlier) or `curated` (a fixture in the repository). The same word the lookup response gives per source in `source_liveness`, carried on the statement so an export says it too. Left out when nothing was observed. Where a source was read in several requests it is the least current of them. | `"snapshot"` | the PROV-O alignment ticket (16 Dec 2026) |
+| `opencheckSourceAsOf` | /source (statements OpenCheck maps from a dated bulk dataset) | string (date-time) | The source's own cut of the data the statement was mapped from: a bulk extract's date, a register's monthly cut, a release date. The source's clock, where `retrievedAt` is OpenCheck's: when the register published the file, not when OpenCheck downloaded it. Present only for a source that declares a cut. | `"2026-12-01T00:00:00Z"` | the PROV-O alignment ticket (16 Dec 2026) |
+| `opencheckVersion` | /publicationDetails (every statement OpenCheck publishes) | string | The OpenCheck release that wrote the statement, as in `CHANGELOG.md` and a saved report's `generator.version`. | `"2026.12.1"` | the PROV-O alignment ticket (16 Dec 2026) |
+| `opencheckCommit` | /publicationDetails (where the host names the deployed commit) | string | The git commit of the deployed OpenCheck that wrote the statement. Present on opencheck.world; left out where the host does not name one. | `"e44d689c0f2a4f0e9a1b2c3d4e5f60718293a4b5"` | the PROV-O alignment ticket (16 Dec 2026) |
 | `opencheckOfficerPosition` | /recordDetails/interests[] (relationship statements) | string | The officer position behind an interest typed `otherInfluenceOrControl` or `seniorManagingOfficial` that is an appointment, not ownership or control — "Secretary", "Supervisor", "Authorised person". BODS has no role code for a secretary or an agent, so the mappers type the interest and mark it; the graph, the exported diagram and the ownership map read the mark and draw a *role* edge labelled with the position. A reader that does not know the key still reads the interest type. | `"Secretary"` | Phase 340 |
 | `gleifLegalEntityEvent` | /annotations[] (a `commenting` annotation on a GLEIF entity statement) | object | GLEIF's Legal Entity Event as published — `type`, `status`, `effectiveDate`, `recordedDate`, plus `effectiveDay`, the calendar day OpenCheck read from the filer's local-midnight timestamp. The annotation's sentence states the same event in words; the object lets a consumer key on GLEIF's codes. | `{"type": "MERGERS_AND_ACQUISITIONS", "status": "COMPLETED", "effectiveDate": "2024-10-24T22:00:00Z", "effectiveDay": "2024-10-25"}` | Phase 305 |
 | `legalFormLabel` | /recordDetails (entity statements) | string | The entity's legal form in words, as the source names it — GLEIF's ISO 20275 Entity Legal Form code resolved to its label ("Foundation", "Aktieselskab"), or the register's own wording (Danish CVR, Swiss Zefix, Colombia's RUES, the DC Corporations Division). Where a mapper writes it, it is the form alone, and `entityType.details` may say more (the register, a matrícula). BODS `entityType.subtype` is a closed codelist that cannot hold it. The AMLA trust-or-arrangement rule reads it, so a foundation is caught by its legal form and never by its name; the subject profile shows it and the RDF export carries it. | `"Aktieselskab"` | the GLEIF, CVR Denmark and Zefix mappers (before Phase 100) |
@@ -967,7 +971,7 @@ Three tables projected by [bods-gql](https://github.com/StephenAbbott/bods-gql):
 | `identifiers_json` | Every `identifiers[]` entry as JSON (`scheme`, `id`, `schemeName`, `uri`). |
 | `addresses_json` | Every `addresses[]` entry as JSON (`type`, `address`, `postCode`, `country`). |
 | `alternate_names_json` | `alternateNames[]` as JSON — former names, trading names, GLEIF's transliterated names. |
-| `source_json` | The statement's `source` object as JSON: `type`, `description`, `url`, `retrievedAt` and `opencheckSourceId`. |
+| `source_json` | The statement's `source` object as JSON: `type`, `description`, `url`, `retrievedAt`, `assertedBy` and the `opencheck…` keys. |
 | `annotations_json` | The statement's `annotations` array as JSON — see *Annotations*. Empty when none. |
 | `node_label` | The property-graph label: `Entity`. |
 
@@ -997,7 +1001,7 @@ Three tables projected by [bods-gql](https://github.com/StephenAbbott/bods-gql):
 | `addresses_json` | Every `addresses[]` entry as JSON (`type`, `address`, `postCode`, `country`). |
 | `nationalities_json` | Every `nationalities[]` entry as JSON (`name`, `code`). |
 | `political_exposure_json` | The `politicalExposure` object as JSON — status and the source's `details[]`. |
-| `source_json` | The statement's `source` object as JSON: `type`, `description`, `url`, `retrievedAt` and `opencheckSourceId`. |
+| `source_json` | The statement's `source` object as JSON: `type`, `description`, `url`, `retrievedAt`, `assertedBy` and the `opencheck…` keys. |
 | `annotations_json` | The statement's `annotations` array as JSON — see *Annotations*. Empty when none. |
 | `node_label` | The property-graph label: `Person`. |
 
@@ -1028,7 +1032,7 @@ Three tables projected by [bods-gql](https://github.com/StephenAbbott/bods-gql):
 | `bods_version` | `publicationDetails.bodsVersion` — always `0.4`. |
 | `interests_json` | Every `interests[]` object as JSON, including `details` (the register's words), `share` and `opencheckOfficerPosition`. |
 | `component_records_json` | `componentRecords[]` as JSON — the hops a primary indirect relationship is assembled from. |
-| `source_json` | The statement's `source` object as JSON: `type`, `description`, `url`, `retrievedAt` and `opencheckSourceId`. |
+| `source_json` | The statement's `source` object as JSON: `type`, `description`, `url`, `retrievedAt`, `assertedBy` and the `opencheck…` keys. |
 | `annotations_json` | The statement's `annotations` array as JSON — see *Annotations*. Empty when none. |
 | `subject_unspecified_json` | `subject` when it names no record: an `unspecified` object with `reason` and `description`. |
 | `interested_party_unspecified_json` | `interestedParty` when it names no record — a withheld or unknown owner, `reason` from the v0.4 codelist and the register's `description`. |
