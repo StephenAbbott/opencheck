@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 768** — Every statement OpenCheck publishes now carries how its source was read, the source's own cut date and the OpenCheck release that wrote it, and the RDF export keeps the attribution of a claim repeated from another publisher.
+**Latest: Phase 769** — The AI summary's review sheet now records the reviewer's name, typed by the analyst and labelled as self-declared in saved reports and exports.
 
 → [Full development history](docs/status.md)
 
