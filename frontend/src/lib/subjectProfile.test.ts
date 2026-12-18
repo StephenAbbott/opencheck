@@ -8,6 +8,7 @@ import { describe, expect, it } from "vitest";
 
 import type { LeiRegistration, LeiSuccessor, SubjectProfile } from "./api";
 import {
+  sectorRows,
   statusWord,
   LEI_NOT_ENTITY_STATUS,
   SUCCESSOR_FOLLOW_LABEL,
@@ -512,5 +513,28 @@ describe("formerNamesRow (Phase 309)", () => {
     expect(formerNamesRow(shell(), NAMES)).toBeNull();
     expect(formerNamesRow(shell({ former_names: [] }), NAMES)).toBeNull();
     expect(profileRows(shell(), NAMES).some((r) => r.label === "Former names")).toBe(false);
+  });
+});
+
+describe("public contracts and extractives rows (AMLA para 23(b))", () => {
+  const exposure = {
+    public_contracts: [
+      { source_id: "find_tender_uk", source_name: "Find a Tender", finding: "8 UK public contract awards from 7 buyers." },
+      { source_id: "ted_eu", source_name: "TED", finding: "23 confirmed as contracts won." },
+    ],
+    extractives: [{ source_id: "eiti", source_name: "EITI", finding: "Reported to Norway EITI, 2012 to 2015." }],
+  };
+
+  it("names each source before its own sentence when there are several", () => {
+    const [contracts, extractives] = sectorRows(exposure, { find_tender_uk: "Find a Tender", ted_eu: "TED", eiti: "EITI" });
+    expect(contracts.label).toBe("Public contracts");
+    expect(contracts.value).toBe("Find a Tender: 8 UK public contract awards from 7 buyers. TED: 23 confirmed as contracts won.");
+    expect(contracts.sources).toBe("Source: Find a Tender and TED");
+    expect(extractives.value).toBe("Reported to Norway EITI, 2012 to 2015.");
+  });
+
+  it("shows no row when no source holds the company — never 'none'", () => {
+    expect(sectorRows(null)).toEqual([]);
+    expect(sectorRows({ public_contracts: [], extractives: [] })).toEqual([]);
   });
 });

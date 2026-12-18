@@ -555,7 +555,23 @@ export interface SubjectProfile {
   /** Phase 309: the day of the latest completed legal-name change GLEIF
    *  records; the change is dated, which former name it closed is not. */
   name_changed_on?: string | null;
+  /** AMLA draft risk factor guidelines para 23(b): the procurement and
+   *  extractives sources that hold the company, each with its own finding
+   *  sentence (`opencheck/sector_exposure.py`). Absent on payloads recorded
+   *  before it; null when no such source holds the company — never "none". */
+  sector_exposure?: SectorExposure | null;
   statement_ids: string[];
+}
+
+export interface SectorExposureEntry {
+  source_id: string;
+  source_name: string;
+  finding: string;
+}
+
+export interface SectorExposure {
+  public_contracts: SectorExposureEntry[];
+  extractives: SectorExposureEntry[];
 }
 
 export interface SubjectProfileEvent {

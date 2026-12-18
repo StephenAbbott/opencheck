@@ -344,6 +344,13 @@ all fifteen come to about 6,700 tokens, so progressive tool loading or a
   never called former. `name_changed_on` is the day of GLEIF's latest
   completed `CHANGE_LEGAL_NAME` event, or null. `[]` for a company with
   none.
+  **AMLA para 23(b):** `sector_exposure` — `{public_contracts[],
+  extractives[]}`, each entry `{source_id, source_name, finding}`, the
+  procurement and extractives sources that hold the company with each one's
+  own sentence (`opencheck/sector_exposure.py`). A procurement source counts
+  only with the company as *supplier* (TED: confirmed wins only); Global
+  Energy Monitor counts only for live coal mine or iron ore mine projects.
+  Null when no such source holds it, which is never "no public contracts".
 - **`licensing`** — the composite licence verdict over the sources that
   returned data (`commercial_use`, `attribution_required`, `share_alike`,
   `headline`, `warnings`), computed by the same `licensing.assess` the web
