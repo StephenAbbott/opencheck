@@ -7,13 +7,13 @@ tags: [glossary, terminology, beneficial-ownership, risk-signals]
 status: stable
 generated:
   by: process:generate_okf
-  at: 2026-12-17T18:02:19Z
+  at: 2026-12-18T21:08:54Z
 sources:
 - id: risk-signals
   resource: https://github.com/StephenAbbott/opencheck/blob/main/docs/risk-signals.md
   title: 'OpenCheck risk signals: the codes and their rules'
   author: team:opencheck
-  last_modified: 2026-12-17T14:52:25Z
+  last_modified: 2026-12-18T21:08:54Z
 - id: signal-tally
   resource: https://github.com/StephenAbbott/opencheck/blob/main/backend/opencheck/signal_tally.py
   title: How OpenCheck counts signals (opencheck.signal_tally)
