@@ -8,10 +8,6 @@ status: stable
 generated:
   by: process:generate_okf
   at: 2026-12-17T18:02:19Z
-verified:
-- by: human:StephenAbbott
-  at: 2026-12-16T00:00:00Z
-stale_after: 2027-12-16T00:00:00Z
 sources:
 - id: risk-signals
   resource: https://github.com/StephenAbbott/opencheck/blob/main/docs/risk-signals.md
@@ -42,7 +38,7 @@ sources:
   resource: https://github.com/StephenAbbott/opencheck/blob/main/docs/knowability.md
   title: What is knowable per jurisdiction (docs/knowability.md)
   author: team:opencheck
-  last_modified: 2026-12-17T20:55:56Z
+  last_modified: 2026-12-18T09:38:04Z
 - id: integrated-ownership
   resource: https://github.com/StephenAbbott/opencheck/blob/main/backend/opencheck/integrated_ownership.py
   title: Integrated ownership along the path (opencheck.integrated_ownership)
@@ -131,7 +127,7 @@ OpenCheck's own words for what a check found, and for what it could not find.
 
 <a id="risk-signal"></a>**Risk signal** (`risk_signals[]`, `kind: risk`)
 
-A signal with `kind: risk`. An adverse finding about the company or a party related to it, counted in "N risk signals". Each one states its code, a confidence (high, medium or low), a one-sentence summary and the evidence behind it. OpenCheck does not score or rank companies.[^risk-signals]
+A signal with `kind: risk`. An adverse finding about the company or a party related to it, counted in "N risk signals". Each one states its code, a confidence (high, medium or low), a one-sentence summary and the evidence behind it. It is a factor to weigh, not a suspicion, and does not by itself establish one. OpenCheck does not score or rank companies.[^risk-signals]
 
 See also: [Context signal](#context-signal), [Signal count](#signal-count), [Signal codes](#signal-codes).
 
