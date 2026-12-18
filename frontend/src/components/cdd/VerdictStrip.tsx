@@ -1,6 +1,8 @@
-import type { DegradedSource, GraphShape, KnowabilityStatement, RiskSignal } from "../../lib/api";
+import type { DegradedSource, GraphShape, KnowabilityChain, KnowabilityStatement, RiskSignal } from "../../lib/api";
 import { networkSummary } from "../../lib/graphShape";
 import { knowabilityView } from "../../lib/knowability";
+import { Button } from "../ui/Button";
+import { CHAIN_POINTER_LINK, chainPointer } from "../../lib/knowabilityChain";
 import { coverageCopy } from "../../lib/lookupProgress";
 import { leadPhrase } from "../../lib/signalTally";
 import { Chip, SectionLabel } from "../ui";
@@ -72,6 +74,7 @@ export function VerdictStrip({
   registryTotal = null,
   jurisdiction = null,
   knowability = null,
+  knowabilityChain = null,
   retriedNote = null,
   gleifAnchor = true,
 }: {
@@ -99,6 +102,10 @@ export function VerdictStrip({
    *  null before it lands / when the jurisdiction is unknown / on a payload
    *  saved before the event existed — the line is simply absent then. */
   knowability?: KnowabilityStatement | null;
+  /** The run's `knowability_chain` event (Phase 226). When it reaches owners
+   *  in other countries, the band points to FullCheck's registers panel —
+   *  only where `onOpenNetwork` is given, so never on FullCheck itself. */
+  knowabilityChain?: KnowabilityChain | null;
   /** How big the mapped graph is — `graph_shape` on the `risk_signals`
    *  event. Counts the statements this check produced, never what FullCheck
    *  might go on to find. Absent until the event lands. */
@@ -157,6 +164,7 @@ export function VerdictStrip({
   const network = networkSummary(graphShape);
   const showNetwork = Boolean(network && onOpenNetwork);
   const knowable = knowability ? knowabilityView(knowability) : null;
+  const pointer = onOpenNetwork ? chainPointer(knowabilityChain) : null;
   const gapLabel = gapCopy(notRunCount, cappedCount);
 
   return (
@@ -301,6 +309,17 @@ export function VerdictStrip({
                   </span>
                 )}
               </Explain>
+              {pointer && onOpenNetwork && (
+                <div
+                  className="flex w-full flex-wrap items-center gap-x-2 text-oo-meta text-oo-muted"
+                  data-testid="knowability-chain-pointer"
+                >
+                  <span>{pointer}</span>
+                  <Button variant="ghost" size="sm" className="-ml-3" onClick={onOpenNetwork}>
+                    {CHAIN_POINTER_LINK}
+                  </Button>
+                </div>
+              )}
             </div>
           )}
         </div>

@@ -18,7 +18,7 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 import { VerdictStrip, gapCopy } from "./VerdictStrip";
-import type { KnowabilityStatement, RiskSignal } from "../../lib/api";
+import type { KnowabilityChain, KnowabilityStatement, RiskSignal } from "../../lib/api";
 
 const VERDICT =
   "The records show a politically exposed person among the parties named. Its ownership chain has 3 intermediate corporate layers.";
@@ -273,5 +273,24 @@ describe("after a per-source retry (Phase 331)", () => {
   it("says nothing when no source was retried", () => {
     renderStrip();
     expect(screen.queryByTestId("retried-since-run")).toBeNull();
+  });
+});
+
+describe("VerdictStrip — pointer to the registers along the path (the AMLA knowability ticket)", () => {
+  const CHAIN: KnowabilityChain = { subject: "KY", codes: ["KY", "GB", "US"], statements: [], as_of: "2026-12-18" };
+
+  it("points QuickCheck to FullCheck when the path leaves the subject's country", async () => {
+    const user = userEvent.setup();
+    const open = vi.fn();
+    renderStrip({ knowability: KNOWABILITY, knowabilityChain: CHAIN, onOpenNetwork: open });
+    const pointer = screen.getByTestId("knowability-chain-pointer");
+    expect(pointer).toHaveTextContent("also runs through 2 other countries");
+    await user.click(within(pointer).getByRole("button", { name: "See each register in FullCheck" }));
+    expect(open).toHaveBeenCalledTimes(1);
+  });
+
+  it("is absent on FullCheck itself, where there is nothing to open", () => {
+    renderStrip({ knowability: KNOWABILITY, knowabilityChain: CHAIN });
+    expect(screen.queryByTestId("knowability-chain-pointer")).toBeNull();
   });
 });
