@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 779** — Canada's beneficial ownership entry now states its threshold, at least 25% owned or controlled directly or indirectly.
+**Latest: Phase 780** — The Bangladesh knowability row now records the draft Companies Act 2026, with company-held registers of significant beneficial owners at 25% and returns to RJSC.
 
 → [Full development history](docs/status.md)
 
