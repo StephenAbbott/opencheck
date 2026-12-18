@@ -710,6 +710,77 @@ def test_layers_reports_whether_the_chain_reached_a_beneficial_owner() -> None:
     assert sig2.evidence["reaches_beneficial_owner"] is True
 
 
+# ---------------------------------------------------------------------
+# Whole-structure counts (AMLA draft Guidelines on risk factors, 23(p))
+# ---------------------------------------------------------------------
+
+
+def _structure(bods: list[dict]) -> dict:
+    # The subject is found by its identifier, as on a real hit: with a
+    # subsidiary in the bundle, E1 is no longer the graph's only sink.
+    bods[0]["recordDetails"]["identifiers"] = [{"id": "SUBJ", "scheme": "XI-LEI"}]
+    sig = next(
+        s
+        for s in assess_amla("companies_house", {"entity_id": "SUBJ"}, bods)
+        if s.code == COMPLEX_OWNERSHIP_LAYERS
+    )
+    return {k: v for k, v in sig.evidence.items() if k.startswith("structure_")}
+
+
+def test_structure_counts_every_branch_above_the_subject() -> None:
+    """Para 23(p) counts the entities "within the structure", not the ones on
+    the longest chain: a second owner of E2 on a side branch counts."""
+    bods = _three_layer_chain() + [
+        _entity("E4", name="Side Holding BV", jurisdiction_code="NL"),
+        _rel("R3", "E2", "E4"),
+    ]
+    assert _structure(bods) == {
+        "structure_entities": 3,
+        "structure_arrangements": 0,
+        "structure_jurisdictions": ["DE", "NL"],
+        "structure_jurisdiction_unstated": 0,
+    }
+
+
+def test_structure_never_counts_the_subject_persons_or_subsidiaries() -> None:
+    bods = _three_layer_chain() + [
+        _person("P1"),
+        _rel("R3", "E3", "P1", ip_kind="person"),
+        _entity("S1", name="Subsidiary GmbH", jurisdiction_code="FR"),
+        _rel("R4", "S1", "E1"),  # E1 owns S1: below the subject
+    ]
+    counts = _structure(bods)
+    assert counts["structure_entities"] == 2
+    assert counts["structure_jurisdictions"] == ["DE"]
+
+
+def test_structure_counts_arrangements_the_way_the_trust_signal_does() -> None:
+    bods = _three_layer_chain() + [
+        _entity("T1", entity_type="arrangement", name="Family Trust"),
+        _entity("F1", name="Stiftung", legal_form="Privatstiftung", jurisdiction_code="AT"),
+        _rel("R3", "E3", "T1"),
+        _rel("R4", "E2", "F1"),
+    ]
+    counts = _structure(bods)
+    assert counts["structure_entities"] == 4
+    assert counts["structure_arrangements"] == 2
+    # The trust has no jurisdiction: said, so the list never reads as complete.
+    assert counts["structure_jurisdictions"] == ["AT", "DE"]
+    assert counts["structure_jurisdiction_unstated"] == 1
+
+
+def test_structure_counts_a_record_once() -> None:
+    """Two statements of one record (a later statement of E3) count once."""
+    bods = _three_layer_chain()
+    for stmt in bods:
+        if stmt["recordType"] == "entity":
+            stmt["recordId"] = "rec-" + stmt["statementId"]
+    later = _entity("E3b", name="Holding 2 GmbH", jurisdiction_code="DE")
+    later["recordId"] = "rec-E3"
+    bods += [later, _rel("R3", "E2", "E3b")]
+    assert _structure(bods)["structure_entities"] == 2
+
+
 def _layers(signals):
     return next(s for s in signals if s.code == COMPLEX_OWNERSHIP_LAYERS)
 
