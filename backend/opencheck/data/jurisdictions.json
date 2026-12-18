@@ -884,13 +884,13 @@
         "amld6_details": null,
         "boris": null,
         "amlr_alignment_watch": false,
-        "pending_changes": null,
+        "pending_changes": "Draft Companies Act 2026, published by the Ministry of Commerce for comment on 22 Nov 2026 (comments closed 10 Dec 2026); it would replace the Companies Act 1994. Status after the consultation not known. New s2 definition of beneficial ownership: direct or indirect real ownership, interest or control over the dividends, profits, voting or other rights attached to a share, whoever the registered holder is, including through agreements, nominees or trusts. New s34A: a 'significant beneficial owner' is a person who, alone or jointly, directly or indirectly (including through nominees or trusts), holds beneficial ownership of at least 25% of the nominal value of the equity share capital, or holds the right to exercise, or actually exercises, significant influence or control (including the right to appoint a majority of the board). Registered holders and SBOs declare to the company; changes within 30 days. Each company keeps a Register of Significant Beneficial Owners, open to inspection by its members for a fee, and files a return with the Registrar of Joint Stock Companies and Firms (RJSC) within 30 days of each declaration. Fines: persons up to Tk 50,000 plus up to Tk 100 a day; late returns Tk 500 to 1,000 plus up to Tk 100 a day. Government may suspend voting, dividend and transfer rights on undeclared shares, and may exempt persons or classes by notification. New s38A: family-trust trustees are registered 'as trustee'; the trust deed and all beneficiaries' details are filed with the Registrar as part of the s34A declaration. New s401B and s401C: the Registrar provides and verifies company and ownership information for the FIU, investigators, designated authorities and banks, financial institutions and reporting organisations under the MLPA 2012, through a secure platform, and may exchange it with foreign authorities. New s401L(2): beneficial ownership information is kept out of public search and given only through access tiers, purpose limits and audit trails set by rules. As drafted, access would be authorities and obliged entities only. TIB (17 Dec 2026) calls it a positive but partial step and asks for a standalone law, a central public register at RJSC with verification powers, full ownership-chain disclosure and a 10% threshold.",
         "discrepancy_route": null,
         "discrepancy_note": null,
-        "access_url": null
+        "access_url": "https://mincom.gov.bd/pages/notices/%E0%A6%95%E0%A7%8B%E0%A6%AE%E0%A7%8D%E0%A6%AA%E0%A6%BE%E0%A6%A8%E0%A6%BF-%E0%A6%86%E0%A6%87%E0%A6%A8-%E0%A7%A8%E0%A7%A6%E0%A7%A8%E0%A7%AC-%E0%A6%96%E0%A6%B8%E0%A7%9C%E0%A6%BE-8rxm3q-6b02bbd6ab933af2b0e54e46"
       },
       "company_register": {
-        "name": null,
+        "name": "Registrar of Joint Stock Companies and Firms (RJSC)",
         "url": null,
         "publishes": [],
         "public": null,
@@ -912,9 +912,22 @@
         "plenary": null
       },
       "opencheck_source_note": null,
-      "notes": "Per the APG mutual evaluation (Oct 2016): no beneficial ownership register; neither company nor trust law requires companies to collect, hold or register beneficial ownership information, and authorities rely on CDD by reporting organisations. The 2020 follow-up keeps R24 at PC. Dated; assessment report only.",
+      "notes": "Per the APG mutual evaluation (Oct 2016): no beneficial ownership register; neither company nor trust law requires companies to collect, hold or register beneficial ownership information, and authorities rely on CDD by reporting organisations. The 2020 follow-up keeps R24 at PC. Dated; assessment report only. The draft Companies Act 2026 (Ministry of Commerce, Nov 2026) would have companies keep registers of significant beneficial owners (25% or significant influence or control) and file returns with RJSC, with beneficial ownership information kept out of public search (draft s401L(2)); see Pending changes.",
       "last_verified": null,
-      "sources": [],
+      "sources": [
+        {
+          "url": "https://mincom.gov.bd/pages/notices/%E0%A6%95%E0%A7%8B%E0%A6%AE%E0%A7%8D%E0%A6%AA%E0%A6%BE%E0%A6%A8%E0%A6%BF-%E0%A6%86%E0%A6%87%E0%A6%A8-%E0%A7%A8%E0%A7%A6%E0%A7%A8%E0%A7%AC-%E0%A6%96%E0%A6%B8%E0%A7%9C%E0%A6%BE-8rxm3q-6b02bbd6ab933af2b0e54e46"
+        },
+        {
+          "url": "https://www.ti-bangladesh.org/en/articles/press-release/7607"
+        },
+        {
+          "url": "https://thefinancialexpress.com.bd/trade/draft-cos-act-tightens-noose-around-transgressors"
+        },
+        {
+          "url": "https://www.thedailystar.net/business/economy/news/tib-wants-stronger-law-expose-real-company-owners-4363521"
+        }
+      ],
       "notion_page_id": "4247f3dc-2928-810d-bc1b-d34c2416cd7e"
     },
     {
