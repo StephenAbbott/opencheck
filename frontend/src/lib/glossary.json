@@ -1001,6 +1001,13 @@
         "retired": false
       },
       {
+        "code": "JOINT_BO_WITH_PEP",
+        "label": "Joint beneficial owner with a PEP",
+        "kind": "context",
+        "meaning": "A person recorded as a beneficial owner of the same entity as someone who matches a PEP record.",
+        "retired": false
+      },
+      {
         "code": "RELATED_SANCTIONED",
         "label": "Related sanctioned",
         "kind": "risk",

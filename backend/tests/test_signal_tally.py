@@ -138,6 +138,24 @@ def test_every_surface_gives_the_same_count() -> None:
     )
     assert sentence in "\n".join(md_risk(report))
 
+    # The AMLA joint-BO note is context on every surface, never a risk or a lead.
+    joint = {
+        "code": "JOINT_BO_WITH_PEP",
+        "kind": "context",
+        "confidence": "medium",
+        "source_id": "companies_house",
+        "hit_id": "Q123",
+        "summary": "'A' and 'B', who matches a PEP record, are both recorded as beneficial owners of X.",
+        "evidence": {"subject_statement_id": "p-co", "search_name": "A", "kind": "person"},
+    }
+    resp2 = _response([*signals, joint])
+    shaped2 = shape_lookup(resp2)
+    assert shaped2["counts"]["risk_signals"] == want["risk"]
+    assert shaped2["counts"]["name_only_leads"] == want["name_only_leads"]
+    assert shaped2["counts"]["context_signals"] == want["context"] + 1
+    assert shape_batch_row(resp2)["context_count"] == want["context"] + 1
+    assert tally([*signals, joint]).context == want["context"] + 1
+
 
 def test_the_share_page_description_uses_the_count(
     client: TestClient, monkeypatch: pytest.MonkeyPatch

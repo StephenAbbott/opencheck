@@ -88,6 +88,7 @@ SIGNAL_STYLE: dict[str, tuple[str, str, str]] = {
     "RELATED_PEP": ("Related PEP", "#f5f3ff", "#6d28d9"),
     # Context (Phase 247) — never counted on the card, labelled if it is shown.
     "RELATED_PEP_SUBJECT_ROLE": ("PEP by this role", "#f8fafc", "#475569"),
+    "JOINT_BO_WITH_PEP": ("Joint owner with a PEP", "#f8fafc", "#475569"),
     "RELATED_SANCTIONED": ("Related sanctioned", "#fff1f2", "#be123c"),
     "RELATED_COUNTER_SANCTIONED": ("Related counter-sanctioned", "#f1f5f9", "#334155"),
     "RELATED_SANCTIONS_CONTROLLED": ("Related sanction control", "#ffe4e6", "#9f1239"),

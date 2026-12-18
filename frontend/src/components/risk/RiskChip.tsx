@@ -192,6 +192,12 @@ export const RISK_PRESENTATION: Record<
     label: "PEP by virtue of this role",
     classes: CONTEXT_CLASSES,
   },
+  // Context (the AMLA joint-BO ticket): a co-owner of an entity with a
+  // corroborated PEP. Quiet slate, never the PEP violet.
+  JOINT_BO_WITH_PEP: {
+    label: "Joint beneficial owner with a PEP",
+    classes: CONTEXT_CLASSES,
+  },
   RELATED_SANCTIONED: {
     label: "Related sanctioned",
     classes: "bg-rose-50 text-rose-700 border-rose-300 font-semibold",
