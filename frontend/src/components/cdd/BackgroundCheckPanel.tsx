@@ -18,6 +18,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { readableDate } from "../../lib/readableDate";
+import { companyStatusCounts, statusWords } from "../../lib/companyStatus";
 import { PERSON_VERB, sourceLabel } from "../../lib/vocab";
 import { Button } from "../ui";
 import { Explain } from "../ui/Explain";
@@ -950,6 +951,11 @@ function AppointmentsList({ data }: { data: PersonAppointmentsResponse }) {
         these belong to one officer identifier — this is stronger evidence than
         a name match.
       </p>
+      {companyStatusCounts(data.appointments) && (
+        <p className="text-oo-meta text-oo-muted mb-1.5">
+          {companyStatusCounts(data.appointments)}
+        </p>
+      )}
       <ul className="space-y-1 list-none p-0 m-0">
         {data.appointments.map((a, i) => (
           <li key={i} className="text-[11px] leading-[1.5] text-oo-ink">
@@ -971,6 +977,11 @@ function AppointmentsList({ data }: { data: PersonAppointmentsResponse }) {
               a.company_status === "active" && (
                 <span className="ml-1 text-[10px] text-emerald-700">active</span>
               )
+            )}
+            {a.company_status && a.company_status !== "active" && (
+              <span className="ml-1 text-oo-meta text-oo-muted">
+                · company {statusWords(a.company_status)}
+              </span>
             )}
           </li>
         ))}
