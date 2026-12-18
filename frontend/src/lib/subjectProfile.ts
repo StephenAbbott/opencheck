@@ -28,6 +28,7 @@
 import type {
   LeiRegistration,
   LeiSuccessor,
+  OwnerChange,
   SectorExposure,
   SectorExposureEntry,
   SubjectProfile,
@@ -346,6 +347,31 @@ export function sectorRows(
   ].filter((r): r is ProfileRow => r !== null);
 }
 
+/** "Ms Jane Doe notified as a person with significant control on 3 Mar
+ *  2026." — the register's own dates and term; a protected person is never
+ *  named. One row, latest first, only when there is a change. */
+export function ownerChangesRow(
+  changes: OwnerChange[] | null | undefined,
+  names?: Record<string, string>,
+): ProfileRow | null {
+  if (!changes || changes.length === 0) return null;
+  const value = changes
+    .map((c) => {
+      const when = formatProfileDate(c.date);
+      if (c.protected || !c.name) {
+        const who = `A ${c.term} whose details the register protects`;
+        return c.change === "ceased" ? `${who} ceased on ${when}.` : `${who} was notified on ${when}.`;
+      }
+      return `${c.name} ${c.change === "ceased" ? "ceased as" : "notified as"} a ${c.term} on ${when}.`;
+    })
+    .join(" ");
+  return {
+    label: "Owner changes in the last year",
+    value,
+    sources: `Source: ${sourceList(changes.map((c) => c.source_id), names)}`,
+  };
+}
+
 export function profileRows(
   profile: SubjectProfile | null | undefined,
   names?: Record<string, string>,
@@ -386,6 +412,7 @@ export function profileRows(
     formerNamesRow(profile, names),
     factRow("Incorporated", profile.founding_date, formatProfileDate, names),
     factRow("Registered address", profile.registered_address, (v) => v, names),
+    ownerChangesRow(profile.recent_owner_changes, names),
     ...sectorRows(profile.sector_exposure, names),
   ];
   return rows.filter((r): r is ProfileRow => r !== null);

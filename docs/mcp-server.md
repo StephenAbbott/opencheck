@@ -351,6 +351,13 @@ all fifteen come to about 6,700 tokens, so progressive tool loading or a
   only with the company as *supplier* (TED: confirmed wins only); Global
   Energy Monitor counts only for live coal mine or iron ore mine projects.
   Null when no such source holds it, which is never "no public contracts".
+  `recent_owner_changes` — `[{change, date, name, protected, source_id,
+  term}]`, the owners a register dates as `notified` or `ceased` in the 365
+  days before the check, latest first (`opencheck/owner_changes.py`). A rule
+  per source, never a generic read of BODS dates: only Companies House is
+  wired (PSC `notified_on` / `ceased_on`; PSC statements, officers and SEC
+  13D/13G filings are never owner changes). A protected PSC has `name: null`.
+  `[]` is never "no owner changed".
 - **`licensing`** — the composite licence verdict over the sources that
   returned data (`commercial_use`, `attribution_required`, `share_alike`,
   `headline`, `warnings`), computed by the same `licensing.assess` the web

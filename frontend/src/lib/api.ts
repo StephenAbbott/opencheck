@@ -560,7 +560,21 @@ export interface SubjectProfile {
    *  sentence (`opencheck/sector_exposure.py`). Absent on payloads recorded
    *  before it; null when no such source holds the company — never "none". */
   sector_exposure?: SectorExposure | null;
+  /** The AMLA owner-change ticket: owners a register dates as notified or
+   *  ceased in the year before the check (`opencheck/owner_changes.py`;
+   *  Companies House PSCs only). Absent on older payloads; empty is never
+   *  "no owner changed". */
+  recent_owner_changes?: OwnerChange[];
   statement_ids: string[];
+}
+
+export interface OwnerChange {
+  change: "notified" | "ceased";
+  date: string;
+  name: string | null;
+  protected: boolean;
+  source_id: string;
+  term: string;
 }
 
 export interface SectorExposureEntry {

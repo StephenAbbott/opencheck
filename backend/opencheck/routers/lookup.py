@@ -73,6 +73,7 @@ from .. import debarment as _debarment
 from .. import sanction_dates as _sanction_dates
 from .. import pep_merge as _pep_merge
 from .. import sector_exposure as _sector_exposure
+from .. import owner_changes as _owner_changes
 from ..subject_identity import subject_identity
 from ..verdict import build_verdict
 from ..reconcile import possibly_same_entities, reconcile
@@ -2721,6 +2722,7 @@ async def _lookup_pipeline(
     # extractives sources that hold the company, gathered (``sector_exposure``).
     if subject_profile is not None:
         subject_profile["sector_exposure"] = _sector_exposure.sector_exposure(hits)
+        subject_profile["recent_owner_changes"] = _owner_changes.recent_owner_changes(hits)
     yield ("subject_profile", {"profile": subject_profile})
 
     # Phase 226: what is knowable along the ownership path — one statement
@@ -3350,6 +3352,7 @@ async def _register_lookup_pipeline(
     subject_profile = build_subject_profile(subject, bods_all)
     if subject_profile is not None:
         subject_profile["sector_exposure"] = _sector_exposure.sector_exposure(hits)
+        subject_profile["recent_owner_changes"] = _owner_changes.recent_owner_changes(hits)
     yield ("subject_profile", {"profile": subject_profile})
     yield ("knowability_chain", knowability_chain_for_lei(subject, bods_all))
     yield (

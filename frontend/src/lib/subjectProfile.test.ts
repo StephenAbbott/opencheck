@@ -8,6 +8,7 @@ import { describe, expect, it } from "vitest";
 
 import type { LeiRegistration, LeiSuccessor, SubjectProfile } from "./api";
 import {
+  ownerChangesRow,
   sectorRows,
   statusWord,
   LEI_NOT_ENTITY_STATUS,
@@ -536,5 +537,32 @@ describe("public contracts and extractives rows (AMLA para 23(b))", () => {
   it("shows no row when no source holds the company — never 'none'", () => {
     expect(sectorRows(null)).toEqual([]);
     expect(sectorRows({ public_contracts: [], extractives: [] })).toEqual([]);
+  });
+});
+
+describe("the owner changes row (the AMLA owner-change ticket)", () => {
+  it("says who, what and when, in the register's term, latest first as given", () => {
+    const row = ownerChangesRow(
+      [
+        { change: "ceased", date: "2026-09-30", name: "ACME HOLDINGS LTD", protected: false, source_id: "companies_house", term: "person with significant control" },
+        { change: "notified", date: "2026-03-03", name: "Ms Jane Doe", protected: false, source_id: "companies_house", term: "person with significant control" },
+      ],
+      { companies_house: "Companies House" },
+    );
+    expect(row?.label).toBe("Owner changes in the last year");
+    expect(row?.value).toBe(
+      "ACME HOLDINGS LTD ceased as a person with significant control on 30 Sept 2026. " +
+        "Ms Jane Doe notified as a person with significant control on 3 Mar 2026.",
+    );
+    expect(row?.sources).toBe("Source: Companies House");
+  });
+
+  it("never names a protected person, and shows nothing without a change", () => {
+    const row = ownerChangesRow([
+      { change: "notified", date: "2026-06-01", name: null, protected: true, source_id: "companies_house", term: "person with significant control" },
+    ]);
+    expect(row?.value).toBe("A person with significant control whose details the register protects was notified on 1 Jun 2026.");
+    expect(ownerChangesRow([])).toBeNull();
+    expect(ownerChangesRow(undefined)).toBeNull();
   });
 });
