@@ -17,7 +17,7 @@ sources:
   resource: https://github.com/StephenAbbott/opencheck/blob/main/docs/risk-signals.md
   title: 'OpenCheck risk signals: the codes and their rules'
   author: team:opencheck
-  last_modified: 2026-12-17T14:52:25Z
+  last_modified: 2026-12-18T20:23:31Z
 - id: signal-tally
   resource: https://github.com/StephenAbbott/opencheck/blob/main/backend/opencheck/signal_tally.py
   title: How OpenCheck counts signals (opencheck.signal_tally)
@@ -42,7 +42,7 @@ sources:
   resource: https://github.com/StephenAbbott/opencheck/blob/main/docs/knowability.md
   title: What is knowable per jurisdiction (docs/knowability.md)
   author: team:opencheck
-  last_modified: 2026-12-17T20:55:56Z
+  last_modified: 2026-12-18T09:38:04Z
 - id: integrated-ownership
   resource: https://github.com/StephenAbbott/opencheck/blob/main/backend/opencheck/integrated_ownership.py
   title: Integrated ownership along the path (opencheck.integrated_ownership)
