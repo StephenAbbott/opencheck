@@ -555,6 +555,10 @@ export interface SubjectProfile {
   /** Phase 309: the day of the latest completed legal-name change GLEIF
    *  records; the change is dated, which former name it closed is not. */
   name_changed_on?: string | null;
+  /** AMLA draft Guidelines on risk factors, para 23(t): set when the company
+   *  was incorporated less than a year before the run — whole months, and
+   *  the run's day. A fact on the profile, never a signal. */
+  recently_incorporated?: { months: number; as_of: string } | null;
   statement_ids: string[];
 }
 
