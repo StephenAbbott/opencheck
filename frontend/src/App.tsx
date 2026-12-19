@@ -1077,6 +1077,7 @@ export default function App() {
       registryTotal={sourcesQuery.data?.sources.length ?? null}
       jurisdiction={subjectJurisdiction}
       knowability={knowability}
+      knowabilityChain={knowabilityChain}
       graphShape={graphShape}
       // Not on the FullCheck tab: an invitation to the page the reader is on.
       onOpenNetwork={mode === "full" ? undefined : () => selectMode("full")}

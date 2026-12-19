@@ -146,3 +146,22 @@ export function chainSummary(codes: string[], subject: string | null, expanding:
     others.length === 1 ? "jurisdiction" : "jurisdictions"
   }.`;
 }
+
+/** The QuickCheck pointer to FullCheck's registers panel (the AMLA knowability
+ *  ticket, 18 Dec 2026). QuickCheck's band speaks for the subject's own
+ *  country; when the run's chain reached owners registered elsewhere, one line
+ *  says so and FullCheck's panel names each register. Counts countries other
+ *  than the subject's; `null` when there are none, so a domestic chain says
+ *  nothing. */
+export const CHAIN_POINTER_LINK = "See each register in FullCheck";
+
+export function chainPointer(chain: KnowabilityChain | null | undefined): string | null {
+  if (!chain) return null;
+  const subject = (chain.subject ?? "").toUpperCase();
+  const others = new Set(
+    (chain.codes ?? []).map((c) => c.trim().toUpperCase().slice(0, 2)).filter((c) => c && c !== subject),
+  );
+  const n = others.size;
+  if (n === 0) return null;
+  return `The ownership path also runs through ${n} other ${n === 1 ? "country" : "countries"}, each with its own beneficial ownership register.`;
+}
