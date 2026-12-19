@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 784** — A company incorporated less than a year before the check now says so on its profile, in whole months, as a fact rather than a signal.
+**Latest: Phase 785** — A Companies House officer's appointments on BackgroundCheck now count the companies by their current register status, and each row names a status other than active.
 
 → [Full development history](docs/status.md)
 
