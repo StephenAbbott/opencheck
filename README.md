@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 785** — A Companies House officer's appointments on BackgroundCheck now count the companies by their current register status, and each row names a status other than active.
+**Latest: Phase 786** — QuickCheck's "What can be known" band now says when the ownership path runs through other countries, with a button to FullCheck's registers panel.
 
 → [Full development history](docs/status.md)
 
