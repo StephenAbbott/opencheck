@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { KnowabilityChain, KnowabilityStatement } from "./api";
-import { byCountryHref, chainCodes, chainSummary, mergeChain, statementJurisdiction } from "./knowabilityChain";
+import { byCountryHref, chainCodes, chainPointer, chainSummary, mergeChain, statementJurisdiction } from "./knowabilityChain";
 
 const LEI = "213800LH1BZH3DI6G760";
 
@@ -119,5 +119,27 @@ describe("byCountryHref", () => {
     expect(byCountryHref("gb")).toBe("/sources?country=GB#by-country");
     expect(byCountryHref(null)).toBe("/sources#by-country");
     expect(byCountryHref("not a code")).toBe("/sources#by-country");
+  });
+});
+
+describe("chainPointer (the AMLA knowability ticket)", () => {
+  const chain = (subject: string | null, codes: string[]): KnowabilityChain => ({
+    subject,
+    codes,
+    statements: [],
+    as_of: "2026-12-18",
+  });
+
+  it("counts the countries on the path other than the subject's", () => {
+    expect(chainPointer(chain("GB", ["GB", "NL", "LU", "NL"]))).toBe(
+      "The ownership path also runs through 2 other countries, each with its own beneficial ownership register.",
+    );
+    expect(chainPointer(chain("DK", ["DK", "US"]))).toMatch(/through 1 other country,/);
+  });
+
+  it("says nothing for a domestic chain, or with no chain", () => {
+    expect(chainPointer(chain("GB", ["GB", "GB"]))).toBeNull();
+    expect(chainPointer(chain("GB", []))).toBeNull();
+    expect(chainPointer(null)).toBeNull();
   });
 });

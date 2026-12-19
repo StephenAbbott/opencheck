@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 783** — The glossary now says a risk signal is a factor to weigh, not a suspicion, a test keeps that wording out of every surface, and the regulatory crosswalk maps OpenCheck's signals to AMLA's draft Guidelines on risk factors.
+**Latest: Phase 787** — A person recorded as a beneficial owner of the same entity as a corroborated PEP match now gets a context note citing AMLA's draft guidelines on close associates.
 
 → [Full development history](docs/status.md)
 
