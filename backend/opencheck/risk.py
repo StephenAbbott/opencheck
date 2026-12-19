@@ -3880,6 +3880,7 @@ def _layers_signal(
     if longest < LAYERS_MIN_ENTITIES:
         return None
     intermediate = longest - 1
+    structure = _structure_counts(subject_id, bods, entity_ids)
     return RiskSignal(
         code=COMPLEX_OWNERSHIP_LAYERS,
         confidence="medium",
@@ -3894,9 +3895,67 @@ def _layers_signal(
             "longest_path": longest_path,
             "subject_statement_id": subject_id,
             "reaches_beneficial_owner": longest_reaches_bo,
+            **structure,
             **_ended_evidence(longest_ended),
         },
     )
+
+
+def _structure_counts(
+    subject_id: str, bods: list[dict[str, Any]], entity_ids: set[str]
+) -> dict[str, Any]:
+    """The whole structure above the subject, counted the way AMLA's draft
+    Guidelines on risk factors describe a complex one (para 23(p), consultation
+    of 18 Dec 2026): "the number of legal entities and legal arrangements
+    within the structure and their jurisdictions of incorporation".
+
+    ``layers`` answers the CDD RTS's wording (Art 11(4)(a), intermediate
+    layers on one chain); this answers the other. Both stay on the one
+    signal: no new chip, and nothing here changes when it fires. ASDA Stores
+    (18 Dec 2026) has 8 intermediate layers on its longest chain and 14
+    entities above it, all in GB, none an arrangement — the two numbers say
+    different things.
+
+    * Every entity reachable **upwards** from the subject, on any branch
+      (``_upstream_entity_ids``), never a subsidiary, never a person (the
+      upward walk reaches persons too). The subject is not counted.
+    * One record counts once: entities are keyed on ``recordId`` (statement
+      ids are per source, so a signal never sees another source's copy).
+    * Arrangements are read by ``_trust_matches``, the one place that decides
+      what counts as a trust, so this count and the trust element agree.
+    * ``structure_jurisdiction_unstated`` counts entities with no ISO code,
+      so an empty or one-code list never reads as "all domestic".
+    """
+    upstream = _upstream_entity_ids(subject_id, bods) & entity_ids
+    upstream.discard(subject_id)
+    by_id = {_statement_id(s): s for s in bods if _stmt_kind(s) == "entity"}
+    subject_record = by_id.get(subject_id, {}).get("recordId") or subject_id
+    records: dict[str, dict[str, Any]] = {}
+    for sid in sorted(upstream):
+        stmt = by_id.get(sid)
+        if stmt is None:
+            continue
+        record = stmt.get("recordId") or sid
+        if record != subject_record:
+            records.setdefault(record, stmt)
+    arrangement_ids = {m["statement_id"] for m in _trust_matches(bods)}
+    arrangements = sum(
+        1 for stmt in records.values() if _statement_id(stmt) in arrangement_ids
+    )
+    codes: set[str] = set()
+    unstated = 0
+    for stmt in records.values():
+        code = ((_entity_jurisdiction(stmt) or {}).get("code") or "").strip().upper()
+        if code:
+            codes.add(code)
+        else:
+            unstated += 1
+    return {
+        "structure_entities": len(records),
+        "structure_arrangements": arrangements,
+        "structure_jurisdictions": sorted(codes),
+        "structure_jurisdiction_unstated": unstated,
+    }
 
 
 def _downstream_entity_ids(
