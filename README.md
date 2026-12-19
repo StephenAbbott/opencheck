@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 787** — A person recorded as a beneficial owner of the same entity as a corroborated PEP match now gets a context note citing AMLA's draft guidelines on close associates.
+**Latest: Phase 788** — COMPLEX_OWNERSHIP_LAYERS evidence now counts every entity, arrangement and jurisdiction above the company, alongside its longest chain.
 
 → [Full development history](docs/status.md)
 
