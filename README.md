@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 788** — COMPLEX_OWNERSHIP_LAYERS evidence now counts every entity, arrangement and jurisdiction above the company, alongside its longest chain.
+**Latest: Phase 789** — PEP signals now say when a position is a head of state or government post, and when every position on the record has ended, as AMLA's draft risk factor guidelines ask.
 
 → [Full development history](docs/status.md)
 
