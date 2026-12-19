@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 782** — A sanctions signal now counts the listings that state no date, instead of saying "dates for all" of the dated ones alone.
+**Latest: Phase 783** — The glossary now says a risk signal is a factor to weigh, not a suspicion, a test keeps that wording out of every surface, and the regulatory crosswalk maps OpenCheck's signals to AMLA's draft Guidelines on risk factors.
 
 → [Full development history](docs/status.md)
 
