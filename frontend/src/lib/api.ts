@@ -559,7 +559,23 @@ export interface SubjectProfile {
    *  was incorporated less than a year before the run — whole months, and
    *  the run's day. A fact on the profile, never a signal. */
   recently_incorporated?: { months: number; as_of: string } | null;
+  /** AMLA draft risk factor guidelines para 23(b): the procurement and
+   *  extractives sources that hold the company, each with its own finding
+   *  sentence (`opencheck/sector_exposure.py`). Absent on payloads recorded
+   *  before it; null when no such source holds the company — never "none". */
+  sector_exposure?: SectorExposure | null;
   statement_ids: string[];
+}
+
+export interface SectorExposureEntry {
+  source_id: string;
+  source_name: string;
+  finding: string;
+}
+
+export interface SectorExposure {
+  public_contracts: SectorExposureEntry[];
+  extractives: SectorExposureEntry[];
 }
 
 export interface SubjectProfileEvent {

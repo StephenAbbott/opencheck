@@ -28,6 +28,8 @@
 import type {
   LeiRegistration,
   LeiSuccessor,
+  SectorExposure,
+  SectorExposureEntry,
   SubjectProfile,
   SubjectProfileFact,
   SubjectProfileStatus,
@@ -334,6 +336,40 @@ export function formerNamesRow(
 
 /** The rows for the identity band, in reading order. A fact no source
  *  stated is simply absent — the band says what is known, not what is not. */
+// ---------------------------------------------------------------------------
+// Public contracts and extractives (AMLA draft guidelines, para 23(b))
+// ---------------------------------------------------------------------------
+//
+// Gathered from the source rows by `opencheck/sector_exposure.py`: each
+// entry is the source's own sentence, which carries its dates. A row only
+// when a source holds the company; absence is never "no public contracts".
+
+export function sectorRows(
+  exposure: SectorExposure | null | undefined,
+  names?: Record<string, string>,
+): ProfileRow[] {
+  if (!exposure) return [];
+  const row = (label: string, entries: SectorExposureEntry[]): ProfileRow | null => {
+    if (!entries.length) return null;
+    const labels = { ...Object.fromEntries(entries.map((e) => [e.source_id, e.source_name])), ...(names ?? {}) };
+    const value = entries
+      .map((e) => (entries.length > 1 ? `${sourceLabel(e.source_id, labels)}: ${e.finding}` : e.finding))
+      .join(" ");
+    return {
+      label,
+      value,
+      sources: `Source: ${sourceList(
+        entries.map((e) => e.source_id),
+        labels,
+      )}`,
+    };
+  };
+  return [
+    row("Public contracts", exposure.public_contracts ?? []),
+    row("Extractives", exposure.extractives ?? []),
+  ].filter((r): r is ProfileRow => r !== null);
+}
+
 export function profileRows(
   profile: SubjectProfile | null | undefined,
   names?: Record<string, string>,
@@ -374,6 +410,7 @@ export function profileRows(
     formerNamesRow(profile, names),
     incorporatedRow(profile, names),
     factRow("Registered address", profile.registered_address, (v) => v, names),
+    ...sectorRows(profile.sector_exposure, names),
   ];
   return rows.filter((r): r is ProfileRow => r !== null);
 }

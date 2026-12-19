@@ -347,6 +347,13 @@ all fifteen come to about 6,700 tokens, so progressive tool loading or a
   date (a full day) is less than a year before the run's own day, else null:
   the age AMLA's draft Guidelines on risk factors name in para 23(t), stated
   as a fact and never as a signal.
+  **AMLA para 23(b):** `sector_exposure` — `{public_contracts[],
+  extractives[]}`, each entry `{source_id, source_name, finding}`, the
+  procurement and extractives sources that hold the company with each one's
+  own sentence (`opencheck/sector_exposure.py`). A procurement source counts
+  only with the company as *supplier* (TED: confirmed wins only); Global
+  Energy Monitor counts only for live coal mine or iron ore mine projects.
+  Null when no such source holds it, which is never "no public contracts".
 - **`licensing`** — the composite licence verdict over the sources that
   returned data (`commercial_use`, `attribution_required`, `share_alike`,
   `headline`, `warnings`), computed by the same `licensing.assess` the web
