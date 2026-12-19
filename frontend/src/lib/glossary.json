@@ -11,7 +11,7 @@
         {
           "id": "risk-signal",
           "term": "Risk signal",
-          "definition": "A signal with `kind: risk`. An adverse finding about the company or a party related to it, counted in \"N risk signals\". Each one states its code, a confidence (high, medium or low), a one-sentence summary and the evidence behind it. OpenCheck does not score or rank companies.",
+          "definition": "A signal with `kind: risk`. An adverse finding about the company or a party related to it, counted in \"N risk signals\". Each one states its code, a confidence (high, medium or low), a one-sentence summary and the evidence behind it. It is a factor to weigh, not a suspicion, and does not by itself establish one. OpenCheck does not score or rank companies.",
           "names": [
             "risk_signals[]",
             "kind: risk"
@@ -998,6 +998,13 @@
         "label": "PEP by virtue of this role",
         "kind": "context",
         "meaning": "A related person is listed as politically exposed only because of a role at this company.",
+        "retired": false
+      },
+      {
+        "code": "JOINT_BO_WITH_PEP",
+        "label": "Joint beneficial owner with a PEP",
+        "kind": "context",
+        "meaning": "A person recorded as a beneficial owner of the same entity as someone who matches a PEP record.",
         "retired": false
       },
       {

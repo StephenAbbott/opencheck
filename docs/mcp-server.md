@@ -343,7 +343,10 @@ all fifteen come to about 6,700 tokens, so progressive tool loading or a
   never from untyped `alternateNames`, so a trading name or a translation is
   never called former. `name_changed_on` is the day of GLEIF's latest
   completed `CHANGE_LEGAL_NAME` event, or null. `[]` for a company with
-  none.
+  none. `recently_incorporated` is `{months, as_of}` when the incorporation
+  date (a full day) is less than a year before the run's own day, else null:
+  the age AMLA's draft Guidelines on risk factors name in para 23(t), stated
+  as a fact and never as a signal.
   **AMLA para 23(b):** `sector_exposure` — `{public_contracts[],
   extractives[]}`, each entry `{source_id, source_name, finding}`, the
   procurement and extractives sources that hold the company with each one's

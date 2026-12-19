@@ -285,6 +285,30 @@ function factRow(
   };
 }
 
+/** "Less than a year before this check" — said in whole months against the
+ *  run's own day (`recently_incorporated.as_of`), so a saved report keeps the
+ *  age it had. AMLA's draft para 23(t) names a newly established company as a
+ *  factor; the row states the age and nothing more. */
+export function recentlyIncorporatedText(
+  recent: SubjectProfile["recently_incorporated"],
+): string | null {
+  if (!recent) return null;
+  const { months } = recent;
+  const age =
+    months < 1 ? "less than a month" : months === 1 ? "1 month" : `${months} months`;
+  return `${age} before this check (${formatProfileDate(recent.as_of)})`;
+}
+
+function incorporatedRow(
+  profile: SubjectProfile,
+  names?: Record<string, string>,
+): ProfileRow | null {
+  const row = factRow("Incorporated", profile.founding_date, formatProfileDate, names);
+  const recent = recentlyIncorporatedText(profile.recently_incorporated);
+  if (!row || !recent) return row;
+  return { ...row, value: `${row.value} · ${recent}` };
+}
+
 /** Phase 309: the "Former names" row — every former legal name the registers
  *  file, dated where they date it, with the sources that state them. */
 export function formerNamesRow(
@@ -384,7 +408,7 @@ export function profileRows(
       : null,
     leiSuccessorRow(profile.lei_successor, names),
     formerNamesRow(profile, names),
-    factRow("Incorporated", profile.founding_date, formatProfileDate, names),
+    incorporatedRow(profile, names),
     factRow("Registered address", profile.registered_address, (v) => v, names),
     ...sectorRows(profile.sector_exposure, names),
   ];

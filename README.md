@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 780** — The Bangladesh knowability row now records the draft Companies Act 2026, with company-held registers of significant beneficial owners at 25% and returns to RJSC.
+**Latest: Phase 787** — A person recorded as a beneficial owner of the same entity as a corroborated PEP match now gets a context note citing AMLA's draft guidelines on close associates.
 
 → [Full development history](docs/status.md)
 

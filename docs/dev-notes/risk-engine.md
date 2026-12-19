@@ -310,6 +310,14 @@ name match only" chips. Things that will be re-derived otherwise:
 Tests: `tests/test_pep_merge_phase247.py`, on the Equinor / Ørsted shapes read
 from OpenSanctions and OpenAleph on 25 Sept 2026.
 
+**Joint beneficial owners with a PEP (the AMLA joint-BO ticket, 18 Dec 2026).**
+`opencheck/joint_bo.py` runs after `consolidate_pep_signals` at all three call
+sites in `routers/lookup.py` and appends `JOINT_BO_WITH_PEP` context signals
+(statement-scoped in `_merge_signals`). Corroborated `RELATED_PEP` only; both
+interests current and `beneficialOwnershipOrControl: true`, never a role or
+an officer; no note on an entity with a state owner (the Eesti Energia trap).
+Tests: `tests/test_joint_bo.py`.
+
 ---
 
 ## STATE_CONTROLLED states one accumulated share per state (Phase 338)

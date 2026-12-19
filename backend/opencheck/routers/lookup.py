@@ -72,6 +72,7 @@ from .. import register_links as _register_links
 from .. import debarment as _debarment
 from .. import sanction_dates as _sanction_dates
 from .. import pep_merge as _pep_merge
+from .. import joint_bo as _joint_bo
 from .. import sector_exposure as _sector_exposure
 from ..subject_identity import subject_identity
 from ..verdict import build_verdict
@@ -889,6 +890,9 @@ async def _build_report(
     related = await _debarment.describe_debarment_signals(related)
     # When each sanctions listing was made and last changed (``sanction_dates``).
     related = await _sanction_dates.describe_sanction_signals(related)
+    # AMLA draft risk factor guidelines, Section 6 paras 6-7: co-owners of an
+    # entity with a corroborated PEP, as context (``joint_bo``).
+    related = related + _joint_bo.joint_bo_with_pep_signals(related, bods_all)
 
     all_signals = _merge_signals(
         search_signals, deepen_signals, related, icij_signals, bods=bods_all
@@ -1964,6 +1968,7 @@ _STRUCTURAL_SIGNAL_CODES = {
 _STATEMENT_SCOPED_SIGNAL_CODES = {
     "RELATED_PEP",
     "RELATED_PEP_SUBJECT_ROLE",
+    "JOINT_BO_WITH_PEP",
     "RELATED_SANCTIONED",
     "RELATED_COUNTER_SANCTIONED",
     "RELATED_SANCTIONS_CONTROLLED",
@@ -2828,6 +2833,9 @@ async def _lookup_pipeline(
     related = await _debarment.describe_debarment_signals(related)
     # When each sanctions listing was made and last changed (``sanction_dates``).
     related = await _sanction_dates.describe_sanction_signals(related)
+    # AMLA draft risk factor guidelines, Section 6 paras 6-7: co-owners of an
+    # entity with a corroborated PEP, as context (``joint_bo``).
+    related = related + _joint_bo.joint_bo_with_pep_signals(related, bods_all)
 
     # The EveryPolitician rows' statement counts, as a second ``bods_counts``
     # event (the UI merges it into the first). A row whose record maps to a
@@ -3419,6 +3427,9 @@ async def _register_lookup_pipeline(
     related = await _debarment.describe_debarment_signals(related)
     # When each sanctions listing was made and last changed (``sanction_dates``).
     related = await _sanction_dates.describe_sanction_signals(related)
+    # AMLA draft risk factor guidelines, Section 6 paras 6-7: co-owners of an
+    # entity with a corroborated PEP, as context (``joint_bo``).
+    related = related + _joint_bo.joint_bo_with_pep_signals(related, bods_all)
 
     # The EveryPolitician rows' statement counts, as a second ``bods_counts``
     # event (the UI merges it into the first). A row whose record maps to a

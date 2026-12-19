@@ -214,10 +214,12 @@ TERMS: tuple[Term, ...] = (
         "Risk signal",
         "A signal with `kind: risk`. " + KIND_RISK + " Each one states its code, a "
         "confidence (high, medium or low), a one-sentence summary and the evidence "
-        "behind it. OpenCheck does not score or rank companies.",
+        "behind it. It is a factor to weigh, not a suspicion, and does not by "
+        "itself establish one. OpenCheck does not score or rank companies.",
         "reading-a-result",
         "risk-signals",
         see_also=("context-signal", "signal-count", "signal-codes"),
+        rule="A risk signal is a factor to weigh, not a suspicion of wrongdoing.",
         names=("risk_signals[]", "kind: risk"),
     ),
     Term(
@@ -843,6 +845,13 @@ SIGNALS: tuple[Signal, ...] = (
         "A related person is listed as politically exposed only because of a role at this "
         "company.",
     ),
+    Signal(
+        "JOINT_BO_WITH_PEP",
+        "Joint beneficial owner with a PEP",
+        CONTEXT,
+        "A person recorded as a beneficial owner of the same entity as someone who matches a "
+        "PEP record.",
+    ),
     Signal("RELATED_SANCTIONED", "Related sanctioned", RISK, "A related party matches a record on a sanctions list."),
     Signal(
         "RELATED_COUNTER_SANCTIONED",
@@ -926,6 +935,7 @@ def rule(term_id: str) -> str:
 #: instructions state them.
 READING_RULES: tuple[str, ...] = (
     "degraded-source",
+    "risk-signal",
     "context-signal",
     "possible-name-match",
     "integrated-ownership",

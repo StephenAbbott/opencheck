@@ -20,6 +20,7 @@ import {
   leiSuccessorHref,
   leiSuccessorRow,
   profileRows,
+  recentlyIncorporatedText,
   statusChip,
 } from "./subjectProfile";
 
@@ -185,6 +186,31 @@ describe("profileRows", () => {
     expect(rows[3].value).toBe("Shell Centre, London, SE1 7NA");
     // Never a count: two sources that copy each other would read as two.
     for (const r of rows) expect(r.sources).not.toMatch(/\d+ sources/);
+  });
+
+  it("says how long before the check a company under a year old was incorporated", () => {
+    const rows = profileRows(
+      shell({
+        founding_date: fact("2026-07-21", ["companies_house"]),
+        recently_incorporated: { months: 4, as_of: "2026-12-18" },
+      }),
+      NAMES,
+    );
+    const row = rows.find((r) => r.label === "Incorporated");
+    expect(row?.value).toBe("21 Jul 2026 · 4 months before this check (18 Dec 2026)");
+    expect(row?.value).not.toMatch(/risk|new company|suspic/i);
+  });
+
+  it("words the youngest ages plainly and says nothing for an older company", () => {
+    expect(recentlyIncorporatedText({ months: 0, as_of: "2026-12-18" })).toBe(
+      "less than a month before this check (18 Dec 2026)",
+    );
+    expect(recentlyIncorporatedText({ months: 1, as_of: "2026-12-18" })).toBe(
+      "1 month before this check (18 Dec 2026)",
+    );
+    expect(recentlyIncorporatedText(null)).toBeNull();
+    const rows = profileRows(shell({ recently_incorporated: null }), NAMES);
+    expect(rows.find((r) => r.label === "Incorporated")?.value).toBe("5 Feb 2002");
   });
 
   it("omits a fact no source stated rather than rendering a placeholder", () => {

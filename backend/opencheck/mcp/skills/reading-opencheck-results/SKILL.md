@@ -92,6 +92,7 @@ give. Every term OpenCheck uses is defined at https://opencheck.world/glossary,
 each with its own anchor (for example `#degraded-source`).
 
 - degraded_sources names sources that did not answer: a screen with any is incomplete, never clean.
+- A risk signal is a factor to weigh, not a suspicion of wrongdoing.
 - Every signal carries kind: risk or context; context is never a finding.
 - A "possible name match" is evidence to weigh, not an identity.
 - Integrated ownership figures are per source and are never added across sources.
