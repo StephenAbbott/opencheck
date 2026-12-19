@@ -8,6 +8,7 @@ import { describe, expect, it } from "vitest";
 
 import type { LeiRegistration, LeiSuccessor, SubjectProfile } from "./api";
 import {
+  ageAndSectorRows,
   sectorRows,
   statusWord,
   LEI_NOT_ENTITY_STATUS,
@@ -196,9 +197,19 @@ describe("profileRows", () => {
       }),
       NAMES,
     );
-    const row = rows.find((r) => r.label === "Incorporated");
-    expect(row?.value).toBe("21 Jul 2026 · 4 months before this check (18 Dec 2026)");
-    expect(row?.value).not.toMatch(/risk|new company|suspic/i);
+    // The identity band keeps the bare date; the age goes to its own block.
+    expect(rows.find((r) => r.label === "Incorporated")?.value).toBe("21 Jul 2026");
+    expect(rows.some((r) => r.label === "Company age")).toBe(false);
+    const age = ageAndSectorRows(
+      shell({
+        founding_date: fact("2026-07-21", ["companies_house"]),
+        recently_incorporated: { months: 4, as_of: "2026-12-18" },
+      }),
+      NAMES,
+    );
+    expect(age[0].label).toBe("Company age");
+    expect(age[0].value).toBe("Incorporated 21 Jul 2026, 4 months before this check (18 Dec 2026)");
+    expect(age[0].value).not.toMatch(/risk|new company|suspic/i);
   });
 
   it("words the youngest ages plainly and says nothing for an older company", () => {
@@ -211,6 +222,7 @@ describe("profileRows", () => {
     expect(recentlyIncorporatedText(null)).toBeNull();
     const rows = profileRows(shell({ recently_incorporated: null }), NAMES);
     expect(rows.find((r) => r.label === "Incorporated")?.value).toBe("5 Feb 2002");
+    expect(ageAndSectorRows(shell({ recently_incorporated: null }), NAMES)).toEqual([]);
   });
 
   it("omits a fact no source stated rather than rendering a placeholder", () => {
@@ -557,6 +569,12 @@ describe("public contracts and extractives rows (AMLA para 23(b))", () => {
     expect(contracts.value).toBe("Find a Tender: 8 UK public contract awards from 7 buyers. TED: 23 confirmed as contracts won.");
     expect(contracts.sources).toBe("Source: Find a Tender and TED");
     expect(extractives.value).toBe("Reported to Norway EITI, 2012 to 2015.");
+  });
+
+  it("puts the rows in the age-and-sector block, not the identity band", () => {
+    const profile = shell({ sector_exposure: exposure });
+    expect(profileRows(profile, NAMES).some((r) => r.label === "Public contracts")).toBe(false);
+    expect(ageAndSectorRows(profile, NAMES).map((r) => r.label)).toEqual(["Public contracts", "Extractives"]);
   });
 
   it("shows no row when no source holds the company — never 'none'", () => {

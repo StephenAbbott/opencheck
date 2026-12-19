@@ -21,7 +21,7 @@ import { scrollBehavior } from "../../lib/motion";
 import type { PanelError, PanelId } from "../../lib/panelErrors";
 import { evidenceForCode } from "../../lib/signalEvidence";
 import { leadsEligible } from "../../lib/leads";
-import { profileRows } from "../../lib/subjectProfile";
+import { ageAndSectorRows, profileRows } from "../../lib/subjectProfile";
 import { sourceLabel } from "../../lib/vocab";
 import { ExportPanel } from "../export/ExportPanel";
 import { RiskChip } from "../risk/RiskChip";
@@ -172,6 +172,13 @@ export default function QuickCheckPanel({
   // The identity band's profile rows (Phase 154) — derived once per profile.
   const profileRowsForBand = useMemo(
     () => profileRows(subjectProfile, sourceNames),
+    [subjectProfile, sourceNames],
+  );
+  // Company age, public contracts and extractives: facts AMLA's draft risk
+  // factor guidelines name, shown open under Risk signals rather than in
+  // the identity band, which is closed on arrival (Stephen, 19 Dec 2026).
+  const ageAndSector = useMemo(
+    () => ageAndSectorRows(subjectProfile, sourceNames),
     [subjectProfile, sourceNames],
   );
 
@@ -409,6 +416,26 @@ export default function QuickCheckPanel({
               </div>
             </div>
           )}
+        </PanelSection>
+      )}
+
+      {ageAndSector.length > 0 && (
+        <PanelSection id="age-and-sector" title="Company age and sector">
+          <p className="m-0 mb-3 text-oo-small text-oo-muted">
+            Facts from the records that AMLA&rsquo;s draft risk factor guidelines ask a
+            firm to weigh. Context, not findings.
+          </p>
+          <dl className="m-0 grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-3">
+            {ageAndSector.map((row) => (
+              <div key={row.label} className="flex flex-col gap-0.5 min-w-0">
+                <dt className="font-body text-oo-meta font-bold uppercase tracking-oo-eyebrow text-oo-muted">
+                  {row.label}
+                </dt>
+                <dd className="m-0 text-oo-small text-oo-ink break-words">{row.value}</dd>
+                <dd className="m-0 text-oo-meta text-oo-muted">{row.sources}</dd>
+              </div>
+            ))}
+          </dl>
         </PanelSection>
       )}
 

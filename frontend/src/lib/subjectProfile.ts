@@ -299,14 +299,18 @@ export function recentlyIncorporatedText(
   return `${age} before this check (${formatProfileDate(recent.as_of)})`;
 }
 
-function incorporatedRow(
+/** "Company age": the incorporation date with how long before the check it
+ *  was, only for a company under a year old. It sits in the age-and-sector
+ *  block under Risk signals, not in the identity band, which keeps the bare
+ *  date (Stephen, design check of 19 Dec 2026). */
+export function companyAgeRow(
   profile: SubjectProfile,
   names?: Record<string, string>,
 ): ProfileRow | null {
-  const row = factRow("Incorporated", profile.founding_date, formatProfileDate, names);
+  const row = factRow("Company age", profile.founding_date, formatProfileDate, names);
   const recent = recentlyIncorporatedText(profile.recently_incorporated);
-  if (!row || !recent) return row;
-  return { ...row, value: `${row.value} · ${recent}` };
+  if (!row || !recent) return null;
+  return { ...row, value: `Incorporated ${row.value}, ${recent}` };
 }
 
 /** Phase 309: the "Former names" row — every former legal name the registers
@@ -408,9 +412,23 @@ export function profileRows(
       : null,
     leiSuccessorRow(profile.lei_successor, names),
     formerNamesRow(profile, names),
-    incorporatedRow(profile, names),
+    factRow("Incorporated", profile.founding_date, formatProfileDate, names),
     factRow("Registered address", profile.registered_address, (v) => v, names),
-    ...sectorRows(profile.sector_exposure, names),
   ];
   return rows.filter((r): r is ProfileRow => r !== null);
+}
+
+/** The age-and-sector block under Risk signals (Stephen, design check of
+ *  19 Dec 2026): facts AMLA's draft Guidelines on risk factors name (para
+ *  23(t) a new company, 23(b) public contracts and extractives). They are
+ *  facts about the company, never signals, and were first put in the
+ *  identity band, which is closed on arrival and answers "which company". */
+export function ageAndSectorRows(
+  profile: SubjectProfile | null | undefined,
+  names?: Record<string, string>,
+): ProfileRow[] {
+  if (!profile) return [];
+  return [companyAgeRow(profile, names), ...sectorRows(profile.sector_exposure, names)].filter(
+    (r): r is ProfileRow => r !== null,
+  );
 }
