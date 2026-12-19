@@ -310,6 +310,14 @@ name match only" chips. Things that will be re-derived otherwise:
 Tests: `tests/test_pep_merge_phase247.py`, on the Equinor / Ørsted shapes read
 from OpenSanctions and OpenAleph on 25 Sept 2026.
 
+**AMLA category and former status (the AMLA PEP-category ticket, 18 Dec
+2026).** The same record read keeps each occupancy's dates and status
+(`evidence.pep_occupancies`). Only `gov.head` names the higher-risk category
+(Section 6, para 14); never categorise ministers from the post's name
+(Stephen: their topics are shared with civil servants; revisit in 2027 when
+OpenSanctions expands its PEP data). `pep_former_since` needs every occupancy
+ended with a full date. Tests: `tests/test_pep_amla_category.py`.
+
 **Joint beneficial owners with a PEP (the AMLA joint-BO ticket, 18 Dec 2026).**
 `opencheck/joint_bo.py` runs after `consolidate_pep_signals` at all three call
 sites in `routers/lookup.py` and appends `JOINT_BO_WITH_PEP` context signals

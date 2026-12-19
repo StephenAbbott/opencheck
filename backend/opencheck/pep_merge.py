@@ -224,7 +224,12 @@ def _as_list(value: Any) -> list[Any]:
 
 def record_positions(entity: dict[str, Any]) -> list[dict[str, Any]]:
     """Every position an OpenSanctions person record holds, as
-    ``{"name", "organizations", "topics"}``.
+    ``{"name", "organizations", "topics", "start_date", "end_date", "status"}``.
+
+    The dates and the status are the occupancy's own (``startDate``,
+    ``endDate``, ``status``), ``None`` where the record gives none. A flat
+    ``position`` string never has them: its "(2009-2013)" is display text and
+    is not read as a date (precision over coverage).
 
     Reads the nested occupancies (``positionOccupancies[].post[]``), where the
     organisation id and the position's topics are, and the flat ``position``
@@ -237,6 +242,12 @@ def record_positions(entity: dict[str, Any]) -> list[dict[str, Any]]:
     for occ in _as_list(props.get("positionOccupancies")):
         if not isinstance(occ, dict):
             continue
+        op = occ.get("properties") or {}
+        dates = {
+            "start_date": _iso_day(_first(op.get("startDate"))),
+            "end_date": _iso_day(_first(op.get("endDate"))),
+            "status": (str(_first(op.get("status")) or "").strip().lower() or None),
+        }
         for post in _as_list((occ.get("properties") or {}).get("post")):
             if not isinstance(post, dict):
                 continue
@@ -254,6 +265,7 @@ def record_positions(entity: dict[str, Any]) -> list[dict[str, Any]]:
                     "name": name,
                     "organizations": orgs,
                     "topics": [str(t) for t in _as_list(pp.get("topics"))],
+                    **dates,
                 }
             )
             seen.add(names.normalise_name(name))
@@ -267,8 +279,66 @@ def record_positions(entity: dict[str, Any]) -> list[dict[str, Any]]:
         if not text or names.normalise_name(bare) in seen:
             continue
         seen.add(names.normalise_name(bare))
-        out.append({"name": text, "organizations": [], "topics": []})
+        out.append(
+            {
+                "name": text,
+                "organizations": [],
+                "topics": [],
+                "start_date": None,
+                "end_date": None,
+                "status": None,
+            }
+        )
     return out
+
+
+_ISO_DAY = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+
+
+def _iso_day(value: Any) -> str | None:
+    """A full ISO day, or ``None``. A bare year or month is not a day."""
+    text = str(value or "").strip()[:10]
+    return text if _ISO_DAY.match(text) else None
+
+
+#: OpenSanctions' position topic for heads of state and heads of government
+#: (Prime Minister of the United Kingdom, President of the United States).
+#: Ministers carry ``gov.executive`` + ``gov.national``, which civil servants
+#: and presidential aides share, so they are not categorised (Stephen,
+#: 18 Dec 2026: ``gov.head`` only, revisit when OpenSanctions expands its PEP
+#: data in 2027).
+HEAD_OF_STATE_OR_GOVERNMENT_TOPIC = "gov.head"
+
+
+def higher_risk_positions(positions: Iterable[dict[str, Any]]) -> list[str]:
+    """Positions in the group AMLA's draft risk factor guidelines name as a
+    higher inherent risk (Section 6, para 14), as far as the topics can say:
+    heads of state or government only."""
+    return [
+        str(p["name"])
+        for p in positions
+        if HEAD_OF_STATE_OR_GOVERNMENT_TOPIC in (p.get("topics") or ())
+    ]
+
+
+def latest_end_if_former(positions: list[dict[str, Any]]) -> str | None:
+    """The latest end date when every position on the record has ended.
+
+    Only occupancies count: a flat position string carries no dates. Each must
+    have a full end date; a position with no end date, or a status other than
+    ``ended``, may be current, so the record is not called former. ``None``
+    whenever that cannot be said.
+    """
+    if not positions:
+        return None
+    ends: list[str] = []
+    for p in positions:
+        end = p.get("end_date")
+        status = p.get("status")
+        if not end or (status and status != "ended"):
+            return None
+        ends.append(str(end))
+    return max(ends)
 
 
 def _orgs_named_in(position_name: str) -> list[str]:
@@ -362,8 +432,10 @@ async def label_subject_role_peps(
 ) -> list[dict[str, Any]]:
     """Mark each ``RELATED_PEP`` whose only positions are at the subject.
 
-    Adds ``pep_role_checked``, ``pep_positions``, ``subject_role_positions`` and
-    ``pep_by_subject_role`` to the evidence of every ``RELATED_PEP`` it could
+    Adds ``pep_role_checked``, ``pep_positions``, ``pep_occupancies``,
+    ``subject_role_positions`` and ``pep_by_subject_role`` (and, when the record
+    states them, ``pep_higher_risk_positions`` and ``pep_former_since``) to the
+    evidence of every ``RELATED_PEP`` it could
     check, and turns the circular ones into ``RELATED_PEP_SUBJECT_ROLE``
     context signals. Signals it could not check keep their shape, with
     ``pep_role_checked: false``.
@@ -410,20 +482,56 @@ async def label_subject_role_peps(
             evidence["pep_role_checked"] = True
             evidence["pep_positions"] = [p["name"] for p in positions]
             evidence["pep_by_subject_role"] = circular
+            evidence["pep_occupancies"] = [
+                {k: p[k] for k in ("name", "start_date", "end_date", "status")}
+                for p in positions
+            ]
             if at_subject:
                 evidence["subject_role_positions"] = at_subject
             updated = {**sig, "evidence": evidence}
             if circular:
                 out[i] = _as_subject_role(updated, at_subject)
-            elif at_subject:
-                updated["summary"] = (
-                    f"{str(sig.get('summary') or '').rstrip()} The record also "
-                    f"lists a role at this company ({'; '.join(at_subject)})."
+                continue
+            summary = str(sig.get("summary") or "").rstrip()
+            if at_subject:
+                summary += (
+                    f" The record also lists a role at this company ({'; '.join(at_subject)})."
                 )
-                out[i] = updated
-            else:
-                out[i] = updated
+            summary += _amla_pep_clauses(evidence, positions)
+            updated["summary"] = summary
+            out[i] = updated
     return out
+
+
+def _amla_pep_clauses(evidence: dict[str, Any], positions: list[dict[str, Any]]) -> str:
+    """Two facts AMLA's draft risk factor guidelines ask about, when the record
+    states them: a head of state or government post (Section 6, para 14), and
+    the date a former PEP's last position ended (Section 6, para 4).
+
+    Writes ``pep_higher_risk_positions`` and ``pep_former_since`` into
+    ``evidence`` and returns the sentences to append (or ``""``).
+    """
+    from .findings import human_date
+
+    text = ""
+    higher = higher_risk_positions(positions)
+    if higher:
+        evidence["pep_higher_risk_positions"] = higher
+        text += (
+            f" OpenSanctions tags {'; '.join(higher)} as head of state or "
+            "government, one of the categories AMLA's draft risk factor "
+            "guidelines name as a higher risk (Section 6, para 14)."
+        )
+    ended = latest_end_if_former(positions)
+    shown = human_date(ended)
+    if ended and shown:
+        evidence["pep_former_since"] = ended
+        text += (
+            f" Every position on the record has ended, the latest on {shown}. "
+            "AMLA's draft guidelines expect a former PEP to be treated as one "
+            "for at least 12 months after leaving the function (Section 6, para 4)."
+        )
+    return text
 
 
 def subject_names_from(bods: list[dict[str, Any]], statement_ids: Iterable[str], *extra: str) -> list[str]:
@@ -456,7 +564,10 @@ async def consolidate_pep_signals(
 
 
 __all__ = [
+    "HEAD_OF_STATE_OR_GOVERNMENT_TOPIC",
     "consolidate_pep_signals",
+    "higher_risk_positions",
+    "latest_end_if_former",
     "label_subject_role_peps",
     "merge_derived_pep",
     "position_at_subject",
