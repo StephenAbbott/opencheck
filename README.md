@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 786** — QuickCheck's "What can be known" band now says when the ownership path runs through other countries, with a button to FullCheck's registers panel.
+**Latest: Phase 787** — A person recorded as a beneficial owner of the same entity as a corroborated PEP match now gets a context note citing AMLA's draft guidelines on close associates.
 
 → [Full development history](docs/status.md)
 
