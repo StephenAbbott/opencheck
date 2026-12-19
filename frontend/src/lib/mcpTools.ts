@@ -256,6 +256,13 @@ export const MCP_TASK_FAST_PATH_S = 3;
 export const MCP_TASK_POLL_S = 5;
 
 /**
+ * The one MCP event OpenCheck offers, and how often the server asks a
+ * subscriber to poll for it, in minutes. Pinned to `opencheck.mcp.events`.
+ */
+export const MCP_EVENT_NAME = "watchlist.changed";
+export const MCP_EVENT_POLL_MIN = 5;
+
+/**
  * OpenCheck as an Agent Plugin (agent-plugins.org): the MCP address and the
  * three skills in one folder, `plugins/opencheck/` in the repository.
  * `backend/tests/test_agent_plugin.py` keeps the folder in step with the

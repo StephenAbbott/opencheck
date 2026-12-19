@@ -28,7 +28,9 @@ opencheck_save_report          heavy       ``POST /saved-reports``
 
 A body made only of task polls (``tasks/get``, ``tasks/cancel``,
 ``tasks/update``) spends the poll tier (300 a minute) instead of the default
-unit: the task's tool call was charged when it started.
+unit: the task's tool call was charged when it started. Event polls
+(``events/list``, ``events/poll``, ``mcp/events.py``) are on the same tier:
+they read a few watchlist rows and run nothing.
 
 A tool absent from the table (``opencheck_subsidiaries``,
 ``opencheck_knowability``, ``opencheck_list_sources``) spends the default
@@ -67,9 +69,10 @@ _HEAVY = Quota("mcp:heavy", lambda: get_settings().rate_limit_heavy)
 #: Task polls (``tasks/get``, ``tasks/cancel``, ``tasks/update``) run nothing:
 #: the work was charged once, when the tool call started. A client polls a
 #: task every five seconds, so a handful of tasks at once would spend the
-#: default tier on waiting. Polls have their own, wider tier instead.
+#: default tier on waiting. Polls have their own, wider tier instead. Event
+#: polls join them: each reads a few watchlist rows and runs nothing.
 _POLLS = Quota("mcp:poll", lambda: "300/minute")
-_POLL_METHODS = frozenset({"tasks/get", "tasks/cancel", "tasks/update"})
+_POLL_METHODS = frozenset({"tasks/get", "tasks/cancel", "tasks/update", "events/list", "events/poll"})
 
 TOOL_TIERS: dict[str, Quota] = {
     "opencheck_lookup": _LOOKUP,

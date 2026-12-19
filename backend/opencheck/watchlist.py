@@ -1478,6 +1478,22 @@ class WatchlistStore:
             "baselines_with_ownership_digest": with_digest,
         }
 
+    def entries_after(self, th: str, after_id: int, *, limit: int = 50) -> list[dict[str, Any]]:
+        """A list's entries with ``id > after_id``, oldest first: the MCP
+        ``watchlist.changed`` poll (``mcp/events.py``), whose cursor is the id."""
+        with self._conn() as conn:
+            rows = conn.execute(
+                "SELECT * FROM entries WHERE token_hash = ? AND id > ? ORDER BY id LIMIT ?",
+                (th, after_id, limit),
+            ).fetchall()
+        return [_entry_dict(r) for r in rows]
+
+    def last_entry_id(self, th: str) -> int:
+        """The newest entry id on a list, 0 when it has none."""
+        with self._conn() as conn:
+            row = conn.execute("SELECT MAX(id) FROM entries WHERE token_hash = ?", (th,)).fetchone()
+        return int(row[0] or 0)
+
     def entries(self, th: str, *, limit: int = 100) -> list[dict[str, Any]]:
         with self._conn() as conn:
             rows = conn.execute(
