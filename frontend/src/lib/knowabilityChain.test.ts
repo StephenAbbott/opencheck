@@ -132,9 +132,10 @@ describe("chainPointer (the AMLA knowability ticket)", () => {
 
   it("counts the countries on the path other than the subject's", () => {
     expect(chainPointer(chain("GB", ["GB", "NL", "LU", "NL"]))).toBe(
-      "The ownership path also runs through 2 other countries, each with its own beneficial ownership register.",
+      "The ownership path also runs through 2 other countries.",
     );
-    expect(chainPointer(chain("DK", ["DK", "US"]))).toMatch(/through 1 other country,/);
+    expect(chainPointer(chain("DK", ["DK", "US"]))).toBe("The ownership path also runs through 1 other country.");
+    expect(chainPointer(chain("DK", ["DK", "US"]))).not.toMatch(/register/);
   });
 
   it("says nothing for a domestic chain, or with no chain", () => {
