@@ -73,7 +73,7 @@ row, means that company was not fully screened — never report the batch as
 Every signal has `kind`. `risk` is a finding about a party. `context` is
 structural description (`NON_EU_JURISDICTION`, `GLEIF_REPORTING_EXCEPTION`,
 `RECORD_CONSISTENCY`, `RELATED_PEP_SUBJECT_ROLE`, …) and is never a finding —
-being outside the EU or having no GLEIF parent is not a red flag. Keep the two
+being outside the EU or having no GLEIF parent is not an adverse finding. Keep the two
 lists apart, as OpenCheck's own `summary` does.
 
 ### A name match is not an identity

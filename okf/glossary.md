@@ -127,7 +127,7 @@ OpenCheck's own words for what a check found, and for what it could not find.
 
 <a id="risk-signal"></a>**Risk signal** (`risk_signals[]`, `kind: risk`)
 
-A signal with `kind: risk`. An adverse finding about the company or a party related to it, counted in "N risk signals". Each one states its code, a confidence (high, medium or low), a one-sentence summary and the evidence behind it. OpenCheck does not score or rank companies.[^risk-signals]
+A signal with `kind: risk`. An adverse finding about the company or a party related to it, counted in "N risk signals". Each one states its code, a confidence (high, medium or low), a one-sentence summary and the evidence behind it. It is a factor to weigh, not a suspicion, and does not by itself establish one. OpenCheck does not score or rank companies.[^risk-signals]
 
 See also: [Context signal](#context-signal), [Signal count](#signal-count), [Signal codes](#signal-codes).
 

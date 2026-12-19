@@ -25,6 +25,11 @@ Rules, each of which will be re-derived otherwise:
   took effect, and they are not the same claim. A missing ``modifiedAt`` is
   not "unchanged" either; OpenSanctions says that only of the changelog's
   datasets, and not for every one of them.
+* **"All" is said only of every listing.** A listing that states no date is
+  counted, never dropped in silence: the sentence says "16 of 18 listings are
+  dated …; 2 carry no date at the source", and ``undated_listings`` names
+  them by dataset and authority. Rosneft's record read "Dates for all 16
+  listings" while it nested 18 (the post-deploy test of 18 Dec 2026).
 * **Which ``Sanction`` is a designation.** One from a debarment list
   (``debarment.DEBARMENT_DATASETS``) keeps the debarment wording it has, and
   one from a counter-sanctions list (``COUNTER_DATASETS``) belongs to
@@ -95,17 +100,17 @@ def authority_name(props: dict[str, Any]) -> str | None:
     return _first(full or names)
 
 
-def designation_dates(entity: dict[str, Any] | None) -> list[dict[str, Any]]:
-    """The dates each sanctions listing on an OpenSanctions record states,
-    earliest listing first. Only listings that carry at least one of
-    ``listingDate`` / ``startDate`` / ``modifiedAt``; empty for a search card
-    (nothing nested) or a record with none."""
+def _listings(entity: dict[str, Any] | None) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """The record's designations, split into those that state a date and those
+    that state none: ``(dated, undated)``. Debarment and counter-sanctions
+    listings are in neither."""
     if not isinstance(entity, dict):
-        return []
+        return [], []
     nested = (entity.get("properties") or {}).get("sanctions") or []
     if not isinstance(nested, list):
-        return []
-    out: list[dict[str, Any]] = []
+        return [], []
+    dated: list[dict[str, Any]] = []
+    undated: list[dict[str, Any]] = []
     for item in nested:
         if not isinstance(item, dict):
             continue
@@ -117,6 +122,8 @@ def designation_dates(entity: dict[str, Any] | None) -> list[dict[str, Any]]:
         start = _day(_values(p, "startDate"))
         modified = _day(_values(p, "modifiedAt"), max)
         if not (listed or start or modified):
+            bare = {"datasets": datasets, "authority": authority_name(p)}
+            undated.append({k: v for k, v in bare.items() if v not in (None, [], "")})
             continue
         row: dict[str, Any] = {
             "datasets": datasets,
@@ -128,20 +135,51 @@ def designation_dates(entity: dict[str, Any] | None) -> list[dict[str, Any]]:
             "end_date": _day(_values(p, "endDate"), max),
             "source_url": _first(_values(p, "sourceUrl")),
         }
-        out.append({k: v for k, v in row.items() if v not in (None, [], "")})
-    out.sort(key=lambda r: (r.get("listing_date") or r.get("start_date") or "9999", r.get("authority") or ""))
-    return out
+        dated.append({k: v for k, v in row.items() if v not in (None, [], "")})
+    dated.sort(key=lambda r: (r.get("listing_date") or r.get("start_date") or "9999", r.get("authority") or ""))
+    undated.sort(key=lambda r: (r.get("datasets") or [""], r.get("authority") or ""))
+    return dated, undated
+
+
+def designation_dates(entity: dict[str, Any] | None) -> list[dict[str, Any]]:
+    """The dates each sanctions listing on an OpenSanctions record states,
+    earliest listing first. Only listings that carry at least one of
+    ``listingDate`` / ``startDate`` / ``modifiedAt``; empty for a search card
+    (nothing nested) or a record with none."""
+    return _listings(entity)[0]
+
+
+def undated_listings(entity: dict[str, Any] | None) -> list[dict[str, Any]]:
+    """The sanctions listings on a record that state no date at all, each as
+    its datasets and authority. Counted in the sentence so that "all" is
+    never said of the dated ones alone (the "dates for all N listings"
+    ticket, 18 Dec 2026)."""
+    return _listings(entity)[1]
 
 
 def _by(row: dict[str, Any]) -> str:
     return f" ({row['authority']})" if row.get("authority") else ""
 
 
-def dates_summary(rows: list[dict[str, Any]]) -> str:
+def _count_sentence(dated: int, undated: int) -> str:
+    """How many listings the evidence dates, said against every listing read."""
+    if not undated:
+        return f"Dates for all {dated} listings are in the evidence." if dated > 1 else ""
+    total = dated + undated
+    rest = f"{undated} carries" if undated == 1 else f"{undated} carry"
+    if not dated:
+        if undated == 1:
+            return "Its one listing carries no date at the source."
+        return f"None of its {undated} listings carries a date at the source."
+    if dated == 1:
+        return f"1 of {total} listings is dated, and its dates are in the evidence; {rest} no date at the source."
+    return f"{dated} of {total} listings are dated, and their dates are in the evidence; {rest} no date at the source."
+
+
+def dates_summary(rows: list[dict[str, Any]], undated: int = 0) -> str:
     """The sentence the signal's summary gains: the earliest listing, the
-    latest change at a source, and how many listings the evidence dates."""
-    if not rows:
-        return ""
+    latest change at a source, and how many listings the evidence dates out
+    of all the listings read (``undated``: those that state no date)."""
     parts: list[str] = []
     listed = [r for r in rows if r.get("listing_date")]
     if listed:
@@ -158,21 +196,36 @@ def dates_summary(rows: list[dict[str, Any]]) -> str:
         parts.append(
             f"The source last changed its record on {human_date(last['modified_at'])}{_by(last)}."
         )
-    if len(rows) > 1:
-        parts.append(f"Dates for all {len(rows)} listings are in the evidence.")
+    count = _count_sentence(len(rows), undated)
+    if count:
+        parts.append(count)
     return " ".join(parts)
+
+
+def describe_entity(entity: dict[str, Any] | None) -> tuple[str, dict[str, Any]]:
+    """The sentence and the evidence keys a record's listings give a sanctions
+    signal: ``("", {})`` when it nests no designation at all."""
+    dated, undated = _listings(entity)
+    if not (dated or undated):
+        return "", {}
+    evidence: dict[str, Any] = {}
+    if dated:
+        evidence["designation_dates"] = dated
+    if undated:
+        evidence["undated_listings"] = undated
+    return dates_summary(dated, len(undated)), evidence
 
 
 def enrich(signal: dict[str, Any], entity: dict[str, Any] | None) -> dict[str, Any]:
     """A copy of a ``SANCTIONED`` / ``RELATED_SANCTIONED`` signal dict with the
-    record's designation dates added; the signal itself when there are none."""
-    rows = designation_dates(entity)
-    if not rows:
+    record's designation dates added; the signal itself when it nests no
+    designation."""
+    sentence, extra = describe_entity(entity)
+    if not extra:
         return signal
-    evidence = dict(signal.get("evidence") or {})
-    evidence["designation_dates"] = rows
+    evidence = {**(signal.get("evidence") or {}), **extra}
     summary = str(signal.get("summary") or "").rstrip()
-    return {**signal, "summary": f"{summary} {dates_summary(rows)}".strip(), "evidence": evidence}
+    return {**signal, "summary": f"{summary} {sentence}".strip(), "evidence": evidence}
 
 
 async def describe_sanction_signals(signals: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -189,7 +242,8 @@ async def describe_sanction_signals(signals: Iterable[dict[str, Any]]) -> list[d
     for i, sig in enumerate(out):
         if sig.get("code") not in SANCTION_CODES:
             continue
-        if (sig.get("evidence") or {}).get("designation_dates"):
+        ev = sig.get("evidence") or {}
+        if ev.get("designation_dates") or ev.get("undated_listings"):
             continue
         uid = upstream_record_id(sig)
         if uid:
@@ -219,7 +273,9 @@ __all__ = [
     "SANCTION_CODES",
     "authority_name",
     "dates_summary",
+    "describe_entity",
     "describe_sanction_signals",
     "designation_dates",
     "enrich",
+    "undated_listings",
 ]

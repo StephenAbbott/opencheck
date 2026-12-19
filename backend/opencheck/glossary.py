@@ -214,10 +214,12 @@ TERMS: tuple[Term, ...] = (
         "Risk signal",
         "A signal with `kind: risk`. " + KIND_RISK + " Each one states its code, a "
         "confidence (high, medium or low), a one-sentence summary and the evidence "
-        "behind it. OpenCheck does not score or rank companies.",
+        "behind it. It is a factor to weigh, not a suspicion, and does not by "
+        "itself establish one. OpenCheck does not score or rank companies.",
         "reading-a-result",
         "risk-signals",
         see_also=("context-signal", "signal-count", "signal-codes"),
+        rule="A risk signal is a factor to weigh, not a suspicion of wrongdoing.",
         names=("risk_signals[]", "kind: risk"),
     ),
     Term(
@@ -933,6 +935,7 @@ def rule(term_id: str) -> str:
 #: instructions state them.
 READING_RULES: tuple[str, ...] = (
     "degraded-source",
+    "risk-signal",
     "context-signal",
     "possible-name-match",
     "integrated-ownership",
