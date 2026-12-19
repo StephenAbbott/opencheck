@@ -37,6 +37,7 @@ the API and the MCP surface read the same profile:
 
 from __future__ import annotations
 
+from datetime import date
 from typing import Any
 
 from . import lei_registration as _lei_reg
@@ -308,6 +309,7 @@ def build_subject_profile(
     *,
     lei_registration: dict[str, Any] | None = None,
     lei_successor: dict[str, Any] | None = None,
+    as_of: date | None = None,
 ) -> dict[str, Any] | None:
     """The four profile fields for ``lei``, or ``None`` with no subject statement.
 
@@ -328,6 +330,7 @@ def build_subject_profile(
           "lei_successor": {...} | None,
           "former_names": [{"name", "until", "from", "sources"}],   # Phase 309
           "name_changed_on": "2025-05-06" | None,                   # Phase 309
+          "recently_incorporated": {"months", "as_of"} | None,       # AMLA 23(t)
           "statement_ids": [...],
         }
 
@@ -443,21 +446,53 @@ def build_subject_profile(
 
     former_names = _former_names_across(stmts)
     name_changed_on = _latest_name_change(stmts)
+    founding = _pick(foundings, registers, same=_dates_agree, prefer_longer=True)
 
     return {
         "legal_form": _pick(
             legal_forms, registers, same=lambda a, b: _norm_text(a) == _norm_text(b)
         ),
         "register_status": register_status,
-        "founding_date": _pick(foundings, registers, same=_dates_agree, prefer_longer=True),
+        "founding_date": founding,
         "registered_address": address,
         "jurisdiction": jurisdiction,
         "lei_registration": lei_registration,
         "lei_successor": lei_successor,
         "former_names": former_names,
         "name_changed_on": name_changed_on,
+        "recently_incorporated": recently_incorporated(
+            (founding or {}).get("value"), as_of or date.today()
+        ),
         "statement_ids": [str(s.get("statementId") or "") for s in stmts],
     }
+
+
+def recently_incorporated(founding: str | None, as_of: date) -> dict[str, Any] | None:
+    """``{"months", "as_of"}`` when the company was incorporated less than a
+    year before ``as_of`` (the day of the run), else ``None``.
+
+    AMLA's draft Guidelines on risk factors (consultation of 18 Dec 2026,
+    para 23(t)) name "a newly established undertaking" as a factor, alongside
+    services "not commensurate with its stated business activities or stage
+    of development" — which OpenCheck cannot see. So this states the age and
+    nothing else: a fact on the profile, never a signal. The run date is
+    frozen with the profile, so a saved report keeps the age it had that day.
+    Only a full ISO day counts; a year or year-month is too coarse to say
+    "less than a year", and a date after the run says nothing.
+    """
+    text = str(founding or "").strip()[:10]
+    try:
+        founded = date.fromisoformat(text)
+    except ValueError:
+        return None
+    if founded > as_of:
+        return None
+    months = (as_of.year - founded.year) * 12 + (as_of.month - founded.month)
+    if as_of.day < founded.day:
+        months -= 1
+    if months >= 12:
+        return None
+    return {"months": months, "as_of": as_of.isoformat()}
 
 
 def _former_names_across(stmts: list[dict[str, Any]]) -> list[dict[str, Any]]:

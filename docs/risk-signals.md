@@ -270,6 +270,16 @@ Most of Equinor's board are PEPs in OpenSanctions only through `no_brreg`, *Norw
 
 Neither changes the signal's kind, confidence or count.
 
+### Joint beneficial owners with a PEP (AMLA draft guidelines, Section 6 paras 6–7)
+
+`JOINT_BO_WITH_PEP`, `kind: "context"`, from `opencheck/joint_bo.py`. AMLA's draft Guidelines on risk factors count "joint beneficial ownership" of an entity with a PEP as one way to be a close associate: "a PEP and another natural person are each identified as beneficial owners of the same entity or legal arrangement" (para 6), through ownership or control (para 7). The note is written on each co-owner, anchored on their person statement, under three rules (Stephen, 18 Dec 2026):
+
+1. Only a **corroborated** `RELATED_PEP` — never a name-only lead (`verdict.is_name_only_lead`), and never `RELATED_PEP_SUBJECT_ROLE`.
+2. Both people hold a **current** interest on the same entity that the source records as beneficial (`beneficialOwnershipOrControl: true`). Directors, board members, officers (`opencheckOfficerPosition`), nominees and registered holdings the source does not call beneficial do not count.
+3. **No note on an entity a state holds** (a current `state` / `stateBody` owner in the graph): Estonia lists the Minister of Finance as a beneficial owner of Eesti Energia because the minister holds the state's share.
+
+Direct holdings only, within one source's graph (statement ids are namespaced per source). The sentence says what the records show and what the draft guidelines describe; it never calls anyone a close associate. On the golden set (10 live lookups, 18 Dec 2026) it fires zero times: every corroborated PEP there is a director. It matters for small private companies with a PEP among the PSCs or beneficial owners. Evidence: `subject_statement_id` (the co-owner), `pep_name`, `pep_statement_id`, `pep_record_id`, `entity_statement_id`, `entity_name`, `relationship_statement_ids`.
+
 ### The verdict says "possible" (Phase 247)
 
 When every risk signal behind a name-match clause is `medium` or lower, the verdict uses the clause's *possible* form: "a possible politically exposed person among the parties named", likewise for related sanctions / export / debarment findings, offshore leaks and counter-sanctions. State ownership, watch-list jurisdictions and opacity keep one wording — their confidence is not about whether a record is the same person. `VERDICT_TEMPLATE` is 3, so the watchlist does not report the rewording as a change.

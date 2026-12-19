@@ -132,6 +132,14 @@ otherwise:
   chainCodes`), fetches statements for new codes through `GET /knowability`
   only; a frozen sentence is never replaced by a fetched one (`mergeChain`),
   and a saved report fetches nothing.
+- **QuickCheck points to that panel** (the AMLA knowability ticket, 18 Dec
+  2026; Stephen: yes). The verdict strip's "What can be known" band speaks
+  for the subject's own country only; when the frozen chain names other
+  countries, one line under it counts them (`lib/knowabilityChain.ts
+  chainPointer`) with a "See each register in FullCheck" button. It is shown
+  only where `onOpenNetwork` is given, so never on FullCheck itself, and a
+  domestic chain says nothing. The line composes no register prose: the
+  sentences stay the server's, in the panel.
 - **The MCP pre-flight tool `opencheck_knowability(jurisdictions)`** (the
   MCP pre-flight ticket, 4 Nov 2026) is the statement's way to an agent
   *before* a lookup: `statements_for` plus `known_codes`, shaped by

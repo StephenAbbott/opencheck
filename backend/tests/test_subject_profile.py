@@ -263,3 +263,42 @@ def test_activity_details_sources_are_registered_sources() -> None:
     assert ACTIVITY_DETAILS_SOURCES <= set(REGISTRY), (
         ACTIVITY_DETAILS_SOURCES - set(REGISTRY)
     )
+
+
+# ---------------------------------------------------------------------
+# Recently incorporated (AMLA draft Guidelines on risk factors, 23(t))
+# ---------------------------------------------------------------------
+
+from datetime import date  # noqa: E402
+
+from opencheck.subject_profile import recently_incorporated  # noqa: E402
+
+
+def test_recently_incorporated_counts_whole_months_before_the_run() -> None:
+    run = date(2026, 12, 18)
+    assert recently_incorporated("2026-07-21", run) == {"months": 4, "as_of": "2026-12-18"}
+    assert recently_incorporated("2026-12-18", run) == {"months": 0, "as_of": "2026-12-18"}
+    assert recently_incorporated("2025-12-19", run) == {"months": 11, "as_of": "2026-12-18"}
+
+
+def test_a_year_or_more_says_nothing() -> None:
+    run = date(2026, 12, 18)
+    assert recently_incorporated("2025-12-18", run) is None
+    assert recently_incorporated("2023-07-21", run) is None
+
+
+def test_only_a_full_past_day_counts() -> None:
+    run = date(2026, 12, 18)
+    assert recently_incorporated("2026", run) is None
+    assert recently_incorporated("2026-07", run) is None
+    assert recently_incorporated("2027-01-02", run) is None
+    assert recently_incorporated(None, run) is None
+
+
+def test_the_profile_states_the_age_against_the_run_date() -> None:
+    p = build_subject_profile(LEI, _shell_bundle(), as_of=date(2002, 6, 1))
+    assert p is not None
+    assert p["founding_date"]["value"] == "2002-02-05"
+    assert p["recently_incorporated"] == {"months": 3, "as_of": "2002-06-01"}
+    older = build_subject_profile(LEI, _shell_bundle(), as_of=date(2026, 12, 18))
+    assert older is not None and older["recently_incorporated"] is None

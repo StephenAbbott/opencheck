@@ -7,13 +7,13 @@ tags: [glossary, terminology, beneficial-ownership, risk-signals]
 status: stable
 generated:
   by: process:generate_okf
-  at: 2026-12-18T19:44:28Z
+  at: 2026-12-19T06:53:09Z
 sources:
 - id: risk-signals
   resource: https://github.com/StephenAbbott/opencheck/blob/main/docs/risk-signals.md
   title: 'OpenCheck risk signals: the codes and their rules'
   author: team:opencheck
-  last_modified: 2026-12-19T06:52:40Z
+  last_modified: 2026-12-19T06:53:09Z
 - id: signal-tally
   resource: https://github.com/StephenAbbott/opencheck/blob/main/backend/opencheck/signal_tally.py
   title: How OpenCheck counts signals (opencheck.signal_tally)
@@ -401,6 +401,7 @@ Every code a check can return, with the label the results page gives it and its 
 | `SUBSIDIARY_LISTED_JURISDICTION` | Subsidiaries in listed jurisdictions | context | Subsidiaries of the company are registered in a jurisdiction on one of the lists above. |
 | `RELATED_PEP` | Related PEP | risk | A related person matches a politically exposed person's record. |
 | `RELATED_PEP_SUBJECT_ROLE` | PEP by virtue of this role | context | A related person is listed as politically exposed only because of a role at this company. |
+| `JOINT_BO_WITH_PEP` | Joint beneficial owner with a PEP | context | A person recorded as a beneficial owner of the same entity as someone who matches a PEP record. |
 | `RELATED_SANCTIONED` | Related sanctioned | risk | A related party matches a record on a sanctions list. |
 | `RELATED_COUNTER_SANCTIONED` | Related counter-sanctioned | risk | A related party matches a record listed under a counter-sanctions regime. |
 | `RELATED_SANCTIONS_CONTROLLED` | Related sanction ownership or control | risk | A related party matches a record owned or controlled by a designated party. |
