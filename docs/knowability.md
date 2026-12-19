@@ -4052,16 +4052,19 @@ Data generated 2026-12-17T14:08:21+00:00; sentences rendered as of 2026-12-17. *
 | Field | Value |
 |---|---|
 | Groups | Other |
-| BO register | Beneficial owners register, a sub-register of the National Register of Enterprises (Registre National des Entreprises, RNE) |
+| BO register | Beneficial owners register, a sub-register of the National Register of Enterprises (Registre National des Entreprises, RNE) — https://www.registre-entreprises.tn |
 | Access | *not recorded* |
 | Access since / next change | — / — |
-| Threshold wording | — |
+| Threshold wording | « un pourcentage égal ou supérieur à 20% du capital ou des droits de vote » (Decree No. 2019-54, art. 2(a)). An association has no capital, so only general-assembly voting rights count (RNE guide for associations, Dec 2026). |
 | Fields published | — |
-| Reporting basis | — |
-| Covers | — |
-| Verification | — |
+| Reporting basis | ultimate_natural_person |
+| Covers | companies |
+| Verification | — — The RNE checks the declaration against the supporting documents when it examines the registration or update, and refuses it on a mismatch. When the owner's ID is a national identity card, the details are filled from the national database. The declarant certifies on honour; a knowingly false declaration is punishable under Law No. 2018-52 (RNE guide for associations, Dec 2026). |
 | 6AMLD LIA / BORIS | — / — |
+| Pending changes | The Finance Law for 2027 (art. 84, per press) opens an exceptional regularisation period from 1 January to 30 June 2027: overdue RNE formalities, beneficial owner declarations included, can be completed without late penalties; ordinary fees remain due (RNE announcement, Dec 2026). The RNE director general said sanctions would be applied from July 2027 (press: Tunisie Numérique, 13 Dec 2026). |
 | OpenCheck reads | *no adapter for this jurisdiction* |
+| Sources | https://home.registre-entreprises.tn/guide-de-declaration-de-beneficiaire-effectif-des-associations/ · https://home.registre-entreprises.tn/guide-de-declaration-de-beneficiaire-effectif-des-societe/ · https://cmf.tn/sites/default/files/pdfs/reglementation/textes-reference/dec2019_54_130622_fr.pdf · https://www.tunisienumerique.com/rne-beneficiaire-effectif-societes-associations-declaration-2027/ |
+| Notes | Associations: those under Decree-Law No. 2011-88, those under special laws (sports, microcredit, cooperative), branches of foreign associations and networks of associations must declare their beneficial owners to the RNE, whatever their size. The 20% test applies to general-assembly votes only; then control in law or in fact, member or not; failing both, the principal manager (usually the president). Each owner's criterion must be stated, and the president may not be declared by default. A branch of a foreign association declares the beneficial owners of the parent association, never the parent itself or the branch manager. Funding, board membership, advice or family ties alone are not control. The online form takes one to five beneficial owners. Filing is free at registration; an update costs 20 TND (10 TND online), plus 10 TND for each month late after the one-month deadline. An association that does not update after a 15-day notice has its registration suspended and faces a fine of 1,000 to 5,000 TND. Source: RNE guide for associations, v1.0, Dec 2026 (a companies guide was published alongside). |
 
 ### Turkmenistan (TM) — **unverified draft**
 
