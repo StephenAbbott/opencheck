@@ -7,13 +7,13 @@ tags: [glossary, terminology, beneficial-ownership, risk-signals]
 status: stable
 generated:
   by: process:generate_okf
-  at: 2026-12-17T18:02:19Z
+  at: 2026-12-18T19:44:28Z
 sources:
 - id: risk-signals
   resource: https://github.com/StephenAbbott/opencheck/blob/main/docs/risk-signals.md
   title: 'OpenCheck risk signals: the codes and their rules'
   author: team:opencheck
-  last_modified: 2026-12-18T20:23:31Z
+  last_modified: 2026-12-19T06:51:20Z
 - id: signal-tally
   resource: https://github.com/StephenAbbott/opencheck/blob/main/backend/opencheck/signal_tally.py
   title: How OpenCheck counts signals (opencheck.signal_tally)
@@ -38,7 +38,7 @@ sources:
   resource: https://github.com/StephenAbbott/opencheck/blob/main/docs/knowability.md
   title: What is knowable per jurisdiction (docs/knowability.md)
   author: team:opencheck
-  last_modified: 2026-12-18T09:38:04Z
+  last_modified: 2026-12-18T13:15:06Z
 - id: integrated-ownership
   resource: https://github.com/StephenAbbott/opencheck/blob/main/backend/opencheck/integrated_ownership.py
   title: Integrated ownership along the path (opencheck.integrated_ownership)
