@@ -127,6 +127,14 @@ be re-derived otherwise (Stephen's decisions, 17 Dec 2026):
   and changed are three claims. A missing `modifiedAt` is not "unchanged".
 - **The summary is short**: the earliest listing, the latest change at a
   source, and a count of dated listings. Every listing is in the evidence.
+- **"All" means every listing read** (the "dates for all N listings" ticket,
+  18 Dec 2026). A listing that states no date is counted, not dropped: the
+  count reads "16 of 18 listings are dated, and their dates are in the
+  evidence; 2 carry no date at the source", a record with no dated listing
+  says "None of its 3 listings carries a date at the source", and the
+  undated ones are in `evidence.undated_listings` (datasets and authority).
+  Rosneft read "Dates for all 16 listings" while its record nested 18 (two
+  with no date: `ua_war_sanctions`, `gb_hmt_invbans`).
 - **Debarment lists keep their own wording** (`DEBARMENT_DATASETS` are
   skipped here) and **counter-sanctions lists are not designations**
   (`COUNTER_DATASETS`, the catalogue's `list.sanction.counter` tag on 17 Dec
