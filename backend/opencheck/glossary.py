@@ -845,6 +845,13 @@ SIGNALS: tuple[Signal, ...] = (
         "A related person is listed as politically exposed only because of a role at this "
         "company.",
     ),
+    Signal(
+        "JOINT_BO_WITH_PEP",
+        "Joint beneficial owner with a PEP",
+        CONTEXT,
+        "A person recorded as a beneficial owner of the same entity as someone who matches a "
+        "PEP record.",
+    ),
     Signal("RELATED_SANCTIONED", "Related sanctioned", RISK, "A related party matches a record on a sanctions list."),
     Signal(
         "RELATED_COUNTER_SANCTIONED",

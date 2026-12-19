@@ -217,6 +217,10 @@ _RISK_LABELS = {
         "Related party politically exposed only by virtue of a role at this "
         "company (context, not a finding)"
     ),
+    "JOINT_BO_WITH_PEP": (
+        "Recorded as a beneficial owner of the same entity as a person who "
+        "matches a PEP record (context, not a finding)"
+    ),
     "FATF_BLACK_LIST": "FATF black-list jurisdiction",
     "EU_HIGH_RISK_THIRD_COUNTRY": "EU high-risk third country",
     "FATF_GREY_LIST": "FATF grey-list jurisdiction",
