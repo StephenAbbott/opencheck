@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 783** — The glossary now says a risk signal is a factor to weigh, not a suspicion, a test keeps that wording out of every surface, and the regulatory crosswalk maps OpenCheck's signals to AMLA's draft Guidelines on risk factors.
+**Latest: Phase 784** — A company incorporated less than a year before the check now says so on its profile, in whole months, as a fact rather than a signal.
 
 → [Full development history](docs/status.md)
 
