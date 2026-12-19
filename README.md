@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 791** — The QuickCheck pointer no longer says every country on an ownership path has a beneficial ownership register, and BackgroundCheck's company status line is clearer.
+**Latest: Phase 792** — Company age, public contracts and extractives now have their own open section under Risk signals instead of sitting in the closed identity band.
 
 → [Full development history](docs/status.md)
 
