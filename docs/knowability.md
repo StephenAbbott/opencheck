@@ -2412,6 +2412,7 @@ Data generated 2026-12-17T14:08:21+00:00; sentences rendered as of 2026-12-17. *
 | 6AMLD LIA / BORIS | — / — |
 | Next FATF/FSRB assessment | ESAAMLG; onsite —; plenary — |
 | OpenCheck reads | *no adapter for this jurisdiction* |
+| Notes | The Directorate General of Taxes launched the central register of beneficial owners (RCBE) on 16 June 2026. It covers private legal entities (companies, cooperatives, associations, NGOs, foundations, EIGs); sole traders and wholly state-owned companies are excluded. Filing is online and free. Press reports say the data is accessible to certain public administrations; no DGI page on access found yet, so BO access status is not set. |
 
 ### Malawi (MW) — **unverified draft**
 
@@ -2429,6 +2430,7 @@ Data generated 2026-12-17T14:08:21+00:00; sentences rendered as of 2026-12-17. *
 | Covers | — |
 | Verification | — |
 | 6AMLD LIA / BORIS | — / — |
+| Pending changes | Draft Trusts Bill (2026) to create a registration regime for trusts and beneficial ownership transparency of legal arrangements; stakeholder consultation in Lilongwe, July 2026; not yet tabled in Parliament. The AfBOT Network helpdesk reviewed the bill and the BO module of the registration system in 2026. |
 | Next FATF/FSRB assessment | ESAAMLG; onsite —; plenary — |
 | OpenCheck reads | *no adapter for this jurisdiction* |
 
@@ -2566,6 +2568,9 @@ Data generated 2026-12-17T14:08:21+00:00; sentences rendered as of 2026-12-17. *
 | Covers | — |
 | Verification | — |
 | 6AMLD LIA / BORIS | — / — |
+| Trust register | Register of Trusts (Financial Services Commission) — https://www.fscmauritius.org/media/tfxflw1r/communique-to-licensees.pdf; held by: financial_supervisor; access: *not recorded*; covers: express_trusts |
+| Trust register legal basis | Financial Services Act 2007 s.26A and Trusts Act 2001 s.38, as amended by the Anti-Money Laundering, Combatting the Financing of Terrorism and Countering Proliferation Financing (Miscellaneous Provisions) Act 2026 |
+| Trust register note | Live 30 September 2026. Licensees must finish populating it for existing trusts by 15 January 2027; after that, beneficial ownership changes go in "forthwith but not later than 5 working days". Built for access by competent authorities; the communiqué says nothing about access for anyone else, so Trust register access is left blank. |
 | Next FATF/FSRB assessment | ESAAMLG; onsite —; plenary — |
 | OpenCheck reads | *no adapter for this jurisdiction* |
 
@@ -3672,8 +3677,12 @@ Data generated 2026-12-17T14:08:21+00:00; sentences rendered as of 2026-12-17. *
 | Covers | — |
 | Verification | — |
 | 6AMLD LIA / BORIS | — / — |
+| Pending changes | Regulation of Trusts Bill, 2026, published for public comment by the Department of Justice and Constitutional Development (Government Gazette No. 55166, General Notice 4088, 7 August 2026). It would repeal the Trust Property Control Act 1988. Section 23: trustees record the trust's beneficial owners, lodge a register with the Master's Office and lodge changes within 10 days; the Master keeps a beneficial ownership register of trusts and makes it available to "prescribed persons" (categories to be set by regulation after consulting the finance minister and the FIC). |
+| Trust register | Trust Beneficial Ownership Register (Master of the High Court) — https://justice.gov.za/master/trust.html; held by: court_or_master; access: *not recorded*; covers: express_trusts |
+| Trust register legal basis | Trust Property Control Act 57 of 1988, as amended by the General Laws (Anti-Money Laundering and Combating Terrorism Financing) Amendment Act 22 of 2022; Regulations in Government Gazette No. 48351 of 31 March 2023 (regs 3B and 3C); Chief Master's Directive 8 of 2023 (effective 17 Oct 2023) |
 | Next FATF/FSRB assessment | FATF / ESAAMLG; onsite —; plenary — |
 | OpenCheck reads | *no adapter for this jurisdiction* |
+| Notes | CIPC beneficial ownership register open since 1 April 2023. On 29 September 2026 CIPC launched an upgraded Beneficial Ownership Disclosure Module for Law Enforcement Agencies: accredited law enforcement users see BO information in real time, download supporting documents, and link a director or entity to every entity in the CIPC database. Over three million BO filings by then. No change to public access was announced. |
 
 ### South Sudan (SS) — **unverified draft**
 
