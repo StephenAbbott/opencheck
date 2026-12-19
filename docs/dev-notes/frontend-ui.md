@@ -311,3 +311,15 @@ A licence condition is `warn`, never `risk`: the export panel's red
 "share-alike" boxes read like sanctions findings.
 
 ---
+
+## Company age and sector sit under Risk signals (the AMLA design check, 19 Dec 2026)
+
+QuickCheck shows a "Company age and sector" section, open, straight after Risk
+signals: the company's age when it is under a year old (AMLA draft risk factor
+guidelines, para 23(t)) and the Public contracts and Extractives rows (para
+23(b)), from `ageAndSectorRows()` in `lib/subjectProfile.ts`. They were first
+put in the identity band ("Is this the right company?"), which is closed on
+arrival and answers which company this is, so a reader weighing risk never
+found them (Stephen chose the move on 19 Dec 2026). The identity band keeps the
+bare incorporation date. The rows are facts, never signals: they add nothing
+to `signal_tally` or the verdict.
