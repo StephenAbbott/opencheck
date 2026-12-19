@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 780** — The Bangladesh knowability row now records the draft Companies Act 2026, with company-held registers of significant beneficial owners at 25% and returns to RJSC.
+**Latest: Phase 781** — The knowability table now records South Africa's and Mauritius' trust registers, South Africa's and Malawi's trust bills and Madagascar's new beneficial ownership register.
 
 → [Full development history](docs/status.md)
 
