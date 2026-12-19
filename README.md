@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 781** — The knowability table now records South Africa's and Mauritius' trust registers, South Africa's and Malawi's trust bills and Madagascar's new beneficial ownership register.
+**Latest: Phase 782** — A sanctions signal now counts the listings that state no date, instead of saying "dates for all" of the dated ones alone.
 
 → [Full development history](docs/status.md)
 
