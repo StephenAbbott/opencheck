@@ -229,3 +229,108 @@ async def test_reads_are_capped(record, monkeypatch):
 
 def test_counter_datasets_include_china_and_russia():
     assert {"cn_sanctions", "ru_mfa_sanctions"} <= sanction_dates.COUNTER_DATASETS
+
+
+# ---------------------------------------------------------------------------
+# "All" is said only of every listing (the "dates for all N listings" ticket,
+# 18 Dec 2026): Rosneft's record nested 18 listings and the summary said
+# "Dates for all 16 listings", dropping the two with no date in silence.
+
+
+def _with_undated(record: dict, *datasets: str) -> dict:
+    rec = copy.deepcopy(record)
+    for ds in datasets:
+        rec["properties"]["sanctions"].append(_sanction(ds, authority=[f"{ds} authority"]))
+    return rec
+
+
+def test_undated_listings_are_counted_not_dropped(record):
+    rec = _with_undated(record, "ua_war_sanctions", "gb_hmt_invbans")
+    assert len(sanction_dates.designation_dates(rec)) == 3
+    assert sanction_dates.undated_listings(rec) == [
+        {"datasets": ["gb_hmt_invbans"], "authority": "gb_hmt_invbans authority"},
+        {"datasets": ["ua_war_sanctions"], "authority": "ua_war_sanctions authority"},
+    ]
+    sentence, evidence = sanction_dates.describe_entity(rec)
+    assert sentence.endswith(
+        "3 of 5 listings are dated, and their dates are in the evidence; "
+        "2 carry no date at the source."
+    )
+    assert len(evidence["designation_dates"]) == 3
+    assert len(evidence["undated_listings"]) == 2
+
+
+def test_the_count_sentence_reads_right_in_every_case():
+    c = sanction_dates._count_sentence
+    assert c(3, 0) == "Dates for all 3 listings are in the evidence."
+    assert c(1, 0) == ""
+    assert c(0, 0) == ""
+    assert c(16, 2) == (
+        "16 of 18 listings are dated, and their dates are in the evidence; "
+        "2 carry no date at the source."
+    )
+    assert c(2, 1) == (
+        "2 of 3 listings are dated, and their dates are in the evidence; "
+        "1 carries no date at the source."
+    )
+    assert c(1, 3) == (
+        "1 of 4 listings is dated, and its dates are in the evidence; "
+        "3 carry no date at the source."
+    )
+    assert c(0, 3) == "None of its 3 listings carries a date at the source."
+    assert c(0, 1) == "Its one listing carries no date at the source."
+
+
+def test_one_dated_listing_beside_undated_ones_says_so(record):
+    rec = copy.deepcopy(record)
+    rec["properties"]["sanctions"] = [
+        _sanction("eu_journal_sanctions", authority=["Council of the European Union"], listingDate=["2026-11-16"]),
+        _sanction("fr_tresor_gels_avoir"),
+        _sanction("mc_fund_freezes"),
+        _sanction("ua_war_sanctions"),
+    ]
+    sentence, _ = sanction_dates.describe_entity(rec)
+    assert sentence == (
+        "First listed on 16 November 2026 (Council of the European Union). "
+        "1 of 4 listings is dated, and its dates are in the evidence; "
+        "3 carry no date at the source."
+    )
+
+
+def test_a_record_with_only_undated_listings_states_the_absence(record):
+    rec = copy.deepcopy(record)
+    rec["properties"]["sanctions"] = [_sanction("fr_tresor_gels_avoir"), _sanction("eu_travel_bans")]
+    raw = {"entity_id": rec["id"], "entity": rec}
+    (sig,) = [s for s in assess_bundle("opensanctions", raw) if s.code == "SANCTIONED"]
+    assert sig.summary == (
+        "OpenSanctions lists its record of Example Trading LLC as sanctioned. "
+        "None of its 2 listings carries a date at the source."
+    )
+    assert "designation_dates" not in sig.evidence
+    assert [r["datasets"] for r in sig.evidence["undated_listings"]] == [["eu_travel_bans"], ["fr_tresor_gels_avoir"]]
+
+
+def test_debarment_and_counter_listings_are_not_counted_as_undated(record):
+    rec = copy.deepcopy(record)
+    rec["properties"]["sanctions"].extend(
+        [_sanction("us_sam_exclusions"), _sanction("cn_sanctions"), _sanction("ru_mfa_sanctions")]
+    )
+    assert sanction_dates.undated_listings(rec) == []
+    assert sanction_dates.describe_entity(rec)[0].endswith("Dates for all 3 listings are in the evidence.")
+
+
+async def test_a_related_signal_with_undated_listings_is_counted_and_not_read_again(record, monkeypatch):
+    from opencheck.sources import REGISTRY
+
+    rec = _with_undated(record, "ua_war_sanctions")
+    adapter = _Adapter({rec["id"]: rec})
+    monkeypatch.setitem(REGISTRY, "opensanctions", adapter)
+    (out,) = await sanction_dates.describe_sanction_signals([_related(rec["id"])])
+    assert out["summary"].endswith(
+        "3 of 4 listings are dated, and their dates are in the evidence; 1 carries no date at the source."
+    )
+    assert out["evidence"]["undated_listings"] == [
+        {"datasets": ["ua_war_sanctions"], "authority": "ua_war_sanctions authority"}
+    ]
+    await sanction_dates.describe_sanction_signals([out])
+    assert adapter.calls == [rec["id"]]

@@ -1527,10 +1527,11 @@ def _opensanctions_topic_signals_from_entity(
         }
         # A full record (``/entities/{id}``) nests its Sanction entities;
         # when each listing was made and last changed (``sanction_dates``).
-        dates = _sanction_dates.designation_dates(entity)
-        if dates:
-            summary = f"{summary} {_sanction_dates.dates_summary(dates)}"
-            sanction_evidence["designation_dates"] = dates
+        dates_sentence, dates_evidence = _sanction_dates.describe_entity(entity)
+        if dates_evidence:
+            if dates_sentence:
+                summary = f"{summary} {dates_sentence}"
+            sanction_evidence.update(dates_evidence)
         out.append(
             RiskSignal(
                 code=SANCTIONED,
