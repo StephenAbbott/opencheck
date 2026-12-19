@@ -28,6 +28,8 @@ import {
   GEMINI_ENTERPRISE_GUIDE_URL,
   GEMINI_ENTERPRISE_MAX_ACTIONS,
   MCP_AGENT_PLUGIN_URL,
+  MCP_EVENT_NAME,
+  MCP_EVENT_POLL_MIN,
   MCP_PROTOCOL_VERSIONS,
   MCP_SKILLS,
   MCP_STEPS,
@@ -851,7 +853,7 @@ function McpSection({ endpoint, mono }: { endpoint: string; mono: string }) {
             </span>
           ))}
           . Every client gets the tools and the guide; a client on the newer revision can also
-          use the two extensions below. Anything else sees no change.
+          use the three extensions below. Anything else sees no change.
         </p>
         <h5 className="mt-4 font-head font-bold text-oo-body text-oo-ink">Skills</h5>
         <p className="mt-1 text-oo-small leading-[1.7] text-oo-muted">
@@ -875,6 +877,15 @@ function McpSection({ endpoint, mono }: { endpoint: string; mono: string }) {
           every {MCP_TASK_POLL_S} seconds and sees the run's progress ("Checking sources: 9 of 13
           answered"). Polling runs nothing again and spends no budget. A task is held for an hour
           after it finishes, and a deploy loses any still running.
+        </p>
+        <h5 className="mt-4 font-head font-bold text-oo-body text-oo-ink">Events</h5>
+        <p className="mt-1 text-oo-small leading-[1.7] text-oo-muted">
+          A client that reads MCP events can subscribe to{" "}
+          <code className={mono}>{MCP_EVENT_NAME}</code> with a watchlist's token and is told when
+          the watcher writes a new entry to that list: the same title and text the list's Atom feed
+          carries. Events are read by poll, every {MCP_EVENT_POLL_MIN} minutes; a subscriber that
+          comes back picks up what it missed. Claude Code reads them in its events beta; a client
+          that reads events only by webhook cannot subscribe.
         </p>
       </section>
 

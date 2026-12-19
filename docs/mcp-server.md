@@ -157,6 +157,47 @@ answer a slow call with a task and the client poll for the result.
 
 `tests/test_mcp_tasks.py` drives all of this over HTTP behind the rate guard.
 
+### Events: `watchlist.changed` (the MCP events ticket, 19 Dec 2026)
+
+The `io.modelcontextprotocol/events` extension (SEP-3415, `mcp/events.py`)
+tells a subscriber when the watcher writes a new entry to a watchlist. Claude
+Code reads events in its beta (v2.1.345+, started with
+`CLAUDE_CODE_EXPERIMENTAL_MCP_EVENTS=1`, a local terminal on Pro, Max or
+Ultra; claude.ai connectors are not supported yet).
+
+- **One event type**, `watchlist.changed`, arguments `{token, min_materiality?}`.
+  The token is the list's capability, as in the Atom feed URL. It is never
+  declared `x-mcp-header`, because headers end up in proxy logs.
+  `min_materiality` (`note` < `recheck` < `escalate`) leaves out entries graded
+  below it.
+- **Poll only.** `events/list` and `events/poll` are plain requests, so they
+  fit the stateless transport and the one Render instance. Push
+  (`events/stream`) needs a streaming handler the SDK's Extension API lacks.
+  Webhook needs authenticated principals, which OpenCheck doesn't have. So
+  ChatGPT, which reads events only by webhook, can't subscribe. MCP Python SDK
+  2.3 and 2.4 have no events support of their own
+  ([python-sdk#3822](https://github.com/modelcontextprotocol/python-sdk/pull/3822)
+  is open). Swap to it when it lands.
+- **An occurrence is a watchlist entry.** `eventId`
+  `opencheck-watch-entry-<id>`; `data` holds `entry_id`, `lei`,
+  `legal_name`, `tier`, `materiality`, `title` and `summary` (the Atom feed's
+  `_entry_title` / `_entry_content`, so counts for register and PSC changes
+  and organisations only for OpenSanctions), `created_at` and `url`. The raw
+  `changes` JSON is never sent.
+- **The cursor is the entry id**, durable across restarts and deploys. A
+  `null` cursor starts from now; a cursor replays everything after it.
+  Entries are deleted only with their list, so nothing is skipped
+  (`truncated` is always false); a deleted list answers NotFound (-32023).
+  At most 50 events come back per poll, with `hasMore` and `nextPollMs: 0`
+  when there are more; otherwise the next poll is asked for in five minutes.
+- **A poll counts as opening the list**, as the feed does, so a list an agent
+  follows isn't reaped as unopened. Event polls spend the MCP poll tier (300 a
+  minute per address), like `tasks/*`.
+- Refusals: an unknown event type or token is -32023, bad arguments or an
+  unreadable cursor -32602, and an instance without the watchlist -32026.
+
+`tests/test_mcp_events.py` drives all of this over HTTP behind the rate guard.
+
 ### Tool annotations (the readOnlyHint ticket)
 
 Every tool declares MCP tool annotations, so a client can tell which calls

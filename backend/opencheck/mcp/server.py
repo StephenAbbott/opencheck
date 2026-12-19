@@ -33,6 +33,7 @@ from .. import __version__
 from .. import glossary as _glossary
 from .. import lookup_budget
 from . import shaping
+from .events import Events
 from .skills import Skills
 from .tasks import Tasks
 
@@ -129,7 +130,9 @@ mcp = MCPServer(
     cache_hints={"tools/list": CacheHint(ttl_ms=60 * 60 * 1000, scope="public")},
     # The skills extension (SEP-2640, ``mcp/skills``): ``skills/list`` and
     # ``skills/get`` on 2026-07-28, every file a ``skill://`` resource.
-    extensions=[_SKILLS_EXTENSION, Tasks()],
+    # The events extension (SEP-3415): ``watchlist.changed`` by poll, for a
+    # client holding a watchlist token (``mcp/events.py``).
+    extensions=[_SKILLS_EXTENSION, Tasks(), Events()],
 )
 
 
