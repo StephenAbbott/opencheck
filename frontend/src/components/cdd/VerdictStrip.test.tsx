@@ -285,7 +285,7 @@ describe("VerdictStrip — pointer to the registers along the path (the AMLA kno
     renderStrip({ knowability: KNOWABILITY, knowabilityChain: CHAIN, onOpenNetwork: open });
     const pointer = screen.getByTestId("knowability-chain-pointer");
     expect(pointer).toHaveTextContent("also runs through 2 other countries");
-    await user.click(within(pointer).getByRole("button", { name: "See each register in FullCheck" }));
+    await user.click(within(pointer).getByRole("button", { name: "See what each country's registers publish, in FullCheck" }));
     expect(open).toHaveBeenCalledTimes(1);
   });
 

@@ -136,7 +136,11 @@ otherwise:
   2026; Stephen: yes). The verdict strip's "What can be known" band speaks
   for the subject's own country only; when the frozen chain names other
   countries, one line under it counts them (`lib/knowabilityChain.ts
-  chainPointer`) with a "See each register in FullCheck" button. It is shown
+  chainPointer`) with a "See what each country's registers publish, in
+  FullCheck" button. The line never says each country has a beneficial
+  ownership register: not every one does (the design check of 19 Dec 2026
+  caught "1 other country, each with its own beneficial ownership register"
+  on Nestlé UK, and the US has none). It is shown
   only where `onOpenNetwork` is given, so never on FullCheck itself, and a
   domestic chain says nothing. The line composes no register prose: the
   sentences stay the server's, in the panel.

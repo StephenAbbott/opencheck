@@ -23,7 +23,7 @@ describe("companyStatusCounts", () => {
       appt("5", "active"),
     ];
     expect(companyStatusCounts(rows)).toBe(
-      "Status of these 5 companies on the register now: 2 active, 2 dissolved, 1 liquidation.",
+      "Company status on the register now, for these 5 companies: 2 active, 2 dissolved, 1 liquidation.",
     );
   });
 
@@ -35,11 +35,13 @@ describe("companyStatusCounts", () => {
   it("keeps the register's code as words and accounts for a missing status", () => {
     expect(statusWords("insolvency-proceedings")).toBe("insolvency proceedings");
     expect(companyStatusCounts([appt("1", "voluntary-arrangement"), appt("2", null)])).toBe(
-      "Status of these 2 companies on the register now: 1 status not given, 1 voluntary arrangement.",
+      "Company status on the register now, for these 2 companies: 1 status not given, 1 voluntary arrangement.",
     );
-    expect(companyStatusCounts([appt("1", "active")])).toBe(
-      "Status of this company on the register now: 1 active.",
+    expect(companyStatusCounts([appt("1", "dissolved")])).toBe(
+      "Company status on the register now, for this company: 1 dissolved.",
     );
+    // All active says nothing the rows' own "active" marks do not.
+    expect(companyStatusCounts([appt("1", "active"), appt("2", "active")])).toBeNull();
     expect(companyStatusCounts([])).toBeNull();
   });
 });

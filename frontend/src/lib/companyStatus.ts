@@ -19,8 +19,8 @@ export function statusWords(code: string): string {
   return code.trim().toLowerCase().replace(/[-_]+/g, " ");
 }
 
-/** "Status of these 15 companies on the register now: 9 active, 5
- *  dissolved, 1 liquidation." One count per company (a person
+/** "Company status on the register now, for these 15 companies: 9 active,
+ *  5 dissolved, 1 liquidation." One count per company (a person
  *  with two roles at one company counts it once), most common first, then
  *  alphabetically. A company with no status is counted as "status not
  *  given", so the counts always add up to the companies listed. */
@@ -35,9 +35,14 @@ export function companyStatusCounts(appointments: AppointmentItem[]): string | n
   if (byCompany.size === 0) return null;
   const counts = new Map<string, number>();
   for (const status of byCompany.values()) counts.set(status, (counts.get(status) ?? 0) + 1);
+  // Every company active: nothing the "active" marks on the rows do not
+  // already say, and a bare "2 active" under "2 appointments, 1 active"
+  // read as a contradiction (design check, 19 Dec 2026).
+  if (counts.size === 1 && counts.has("active")) return null;
   const parts = [...counts.entries()]
     .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
     .map(([status, n]) => `${n} ${status}`);
   const companies = byCompany.size === 1 ? "this company" : `these ${byCompany.size} companies`;
-  return `Status of ${companies} on the register now: ${parts.join(", ")}.`;
+  // "Company status", so it is not read as the appointments' own status.
+  return `Company status on the register now, for ${companies}: ${parts.join(", ")}.`;
 }

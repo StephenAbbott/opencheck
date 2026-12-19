@@ -153,7 +153,7 @@ export function chainSummary(codes: string[], subject: string | null, expanding:
  *  says so and FullCheck's panel names each register. Counts countries other
  *  than the subject's; `null` when there are none, so a domestic chain says
  *  nothing. */
-export const CHAIN_POINTER_LINK = "See each register in FullCheck";
+export const CHAIN_POINTER_LINK = "See what each country's registers publish, in FullCheck";
 
 export function chainPointer(chain: KnowabilityChain | null | undefined): string | null {
   if (!chain) return null;
@@ -163,5 +163,8 @@ export function chainPointer(chain: KnowabilityChain | null | undefined): string
   );
   const n = others.size;
   if (n === 0) return null;
-  return `The ownership path also runs through ${n} other ${n === 1 ? "country" : "countries"}, each with its own beneficial ownership register.`;
+  // Never "each with its own beneficial ownership register": not every
+  // country has one (the US, for one), and the FullCheck panel is where
+  // what each publishes is said (design check, 19 Dec 2026).
+  return `The ownership path also runs through ${n} other ${n === 1 ? "country" : "countries"}.`;
 }
