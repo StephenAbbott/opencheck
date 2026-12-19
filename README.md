@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 789** — PEP signals now say when a position is a head of state or government post, and when every position on the record has ended, as AMLA's draft risk factor guidelines ask.
+**Latest: Phase 790** — The profile band now lists, as context, the public contracts and extractives sources that hold the company, each with its own dated sentence.
 
 → [Full development history](docs/status.md)
 
