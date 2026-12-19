@@ -1,5 +1,0 @@
----
-title: Two wording fixes from the design check of the AMLA additions on the live site.
-readme: The QuickCheck pointer no longer says every country on an ownership path has a beneficial ownership register, and BackgroundCheck's company status line is clearer.
----
-The design check of 19 Dec 2026 looked at the AMLA additions on live lookups (Nestlé UK, Glencore, ASDA, Equinor, Santander Alternative Investments UK). Two wordings were wrong or confusing. The QuickCheck pointer read "runs through 1 other country, each with its own beneficial ownership register" on Nestlé UK: "each" with one, and a claim that does not hold for every country (the US has no register). It now says only how many other countries the path runs through, and the button says "See what each country's registers publish, in FullCheck". In BackgroundCheck, "2 appointments under this officer record, 1 active" sat over "Status of these 2 companies on the register now: 2 active", which read as a contradiction. The line now opens "Company status on the register now", and is left out when every company is active, which the rows already say.

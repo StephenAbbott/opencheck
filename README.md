@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 790** — The profile band now lists, as context, the public contracts and extractives sources that hold the company, each with its own dated sentence.
+**Latest: Phase 791** — The QuickCheck pointer no longer says every country on an ownership path has a beneficial ownership register, and BackgroundCheck's company status line is clearer.
 
 → [Full development history](docs/status.md)
 
