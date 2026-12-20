@@ -41,14 +41,47 @@ jobs:
 
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
 
+      # Exit 75 means the HATVP did not serve the file (hatvp.fr in
+      # maintenance: a 503 all day on 20 Dec 2026). The asset already
+      # published stays, and the run is green with a warning while that asset
+      # is under MAX_AGE_DAYS old; past that it fails, so an outage that
+      # lasts is still seen.
       - name: Download the file and build the index
+        id: build
         working-directory: backend
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MAX_AGE_DAYS: "3"
         run: |
           uv sync
+          set +e
           uv run python scripts/build_hatvp_lobbying_index.py --download \
             --out "$RUNNER_TEMP/hatvp_lobbying.sqlite" --gzip
+          code=$?
+          set -e
+          if [ "$code" -eq 0 ]; then
+            echo "built=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [ "$code" -ne 75 ]; then
+            exit "$code"
+          fi
+          updated=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/hatvp-lobbying-index" \
+            --jq '.assets[] | select(.name == "hatvp_lobbying.sqlite.gz") | .updated_at' || true)
+          if [ -z "$updated" ]; then
+            echo "::error::The HATVP did not serve the file and no asset has been published yet."
+            exit 1
+          fi
+          age=$(( ( $(date -u +%s) - $(date -u -d "$updated" +%s) ) / 86400 ))
+          if [ "$age" -ge "$MAX_AGE_DAYS" ]; then
+            echo "::error::The HATVP has not served the file, and the published index is ${age} days old (built ${updated})."
+            exit 1
+          fi
+          echo "::warning::The HATVP did not serve the file today; keeping the index built ${updated} (${age} days old)."
+          echo "built=false" >> "$GITHUB_OUTPUT"
 
       - name: Sanity-check the output (guard against a broken or partial file)
+        if: steps.build.outputs.built == 'true'
         run: |
           python3 - <<'PY'
           import os, sqlite3, sys
@@ -63,6 +96,7 @@ jobs:
           PY
 
       - name: Replace the `hatvp-lobbying-index` release asset
+        if: steps.build.outputs.built == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           GITHUB_REPOSITORY: ${{ github.repository }}
