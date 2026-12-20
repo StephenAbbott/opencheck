@@ -85,3 +85,13 @@ def test_the_tools_that_can_become_tasks_are_the_budget_tools() -> None:
     from opencheck.mcp import tasks
 
     assert {name for name, spends in _tools() if spends} == tasks.TASK_TOOLS
+
+
+def test_the_page_states_the_event_and_its_poll_interval() -> None:
+    from opencheck.mcp import events
+
+    src = _TS.read_text(encoding="utf-8")
+    name = re.search(r'MCP_EVENT_NAME = "([^"]+)"', src)
+    poll = re.search(r"MCP_EVENT_POLL_MIN = (\d+)", src)
+    assert name and name.group(1) == events.EVENT_NAME
+    assert poll and int(poll.group(1)) * 60_000 == events.NEXT_POLL_MS

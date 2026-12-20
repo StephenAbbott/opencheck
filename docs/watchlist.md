@@ -587,6 +587,15 @@ the baseline where it was; the next delta that names the LEI tries again.
 `/watch` is disallowed in `robots.txt`. With `OPENCHECK_WATCHLIST_DB_FILE`
 unset the routes answer 503 and no background work runs.
 
+### The same entries as an MCP event
+
+A client that reads MCP events (SEP-3415; Claude Code's events beta) can
+subscribe to `watchlist.changed` on `/mcp` with `{token, min_materiality?}`
+and is told about each new entry, with the feed's title and text
+(`mcp/events.py`, described in `docs/mcp-server.md`). It reads the entries the
+watcher already writes — it never runs a lookup — and a poll counts as
+opening the list, as the Atom feed does.
+
 ## The entry
 
 Every entry opens with the tier that fired, in its own words — "GLEIF

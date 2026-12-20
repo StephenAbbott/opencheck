@@ -11,6 +11,7 @@ from __future__ import annotations
 from typing import Any
 
 from .. import __version__
+from .events import EVENT_NAME
 from .server import _TRANSPORT_SECURITY, SKILLS, TOOL_NAMES, mcp
 
 _PUBLIC_BASE = "https://api.opencheck.world"
@@ -49,6 +50,8 @@ def descriptor() -> dict[str, Any]:
         "tools": TOOL_NAMES,
         # The skills a 2026-07-28 client can fetch with skills/get.
         "skills": [s.uri for s in SKILLS],
+        # The MCP events a 2026-07-28 client can poll (``mcp/events.py``).
+        "events": [EVENT_NAME],
         "documentation": "https://opencheck.world",
     }
 
