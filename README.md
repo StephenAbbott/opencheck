@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 792** — Company age, public contracts and extractives now have their own open section under Risk signals instead of sitting in the closed identity band.
+**Latest: Phase 793** — Tunisia's knowability row now records legitimate-interest access, its 20% threshold, the beneficial owner rules for associations and the 2027 regularisation period.
 
 → [Full development history](docs/status.md)
 
