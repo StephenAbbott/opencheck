@@ -99,6 +99,13 @@ logger = _LOG
 RECORD_MAX_AGE_DAYS = 1.0
 DIRECTORS_MAX_AGE_DAYS = 7.0
 
+#: Shown with the directors when the Federal Corporation API's list stood in
+#: for the older API's (the directors ticket, 20 Dec 2026).
+DIRECTORS_FALLBACK_NOTE = (
+    "The older ISED API did not return the directors, so they come from the "
+    "Federal Corporation API, which does not publish middle names."
+)
+
 # GLEIF Registration Authority code for Corporations Canada.
 # All Canadian federal entities in GLEIF carry registeredAt.id == "RA000072".
 CA_CORP_RA_CODE: str = "RA000072"
@@ -644,8 +651,22 @@ class CorporationsCanadaAdapter(SourceAdapter):
                 reason=degradation.REASON_UPSTREAM_ERROR,
             )
 
-        directors, directors_read = await self._get_directors(corp_id)
-        control_statements, isc_read = await self._get_isc(corp_id)
+        directors, directors_read, directors_failure = await self._get_directors(corp_id)
+        control_statements, isc_read, federal_directors = await self._get_isc(corp_id)
+        directors_via: str | None = "gateway" if directors_read else None
+        if not directors_read and federal_directors is not None:
+            # The older API is the source of directors (it keeps middle names
+            # and a director id); the Federal Corporation API's list, asked on
+            # the ISC call anyway, stands in only when that one was not read.
+            directors, directors_read, directors_via = federal_directors, True, "federal"
+        elif directors_failure is not None:
+            degradation.record(
+                self.id,
+                "The ISED API did not return the corporation's directors; "
+                "none are shown, which is not a confirmation that there are none.",
+                check=degradation.CHECK_SOURCE_READ,
+                reason=degradation.reason_for_failure(directors_failure),
+            )
 
         if index_row is not None:
             # Declared only once a row is in hand: a miss is not a read of data.
@@ -658,6 +679,8 @@ class CorporationsCanadaAdapter(SourceAdapter):
             "record_via": record_via,
             "directors": directors,
             "directors_read": directors_read,
+            "directors_via": directors_via,
+            "directors_note": DIRECTORS_FALLBACK_NOTE if directors_via == "federal" else None,
             "control_statements": control_statements,
             "isc_read": isc_read,
             "index": index_row,
@@ -752,20 +775,24 @@ class CorporationsCanadaAdapter(SourceAdapter):
             self._cache.put(cache_key, record)
         return record, outcome, via if outcome != "failed" else None
 
-    async def _get_directors(self, corp_id: str) -> tuple[list[dict[str, Any]], bool]:
-        """``(directors, read)`` — current directors, gateway only.
+    async def _get_directors(
+        self, corp_id: str
+    ) -> tuple[list[dict[str, Any]], bool, str | None]:
+        """``(directors, read, failure)`` — current directors, gateway only.
 
         ``read`` is False when they could not be asked (no key, live calls
-        off) or the call failed; a failure with a key is a ``source_read``
-        degradation. A 404 is a definitive "none on file".
+        off) or the call failed; ``failure`` names the failure (never the
+        URL), and ``fetch`` decides whether the Federal Corporation API's list
+        stands in or the miss is a ``source_read`` degradation. A 404 is a
+        definitive "none on file".
         """
         cache_key = f"{_CACHE_NS}/v2/directors/{corp_id}"
         cached = self._cache.get_payload(cache_key, max_age_days=DIRECTORS_MAX_AGE_DAYS)
         if cached is not None:
-            return _directors_of(cached[0]), True
+            return _directors_of(cached[0]), True, None
         settings = get_settings()
         if not (settings.allow_live and settings.corporations_canada_api_key):
-            return [], False
+            return [], False, None
         failure: str | None = None
         payload: Any = None
         try:
@@ -776,7 +803,7 @@ class CorporationsCanadaAdapter(SourceAdapter):
                 )
             if response.status_code == 404:
                 self._cache.put_absent(cache_key)
-                return [], True
+                return [], True, None
             if response.is_success:
                 payload = response.json()
             else:
@@ -784,21 +811,23 @@ class CorporationsCanadaAdapter(SourceAdapter):
         except (httpx.HTTPError, ValueError) as exc:
             failure = type(exc).__name__
         if failure is not None or not isinstance(payload, dict):
-            degradation.record(
-                self.id,
-                "The ISED API did not return the corporation's directors; "
-                "none are shown, which is not a confirmation that there are none.",
-                check=degradation.CHECK_SOURCE_READ,
-                reason=degradation.reason_for_failure(failure or "unreadable body"),
-            )
-            return [], False
+            return [], False, failure or "unreadable body"
         self._cache.put(cache_key, payload)
-        return _directors_of(payload), True
+        return _directors_of(payload), True, None
 
-    async def _get_isc(self, corp_id: str) -> tuple[list[dict[str, Any]], bool]:
-        """``(control statements, read)`` — the corporation's individuals with
-        significant control from the Federal Corporation API, as it serves
-        them (BODS 0.4 statements; the mapper repairs and re-issues them).
+    async def _get_isc(
+        self, corp_id: str
+    ) -> tuple[list[dict[str, Any]], bool, list[dict[str, Any]] | None]:
+        """``(control statements, read, directors)`` — the corporation's
+        individuals with significant control from the Federal Corporation API,
+        as it serves them (BODS 0.4 statements; the mapper repairs and
+        re-issues them), and its current directors from the same call.
+
+        ``directors`` is None unless the body carried a ``board``: it is the
+        fallback for the older API's directors call (the directors ticket,
+        20 Dec 2026), in that call's shape, and is used only when that call
+        was not read. The Federal Corporation API serves no middle name and no
+        director id, which is why it is not the first choice.
 
         ``read`` is False when they could not be asked (no key, live calls
         off) or the call failed; a failure with a key is a ``source_read``
@@ -807,26 +836,28 @@ class CorporationsCanadaAdapter(SourceAdapter):
         ``controlStatements`` is ``([], True)``: nothing filed, or outside
         the regime.
         """
-        cache_key = f"{_CACHE_NS}/federal-v1/isc/{corp_id}"
+        cache_key = f"{_CACHE_NS}/federal-v1/isc-directors/{corp_id}"
         cached = self._cache.get_payload(cache_key, max_age_days=ISC_MAX_AGE_DAYS)
         if cached is not None:
-            return _control_statements_of(cached[0]), True
+            return (
+                _control_statements_of(cached[0]), True, _cached_directors_of(cached[0])
+            )
         settings = get_settings()
         key = settings.corporation_canada_v1_api_key
         if not (settings.allow_live and key):
-            return [], False
+            return [], False, None
         failure: str | None = None
         payload: Any = None
         try:
             async with build_client() as client:
                 response = await client.get(
                     f"{FEDERAL_API_BASE}/corporations/{corp_id}",
-                    params={"include": "isc"},
+                    params={"include": "isc,directors"},
                     headers={"user_key": key, "Accept": "application/json"},
                 )
             if response.status_code == 404:
                 self._cache.put_absent(cache_key)
-                return [], True
+                return [], True, None
             if response.is_success:
                 payload = response.json()
             else:
@@ -842,12 +873,15 @@ class CorporationsCanadaAdapter(SourceAdapter):
                 check=degradation.CHECK_SOURCE_READ,
                 reason=degradation.reason_for_failure(failure or "unreadable body"),
             )
-            return [], False
-        # Only the statements are kept: the rest of the record repeats what
-        # the index and the older API already supply.
-        kept = {"controlStatements": _control_statements_of(payload)}
+            return [], False, None
+        # Only the statements and the directors are kept: the rest of the
+        # record repeats what the index and the older API already supply.
+        kept: dict[str, Any] = {"controlStatements": _control_statements_of(payload)}
+        directors = _federal_directors_of(payload)
+        if directors is not None:
+            kept["directors"] = directors
         self._cache.put(cache_key, kept)
-        return kept["controlStatements"], True
+        return kept["controlStatements"], True, directors
 
     # ------------------------------------------------------------------
     # Hit factory
@@ -886,3 +920,49 @@ def _control_statements_of(payload: Any) -> list[dict[str, Any]]:
     if not isinstance(payload, dict):
         return []
     return [s for s in payload.get("controlStatements") or [] if isinstance(s, dict)]
+
+
+def _federal_directors_of(payload: Any) -> list[dict[str, Any]] | None:
+    """The Federal Corporation API's ``board.directors`` in the older API's
+    shape (``firstName`` / ``lastName`` / ``serviceAddress``), or None when
+    the body has no ``board`` (nothing to say either way).
+
+    It serves ``givenName`` and ``familyName`` only, so no ``middleName`` is
+    written, and address codes without names (``subdivision``, ``country``).
+    """
+    if not isinstance(payload, dict):
+        return None
+    board = payload.get("board")
+    if not isinstance(board, dict):
+        return None
+    out: list[dict[str, Any]] = []
+    for d in board.get("directors") or []:
+        if not isinstance(d, dict):
+            continue
+        raw_addr = d.get("address")
+        addr: dict[str, Any] = raw_addr if isinstance(raw_addr, dict) else {}
+        service = {
+            k: v for k, v in {
+                "line1": addr.get("line1"),
+                "line2": addr.get("line2"),
+                "city": addr.get("city"),
+                "subdivisionCode": addr.get("subdivision"),
+                "postalCode": addr.get("postalCode"),
+                "countryCode": addr.get("country"),
+            }.items() if v
+        }
+        director: dict[str, Any] = {
+            "firstName": d.get("givenName") or "",
+            "lastName": d.get("familyName") or "",
+        }
+        if service:
+            director["serviceAddress"] = service
+        out.append(director)
+    return out
+
+
+def _cached_directors_of(payload: Any) -> list[dict[str, Any]] | None:
+    if not isinstance(payload, dict):
+        return None
+    directors = payload.get("directors")
+    return [d for d in directors if isinstance(d, dict)] if isinstance(directors, list) else None
