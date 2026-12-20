@@ -38,7 +38,7 @@ sources:
   resource: https://github.com/StephenAbbott/opencheck/blob/main/docs/knowability.md
   title: What is knowable per jurisdiction (docs/knowability.md)
   author: team:opencheck
-  last_modified: 2026-12-18T13:15:06Z
+  last_modified: 2026-12-19T18:29:18Z
 - id: integrated-ownership
   resource: https://github.com/StephenAbbott/opencheck/blob/main/backend/opencheck/integrated_ownership.py
   title: Integrated ownership along the path (opencheck.integrated_ownership)

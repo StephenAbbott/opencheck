@@ -1,0 +1,75 @@
+name: Refresh Argentina lobbying meetings index
+
+# Rebuilds the index of Argentina's Registro Único de Audiencias de Gestión de
+# Intereses (Decreto 1172/2003) from the Ministerio del Interior's yearly CSVs
+# on datos.mininterior.gob.ar and replaces the `audiencias-argentina-index`
+# release asset the backend downloads at boot (AUDIENCIAS_ARGENTINA_DB_URL).
+# The Argentina lobbying-meetings wiring, 20 Dec 2026.
+#
+# 23 keyless files, ~78 MB together, CC BY 4.0, answering a datacentre address
+# (checked from the cloud, 20 Dec 2026). The ministry publishes about once a
+# year, so a monthly rebuild is plenty. The builder keeps no person's name or
+# document number and refuses files that are not the register. The index is
+# under 2 MB gzipped.
+#
+# No Render redeploy: the backend compares the asset's Last-Modified at boot
+# (the Estonia arrangement), so a new index lands at the next restart.
+#
+# The release is created on the first run if it does not exist.
+on:
+  schedule:
+    - cron: "17 5 3 * *" # 05:17 UTC on the 3rd of each month
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: refresh-audiencias-argentina-index
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write # required to create/upload the release asset
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false # uploads use GH_TOKEN; nothing pushes
+
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+
+      - name: Download the files and build the index
+        working-directory: backend
+        run: |
+          uv sync
+          uv run python scripts/build_audiencias_argentina_index.py --download \
+            --out "$RUNNER_TEMP/audiencias_argentina.sqlite" --gzip
+
+      - name: Sanity-check the output (guard against a broken or partial file)
+        run: |
+          python3 - <<'PY'
+          import os, sqlite3, sys
+          path = os.path.join(os.environ["RUNNER_TEMP"], "audiencias_argentina.sqlite")
+          conn = sqlite3.connect(path)
+          meta = dict(conn.execute("SELECT key, value FROM meta"))
+          n = conn.execute("SELECT COUNT(*) FROM meeting").fetchone()[0]
+          c = conn.execute("SELECT COUNT(DISTINCT cuit) FROM meeting").fetchone()[0]
+          print(f"{n} meetings, {c} company CUITs, cut {meta.get('cut')}, latest {meta.get('latest_meeting')}, schema {meta.get('schema_version')}")
+          if n < 20_000 or c < 5_000:
+              sys.exit(f"Refusing to publish: {n} meetings, {c} CUITs — likely a source/format change.")
+          PY
+
+      - name: Replace the `audiencias-argentina-index` release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: |
+          gh release view audiencias-argentina-index >/dev/null 2>&1 || gh release create audiencias-argentina-index \
+            --title "Argentina lobbying meetings index" \
+            --notes "Built monthly by refresh-audiencias-argentina-index.yml from the Registro Único de Audiencias de Gestión de Intereses (Ministerio del Interior, CC BY 4.0). Downloaded by the backend at boot (AUDIENCIAS_ARGENTINA_DB_URL)."
+          bash backend/scripts/replace_release_asset.sh audiencias-argentina-index \
+            "$RUNNER_TEMP/audiencias_argentina.sqlite.gz" audiencias_argentina.sqlite.gz \
+            "Rebuilt automatically by refresh-audiencias-argentina-index on $(date -u +%Y-%m-%d)."

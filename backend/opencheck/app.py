@@ -556,6 +556,23 @@ async def _warm_caches_background() -> None:
             "announced until present): %s",
             exc,
         )
+    # The Argentina lobbying-meetings wiring: the Registro Único de
+    # Audiencias, rebuilt monthly by a GitHub workflow and downloaded here
+    # when absent or changed. Until it lands ``audiencias_argentina`` is not
+    # announced.
+    try:
+        from .sources.audiencias_argentina import warm_index as warm_audiencias_index
+
+        stats = await asyncio.to_thread(warm_audiencias_index)
+        log.info("Argentina meetings register index warm-up: %s", stats)
+    except asyncio.CancelledError:
+        raise
+    except Exception as exc:  # noqa: BLE001
+        log.warning(
+            "Argentina meetings register index warm-up failed (the source is not "
+            "announced until present): %s",
+            exc,
+        )
     # ESTMA payments to governments: Statistics Canada's weekly file, rebuilt
     # into an index by a GitHub workflow and downloaded here when absent or
     # changed. Until it lands ``estma`` is not announced.

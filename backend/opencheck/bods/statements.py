@@ -775,6 +775,7 @@ SOURCE_NAMES: dict[str, str] = {
     "ica_israel": "Israel Corporations Authority — Registrar of Companies and Partnerships (רשות התאגידים)",
     "si_prs": "AJPES — Slovenian Business Register (Poslovni register Slovenije)",
     "registro_sociedades_argentina": "Registro Nacional de Sociedades and Inspección General de Justicia (Argentina, Ministerio de Justicia)",
+    "audiencias_argentina": "Registro Único de Audiencias de Gestión de Intereses (Argentina, Ministerio del Interior)",
     "oece_rnp": "OECE — Registro Nacional de Proveedores, declared legal make-up of suppliers (Peru)",
     "sii_chile": "SII company lists and Registro de Empresas y Sociedades (Chile)",
     "burtgel_mongolia": "Mongolia — General Authority for State Registration",

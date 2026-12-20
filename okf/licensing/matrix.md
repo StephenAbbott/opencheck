@@ -38,6 +38,7 @@ Generated from the live registry. The OpenCheck `/license-matrix` API endpoint a
 | Estonian e-Business Register (e-Äriregister) (`ariregister`) | `CC-BY-4.0` | yes | yes | no |
 | ASIC company register (`asic_companies`) | `CC-BY-3.0-AU` | yes | yes | no |
 | ASP — State Register of Legal Entities (Moldova) (`asp_moldova`) | `DATASET.GOV.MD-Reuse` | yes | yes | no |
+| Registro Único de Audiencias de Gestión de Intereses (Argentina) (`audiencias_argentina`) | `CC-BY-4.0` | yes | yes | no |
 | AusTender — Australian Government contracts (`austender`) | `CC-BY-3.0-AU` | yes | yes | no |
 | Belgian Crossroads Bank for Enterprises (BCE/KBO) (`bce_belgium`) | `Custom-KBO-Reuse` | conditional | yes | no |
 | CAIS EOP — Bulgarian public contracts (`bg_ppa`) | `CC0-1.0` | yes | no | no |

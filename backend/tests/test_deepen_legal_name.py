@@ -153,6 +153,8 @@ _NAME_NOT_PASSED_ON_REFETCH = {
     # The HATVP register names the registrant itself; the name is a fallback
     # and its dispatch does not pass one either.
     "hatvp_lobbying",
+    # The meetings register names the company itself; the same as HATVP.
+    "audiencias_argentina",
 }
 
 

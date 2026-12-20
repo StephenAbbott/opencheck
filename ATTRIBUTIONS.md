@@ -151,6 +151,15 @@ OpenCheck's own source code is MIT-licensed (see [`LICENSE`](LICENSE)).
 - **Attribution:** "Répertoire des représentants d'intérêts, Haute Autorité pour la transparence de la vie publique (HATVP), Licence Ouverte / Open Licence 2.0."
 - **Entry point:** `siren` derived from GLEIF RA codes `RA000189`, `RA000192`, `RA001129` (the key INPI's deriver builds).
 
+## Registro Único de Audiencias de Gestión de Intereses (Argentina)
+
+- **Data:** Argentina's register of meetings held at someone's request to influence a decision of a senior official of the national executive (Decreto 1172/2003): for a company represented at a meeting, its CUIT and the name it was entered under, and per meeting the day, the official's post and body and the stated reason. No person's name or document number is carried. Context only: no risk signal is drawn from it.
+- **Portal:** <https://datos.mininterior.gob.ar/dataset/registro-unico-de-audiencias-de-gestion-de-intereses>
+- **Access:** the Ministerio del Interior's yearly CSVs (2004 onward), built into a SQLite index by `scripts/build_audiencias_argentina_index.py` monthly on GitHub Actions (`refresh-audiencias-argentina-index.yml`), shipped as the `audiencias-argentina-index` release asset and downloaded by the backend at boot.
+- **License:** [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/).
+- **Attribution:** "Registro Único de Audiencias de Gestión de Intereses, Ministerio del Interior (datos.mininterior.gob.ar), CC BY 4.0."
+- **Entry point:** `ar_cuit` derived from GLEIF RA codes `RA000009`, `RA000010`, `RA000800` (the key the Argentina register's deriver builds).
+
 ## PRH — Patentti- ja rekisterihallitus (Finnish Patent and Registration Office)
 
 - **Data:** entity records for all organisations registered in Finland, via the YTJ (Yritys- ja yhteisötietojärjestelmä / Business Information System) Open Data API

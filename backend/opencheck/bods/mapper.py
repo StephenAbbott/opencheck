@@ -633,6 +633,10 @@ from .mappers.argentina import (  # noqa: F401  (re-exported; the Argentina wiri
     _ar_fold,
     _ar_igj_note,
     map_registro_sociedades_argentina,
+    AUDIENCIAS_REGISTER_NOTE,
+    _AUD_SOURCE,
+    audiencias_note,
+    map_audiencias_argentina,
 )
 from .mappers.peru import (  # noqa: F401  (re-exported; the Peru RNP wiring)
     PE_SELF_DECLARATION_NOTE,

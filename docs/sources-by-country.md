@@ -38,7 +38,7 @@ A field with no OpenCheck source says so. A country not listed has no source pla
 
 | Field | Sources |
 |---|---|
-| Name, number, legal form and address | Argentina — Registro Nacional de Sociedades and IGJ (`registro_sociedades_argentina`; read from an index OpenCheck builds; CC-BY-4.0) |
+| Name, number, legal form and address | Registro Único de Audiencias de Gestión de Intereses (Argentina) (`audiencias_argentina`; read from an index OpenCheck builds; CC-BY-4.0)<br>Argentina — Registro Nacional de Sociedades and IGJ (`registro_sociedades_argentina`; read from an index OpenCheck builds; CC-BY-4.0) |
 | Register status | Argentina — Registro Nacional de Sociedades and IGJ (`registro_sociedades_argentina`; read from an index OpenCheck builds; CC-BY-4.0) |
 | Officers and directors | — no OpenCheck source |
 | Shareholders and registered holders | — no OpenCheck source |

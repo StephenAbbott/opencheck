@@ -907,6 +907,25 @@ class Settings(BaseSettings):
         alias="HATVP_LOBBYING_DB_URL",
     )
 
+    # --- Registro Único de Audiencias de Gestión de Intereses (Argentina) ---
+    # No API key: the Ministerio del Interior's yearly CSVs (CC BY 4.0) are
+    # built into a SQLite index by scripts/build_audiencias_argentina_index.py
+    # — monthly on GitHub Actions (refresh-audiencias-argentina-index.yml) —
+    # and shipped as the ``audiencias-argentina-index`` release asset. Unset:
+    # the data-root default (``audiencias_argentina.sqlite``).
+    audiencias_argentina_db_file: str | None = Field(
+        default=None, alias="AUDIENCIAS_ARGENTINA_DB_FILE"
+    )
+    # Downloaded at boot when absent and replaced when the asset changed.
+    # Empty string disables the download.
+    audiencias_argentina_db_url: str = Field(
+        default=(
+            "https://github.com/StephenAbbott/opencheck/releases/download/"
+            "audiencias-argentina-index/audiencias_argentina.sqlite.gz"
+        ),
+        alias="AUDIENCIAS_ARGENTINA_DB_URL",
+    )
+
     # --- Slovenian Business Register (AJPES PRS; podatki.gov.si open data) ---
     # No API key. podatki.gov.si answers 407 to every non-browser client, so
     # the CSV is saved from a browser and built by
