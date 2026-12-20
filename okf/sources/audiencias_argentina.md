@@ -8,6 +8,10 @@ status: stable
 generated:
   by: process:generate_okf
   at: 2026-12-20T22:27:19Z
+verified:
+- by: human:StephenAbbott
+  at: 2026-12-20T00:00:00Z
+stale_after: 2027-12-20T00:00:00Z
 sources:
 - id: register
   resource: https://datos.mininterior.gob.ar/dataset/registro-unico-de-audiencias-de-gestion-de-intereses
