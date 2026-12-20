@@ -7,6 +7,7 @@ tags: [cdd, aggregator, CC-BY-4.0, commercial-yes]
 status: stable
 generated:
   by: process:generate_okf
+  at: 2026-12-20T22:27:19Z
 sources:
 - id: register
   resource: https://datos.mininterior.gob.ar/dataset/registro-unico-de-audiencias-de-gestion-de-intereses
@@ -15,6 +16,7 @@ sources:
   resource: https://github.com/StephenAbbott/opencheck/blob/main/backend/opencheck/sources/audiencias_argentina.py
   title: OpenCheck audiencias_argentina adapter
   author: team:opencheck
+  last_modified: 2026-12-20T22:27:19Z
 - id: licence
   resource: https://creativecommons.org/licenses/by/4.0/
   title: Creative Commons Attribution 4.0
