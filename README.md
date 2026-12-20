@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 793** — Tunisia's knowability row now records legitimate-interest access, its 20% threshold, the beneficial owner rules for associations and the 2027 regularisation period.
+**Latest: Phase 794** — The MCP server now offers a watchlist.changed event (MCP events, SEP-3415) that a client such as Claude Code can subscribe to with a watchlist token.
 
 → [Full development history](docs/status.md)
 
