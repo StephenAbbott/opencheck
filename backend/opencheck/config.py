@@ -1348,6 +1348,22 @@ class Settings(BaseSettings):
         alias="SEAO_QUEBEC_DB_URL",
     )
 
+    # --- Grants and Contributions (Canada, Open Government Licence - Canada) ---
+    # The recipient index built monthly from open.canada.ca's proactive
+    # disclosure file and the corporations_canada index by
+    # .github/workflows/refresh-grants-canada-index.yml. Unset: the data-root
+    # default (``grants_canada.sqlite``).
+    grants_canada_db_file: str | None = Field(default=None, alias="GRANTS_CANADA_DB_FILE")
+    # Release asset downloaded at boot when absent and replaced when it
+    # changed. Empty string disables the download.
+    grants_canada_db_url: str = Field(
+        default=(
+            "https://github.com/StephenAbbott/opencheck/releases/download/"
+            "grants-canada-index/grants_canada.sqlite.gz"
+        ),
+        alias="GRANTS_CANADA_DB_URL",
+    )
+
     # --- DGCP (Dominican public procurement, ODbL 1.0) ---
     # The supplier index (RPE number, RNC, Registro Mercantil number and the
     # supplier register's classified actions; legal persons only) built weekly

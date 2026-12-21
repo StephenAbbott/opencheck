@@ -7,7 +7,7 @@ tags: [glossary, terminology, beneficial-ownership, risk-signals]
 status: stable
 generated:
   by: process:generate_okf
-  at: 2026-12-19T06:53:09Z
+  at: 2026-12-21T12:10:52Z
 sources:
 - id: risk-signals
   resource: https://github.com/StephenAbbott/opencheck/blob/main/docs/risk-signals.md
@@ -38,7 +38,7 @@ sources:
   resource: https://github.com/StephenAbbott/opencheck/blob/main/docs/knowability.md
   title: What is knowable per jurisdiction (docs/knowability.md)
   author: team:opencheck
-  last_modified: 2026-12-20T22:27:19Z
+  last_modified: 2026-12-21T12:10:52Z
 - id: integrated-ownership
   resource: https://github.com/StephenAbbott/opencheck/blob/main/backend/opencheck/integrated_ownership.py
   title: Integrated ownership along the path (opencheck.integrated_ownership)
@@ -48,7 +48,7 @@ sources:
   resource: https://github.com/StephenAbbott/opencheck/blob/main/backend/opencheck/consistency.py
   title: Records compared (opencheck.consistency)
   author: team:opencheck
-  last_modified: 2026-12-03T12:43:15Z
+  last_modified: 2026-12-21T11:55:52Z
 - id: discrepancy-note
   resource: https://github.com/StephenAbbott/opencheck/blob/main/backend/opencheck/discrepancy_note.py
   title: The discrepancy note (opencheck.discrepancy_note)
@@ -63,7 +63,7 @@ sources:
   resource: https://github.com/StephenAbbott/opencheck/blob/main/docs/data-dictionary.md
   title: The OpenCheck output data dictionary
   author: team:opencheck
-  last_modified: 2026-12-16T21:56:20Z
+  last_modified: 2026-12-21T12:10:52Z
 - id: check-modes
   resource: https://github.com/StephenAbbott/opencheck/blob/main/frontend/src/lib/checkMode.ts
   title: The check modes (frontend/src/lib/checkMode.ts)

@@ -573,6 +573,23 @@ async def _warm_caches_background() -> None:
             "announced until present): %s",
             exc,
         )
+    # The federal Grants and Contributions wiring: open.canada.ca's proactive
+    # disclosure file, rebuilt monthly into an index by a GitHub workflow and
+    # downloaded here when absent or changed. Until it lands
+    # ``grants_canada`` is not announced.
+    try:
+        from .sources.grants_canada import warm_index as warm_grants_canada_index
+
+        stats = await asyncio.to_thread(warm_grants_canada_index)
+        log.info("Canada grants and contributions index warm-up: %s", stats)
+    except asyncio.CancelledError:
+        raise
+    except Exception as exc:  # noqa: BLE001
+        log.warning(
+            "Canada grants and contributions index warm-up failed (the source is "
+            "not announced until present): %s",
+            exc,
+        )
     # ESTMA payments to governments: Statistics Canada's weekly file, rebuilt
     # into an index by a GitHub workflow and downloaded here when absent or
     # changed. Until it lands ``estma`` is not announced.

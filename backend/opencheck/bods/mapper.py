@@ -545,6 +545,12 @@ from .mappers.canada import (  # noqa: F401  (re-exported, Phase 246)
     _cc_current_name,
     _cc_index_address,
     map_corporations_canada,
+    GRANTS_CANADA_NOTE,
+    _GC_SOURCE,
+    _gc_cad,
+    grants_canada_names_note,
+    grants_canada_note,
+    map_grants_canada,
     CA_ACT_ELF,
     CA_OOR,
     ca_act_elf,
@@ -1081,6 +1087,9 @@ _GLEIF_RA_TO_ORG_ID: dict[str, tuple[str, str]] = {
     # the RA-code fallback below. org-id's CA-CC ("should be used for the
     # Canada Corporation Number"; Phase 257, was CA-CORP).
     "RA000072": ("CA-CC", "Canada Corporation Number (Corporations Canada)"),
+    # The CRA's List of Charities files the Business Number with its program
+    # account (``119430577RT0001``); the grants_canada wiring, 21 Dec 2026.
+    "RA001121": ("CA-BN", "Canada Revenue Agency Business Number"),
     # Croatia — Court Registry (Sudski registar); ``registeredAs`` is the MBS.
     "RA000156": ("HR-MBS", "Court Registry — MBS (Croatia)"),
     # Czechia — Commercial Register (Ministerstvo spravedlnosti); the IČO.

@@ -151,6 +151,15 @@ OpenCheck's own source code is MIT-licensed (see [`LICENSE`](LICENSE)).
 - **Attribution:** "Répertoire des représentants d'intérêts, Haute Autorité pour la transparence de la vie publique (HATVP), Licence Ouverte / Open Licence 2.0."
 - **Entry point:** `siren` derived from GLEIF RA codes `RA000189`, `RA000192`, `RA001129` (the key INPI's deriver builds).
 
+## Grants and Contributions — Government of Canada proactive disclosure
+
+- **Data:** the grants and contributions federal departments and agencies disclose: for a recipient that is a federal corporation or a charity, by the Business Number the department entered, each agreement's department, program, title, type, published value, start and end dates, and the names the recipient was entered under. Rows about individuals and sole proprietorships (recipient type P) are not carried. Context only: no risk signal is drawn from it.
+- **Portal:** <https://open.canada.ca/data/en/dataset/432527ab-7aac-45b5-81d6-7597107a7013>
+- **Access:** the dataset's `grants.csv` (regenerated daily), built with the `corporations_canada` index into a SQLite index by `scripts/build_grants_canada_index.py` monthly on GitHub Actions (`refresh-grants-canada-index.yml`), shipped as the `grants-canada-index` release asset and downloaded by the backend at boot.
+- **License:** [Open Government Licence – Canada](https://open.canada.ca/en/open-government-licence-canada).
+- **Attribution:** "Contains information licensed under the Open Government Licence – Canada: Proactive Disclosure - Grants and Contributions (open.canada.ca)."
+- **Entry point:** `ca_corp_id` derived from GLEIF RA code `RA000072` (the key Corporations Canada's deriver builds; the index holds each federal corporation's Business Number), or `ca_bn` derived from `RA001121` (the CRA's List of Charities).
+
 ## Registro Único de Audiencias de Gestión de Intereses (Argentina)
 
 - **Data:** Argentina's register of meetings held at someone's request to influence a decision of a senior official of the national executive (Decreto 1172/2003): for a company represented at a meeting, its CUIT and the name it was entered under, and per meeting the day, the official's post and body and the stated reason. No person's name or document number is carried. Context only: no risk signal is drawn from it.

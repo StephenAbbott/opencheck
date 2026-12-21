@@ -3109,6 +3109,40 @@ def finding_audiencias_argentina(bundle: dict[str, Any]) -> str | None:
     return clauses_to_sentence(clauses, sep="; ")
 
 
+def finding_grants_canada(bundle: dict[str, Any]) -> str | None:
+    """What the federal Grants and Contributions disclosure says about the
+    recipient (the Grants & Contributions ticket, 21 Dec 2026): how many
+    agreements, the sum of their published values, over which years.
+
+    * The value is OpenCheck's sum of each agreement's latest published
+      value, said as such, never as money paid (the SEAO rule).
+    * When no name the departments entered agrees with the company's, the
+      sentence says so second, so the 140-character cap never drops it.
+    * Context only: nothing here is a risk word.
+    """
+    if not bundle or bundle.get("is_stub"):
+        return None
+    n = int(bundle.get("agreements") or 0)
+    if n < 1:
+        return None
+    value = int(bundle.get("value_cad") or 0)
+    first = str(bundle.get("first_start") or "")[:4]
+    last = str(bundle.get("last_start") or "")[:4]
+    span = f" {first}–{last}" if first and last and first != last else (f" {last}" if last else "")
+    lead = (
+        f"Federal grants and contributions{span}: "
+        f"{n:,} {'agreement' if n == 1 else 'agreements'}, published values totalling CAD {value:,}"
+    )
+    names = None
+    if bundle.get("names_agree") is False:
+        names = "entered under another name"
+    depts = int(bundle.get("department_count") or 0)
+    dept_clause = (
+        f"from {depts:,} federal {'department' if depts == 1 else 'departments'}" if depts else None
+    )
+    return clauses_to_sentence([lead, names, dept_clause])
+
+
 def finding_asic_companies(bundle: dict[str, Any]) -> str | None:
     """What ASIC's company register says: the status (dated where it ended),
     the kind of company, a banned-organisations entry and the latest former

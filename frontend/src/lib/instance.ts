@@ -24,7 +24,7 @@ export const REFERENCE_NAME = "OpenCheck";
 
 /** The homepage counts used before /instance answers. Keep it equal to the
  *  number of registered sources on opencheck.world. */
-export const FALLBACK_SOURCE_COUNT = 88;
+export const FALLBACK_SOURCE_COUNT = 89;
 
 export const DEFAULT_INSTANCE: InstanceSettings = {
   name: REFERENCE_NAME,

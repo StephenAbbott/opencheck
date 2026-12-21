@@ -527,3 +527,109 @@ def map_corporations_canada(bundle: dict[str, Any]) -> Iterable[dict[str, Any]]:
     yield from _cc_isc_statements(
         corp_id, company_stmt_id, bundle.get("control_statements") or [], source_url
     )
+
+
+# ----------------------------------------------------------------------
+# Federal Grants and Contributions (grants_canada)
+# ----------------------------------------------------------------------
+
+_GC_SOURCE = "grants_canada"
+
+#: Said on every statement: what the disclosure is, and that it is context.
+GRANTS_CANADA_NOTE = (
+    "Read from the Government of Canada's proactive disclosure of grants and "
+    "contributions (open.canada.ca), where federal departments publish the "
+    "agreements they made, by the Business Number the department entered. "
+    "Public funding describes money agreed with government; it is not "
+    "ownership or control, and not a finding against the recipient."
+)
+
+
+def _gc_cad(value: int) -> str:
+    """Published values summed in full — ``CAD 2,344,062``, never rounded."""
+    return f"CAD {value:,}"
+
+
+def grants_canada_note(bundle: dict[str, Any]) -> str:
+    """The recipient's agreements in one note: how many, the sum of their
+    published values, when, and with which departments."""
+    from ...findings import human_date
+
+    n = int(bundle.get("agreements") or 0)
+    text = (
+        f"{n:,} federal {'agreement' if n == 1 else 'agreements'} disclosed, with "
+        f"published values summing to {_gc_cad(int(bundle.get('value_cad') or 0))} "
+        "(OpenCheck's sum of the latest value of each agreement, not money paid)"
+    )
+    first = human_date(bundle.get("first_start"))
+    last = human_date(bundle.get("last_start"))
+    if first and last and first != last:
+        text += f", the agreements starting between {first} and {last}"
+    elif last:
+        text += f", starting {last}"
+    departments = [d for d in bundle.get("top_departments") or [] if d.get("department")]
+    if departments:
+        listed = "; ".join(f"{d['department']} ({d['agreements']:,})" for d in departments)
+        text += f". Most often with: {listed}"
+    text += "."
+    cut = bundle.get("cut")
+    if cut:
+        text += f" File of {human_date(cut) or cut}."
+    return text
+
+
+def grants_canada_names_note(bundle: dict[str, Any]) -> str | None:
+    """Said when no name the departments entered agrees with the company's:
+    the Business Number is the link, and the names are the departments'."""
+    names = [n for n in bundle.get("names") or [] if n]
+    if bundle.get("names_agree") is not False or not names:
+        return None
+    return (
+        "The departments entered this Business Number under names that differ "
+        f"from the company's: {'; '.join(names)}. It may be a former or "
+        "other-language name, or a department may have entered the wrong "
+        "number; the link is the Business Number as entered."
+    )
+
+
+@content_addressed
+def map_grants_canada(bundle: dict[str, Any]) -> Iterable[dict[str, Any]]:
+    """Map a GrantsCanadaAdapter bundle to BODS v0.4: one entity statement
+    for the recipient, with notes. A stub yields nothing.
+
+    The Business Number is the file's own column for the recipient, so it is
+    asserted (``CA-BN``). No jurisdiction: the file does not say where a
+    recipient was constituted. Nothing else is drawn: no person, no
+    relationship.
+    """
+    from ..annotations import annotate, commenting
+    from ..statements import record_date
+
+    if not bundle or bundle.get("is_stub"):
+        return
+    bn = str(bundle.get("bn") or "").strip()
+    if not re.fullmatch(r"\d{9}", bn):
+        return
+    name = str(bundle.get("legal_name") or "").strip() or str(bundle.get("name") or "").strip()
+    entity = make_entity_statement(
+        source_id=_GC_SOURCE,
+        local_id=bn,
+        name=name or f"Business Number {bn}",
+        identifiers=[{
+            "id": bn,
+            "scheme": "CA-BN",
+            "schemeName": "Canada Revenue Agency Business Number",
+        }],
+        source_url=bundle.get("link") or None,
+        # The latest agreement the departments published for this recipient.
+        statement_date=record_date(bundle.get("last_start")),
+    )
+    notes = [
+        commenting("/recordDetails", GRANTS_CANADA_NOTE),
+        commenting("/recordDetails", grants_canada_note(bundle)),
+    ]
+    names_note = grants_canada_names_note(bundle)
+    if names_note:
+        notes.append(commenting("/recordDetails", names_note))
+    annotate(entity, *notes)
+    yield entity

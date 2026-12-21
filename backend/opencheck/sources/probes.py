@@ -1035,6 +1035,26 @@ PROBES: dict[str, SourceProbe] = {
             "Context only; no people are named."
         ),
     ),
+    "grants_canada": _p(
+        tier="index",
+        subject="DUCKS UNLIMITED CANADA (corporation 407356, BN 118888957)",
+        args=("407356",),
+        kwargs={"legal_name": "DUCKS UNLIMITED CANADA"},
+        expect_fields=("bn", "agreements", "value_cad"),
+        # SKIP without an index (the hatvp_lobbying shape), never allow_empty.
+        requires_files=("grants_canada.sqlite",),
+        expect_liveness=frozenset({"snapshot"}),
+        # Rebuilt monthly from a file open.canada.ca regenerates daily.
+        snapshot_max_age_days=45,
+        anchor_lei="549300BPZYXJ0IQG6K48",
+        bods_mapper="map_grants_canada",
+        notes=(
+            "The Grants & Contributions wiring (21 Dec 2026): an index of the "
+            "federal proactive disclosure of grants and contributions, by "
+            "Business Number, for federal corporations and charities. Context "
+            "only; individuals' and sole proprietors' rows are left out."
+        ),
+    ),
     "audiencias_argentina": _p(
         tier="index",
         subject="YPF SOCIEDAD ANONIMA (CUIT 30-54668997-9)",
