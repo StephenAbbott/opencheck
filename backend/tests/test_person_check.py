@@ -6,6 +6,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from opencheck.app import app
+from opencheck.cross_check import corroborating_attributes
 from opencheck.routers.person_check import (
     STRONG_MATCH_THRESHOLD,
     _score_hit,
@@ -106,6 +107,22 @@ def test_birth_year_mismatch_blocks_strong_match() -> None:
     assert m.name_score == 1.0
     assert not m.birth_year_compatible
     assert not m.strong
+
+
+def test_companies_house_officer_birth_year_is_read() -> None:
+    """Companies House states ``date_of_birth: {year, month}``, not FtM's
+    ``birthDate``; it went unread, so any birth year passed."""
+    raw = {"title": "Jane Example", "date_of_birth": {"year": 1956, "month": 12}}
+    officer = _hit("companies_house", "Jane Example", raw=raw)
+
+    wrong = _score_hit(officer, "Jane Example", 1980)
+    assert wrong.name_score == 1.0
+    assert not wrong.birth_year_compatible
+    assert not wrong.strong
+
+    for year in (1956, 1957, None):
+        assert _score_hit(officer, "Jane Example", year).strong
+    assert corroborating_attributes({"birth_year": 1956}, raw) == ("birth_year",)
 
 
 def test_birth_year_match_corroborates() -> None:

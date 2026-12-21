@@ -638,9 +638,9 @@ export function CheckResult({
             aria-expanded={showWeak}
             className="text-[11px] text-oo-muted underline hover:no-underline"
           >
-            {showWeak ? "Hide" : "Show"} {weak.length} weaker name match
-            {weak.length === 1 ? "" : "es"} (below similarity threshold — likely
-            different people)
+            {showWeak ? "Hide" : "Show"} {weak.length} weaker match
+            {weak.length === 1 ? "" : "es"} (a less similar name or a different birth
+            year — likely different people)
           </button>
           {showWeak && (
             <ul className="mt-2 space-y-2 list-none p-0 m-0">
@@ -788,7 +788,7 @@ function MatchRow({ match }: { match: PersonMatch }) {
               : "bg-slate-100 text-slate-600"
           }`}
         >
-          {match.strong ? "potential match" : "below threshold"} · {pct}%
+          {match.strong ? "potential match" : "weaker match"} · {pct}%
           <span className="sr-only"> — name similarity</span>
           {!match.birth_year_compatible && " · birth year differs"}
         </span>

@@ -79,7 +79,8 @@ person + relationship statements joins for free.
   cross-source identifiers, possibly-same) hidden while BackgroundCheck is
   active; mode-card copy avoids the PSC acronym; per-person Hide/Show for
   completed results; "N of M checked…" progress on Check all; checked-at
-  timestamps; weak matches labelled "below threshold".
+  timestamps; weak matches labelled "weaker match", with "birth year
+  differs" where that is why.
 - Docs: `docs/status.md` Phase 82 row (+ regenerated changelog JSON),
   `okf/api/person-check.md` (+ index, viz) — `generate_okf.py --check` clean.
 

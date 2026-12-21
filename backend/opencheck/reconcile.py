@@ -180,15 +180,22 @@ def reconcile(hits: Iterable[SourceHit]) -> list[CrossSourceLink]:
     return links
 
 
-def _birth_years(hit: SourceHit) -> set[int]:
+def birth_years(raw: object) -> set[int]:
     """The birth years a person record states: FollowTheMoney ``birthDate``
-    values, or a Companies House officer's ``date_of_birth.year``."""
-    raw = hit.raw if isinstance(hit.raw, dict) else {}
+    values, or a Companies House officer's ``date_of_birth.year``.
+
+    The one reader for the name link here and for the birth-year filter and
+    corroboration in ``cross_check``: two readers once disagreed, and the
+    person check rated officers born in 1956 strong matches for 1980.
+    """
+    if not isinstance(raw, dict):
+        return set()
     props = raw.get("properties")
     values: list[object] = []
     for container in (raw, props if isinstance(props, dict) else {}):
-        value = container.get("birthDate")
-        values.extend(value if isinstance(value, list) else [value])
+        for key in ("birthDate", "birthDates"):
+            value = container.get(key)
+            values.extend(value if isinstance(value, list) else [value])
     dob = raw.get("date_of_birth")
     if isinstance(dob, dict):
         values.append(dob.get("year"))
@@ -206,7 +213,7 @@ def _split_on_birth_year(group: list[SourceHit]) -> list[list[SourceHit]]:
     buckets: list[list[tuple[SourceHit, set[int]]]] = []
     undated: list[SourceHit] = []
     for hit in group:
-        years = _birth_years(hit)
+        years = birth_years(hit.raw)
         if not years:
             undated.append(hit)
             continue
