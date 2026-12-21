@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 799** — A Czech s.r.o. share that ARES files as a fraction (13500/13500) is now stated as a percentage, so a 100% owner reads as 100%, and an owner who also sits on the statutory body is one person with two roles.
+**Latest: Phase 800** — Dates on screen now use one month style everywhere ("1 Sept 2025", "2 Dec 2025", "21 July 2026"), written by one shared list on the backend and the frontend.
 
 → [Full development history](docs/status.md)
 
