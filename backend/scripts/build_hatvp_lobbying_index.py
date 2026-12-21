@@ -37,6 +37,7 @@ import argparse
 import collections
 import email.utils
 import gzip
+import http.client
 import json
 import logging
 import os
@@ -44,6 +45,7 @@ import shutil
 import sqlite3
 import sys
 import time
+import urllib.error
 import urllib.request
 from pathlib import Path
 from typing import Any
@@ -100,10 +102,41 @@ class RefusedInput(RuntimeError):
     """The input is not the register; nothing is written."""
 
 
+class SourceUnavailableError(RuntimeError):
+    """The HATVP did not serve the file (a 5xx or a network failure, after
+    every retry). Nothing is written; ``main`` exits ``EXIT_UNAVAILABLE`` so
+    the workflow can keep the previous asset rather than go red at once."""
+
+
+#: ``sysexits.h`` EX_TEMPFAIL: the workflow reads it as "try again tomorrow".
+EXIT_UNAVAILABLE = 75
+#: Attempts, and the longest wait between two of them (seconds).
+ATTEMPTS = 4
+MAX_WAIT = 300
+
+
+def _wait(exc: Exception, attempt: int) -> int:
+    """Seconds before the next attempt: the server's ``Retry-After`` when it
+    sends one in seconds (the HATVP's maintenance page says 300), else a
+    growing step; never more than ``MAX_WAIT``."""
+    headers = getattr(exc, "headers", None)
+    retry_after = headers.get("Retry-After") if headers is not None else None
+    if retry_after and str(retry_after).strip().isdigit():
+        return min(int(retry_after), MAX_WAIT)
+    return min(30 * (attempt + 1), MAX_WAIT)
+
+
 def download() -> tuple[bytes, str | None]:
-    """The file and its ``Last-Modified`` day."""
+    """The file and its ``Last-Modified`` day.
+
+    The whole of hatvp.fr goes into maintenance now and then (20 Dec 2026:
+    "Le service est actuellement en maintenance", HTTP 503 with
+    ``Retry-After: 300`` from its load balancer, all day). A 5xx or a network
+    failure that outlasts the retries is ``SourceUnavailableError``; a 4xx is
+    raised as it is, since it means the address or the file changed.
+    """
     request = urllib.request.Request(DATA_URL, headers={"User-Agent": USER_AGENT})
-    for attempt in range(4):
+    for attempt in range(ATTEMPTS):
         try:
             with urllib.request.urlopen(request, timeout=300) as response:  # noqa: S310
                 ctype = response.headers.get("Content-Type", "")
@@ -118,11 +151,17 @@ def download() -> tuple[bytes, str | None]:
             return body, day
         except RefusedInput:
             raise
-        except Exception as exc:  # noqa: BLE001 — retried, then raised
-            if attempt == 3:
+        except urllib.error.HTTPError as exc:
+            if exc.code < 500:
                 raise
-            log.warning("download failed (%s); retrying", exc)
-            time.sleep(15 * (attempt + 1))
+            failure: Exception = exc
+        except (OSError, http.client.HTTPException) as exc:  # URLError, timeouts, a cut body
+            failure = exc
+        if attempt == ATTEMPTS - 1:
+            raise SourceUnavailableError(f"{failure} after {ATTEMPTS} attempts")
+        wait = _wait(failure, attempt)
+        log.warning("download failed (%s); retrying in %ss", failure, wait)
+        time.sleep(wait)
     raise AssertionError("unreachable")
 
 
@@ -279,6 +318,9 @@ def main(argv: list[str] | None = None) -> int:
     except RefusedInput as exc:
         log.error("refused: %s", exc)
         return 2
+    except SourceUnavailableError as exc:
+        log.error("the HATVP did not serve the file: %s", exc)
+        return EXIT_UNAVAILABLE
     log.info("wrote %s (cut %s)", args.out, cut)
     for key, value in stats.items():
         log.info("  %-24s %s", key, f"{value:,}")

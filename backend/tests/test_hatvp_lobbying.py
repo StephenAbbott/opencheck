@@ -244,6 +244,56 @@ def test_the_builder_refuses_a_file_that_is_not_the_register(tmp_path: Path):
         builder.build(_publications(), tmp_path / "x.sqlite", CUT)  # too few
 
 
+def _http_error(code: int, retry_after: str | None = None):
+    import email.message
+    import urllib.error
+
+    headers = email.message.Message()
+    if retry_after:
+        headers["Retry-After"] = retry_after
+    return urllib.error.HTTPError(builder.DATA_URL, code, "x", headers, None)
+
+
+def test_a_site_in_maintenance_is_unavailable_not_a_crash(monkeypatch, tmp_path: Path):
+    """hatvp.fr answered 503 with Retry-After: 300 all day on 20 Dec 2026.
+    The builder waits as asked (capped), then exits 75 and writes nothing."""
+    calls: list[int] = []
+    waits: list[float] = []
+
+    def refuse(request, timeout):
+        calls.append(1)
+        raise _http_error(503, "300")
+
+    monkeypatch.setattr(builder.urllib.request, "urlopen", refuse)
+    monkeypatch.setattr(builder.time, "sleep", waits.append)
+    out = tmp_path / "hatvp.sqlite"
+    assert builder.main(["--download", "--out", str(out)]) == builder.EXIT_UNAVAILABLE
+    assert len(calls) == builder.ATTEMPTS
+    assert waits == [300] * (builder.ATTEMPTS - 1)
+    assert not out.exists()
+
+
+def test_a_client_error_is_not_retried(monkeypatch):
+    """A 404 means the address changed: raised at once, never read as an outage."""
+    calls: list[int] = []
+
+    def gone(request, timeout):
+        calls.append(1)
+        raise _http_error(404)
+
+    monkeypatch.setattr(builder.urllib.request, "urlopen", gone)
+    monkeypatch.setattr(builder.time, "sleep", lambda s: None)
+    with pytest.raises(builder.urllib.error.HTTPError):
+        builder.download()
+    assert len(calls) == 1
+
+
+def test_the_wait_without_retry_after_grows_and_is_capped():
+    assert builder._wait(OSError("reset"), 0) == 30
+    assert builder._wait(_http_error(502, "9999"), 0) == builder.MAX_WAIT
+    assert builder._wait(OSError("reset"), 20) == builder.MAX_WAIT
+
+
 def test_two_registrations_of_one_siren_keep_the_one_on_the_register(tmp_path: Path):
     pubs = [
         _pub(REGISTRANT, "OLD NAME", dateCessation="01/01/2020", motifDesinscription="ABANDON"),
