@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 795** — The daily HATVP lobbying index refresh now waits out a maintenance page and keeps the published index for up to three days instead of failing at once.
+**Latest: Phase 796** — The Canada card keeps reading directors from the older ISED API and, when that call fails, shows the Federal Corporation API's list instead of none.
 
 → [Full development history](docs/status.md)
 
