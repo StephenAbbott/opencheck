@@ -2916,38 +2916,40 @@
         "url": "https://datacvr.virk.dk/",
         "access": "legitimate_interest",
         "access_since": "2025-09-01",
-        "next_change_expected": null,
-        "threshold_wording": null,
+        "next_change_expected": "2027-07-10",
+        "threshold_wording": "Currently more than 25% of ownership interests or voting rights, or control by other means. From 10 July 2027 (AMLR Art 52) 25% or more, held directly or indirectly; the bill notes the threshold is not an exhaustive definition and control by other means still makes a person a beneficial owner.",
         "fields_published": [],
         "reporting_basis": null,
         "covers": [],
         "verification": null,
-        "verification_note": null,
+        "verification_note": "Draft bill (consultation to 1 Feb 2027): risk-based registration control and later control by the responsible authority (Erhvervsstyrelsen; Finanstilsynet for savings banks, mutuals, pension funds and investment funds; Civilstyrelsen for non-commercial foundations) (§§ 30–31); power to demand information from entities and their legal and beneficial owners (§ 32); deadline to correct, then suspension of the registration certificate (§§ 33–34); domicile checks including on-site visits, with a court order where the premises are a private home (§§ 35–36); registered BO data checked against EU targeted financial sanctions and a flag shown to users with access (§ 26). Registration is pre-filled from CPR where possible. The bill says foreign trusts' information cannot be verified, since Danish company law does not recognise trusts.",
         "amld6_lia": "Yes",
         "amld6_details": "LIA route live via Erhvervsstyrelsen guidance. Access under CVR Act § 18 a; the legitimate-interest categories are listed in ejerregistreringsbekendtgørelsen § 48(1)(1–15), including the press, civil society organisations and academia, companies and people considering a transaction, third-country obliged entities and competent authorities, EU programme authorities, public procurement and third-party data providers ('Tredjepartsdataleverandører'). The applicant picks the category when asking for access. Login on CVR with MitID or an eID under the eIDAS Regulation; API access by application form on CVR.dk.",
         "boris": "Yes",
-        "amlr_alignment_watch": false,
-        "pending_changes": null,
+        "amlr_alignment_watch": true,
+        "pending_changes": "Draft Act on the registration of beneficial owners (lov om registrering af reelle ejere), Erhvervsstyrelsen case 2024-5021: consultation 21 Dec 2026 to 1 Feb 2027, 12:00; to be presented to the Folketing in the second half of March 2027 (MAR II). Implements parts of 6AMLD and supplements AMLR Chapter IV and Implementing Regulation (EU) 2026/2354 (BO formats). Moves the BO rules and the access rules (now CVR Act §§ 18 a–18 d) into one new Act; the register is 'Ejerregisteret', kept by Erhvervsstyrelsen and published through CVR, and connected to BORIS (§ 3). Access stays legitimate interest (§ 39): competent authorities and Hvidvasksekretariatet, obliged entities doing CDD, and people who can show a legitimate interest, with the categories of 6AMLD Art 12(2) to follow in a new executive order. Scope widens to all Danish legal entities, including listed companies and associations registered in CVR (associations not in CVR are exempt; associations newly covered must register by 1 Oct 2028). Exempt: bodies governed by public law (AMLR Art 65), estates of deceased persons, state administrative units, regions and municipalities. New data: place of birth, all nationalities, identity document; basic information including management, signing rule and ownership and control structure; nominee shareholders of listed companies. Non-EU legal entities must register on a business relationship with an obliged entity, buying real estate, buying vehicles worth at least €250,000 or boats or aircraft worth at least €7.5m for non-commercial purposes, or winning a public contract (AMLR Art 67). Sanctions flag (§ 26); discrepancy flag with a 30-working-day deadline, then suspension of the registration certificate (§ 29); domicile checks (§ 35). Commencement date set by the minister (§ 48(1)); AMLR applies from 10 July 2027. Bearer shares must be converted, immobilised or deposited by 10 July 2029 and are cancelled if not done by 10 July 2030.",
         "discrepancy_route": "https://www.virk.dk/myndigheder/stat/ERST/selvbetjening/Indberetning_om_uoverensstemmelse_af_ejerforhold/",
         "discrepancy_note": "Persons and businesses subject to customer due diligence under hvidvaskloven, and competent authorities (from 10 Jan 2020), must report a discrepancy between the registered beneficial owners and what CDD found, with documentation, via the virk.dk self-service. Guidance: https://erhvervsstyrelsen.dk/vejledning-uoverensstemmelse-i-reelle-ejere. Drafted by Claude 3 Nov 2026 from virk.dk, unverified.",
         "access_url": "https://erhvervsstyrelsen.dk/vejledning-adgang-til-oplysninger-om-reelle-ejere"
       },
       "company_register": {
-        "name": null,
+        "name": "Det Centrale Virksomhedsregister (CVR), Erhvervsstyrelsen",
         "url": null,
         "publishes": [],
         "public": null,
         "discrepancy_route": null
       },
       "trust_register": {
-        "name": null,
+        "name": "Ejerregisteret (Erhvervsstyrelsen, published through CVR): the same register as for legal entities",
         "url": null,
-        "held_by": null,
+        "held_by": "company_registry",
         "access": null,
         "access_since": null,
-        "covers": [],
+        "covers": [
+          "foreign_trusts_with_local_nexus"
+        ],
         "legal_basis": null,
-        "note": null
+        "note": "Foreign trusts and similar arrangements with a Danish trustee, or administered outside the EU and with a Danish link under AMLR Art 67 (business relationship, real estate, and under the draft bill also high-value vehicles, boats or aircraft and public contracts), register their beneficial owners in the same register as companies, run by Erhvervsstyrelsen in CVR, since 10 January 2020. The draft bill (consultation to 1 Feb 2027) adds the trust's purposes, its assets and the trust deed. Access follows the same legitimate-interest rules as for companies (draft § 39)."
       },
       "fatf": {
         "body": "FATF",
@@ -2955,7 +2957,7 @@
         "plenary": "2028-02-01"
       },
       "opencheck_source_note": "cvr_denmark",
-      "notes": null,
+      "notes": "Draft bill (consultation to 1 Feb 2027): access is trust-based. On CVR, a user logs in with MitID or an eIDAS eID, ticks a solemn declaration (tro- og loveerklæring) and names their category, and gets access at once; API access is by application form. Erhvervsstyrelsen may check requests at registration and, risk-based, afterwards, but not earlier than 12 months after access unless it has reason to think the legitimate interest has lapsed (§ 41). The 12-working-day limit applies only to API and manual requests. A 3-year access certificate and mutual recognition are to come in the executive order. Beneficial owners can ask for a list of the people with legitimate interest who saw their data (§ 40); press and civil society are shown by function and type only. Requests under the Access to Public Administration Files Act cannot be used to get BO data (§ 39(3)). BO data is unpublished 5 years after the person stops being active in the entity, with 5 more years on request for AML/CFT cases (§ 22(6)). Legitimate-interest users are to see current and historical BO information.",
       "last_verified": "2026-09-18",
       "sources": [
         {
@@ -2963,6 +2965,9 @@
         },
         {
           "url": "https://www.retsinformation.dk/eli/lta/2025/987#P1"
+        },
+        {
+          "url": "https://hoeringsportalen.dk/Hearing/Details/72003"
         }
       ],
       "notion_page_id": "3df7f3dc-2928-816f-9ca0-d6591161d4f4"
