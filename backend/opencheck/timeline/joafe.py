@@ -31,6 +31,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from ..ui_dates import MONTHS
 from .model import (
     ChangeEvent,
     ChangeType,
@@ -41,11 +42,6 @@ from .model import (
 )
 
 _SOURCE = "joafe"
-
-_MONTHS = (
-    "Jan", "Feb", "Mar", "Apr", "May", "Jun",
-    "Jul", "Aug", "Sept", "Oct", "Nov", "Dec",
-)
 
 #: The JOAFE's kinds of notice, in English with the French beside them.
 KIND_WORDS: dict[str, str] = {
@@ -61,7 +57,7 @@ CORRECTED = "corrected notice"
 
 def _day_words(day: str) -> str:
     year, month, dd = day.split("-")
-    return f"{int(dd)} {_MONTHS[int(month) - 1]} {year}"
+    return f"{int(dd)} {MONTHS[int(month) - 1]} {year}"
 
 
 def _seat_words(seat: dict[str, str] | None) -> str | None:

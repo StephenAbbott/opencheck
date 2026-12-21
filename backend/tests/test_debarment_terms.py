@@ -43,7 +43,7 @@ def test_the_sentence_names_authority_decision_dates_and_quotes_the_reason(recor
     terms = debarment.debarment_terms(record, today=TODAY)
     assert debarment.terms_summary(terms) == (
         "Barred by Ministry of Finance of the Republic of Moldova (decision 1/26) "
-        "from 2 October 2026 until 2 October 2029; reason given: "
+        "from 2 Oct 2026 until 2 Oct 2029; reason given: "
         '"prezentarea documentelor false în cadrul procedurilor de achiziții publice".'
     )
 
@@ -53,7 +53,7 @@ def test_an_ended_ban_is_worded_as_ended(record):
     assert term["ended"] is True
     assert debarment.term_sentence(term).startswith(
         "Was barred by Ministry of Finance of the Republic of Moldova (decision 1/26) "
-        "from 2 October 2026 until 2 October 2029; the ban has ended;"
+        "from 2 Oct 2026 until 2 Oct 2029; the ban has ended;"
     )
 
 

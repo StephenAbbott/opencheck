@@ -8,13 +8,12 @@
 // inside the CRO card, read as if the CRO withheld it.
 
 import type { BoAccessNotice } from "./api";
+import { readableDate } from "./readableDate";
 
 export const BO_ACCESS_HEADING = "Beneficial ownership register";
 
 export function formatAccessDate(iso: string): string {
-  const d = new Date(iso + "T00:00:00");
-  if (Number.isNaN(d.getTime())) return iso;
-  return d.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+  return readableDate(iso);
 }
 
 /** The register's acronym when its name ends with one, "(RBO)": the heading

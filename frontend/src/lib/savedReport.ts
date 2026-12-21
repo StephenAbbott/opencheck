@@ -58,7 +58,12 @@ export function savedReportLink(reportId: string, origin: string): string {
 // Dates — "16 Sept 2026, 15:18 UTC"
 // ---------------------------------------------------------------------------
 
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "June", "July", "Aug", "Sept", "Oct", "Nov", "Dec"];
+/** The one month style (the 21 Dec 2026 three-month-styles ticket): "Sept",
+ *  never "Sep" or "September"; "June" and "July" in full. Every date a reader
+ *  sees is written from this list (`readableDate`, `utcDate`), the backend's
+ *  `ui_dates.MONTHS` — `tests/test_one_date_style.py` pins the two and fails a
+ *  month table or a `month:` option to `toLocaleDateString` anywhere else. */
+export const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "June", "July", "Aug", "Sept", "Oct", "Nov", "Dec"];
 
 function parse(iso: string): Date | null {
   const d = new Date(iso);

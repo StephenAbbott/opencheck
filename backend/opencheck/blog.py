@@ -36,6 +36,7 @@ from markdown_it import MarkdownIt
 
 from .cache import data_root
 from .entity_pages import FONTS_STYLESHEET, _goatcounter_snippet
+from .ui_dates import ui_day, ui_month
 
 #: Bump when the rendered HTML changes materially (part of every ETag).
 TEMPLATE_VERSION = "6"
@@ -76,8 +77,8 @@ def topic_slug(topic: str) -> str:
 
 
 def long_date(day: date) -> str:
-    """``2 November 2026`` — the house date form."""
-    return f"{day.day} {day.strftime('%B %Y')}"
+    """``2 Nov 2026`` — the house date form (``ui_dates``)."""
+    return ui_day(day)
 
 
 @dataclass(frozen=True)
@@ -582,7 +583,7 @@ def render_index(posts: tuple[Post, ...], *, frontend: str) -> str:
         months.setdefault(post.day.strftime("%Y-%m"), []).append(post)
     sections = []
     for items in months.values():
-        heading = items[0].day.strftime("%B %Y")
+        heading = ui_month(items[0].day.year, items[0].day.month)
         count = f"{len(items)} post" + ("" if len(items) == 1 else "s")
         cards = "".join(
             f'<li class="card{" has-thumb" if p.image else ""}"><div class="text">'

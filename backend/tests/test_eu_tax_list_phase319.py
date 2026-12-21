@@ -96,7 +96,7 @@ def test_annex_i_as_of_9_october_2026() -> None:
     )
     for annex_ii in ("TR", "JO", "ME", "PA", "VN", "VG", "SZ", "BN", "GL", "MA"):
         assert annex_ii not in EU_TAX_NON_COOPERATIVE_CODES
-    assert "9 October 2026" in EU_TAX_LIST_INSTRUMENT and "Annex I" in EU_TAX_LIST_INSTRUMENT
+    assert "9 Oct 2026" in EU_TAX_LIST_INSTRUMENT and "Annex I" in EU_TAX_LIST_INSTRUMENT
 
 
 def test_the_tax_list_is_not_folded_into_the_aml_list() -> None:

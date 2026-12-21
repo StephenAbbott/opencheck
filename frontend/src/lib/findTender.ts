@@ -75,6 +75,6 @@ export function coverageNote(viaPpon: number): string {
   ];
   let note = parts.join(", ") + ".";
   note +=
-    " Values are the contract's and are not added up. Notices before the Procurement Act (24 February 2025) rarely named a supplier's number, so earlier awards are under-counted, and contracts won through a subsidiary sit under the subsidiary's number.";
+    " Values are the contract's and are not added up. Notices before the Procurement Act (24 Feb 2025) rarely named a supplier's number, so earlier awards are under-counted, and contracts won through a subsidiary sit under the subsidiary's number.";
   return note;
 }

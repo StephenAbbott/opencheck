@@ -73,6 +73,7 @@ from pathlib import Path
 from typing import Any, Iterable
 
 from .config import get_settings
+from .ui_dates import ui_day
 
 log = logging.getLogger(__name__)
 
@@ -329,8 +330,7 @@ def _millions(n: int) -> str:
 
 
 def _human_day(d: date) -> str:
-    months = ["Jan", "Feb", "Mar", "Apr", "May", "June", "July", "Aug", "Sept", "Oct", "Nov", "Dec"]
-    return f"{d.day} {months[d.month - 1]} {d.year}"
+    return ui_day(d)
 
 
 def percent_basis(shares: int, as_of: date, legal_name: str | None) -> str:

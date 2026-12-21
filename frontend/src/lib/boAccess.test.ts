@@ -47,6 +47,6 @@ describe("boAccessSentence", () => {
       effective_date: "2030-01-01",
     });
     expect(s).toContain("kept in the RBO. It is currently public");
-    expect(s).toContain("1 January 2030");
+    expect(s).toContain("1 Jan 2030");
   });
 });

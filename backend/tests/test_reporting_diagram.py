@@ -290,7 +290,7 @@ def test_long_companies_house_label_is_short_wrapped_and_dated_on_its_own_line()
     assert ["Controls", "from 2024"] in labels
     ended = next(lab for lab in labels if any("ended" in line for line in lab))
     assert ended[0] == "Controls"
-    assert "ended 4 October 2024" in ended[-1]
+    assert "ended 4 Oct 2024" in ended[-1]
     # The register's wording stays in the table.
     assert "significant-influence-or-control" not in d.svg
     assert all("significant-influence-or-control" in row[1] for row in d.rows)

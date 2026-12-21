@@ -83,11 +83,11 @@ INDEX_SCHEMA_VERSION = "2"
 DATASET_URL = "https://data.egov.bg/data/view/2df0c2af-e769-4397-be33-fcbe269806f3"
 
 #: Where the open data begins. Every sentence about absence names it.
-OPEN_DATA_SINCE = "1 January 2021"
+OPEN_DATA_SINCE = "1 Jan 2021"
 
 COVERAGE_NOT_IN_INDEX = (
     "This ЕИК has no entry in the Commercial Register's open data, which "
-    "holds the entries made since 1 January 2021 only: a company with no "
+    "holds the entries made since 1 Jan 2021 only: a company with no "
     "change entered since then is not in it. It may still be on the register."
 )
 

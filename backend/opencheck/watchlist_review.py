@@ -40,6 +40,8 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from typing import Any
 
+from .ui_dates import ui_day
+
 #: The clauses the review line is built from. ``{n}``, ``{total}`` and
 #: ``{names}`` are filled per watch; the frontend copies these.
 REVIEW_WORDS: dict[str, str] = {
@@ -83,7 +85,7 @@ def _days_between(earlier: datetime, later: datetime) -> int:
 
 def _day(value: Any) -> str:
     dt = _parse(value)
-    return f"{dt.day} {dt:%b %Y}" if dt else "undated"
+    return ui_day(dt) if dt else "undated"
 
 
 def _join(names: list[str]) -> str:

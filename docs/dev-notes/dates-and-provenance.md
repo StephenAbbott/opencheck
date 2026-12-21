@@ -319,3 +319,32 @@ OpenCheck's provenance to W3C PROV-O and fixed before any PROV work
 - **A new key means a new row in `data_dictionary.EXTENSIONS` and a statement
   in `sample_bundle()` that carries it**: the sample's holding company is
   built under a snapshot provenance for that reason.
+
+## One month style, written by one list (the three-month-styles ticket, 21 Dec 2026)
+
+The 21 Dec 2026 explorer found "since 1 Sep 2025" (knowability,
+`strftime('%b')`), "Dissolved on 2 December 2025" (verdict and findings, a
+table of full names) and "16 Sept 2026" (the shared helpers) on one page.
+There were about twenty formatters, in four styles ("Sep", "Sept",
+"Jun"/"Jul", full names), each written for one surface.
+
+- **The house form is `16 Sept 2026`**: Jan Feb Mar Apr May June July Aug
+  Sept Oct Nov Dec — "Sept", never "Sep" or "September"; June and July in
+  full. A month alone reads "Sept 2026". The list is `ui_dates.MONTHS`
+  (backend; `ui_date`, `ui_day`, `ui_month`, `ui_dates_in`) and `MONTHS` in
+  `frontend/src/lib/savedReport.ts` (`utcDate`, `readableDate`,
+  `readableDatesIn`). `scripts/release.py` keeps a copy, because the release
+  job runs it on a bare `python3`.
+- **`findings.human_date` and the others now write that form** rather than
+  full month names. Machine fields (BODS dates, `last_verified`, ISO in
+  exports and JSON-LD) are unchanged.
+- **`tests/test_one_date_style.py` is the guard, whole-class**: the three
+  lists must be equal; a quoted month name, `%b` / `%B` in a `strftime` or an
+  f-string format anywhere in `opencheck/` but `ui_dates.py` fails, and so
+  does a month table or a `month:` option to `toLocaleDateString` anywhere in
+  `frontend/src` but `savedReport.ts` (tests excepted; `strptime`, which
+  reads a register's date, is allowed). Every formatter that is left is run
+  over all twelve months; every jurisdiction's knowability sentence and
+  entity page (`test_raw_codes_on_screen.py`) is scanned for an off-style
+  day. A new date on screen should call one of these helpers, never
+  `toLocaleDateString` with a month.

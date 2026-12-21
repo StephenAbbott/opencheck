@@ -524,7 +524,7 @@ def test_the_finding_counts_directors_only_when_they_were_read(index) -> None:
     assert "director" not in finding_corporations_canada(unread)
     read = _index_bundle("8660115", directors=[], directors_read=True)
     sentence = finding_corporations_canada(read)
-    assert sentence.startswith("Active since 10 October 2013")
+    assert sentence.startswith("Active since 10 Oct 2013")
     assert "0 directors on file" in sentence and "last annual return 2026" in sentence
     assert len(sentence) <= MAX_FINDING_CHARS
 

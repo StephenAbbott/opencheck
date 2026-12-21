@@ -42,6 +42,7 @@ from typing import Any
 
 from .bods import ch_filings as _ch_filings
 from .bods import identity_verification as _idv
+from .ui_dates import ui_day
 
 #: The day identity verification became mandatory for new filings.
 REGIME_START = date(2025, 11, 18)
@@ -53,12 +54,6 @@ MIN_DAYS_EARLY = 2
 ROLE_OFFICER = "officer"
 ROLE_PSC = "psc"
 
-_MONTHS = (
-    "January", "February", "March", "April", "May", "June", "July",
-    "August", "September", "October", "November", "December",
-)
-
-
 def _date(value: Any) -> date | None:
     if not isinstance(value, str):
         return None
@@ -69,7 +64,7 @@ def _date(value: Any) -> date | None:
 
 
 def _human(d: date) -> str:
-    return f"{d.day} {_MONTHS[d.month - 1]} {d.year}"
+    return ui_day(d)
 
 
 def _a_year_after(d: date) -> date:

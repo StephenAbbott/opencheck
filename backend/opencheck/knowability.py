@@ -58,6 +58,7 @@ from typing import Any, Literal
 from pydantic import BaseModel, Field, field_validator
 
 from .findings import clauses_to_sentence
+from .ui_dates import ui_day
 
 _DATA_PATH = Path(__file__).parent / "data" / "jurisdictions.json"
 
@@ -416,7 +417,7 @@ def opencheck_reads(code: str) -> list[SourceRead]:
 def _fmt_date(d: date | None) -> str | None:
     if d is None:
         return None
-    return f"{d.day} {d.strftime('%b')} {d.year}"
+    return ui_day(d)
 
 
 # Countries whose English name takes "the" in running text ("companies in

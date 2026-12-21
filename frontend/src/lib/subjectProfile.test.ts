@@ -198,7 +198,7 @@ describe("profileRows", () => {
       NAMES,
     );
     // The identity band keeps the bare date; the age goes to its own block.
-    expect(rows.find((r) => r.label === "Incorporated")?.value).toBe("21 Jul 2026");
+    expect(rows.find((r) => r.label === "Incorporated")?.value).toBe("21 July 2026");
     expect(rows.some((r) => r.label === "Company age")).toBe(false);
     const age = ageAndSectorRows(
       shell({
@@ -208,7 +208,7 @@ describe("profileRows", () => {
       NAMES,
     );
     expect(age[0].label).toBe("Company age");
-    expect(age[0].value).toBe("Incorporated 21 Jul 2026, 4 months before this check (18 Dec 2026)");
+    expect(age[0].value).toBe("Incorporated 21 July 2026, 4 months before this check (18 Dec 2026)");
     expect(age[0].value).not.toMatch(/risk|new company|suspic/i);
   });
 
@@ -408,7 +408,7 @@ describe("a declared status (Phase 291)", () => {
 
 // Phase 307: the successor GLEIF names on the LEI record. Diamond Bank PLC
 // (029200738G7T8AI6H992) merged into Access Bank PLC (029200328C3N9YI2D660)
-// on 17 April 2020 — the shape GLEIF publishes, as read on 8 Oct 2026.
+// on 17 Apr 2020 — the shape GLEIF publishes, as read on 8 Oct 2026.
 const ACCESS = "029200328C3N9YI2D660";
 const successor = (overrides: Partial<LeiSuccessor> = {}): LeiSuccessor => ({
   relation: "successor",
@@ -420,7 +420,7 @@ const successor = (overrides: Partial<LeiSuccessor> = {}): LeiSuccessor => ({
   hops: 1,
   source_id: "gleif",
   sentence:
-    "GLEIF names ACCESS BANK PLC (029200328C3N9YI2D660) as this entity's successor, on a merger or acquisition completed on 17 April 2020. Its LEI is issued.",
+    "GLEIF names ACCESS BANK PLC (029200328C3N9YI2D660) as this entity's successor, on a merger or acquisition completed on 17 Apr 2020. Its LEI is issued.",
   ...overrides,
 });
 

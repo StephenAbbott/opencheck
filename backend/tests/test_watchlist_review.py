@@ -85,7 +85,7 @@ def test_older_copies_and_a_source_not_reached_are_named_and_due_asks_for_a_rech
     assert r["sources_not_reached"] == ["kvk"]
     assert r["sentence"] == (
         "Last fully re-run 112 days ago; 2 of 3 sources answered from an older copy "
-        "(UK Companies House 3 Jun 2026 and ariregister 20 Jun 2026); KvK not reached. Re-check by hand to refresh."
+        "(UK Companies House 3 June 2026 and ariregister 20 June 2026); KvK not reached. Re-check by hand to refresh."
     )
 
 

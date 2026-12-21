@@ -460,14 +460,14 @@ def test_finding_dbs() -> None:
 
 def test_finding_renamed_company() -> None:
     assert finding_acra_singapore(_bundle("kibu_entity", "kibu_detail")) == (
-        "Live private company limited by shares, incorporated 18 August 2015, "
+        "Live private company limited by shares, incorporated 18 Aug 2015, "
         "formerly FRINSA SINGAPORE."
     )
 
 
 def test_finding_vcc_says_uen_issued_not_incorporated() -> None:
     assert finding_acra_singapore(_bundle("vcc_other_agencies", dataset="other_agencies")) == (
-        "Live variable capital company, UEN issued 23 November 2023."
+        "Live variable capital company, UEN issued 23 Nov 2023."
     )
 
 

@@ -50,6 +50,7 @@ from pathlib import Path
 from typing import Any
 
 from .cache import data_root
+from .ui_dates import ui_day
 
 # --- Errors -------------------------------------------------------------
 
@@ -100,7 +101,7 @@ ERROR_TYPE_PENDING = "pending"
 
 
 def _long_date(when: datetime) -> str:
-    return f"{when.day} {when.strftime('%B %Y')}"
+    return ui_day(when)
 
 
 def _ids(text: str | None) -> list[str]:

@@ -603,13 +603,13 @@ def test_a_vacant_seat_holds_nothing() -> None:
 @pytest.mark.parametrize(
     ("fixture", "expected"),
     [
-        ("tsmc", "Active company limited by shares, set up 21 February 1987, 10 directors, "
+        ("tsmc", "Active company limited by shares, set up 21 Feb 1987, 10 directors, "
                  "directors and supervisors hold 6.5% between them."),
-        ("yujung_limited", "Active limited company, set up 30 September 1999, 1 director, "
+        ("yujung_limited", "Active limited company, set up 30 Sept 1999, 1 director, "
                            "directors and supervisors hold 100% between them."),
-        ("skyworth_over_100", "Active company limited by shares, set up 4 October 2016, "
-                              "2 directors, directors' and supervisors' holdings filed."),
-        ("hon_hai", "Active company limited by shares, set up 20 February 1974, 7 directors, "
+        ("skyworth_over_100", "Active company limited by shares, set up 4 Oct 2016, "
+                              "2 directors, directors' and supervisors' holdings filed, 1 legal person on the board."),
+        ("hon_hai", "Active company limited by shares, set up 20 Feb 1974, 7 directors, "
                     "2 seats vacant, directors and supervisors hold 0.02% between them."),
     ],
 )

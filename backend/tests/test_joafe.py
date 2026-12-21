@@ -125,7 +125,7 @@ def test_a_cancellation_removes_the_notice_and_says_so() -> None:
     assert [e.value_new for e in created] == ["Declared"]  # the dissolution is withdrawn
     withdrawn = [e for e in events if "withdrawn" in e.raw_change_type]
     assert len(withdrawn) == 1
-    assert withdrawn[0].raw_change_type == "Notice of 23 Jun 2026 withdrawn (annulation)"
+    assert withdrawn[0].raw_change_type == "Notice of 23 June 2026 withdrawn (annulation)"
     assert withdrawn[0].tier is Tier.ADMIN_NOISE
     assert withdrawn[0].event_date == "2026-10-06"
     assert withdrawn[0].date_confidence is DateConfidence.HIGH

@@ -687,7 +687,7 @@ def sample_bundle() -> list[dict[str, Any]]:
     refresh_statement_id(holdco)
     event = commenting(
         "/recordDetails",
-        "GLEIF records a completed merger, effective 25 October 2024.",
+        "GLEIF records a completed merger, effective 25 Oct 2024.",
     )
     event[EVENT_PROPERTY] = {
         "type": "MERGERS_AND_ACQUISITIONS",

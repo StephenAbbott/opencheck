@@ -284,8 +284,8 @@ def test_a_lead_clause_longer_than_the_cap_is_kept_whole() -> None:
     "value,expected",
     [
         ("2026-06-03", "3 June 2026"),
-        ("1909-04-14", "14 April 1909"),
-        ("1952-10-07T00:00:00Z", "7 October 1952"),
+        ("1909-04-14", "14 Apr 1909"),
+        ("1952-10-07T00:00:00Z", "7 Oct 1952"),
     ],
 )
 def test_dates_read_as_house_style(value: str, expected: str) -> None:
@@ -740,7 +740,7 @@ def test_opencorporates_finding_drops_the_clause_when_none_are_serving() -> None
 
 def test_opencorporates_finding_leads_with_whether_it_is_still_trading() -> None:
     assert finding_opencorporates(_oc_bundle()) == (
-        "Active, incorporated 1 January 2000, 2 officers on file, registered "
+        "Active, incorporated 1 Jan 2000, 2 officers on file, registered "
         "as a Public Limited Company."
     )
 
@@ -754,11 +754,11 @@ def test_opencorporates_never_dates_a_status_by_the_incorporation() -> None:
     bundle["company"]["incorporation_date"] = "2021-11-18"
     sentence = finding_opencorporates(bundle) or ""
     assert "since" not in sentence
-    assert sentence.startswith("Reminder letter sent, incorporated 18 November 2021")
+    assert sentence.startswith("Reminder letter sent, incorporated 18 Nov 2021")
 
 
 def test_opencorporates_finding_falls_back_to_the_incorporation_date() -> None:
-    assert finding_opencorporates(oc_minimal_bundle()) == "Incorporated 1 January 2000."
+    assert finding_opencorporates(oc_minimal_bundle()) == "Incorporated 1 Jan 2000."
 
 
 def test_opencorporates_finding_is_none_when_the_company_block_is_empty() -> None:
@@ -785,7 +785,7 @@ def test_openaleph_finding_is_none_for_a_record_with_no_collection() -> None:
 def test_ted_finding_counts_notices_and_dates_the_most_recent() -> None:
     assert finding_ted_eu(ted_won_bundle(["380129866"])) == (
         "Named in 5 EU procurement notices, 3 confirmed as contracts won, "
-        "most recently 4 February 2025."
+        "most recently 4 Feb 2025."
     )
 
 

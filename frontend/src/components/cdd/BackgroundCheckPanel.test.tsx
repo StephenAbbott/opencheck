@@ -87,7 +87,7 @@ describe("BackgroundCheck identity verification", () => {
   it("says an overdue statement on that person's card only", async () => {
     render(<BackgroundCheckPanel lei="213800EXAMPLE0000000" legalName="EXAMPLE PLC" />);
     const sentence = await screen.findByText(
-      "Companies House shows no identity verification statement for one role; it was due on 14 January 2026."
+      "Companies House shows no identity verification statement for one role; it was due on 14 Jan 2026."
     );
     expect(sentence.closest("div")!.textContent).toContain("LATE, Lee");
     expect(screen.getAllByText(/no identity verification statement/)).toHaveLength(1);

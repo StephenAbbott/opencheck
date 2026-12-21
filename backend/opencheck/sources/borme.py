@@ -94,7 +94,7 @@ ATTRIBUTION = (
 
 COVERAGE_NOT_IN_INDEX = (
     "No company of this name is in OpenCheck's index of BORME acts published "
-    "since 1 January 2020. A company with no act inscribed since then is not "
+    "since 1 Jan 2020. A company with no act inscribed since then is not "
     "in the index, and GLEIF may hold a name the register no longer uses."
 )
 COVERAGE_AMBIGUOUS = (
@@ -109,9 +109,9 @@ COVERAGE_NO_NAME = (
 #: The sentence that says what an officer list from BORME is (decision B).
 OFFICERS_NOTE = (
     "Officers are OpenCheck's reading of the BORME acts published since "
-    "1 January 2020: each was appointed or re-elected in an act, and no "
+    "1 Jan 2020: each was appointed or re-elected in an act, and no "
     "removal of them has been published since. An appointment made before "
-    "1 January 2020 and not re-elected since is not shown; whether such "
+    "1 Jan 2020 and not re-elected since is not shown; whether such "
     "officers exist is unknown."
 )
 

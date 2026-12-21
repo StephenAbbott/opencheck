@@ -104,7 +104,7 @@ def test_charge_refuses_past_the_budget_and_counts_nothing_then(setting) -> None
     assert spent.value.resets_at == datetime(2026, 12, 12, tzinfo=timezone.utc)
     # The card's sentence: a number and a date, in words.
     assert "2 calls a day" in str(spent.value)
-    assert "12 December 2026" in str(spent.value)
+    assert "12 Dec 2026" in str(spent.value)
     [row] = [r for r in paid.usage(now=NOON) if r["id"] == SOURCE]
     assert (row["limit"], row["used"], row["period"]) == (2, 2, "day")
     # A new day, a new allowance.

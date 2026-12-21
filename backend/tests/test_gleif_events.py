@@ -2,7 +2,7 @@
 
 Record shapes are the live API's as read on 8 Oct 2026: Lambson Limited
 (ACTIVE, liquidation in progress), Westlake Pharmacy Services Ltd (INACTIVE,
-dissolved ``2024-10-24T22:00:00Z``, which Companies House dates 25 October 2024),
+dissolved ``2024-10-24T22:00:00Z``, which Companies House dates 25 Oct 2024),
 East Capital Holding AB (ACTIVE, absorption completed).
 """
 
@@ -168,8 +168,8 @@ def test_in_progress_liquidation_is_annotated_never_dated():
     assert ann["motivation"] == "commenting"
     assert ann["statementPointerTarget"] == "/recordDetails"
     assert ann["description"] == (
-        "GLEIF records a legal entity event: liquidation, in progress, effective 6 October 2026 "
-        "(GLEIF timestamp 2026-10-06T00:00:00Z; recorded 6 October 2026)."
+        "GLEIF records a legal entity event: liquidation, in progress, effective 6 Oct 2026 "
+        "(GLEIF timestamp 2026-10-06T00:00:00Z; recorded 6 Oct 2026)."
     )
     assert ann[ge.EVENT_PROPERTY] == {
         "type": "LIQUIDATION",
@@ -190,7 +190,7 @@ def test_completed_dissolution_dates_an_inactive_entity_on_the_local_day():
     [ann] = _event_annotations(subj)  # the address change is not material
     assert ann["statementPointerTarget"] == "/recordDetails/dissolutionDate"
     assert resolve_pointer(subj, ann["statementPointerTarget"]) == "2024-10-25"
-    assert "effective 25 October 2024 (GLEIF timestamp 2024-10-24T22:00:00Z" in ann["description"]
+    assert "effective 25 Oct 2024 (GLEIF timestamp 2024-10-24T22:00:00Z" in ann["description"]
 
 
 def test_expiration_date_given_by_gleif_wins_over_an_event():
@@ -211,7 +211,7 @@ def test_expiration_date_given_by_gleif_wins_over_an_event():
     "type_", ["ABSORPTION", "MERGERS_AND_ACQUISITIONS", "DISSOLUTION"]
 )
 def test_completed_terminal_event_on_an_active_entity_sets_no_date(type_):
-    # East Capital Holding AB: ACTIVE, ISSUED, absorption completed 23 Jun 2026.
+    # East Capital Holding AB: ACTIVE, ISSUED, absorption completed 23 June 2026.
     b = _bundle(
         "2138001LFTPUWJ6XDE72",
         "East Capital Holding Aktiebolag",
@@ -263,7 +263,7 @@ def test_inactive_with_only_in_progress_or_withdrawn_events_is_undated():
     descs = [a["description"] for a in _event_annotations(subj)]
     assert descs[0].startswith(
         "GLEIF records a legal entity event: dissolution, withdrawn or cancelled, "
-        "effective 1 January 2024"
+        "effective 1 Jan 2024"
     )
 
 
@@ -278,7 +278,7 @@ def test_event_without_effective_date_is_annotated_not_dated():
     assert "dissolutionDate" not in subj["recordDetails"]
     [ann] = _event_annotations(subj)
     assert ann["description"] == (
-        "GLEIF records a legal entity event: dissolution, completed (recorded 1 February 2024)."
+        "GLEIF records a legal entity event: dissolution, completed (recorded 1 Feb 2024)."
     )
 
 

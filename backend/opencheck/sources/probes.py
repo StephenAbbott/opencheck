@@ -451,7 +451,7 @@ PROBES: dict[str, SourceProbe] = {
             "fetch() waits up to 45 s for the 58 MB download and build (about "
             "15 s and 5 s measured). The download goes through APR's missing "
             "intermediate certificate, pinned in the adapter — a TLS failure "
-            "here after 13 November 2026 means APR's renewed certificate chains "
+            "here after 13 Nov 2026 means APR's renewed certificate chains "
             "through a different intermediate, not that the register moved. "
             "APR cuts on the last day of the month and publishes a couple of "
             "weeks later, so a cut is routinely 45 days old; 70 means a missed "
@@ -711,7 +711,7 @@ PROBES: dict[str, SourceProbe] = {
         bods_mapper="map_bg_tr",
         notes=(
             "An index of the Registry Agency's daily open-data files since "
-            "1 January 2021, built on a Bulgarian connection because "
+            "1 Jan 2021, built on a Bulgarian connection because "
             "data.egov.bg refuses every address outside Bulgaria. A "
             "refresh-due amber means refresh_bg_tr_index.sh has not been run."
         ),
@@ -894,7 +894,7 @@ PROBES: dict[str, SourceProbe] = {
         bods_mapper="map_borme",
         notes=(
             "The BORME ticket (30 Nov 2026): an index of BORME Section A acts "
-            "since 1 January 2020 from the BOE open-data API, joined to GLEIF "
+            "since 1 Jan 2020 from the BOE open-data API, joined to GLEIF "
             "by name (BORME prints no number GLEIF files). Officers are "
             "OpenCheck's reading of the acts; the sole shareholder of a "
             "single-member company is declared in them."

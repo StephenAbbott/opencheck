@@ -22,6 +22,7 @@
 
 import type { KnowabilityStatement } from "./api";
 import type { ChipTone } from "../components/ui/Chip";
+import { readableDate } from "./readableDate";
 
 export interface KnowabilityRow {
   label: string;
@@ -63,17 +64,12 @@ const ACCESS_LABEL: Record<string, string> = {
   in_progress: "Register being set up",
 };
 
-/** ISO date → "18 Sep 2026", UTC so the day never shifts with the viewer's zone. */
+/** ISO date → "18 Sept 2026", UTC so the day never shifts with the viewer's zone. */
 export function formatKnowabilityDate(iso: string | null | undefined): string | null {
   if (!iso) return null;
   const d = new Date(`${iso.slice(0, 10)}T00:00:00Z`);
   if (Number.isNaN(d.getTime())) return null;
-  return d.toLocaleDateString("en-GB", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    timeZone: "UTC",
-  });
+  return readableDate(iso.slice(0, 10));
 }
 
 function humanise(code: string): string {

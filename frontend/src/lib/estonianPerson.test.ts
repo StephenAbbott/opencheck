@@ -67,7 +67,7 @@ describe("the register's person key", () => {
 describe("the list", () => {
   it("says role, since and share in the register's terms", () => {
     expect(positionLine(item({ appointed_on: "2010-03-10", share_percent: "60.00" })))
-      .toBe("Shareholder (osanik) · since 10 March 2010 · 60.00%");
+      .toBe("Shareholder (osanik) · since 10 Mar 2010 · 60.00%");
     expect(positionLine(item({ share_size: "2500.00", share_currency: "EUR" })))
       .toBe("Shareholder (osanik) · 2500.00 EUR");
     expect(positionLine(item({ role: null }))).toBe("Listed");
@@ -84,9 +84,9 @@ describe("the list", () => {
 
   it("states absence and a missing index in the same voice as presence", () => {
     expect(companiesSummary(response({}))).toBe(
-      "Named on the current lists of 2 companies in the e-Business Register as of 16 October 2026, this one included.",
+      "Named on the current lists of 2 companies in the e-Business Register as of 16 Oct 2026, this one included.",
     );
-    expect(companiesSummary(response({ company_count: 0 }))).toMatch(/on no company as of 16 October 2026/);
+    expect(companiesSummary(response({ company_count: 0 }))).toMatch(/on no company as of 16 Oct 2026/);
     expect(companiesSummary(response({ is_stub: true }))).toMatch(/index is not loaded/);
     expect(companiesSummary(response({ truncated: true, total_results: 600, appointments: [item({})] })))
       .toMatch(/The first 1 of 600 entries are shown\./);

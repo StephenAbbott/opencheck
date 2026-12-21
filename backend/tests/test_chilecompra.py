@@ -354,7 +354,7 @@ async def test_fetch_reads_a_supplier(built) -> None:
     assert bundle["is_stub"] is False and bundle["not_found"] is False
     assert bundle["rut"] == "76481921-7"
     assert bundle["rut_display"] == "76.481.921-7"
-    assert bundle["window"] == "Aug 2026 – Sep 2026"
+    assert bundle["window"] == "Aug 2026 – Sept 2026"
     assert bundle["supplier"]["name"] == "SIEMENS HEALTHCARE EQUIPOS MEDICOS SPA"
     # Buyers ranked by order value.
     assert [b["code"] for b in bundle["buyers"]] == ["7203", "7324"]
@@ -462,7 +462,7 @@ async def test_mapper_yields_nothing_for_a_non_supplier(built) -> None:
 async def test_finding(built) -> None:
     bundle = await REGISTRY["chilecompra"].fetch(SIEMENS)
     assert finding_chilecompra(bundle) == (
-        "Chilean public procurement, Aug 2026 – Sep 2026: 3 purchase orders "
+        "Chilean public procurement, Aug 2026 – Sept 2026: 3 purchase orders "
         "worth CLP 3,982,749,478, 2 of 3 tenders bid won, from 2 public bodies."
     )
 
@@ -470,7 +470,7 @@ async def test_finding(built) -> None:
 async def test_finding_orders_only(built) -> None:
     bundle = await REGISTRY["chilecompra"].fetch(AGUAS)
     assert finding_chilecompra(bundle) == (
-        "Chilean public procurement, Aug 2026 – Sep 2026: 1 purchase order "
+        "Chilean public procurement, Aug 2026 – Sept 2026: 1 purchase order "
         "worth CLP 38,999,156, from 1 public body."
     )
 
@@ -483,7 +483,7 @@ async def test_result_hit_is_shaped_like_ted(built) -> None:
     # No identifier asserted on the hit (the TED rule) — the records carry it.
     assert hit.identifiers == {}
     assert hit.summary == (
-        "3 purchase orders · 2 of 3 tenders won · Aug 2026 – Sep 2026 · CL-RUT 76.481.921-7"
+        "3 purchase orders · 2 of 3 tenders won · Aug 2026 – Sept 2026 · CL-RUT 76.481.921-7"
     )
     assert len(hit.raw["records"]) == 6
 

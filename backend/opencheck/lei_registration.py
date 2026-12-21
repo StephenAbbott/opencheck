@@ -39,6 +39,8 @@ from __future__ import annotations
 import re
 from typing import Any
 
+from .ui_dates import MONTHS
+
 #: GLEIF LEI-CDF ``RegistrationStatus`` → the word a reader sees. The labels
 #: say what GLEIF's own code list says each status means, and no more.
 LABELS: dict[str, str] = {
@@ -127,10 +129,9 @@ def format_date(iso: str | None) -> str:
     """"19 Oct 2017", "16 Sept 2026" — the house date form (``lib/subjectProfile.ts``)."""
     if not iso or len(iso) < 10:
         return iso or ""
-    months = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sept", "Oct", "Nov", "Dec")
     try:
         y, m, d = int(iso[:4]), int(iso[5:7]), int(iso[8:10])
-        return f"{d} {months[m - 1]} {y}"
+        return f"{d} {MONTHS[m - 1]} {y}"
     except (ValueError, IndexError):
         return iso
 

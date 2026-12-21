@@ -324,10 +324,10 @@ async def test_a_foreign_registration_asserts_no_jurisdiction(index):
 async def test_the_finding(index):
     assert finding_sii_chile(await _fetch(LTDA)) == (
         "Partners recorded by the SII: 1 corporate partner, natural persons, not named; "
-        "constituted 10 March 2016 (RES)."
+        "constituted 10 Mar 2016 (RES)."
     )  # the legal form falls off the 140-character cap
     assert finding_sii_chile(await _fetch(SQM)).startswith(
         "Recorded by the SII as its own partner, not broken down"
     )
-    assert "término de giro filed 31 December 2020" in finding_sii_chile(await _fetch(TERMINATED))
+    assert "término de giro filed 31 Dec 2020" in finding_sii_chile(await _fetch(TERMINATED))
     assert "shareholder" not in (finding_sii_chile(await _fetch(SOCIEDAD)) or "")

@@ -70,10 +70,10 @@ describe("relationshipLifecycle", () => {
 });
 
 describe("the words", () => {
-  it("spells the month out and parses the date by hand", () => {
+  it("writes the month in the house form and parses the date by hand", () => {
     // new Date("2024-11-30") is midnight UTC — the 29th west of Greenwich.
-    expect(endedPhrase("2024-11-30")).toBe("ended 30 November 2024");
-    expect(endedPhrase("2018-01-05")).toBe("ended 5 January 2018");
+    expect(endedPhrase("2024-11-30")).toBe("ended 30 Nov 2024");
+    expect(endedPhrase("2018-01-05")).toBe("ended 5 Jan 2018");
   });
 
   it("says only 'ended' when no date was published or it is unreadable", () => {
@@ -82,8 +82,8 @@ describe("the words", () => {
   });
 
   it("gives the tree cell the label's first line and the phrase, once", () => {
-    expect(interestCellText("Owns 75–100%\nended 30 November 2024", true, "2024-11-30")).toBe(
-      "Owns 75–100% · ended 30 November 2024"
+    expect(interestCellText("Owns 75–100%\nended 30 Nov 2024", true, "2024-11-30")).toBe(
+      "Owns 75–100% · ended 30 Nov 2024"
     );
     expect(interestCellText("ended", true)).toBe("ended");
     expect(interestCellText(undefined, true)).toBe("ended");

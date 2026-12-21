@@ -138,8 +138,8 @@ describe("identityVerificationSentence", () => {
 
 describe("humanDate", () => {
   it("formats a bare date without a timezone shift", () => {
-    expect(humanDate("2026-01-01")).toBe("1 January 2026");
-    expect(humanDate("2025-12-31")).toBe("31 December 2025");
+    expect(humanDate("2026-01-01")).toBe("1 Jan 2026");
+    expect(humanDate("2025-12-31")).toBe("31 Dec 2025");
   });
 });
 
@@ -191,11 +191,11 @@ describe("an overdue verification statement", () => {
   it("says what the register shows, and never 'unverified'", () => {
     const one = identityVerificationOverdueSentence({ overdueRoles: 1, earliestDueOn: "2026-01-14" });
     expect(one).toBe(
-      "Companies House shows no identity verification statement for one role; it was due on 14 January 2026."
+      "Companies House shows no identity verification statement for one role; it was due on 14 Jan 2026."
     );
     const two = identityVerificationOverdueSentence({ overdueRoles: 2, earliestDueOn: "2026-01-14" });
     expect(two).toBe(
-      "Companies House shows no identity verification statement for 2 roles; the earliest was due on 14 January 2026."
+      "Companies House shows no identity verification statement for 2 roles; the earliest was due on 14 Jan 2026."
     );
     for (const s of [one, two]) expect(s).not.toMatch(/unverified|not verified/i);
   });

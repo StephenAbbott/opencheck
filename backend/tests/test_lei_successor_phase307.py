@@ -151,7 +151,7 @@ def test_a_merger_names_its_successor_with_the_event_that_explains_it() -> None:
     assert out["chain"] == [] and out["chain_source"] is None and not out["chain_complete"]
     assert out["sentence"] == (
         "GLEIF names ACCESS BANK PLC (029200328C3N9YI2D660) as this entity's successor, "
-        "on a merger or acquisition completed on 17 April 2020. "
+        "on a merger or acquisition completed on 17 Apr 2020. "
         "The trail was not followed further."
     )
 
@@ -173,7 +173,7 @@ def test_a_name_only_successor_is_a_name_with_no_link() -> None:
     assert out["named"] == [{"lei": None, "name": "CONOCOPHILLIPS CANADA FUNDING COMPANY I"}]
     assert out["sentence"] == (
         "GLEIF names CONOCOPHILLIPS CANADA FUNDING COMPANY I as this entity's successor, "
-        "on a merger or acquisition completed on 1 November 2013, with no LEI."
+        "on a merger or acquisition completed on 1 Nov 2013, with no LEI."
     )
     assert ls.final(out) is None
 
@@ -218,7 +218,7 @@ def test_several_successors_are_listed_and_not_followed() -> None:
     assert out["chain"] == [] and out["chain_source"] is None
     assert out["sentence"] == (
         "GLEIF names Seznam.cz Holding (3157001NQ3REFQTSJL87) and Seznam Media as this "
-        "entity's successors, on a demerger completed on 1 August 2022."
+        "entity's successors, on a demerger completed on 1 Aug 2022."
     )
     assert ls.final(out) is None
 
@@ -232,7 +232,7 @@ def test_a_dissolution_with_a_successor_is_reported_as_a_dissolution() -> None:
     )
     out = ls.from_gleif_record(rec)
     assert out["event"]["type"] == "DISSOLUTION"
-    assert "on a dissolution completed on 26 November 2025" in out["sentence"]
+    assert "on a dissolution completed on 26 Nov 2025" in out["sentence"]
 
 
 # --- following the chain through the mirror -----------------------------------------
@@ -245,7 +245,7 @@ def test_one_hop_to_a_live_record() -> None:
     assert out["chain"] == [
         {"lei": ACCESS, "name": "ACCESS BANK PLC", "entity_status": "ACTIVE", "registration_status": "ISSUED"}
     ]
-    assert out["sentence"].endswith("completed on 17 April 2020. Its LEI is issued.")
+    assert out["sentence"].endswith("completed on 17 Apr 2020. Its LEI is issued.")
     assert ls.final(out) == {"lei": ACCESS, "name": "ACCESS BANK PLC", "registration_status": "ISSUED"}
 
 
@@ -264,7 +264,7 @@ def test_a_chain_is_walked_to_its_end_and_counted() -> None:
     assert out["chain_complete"] and out["hops"] == 3
     assert out["sentence"] == (
         "GLEIF names ACCESS BANK PLC (029200328C3N9YI2D660) as this entity's successor, "
-        "on a merger or acquisition completed on 17 April 2020. That record is itself "
+        "on a merger or acquisition completed on 17 Apr 2020. That record is itself "
         "retired; GLEIF's successor records lead on to END (549300BBBBBBBBBBBBB2), whose "
         "LEI is lapsed (2 hops on)."
     )

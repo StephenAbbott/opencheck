@@ -146,7 +146,7 @@ class TestAnnotations:
         assert annotation["motivation"] == "commenting"
         assert annotation["description"] == (
             "Companies House records no identity verification statement for this role. "
-            "The register gives 14 January 2026 as the date one was due."
+            "The register gives 14 Jan 2026 as the date one was due."
         )
         assert annotation[ANNOTATION_KEY] == {
             "status": "overdue",
@@ -250,7 +250,7 @@ class TestSignal:
         assert signal.summary == (
             "Companies House records no identity verification statement for 1 current officer "
             "(LATE, Lee) and 1 current person with significant control (Mx Pat Late-Owner) of "
-            "this company. The register's due dates have passed; the earliest was 14 January 2026."
+            "this company. The register's due dates have passed; the earliest was 14 Jan 2026."
         )
         matches = signal.evidence["matches"]
         assert [(m["name"], m["role"], m["due_on"]) for m in matches] == [
@@ -327,9 +327,9 @@ class TestSignal:
             "days_early": 33,
         }
         assert signal.summary.endswith(
-            "The company's 2025 confirmation statement was made up to 10 November 2025, "
-            "33 days before the expected 13 December 2025 and before identity verification "
-            "became mandatory on 18 November 2025, which moved its directors' deadline to "
+            "The company's 2025 confirmation statement was made up to 10 Nov 2025, "
+            "33 days before the expected 13 Dec 2025 and before identity verification "
+            "became mandatory on 18 Nov 2025, which moved its directors' deadline to "
             "the following statement. Filing early is lawful."
         )
 
@@ -353,7 +353,7 @@ class TestEarlyFiling:
         assert identity_overdue.early_filing(raw) is None
 
     def test_early_but_expected_before_the_regime_began(self):
-        # Expected 1 November 2025: bringing it forward moved no deadline.
+        # Expected 1 Nov 2025: bringing it forward moved no deadline.
         raw = self._raw(_cs("2025-09-01", "2025-09-02"), _cs("2024-11-01", "2024-11-03"))
         assert identity_overdue.early_filing(raw) is None
 

@@ -449,7 +449,7 @@ Data generated 2026-12-17T14:08:21+00:00; sentences rendered as of 2026-12-17. *
 
 ### Bermuda (BM) — verified 2026-10-06
 
-> Bermuda's register of legal persons is accessible to authorities and obliged entities, and to others on legitimate interest, since 14 Sep 2026. OpenCheck reads no Bermuda register, so an owner absent from this report says nothing about what Bermuda holds.
+> Bermuda's register of legal persons is accessible to authorities and obliged entities, and to others on legitimate interest, since 14 Sept 2026. OpenCheck reads no Bermuda register, so an owner absent from this report says nothing about what Bermuda holds.
 
 | Field | Value |
 |---|---|
@@ -618,7 +618,7 @@ Data generated 2026-12-17T14:08:21+00:00; sentences rendered as of 2026-12-17. *
 
 ### Bulgaria (BG) — verified 2026-09-18
 
-> Bulgaria Commercial Register is accessible to authorities and obliged entities, and to others on legitimate interest, since 4 Jun 2025. OpenCheck reads beneficial owners from Commercial Register — Bulgaria (Registry Agency).
+> Bulgaria Commercial Register is accessible to authorities and obliged entities, and to others on legitimate interest, since 4 June 2025. OpenCheck reads beneficial owners from Commercial Register — Bulgaria (Registry Agency).
 
 | Field | Value |
 |---|---|
@@ -1128,7 +1128,7 @@ Data generated 2026-12-17T14:08:21+00:00; sentences rendered as of 2026-12-17. *
 
 ### Denmark (DK) — verified 2026-09-18
 
-> Centrale Virksomhedsregister (CVR) is accessible to authorities and obliged entities, and to others on legitimate interest, since 1 Sep 2025. OpenCheck reads CVR — Det Centrale Virksomhedsregister for the register record and a partnership's partners.
+> Centrale Virksomhedsregister (CVR) is accessible to authorities and obliged entities, and to others on legitimate interest, since 1 Sept 2025. OpenCheck reads CVR — Det Centrale Virksomhedsregister for the register record and a partnership's partners.
 
 | Field | Value |
 |---|---|
@@ -1791,7 +1791,7 @@ Data generated 2026-12-17T14:08:21+00:00; sentences rendered as of 2026-12-17. *
 
 ### Hungary (HU) — verified 2026-09-18
 
-> UBO Register is accessible to authorities and obliged entities, and to others on legitimate interest, since 29 Jun 2026. OpenCheck reads no Hungary register, so an owner absent from this report says nothing about what Hungary holds.
+> UBO Register is accessible to authorities and obliged entities, and to others on legitimate interest, since 29 June 2026. OpenCheck reads no Hungary register, so an owner absent from this report says nothing about what Hungary holds.
 
 | Field | Value |
 |---|---|
@@ -1976,7 +1976,7 @@ Data generated 2026-12-17T14:08:21+00:00; sentences rendered as of 2026-12-17. *
 
 ### Italy (IT) — verified 2026-11-20
 
-> Registro dei Beneficiari Effettivi delle Società is accessible to authorities and obliged entities, since 10 Jun 2026. A legitimate-interest route is provided for in law but is not yet open. OpenCheck reads no Italy register, so an owner absent from this report says nothing about what Italy holds.
+> Registro dei Beneficiari Effettivi delle Società is accessible to authorities and obliged entities, since 10 June 2026. A legitimate-interest route is provided for in law but is not yet open. OpenCheck reads no Italy register, so an owner absent from this report says nothing about what Italy holds.
 
 | Field | Value |
 |---|---|
@@ -2207,7 +2207,7 @@ Data generated 2026-12-17T14:08:21+00:00; sentences rendered as of 2026-12-17. *
 
 ### Latvia (LV) — verified 2026-11-19
 
-> Register of Enterprises is open to the public (current arrangement since 1 Jul 2026). It records holders of vairāk nekā 25 % (more than 25 %). OpenCheck reads beneficial owners from UR — Latvian Register of Enterprises.
+> Register of Enterprises is open to the public (current arrangement since 1 July 2026). It records holders of vairāk nekā 25 % (more than 25 %). OpenCheck reads beneficial owners from UR — Latvian Register of Enterprises.
 
 | Field | Value |
 |---|---|
@@ -2493,7 +2493,7 @@ Data generated 2026-12-17T14:08:21+00:00; sentences rendered as of 2026-12-17. *
 
 ### Malta (MT) — verified 2026-10-06
 
-> Business Automation Registry Online System (BAROS) is accessible to authorities and obliged entities, and to others on legitimate interest, since 10 Jul 2025. OpenCheck reads Malta Business Registry (MBR) for the register record only, not officers or owners.
+> Business Automation Registry Online System (BAROS) is accessible to authorities and obliged entities, and to others on legitimate interest, since 10 July 2025. OpenCheck reads Malta Business Registry (MBR) for the register record only, not officers or owners.
 
 | Field | Value |
 |---|---|
@@ -2776,7 +2776,7 @@ Data generated 2026-12-17T14:08:21+00:00; sentences rendered as of 2026-12-17. *
 
 ### Namibia (NA) — **unverified draft**
 
-> Register of beneficial owners (Registrar of Companies and Close Corporations, BIPA) is open to the public after registration or a stated reason, since 21 Jul 2023. Down to the ultimate natural person. OpenCheck reads no Namibia register, so an owner absent from this report says nothing about what Namibia holds.
+> Register of beneficial owners (Registrar of Companies and Close Corporations, BIPA) is open to the public after registration or a stated reason, since 21 July 2023. Down to the ultimate natural person. OpenCheck reads no Namibia register, so an owner absent from this report says nothing about what Namibia holds.
 
 | Field | Value |
 |---|---|
@@ -2838,7 +2838,7 @@ Data generated 2026-12-17T14:08:21+00:00; sentences rendered as of 2026-12-17. *
 
 ### Netherlands (NL) — verified 2026-12-09
 
-> UBO register is accessible to authorities and obliged entities, since 16 Jul 2025. A legitimate-interest route is provided for in law but is not yet open. OpenCheck reads KvK — Netherlands Chamber of Commerce for the register record only, not officers or owners.
+> UBO register is accessible to authorities and obliged entities, since 16 July 2025. A legitimate-interest route is provided for in law but is not yet open. OpenCheck reads KvK — Netherlands Chamber of Commerce for the register record only, not officers or owners.
 
 | Field | Value |
 |---|---|
@@ -3581,7 +3581,7 @@ Data generated 2026-12-17T14:08:21+00:00; sentences rendered as of 2026-12-17. *
 
 ### Slovakia (SK) — verified 2026-12-09
 
-> Register of legal entities, entrepreneurs and public authorities (RPO) is accessible to authorities and obliged entities, and to others on legitimate interest, since 10 Jul 2026. OpenCheck reads beneficial owners from RPVS Slovakia.
+> Register of legal entities, entrepreneurs and public authorities (RPO) is accessible to authorities and obliged entities, and to others on legitimate interest, since 10 July 2026. OpenCheck reads beneficial owners from RPVS Slovakia.
 
 | Field | Value |
 |---|---|
@@ -3747,7 +3747,7 @@ Data generated 2026-12-17T14:08:21+00:00; sentences rendered as of 2026-12-17. *
 
 ### St Helena (SH) — **unverified draft**
 
-> Saint Helena Beneficial Ownership Register is open to the public (current arrangement since 1 Jul 2025). OpenCheck reads no St Helena register, so an owner absent from this report says nothing about what St Helena holds.
+> Saint Helena Beneficial Ownership Register is open to the public (current arrangement since 1 July 2025). OpenCheck reads no St Helena register, so an owner absent from this report says nothing about what St Helena holds.
 
 | Field | Value |
 |---|---|
@@ -4088,7 +4088,7 @@ Data generated 2026-12-17T14:08:21+00:00; sentences rendered as of 2026-12-17. *
 
 ### Turks and Caicos Islands (TC) — **unverified draft**
 
-> Turks and Caicos Islands beneficial ownership register is accessible to authorities and obliged entities, and to others on legitimate interest, since 1 Jul 2025. OpenCheck reads no Turks and Caicos Islands register.
+> Turks and Caicos Islands beneficial ownership register is accessible to authorities and obliged entities, and to others on legitimate interest, since 1 July 2025. OpenCheck reads no Turks and Caicos Islands register.
 
 | Field | Value |
 |---|---|

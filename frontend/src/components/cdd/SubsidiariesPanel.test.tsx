@@ -219,7 +219,7 @@ describe("the rows", () => {
     );
     render(<SubsidiariesPanel lei={LEI} legalName="Shell plc" />);
     expect(
-      await screen.findByText(/One of the 500 largest multinational enterprise groups, register of 31 December 2024\./),
+      await screen.findByText(/One of the 500 largest multinational enterprise groups, register of 31 Dec 2024\./),
     ).toBeVisible();
     // Complete list: no "N of M listed here" — the register's whole group is on the page.
     expect(screen.queryByText(/listed here/)).toBeNull();

@@ -421,7 +421,7 @@ FATF_GREY_LIST_CODES: frozenset[str] = frozenset(
 #          https://eur-lex.europa.eu/eli/reg_del/2026/83/oj/eng
 EU_HRTC_INSTRUMENT = (
     "Delegated Regulation (EU) 2016/1675, as amended by (EU) 2026/46 and "
-    "(EU) 2026/83, applying from 29 January 2026"
+    "(EU) 2026/83, applying from 29 Jan 2026"
 )
 
 EU_HIGH_RISK_THIRD_COUNTRY_CODES: frozenset[str] = frozenset(
@@ -495,7 +495,7 @@ EU_HIGH_RISK_THIRD_COUNTRY_CODES: frozenset[str] = frozenset(
 # changed codes. Verify against the EUR-Lex consolidated text, not a press
 # summary. ``test_risk_amla`` pins the pending sets against the list.
 # Source: https://finance.ec.europa.eu/news/commission-updates-list-high-risk-third-countries-support-international-fight-against-financial-2026-12-07_en
-EU_HRTC_PENDING_ADOPTED = "7 December 2026"
+EU_HRTC_PENDING_ADOPTED = "7 Dec 2026"
 EU_HRTC_PENDING_SOURCE = (
     "https://finance.ec.europa.eu/news/commission-updates-list-high-risk-"
     "third-countries-support-international-fight-against-financial-2026-12-07_en"
@@ -598,7 +598,7 @@ EU_HRTC_SECTION_IV_CODES: frozenset[str] = frozenset({"RU"})
 # Sources: https://www.consilium.europa.eu/en/press/press-releases/2026/10/09/taxation-council-updates-the-eu-list-of-non-cooperative-jurisdictions-for-tax-purposes/
 #          https://data.consilium.europa.eu/doc/document/ST-13854-2026-INIT/en/pdf
 EU_TAX_LIST_INSTRUMENT = (
-    "Council conclusions of 9 October 2026 on the revised EU list of "
+    "Council conclusions of 9 Oct 2026 on the revised EU list of "
     "non-cooperative jurisdictions for tax purposes, Annex I"
 )
 

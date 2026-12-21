@@ -241,14 +241,14 @@ _add(BORegime(
         "corporate_shareholder": "omit",  # entity party; register makes no BO claim on the holding itself
     },
     pending_changes=(
-        "Public-access restriction (legitimate-interest regime) drafted to start 10 Jul 2026; "
-        "Justice Minister refused to endorse the bill 25 Jun 2026; change POSTPONED, no new date (ERR, err.ee/1610074771). "
+        "Public-access restriction (legitimate-interest regime) drafted to start 10 July 2026; "
+        "Justice Minister refused to endorse the bill 25 June 2026; change POSTPONED, no new date (ERR, err.ee/1610074771). "
         "Re-confirmed 2026-10-01: still no news — register remains open and usable; Stephen has asked TEKSA how "
         "future access-rule changes will be announced",
-        "EC infringement procedure opened 25 Sep 2025 over 6AMLD register-access compliance; letter of formal "
-        "notice 25 Sep 2026 — EE among 18 member states cited for not fully transposing parts of AMLD6 "
+        "EC infringement procedure opened 25 Sept 2025 over 6AMLD register-access compliance; letter of formal "
+        "notice 25 Sept 2026 — EE among 18 member states cited for not fully transposing parts of AMLD6 "
         "(presscorner inf_26_1834)",
-        "AMLR >=25 % + chain multiplication applies from 10 Jul 2027",
+        "AMLR >=25 % + chain multiplication applies from 10 July 2027",
     ),
     notes=(
         "Adapter carries include_beneficial_owners kill-switch for the day access is restricted",
@@ -335,7 +335,7 @@ _add(BORegime(
         "Founder holdings are hryvnia amounts, never percentages — a share is "
         "derived only where the holdings reconcile to the declared authorised "
         "capital, and is annotated as OpenCheck's arithmetic",
-        "Ukraine is outside the EU, so the AMLR 10 Jul 2027 threshold change "
+        "Ukraine is outside the EU, so the AMLR 10 July 2027 threshold change "
         "does not apply; the register is already at 25 % or more",
     ),
     sources=(
@@ -404,7 +404,7 @@ _add(BORegime(
         "still carried them on 18 Nov 2026",
     ),
     notes=(
-        "The open data are daily deltas since 1 January 2021: an owner list "
+        "The open data are daily deltas since 1 Jan 2021: an owner list "
         "entered before 2021 and never changed is not in it, so absence is "
         "unknown, never 'none filed'",
         "Republished: name, nationality, country of residence, the coded "
@@ -459,10 +459,10 @@ _add(BORegime(
         "corporate_member": "omit",
     },
     pending_changes=(
-        "Register REMAINS public after 1 Jul 2026; from that date a BO may request case-by-case "
+        "Register REMAINS public after 1 July 2026; from that date a BO may request case-by-case "
         "restriction where disclosure creates a real crime risk to them or family",
-        "Chief State Notary decision No 1-5n/85 of 18 Jun 2026 on BO registration practice — obtain and review",
-        "AMLR >=25 % + chain multiplication applies from 10 Jul 2027",
+        "Chief State Notary decision No 1-5n/85 of 18 June 2026 on BO registration practice — obtain and review",
+        "AMLR >=25 % + chain multiplication applies from 10 July 2027",
     ),
     notes=(
         "Latvia was the first country to publish national BODS data (2021)",
@@ -513,14 +513,14 @@ _add(BORegime(
     pending_changes=(
         "NOTE: Slovakia's threshold is ALREADY >=25 % — it differs from UK/EE/LV (>25 %); AMLR alignment is a no-op on the operator",
         "AMLD6 legitimate-interest access rules TRANSPOSED (novela of Act 297/2008, approved Apr 2026; general "
-        "effect 1 Jun 2026, register-access provisions in force 10 Jul 2026 — eur-lex transposition measure "
+        "effect 1 June 2026, register-access provisions in force 10 July 2026 — eur-lex transposition measure "
         "CELEX:72018L0843SVK_202604009, checked by Stephen 2026-10-01): business-register KUV data moved from the "
-        "10 Jul 2025 restriction-without-LIA (EC infringement 25 Sep 2025) to a legitimate-interest regime "
+        "10 July 2025 restriction-without-LIA (EC infringement 25 Sept 2025) to a legitimate-interest regime "
         "administered by the Ministry of Interior — response within 12 working days, 7 for requesters verified in "
         "the prior 3 years; public data limited to name + identifier. Slovakia was NOT among the 18 member states "
-        "sent AMLD6 letters of formal notice on 25 Sep 2026 (presscorner inf_26_1834). RPVS itself remains public "
+        "sent AMLD6 letters of formal notice on 25 Sept 2026 (presscorner inf_26_1834). RPVS itself remains public "
         "by design (procurement transparency)",
-        "Same novela: stricter KUV verification from 1 Jun 2026 ('multiple reliable sources', not just formal "
+        "Same novela: stricter KUV verification from 1 June 2026 ('multiple reliable sources', not just formal "
         "documents); goAML registration for obliged entities and foreign-trust register filings both due by 30 Nov 2026",
     ),
     notes=(
@@ -725,7 +725,7 @@ _add(BORegime(
     register_name="DC Corporations Division biennial-report owner and controller disclosure (DLCP, opendata.dc.gov)",
     regime_kind="bo_register",
     legal_basis=(
-        "D.C. Code § 29-102.11(a)(6) (domestic entities; reports filed on or after 1 January 2020)",
+        "D.C. Code § 29-102.11(a)(6) (domestic entities; reports filed on or after 1 Jan 2020)",
         "D.C. Code § 29-102.11(a)(7) (the same test applied one level up, to each foreign entity identified under (a)(6))",
         "D.C. Code § 29-102.11(a)(8) (administrative dissolution / termination of registration for non-compliance)",
         "Form BRA-25, Item 6 (Two-Year Report for Domestic & Foreign Filing Entity)",

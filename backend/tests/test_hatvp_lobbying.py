@@ -365,16 +365,16 @@ async def test_search_offers_organisations_only(index):
 async def test_the_finding(index):
     text = finding_hatvp_lobbying(await _fetch(REGISTRANT))
     assert text == (
-        "Registered lobbyist since 30 October 2017, 2025 report: 24 activities, "
+        "Registered lobbyist since 30 Oct 2017, 2025 report: 24 activities, "
         "spend €1,250,000 to €1,500,000, client of 1 other registrant."
     )
     assert len(text) <= MAX_FINDING_CHARS
     ceased = finding_hatvp_lobbying(await _fetch(CEASED))
-    assert ceased.startswith("Left the lobbying register on 1 April 2024")
+    assert ceased.startswith("Left the lobbying register on 1 Apr 2024")
     client = finding_hatvp_lobbying(await _fetch(CLIENT_ONLY))
     assert client == "Named as a client by 2 registered lobbyists."
     assert finding_hatvp_lobbying(await _fetch(NOT_FILED)).startswith(
-        "Registered lobbyist since 30 October 2017, 2025 report not filed"
+        "Registered lobbyist since 30 Oct 2017, 2025 report not filed"
     )
 
 
@@ -392,7 +392,7 @@ async def test_the_mapper_draws_one_entity_and_no_party(index):
     assert "3 people declared as lobbying for it" in notes
     assert "24 activities" in notes and "€1,250,000 to €1,500,000" in notes
     assert "Named as a current client by 1 interest representative" in notes
-    assert "HATVP open data file of 30 November 2026" in notes
+    assert "HATVP open data file of 30 Nov 2026" in notes
     assert "NOM1" not in json.dumps(statements)
     assert entity["statementDate"] == "2026-03-27"
 

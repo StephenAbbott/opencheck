@@ -210,7 +210,7 @@ class TestOfficers:
                 "an authorised corporate service provider supervised for "
                 "anti-money laundering by Faculty Office of the Archbishop of "
                 "Canterbury (FO). The first identity verification statement for "
-                "a role in this data was supplied on 7 January 2026."
+                "a role in this data was supplied on 7 Jan 2026."
             ),
             "createdBy": {"name": "OpenCheck", "uri": "https://opencheck.world"},
             "url": "https://find-and-update.company-information.service.gov.uk/officers/ofc-acsp/appointments",
@@ -246,7 +246,7 @@ class TestOfficers:
         }
         assert "no authorised corporate service provider" in ann["description"]
         assert "does not publish the date of verification" in ann["description"]
-        assert "8 January 2026" in ann["description"]
+        assert "8 Jan 2026" in ann["description"]
 
     def test_role_annotation_sits_on_the_appointment(self):
         stmts = self._stmts()
@@ -260,7 +260,7 @@ class TestOfficers:
         assert "firstVerificationStatementOn" not in ann[ANNOTATION_KEY]
         assert ann["description"].startswith(
             "Companies House records an identity verification statement for "
-            "this role, supplied on 7 January 2026."
+            "this role, supplied on 7 Jan 2026."
         )
 
     def test_preferred_name_is_never_published(self):

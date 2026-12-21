@@ -462,7 +462,7 @@ async def test_a_removed_charity_says_so_and_sets_no_dissolution(index):
     (charity,) = list(map_ccni(await _fetch(GONE)))
     assert "dissolutionDate" not in charity["recordDetails"]
     notes = " ".join(a["description"] for a in charity.get("annotations", []))
-    assert "Removed from the register of charities on 22 March 2021" in notes
+    assert "Removed from the register of charities on 22 Mar 2021" in notes
     assert "publishes no reason" in notes
 
 
@@ -483,14 +483,14 @@ def test_stubs_and_note_cards_map_to_nothing():
 
 async def test_the_finding(index):
     assert finding_ccni(await _fetch(NAMED)) == (
-        "Registered charity since 13 December 2013, 3 trustees named, annual "
-        "return received on time for the year to 31 March 2025."
+        "Registered charity since 13 Dec 2013, 3 trustees named, annual "
+        "return received on time for the year to 31 Mar 2025."
     )
     assert finding_ccni(await _fetch(COUNTED)) == (
-        "Registered charity since 19 September 2017, 35 trustees, names not "
+        "Registered charity since 19 Sept 2017, 35 trustees, names not "
         "published, annual return overdue by 20 days."
     )
-    assert finding_ccni(await _fetch(GONE)) == "Removed from the register on 22 March 2021."
+    assert finding_ccni(await _fetch(GONE)) == "Removed from the register on 22 Mar 2021."
     for number in (NAMED, COUNTED, GONE, "100010", "100011"):
         text = finding_ccni(await _fetch(number)) or ""
         assert len(text) <= MAX_FINDING_CHARS

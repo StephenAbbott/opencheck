@@ -16,6 +16,8 @@
  * - **The LEI is a reviewed name match**; the file carries only the ESTMA ID.
  */
 
+import { readableDate } from "./readableDate";
+
 export interface EstmaAmountByType {
   code: string;
   label: string | null;
@@ -86,9 +88,7 @@ export function ownReports(entity: EstmaEntity): EstmaReport[] {
 export function periodLine(report: EstmaReport): string | null {
   const fmt = (d: string | null) => {
     if (!d) return null;
-    const dt = new Date(`${d}T00:00:00Z`);
-    if (Number.isNaN(dt.getTime())) return d;
-    return dt.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+    return readableDate(d);
   };
   const a = fmt(report.period_start);
   const b = fmt(report.period_end);

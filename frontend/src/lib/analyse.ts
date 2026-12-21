@@ -73,7 +73,7 @@ export const ANALYSE_CARDS: readonly AnalyseCard[] = [
         name: "FalkorDB",
         url: "https://www.falkordb.com/",
         how: "Run it statement by statement. FalkorDBLite (pip install falkordblite) needs no server.",
-        tested: "Tested: 2,412 statements, 0 failures, 18 November 2026",
+        tested: "Tested: 2,412 statements, 0 failures, 18 Nov 2026",
       },
       {
         name: "Memgraph",
@@ -125,7 +125,7 @@ export const ANALYSE_CARDS: readonly AnalyseCard[] = [
         name: "Kineviz.gl",
         url: "https://gl.kineviz.com/",
         how: "Its gl-mcp server lets an AI assistant draw the three tables as a graph in your browser, with a time bar and a map. Key edges on statement_id. Free for non-commercial use only.",
-        tested: "Tested with a BP export (243 nodes) and the Laundromat tables (2,432 nodes), 15 December 2026",
+        tested: "Tested with a BP export (243 nodes) and the Laundromat tables (2,432 nodes), 15 Dec 2026",
       },
       { name: "DuckDB", url: "https://duckdb.org/", how: "Reads the CSV tables, or the BODS JSON Lines directly." },
       {

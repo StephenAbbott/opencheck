@@ -172,11 +172,11 @@ async def test_the_bundle_carries_the_current_rulings_and_pledges(index) -> None
 async def test_the_latest_ruling_takes_the_registration_lead(index) -> None:
     haude, _ = await _statements(HAUDE)
     sentence = finding_ariregister(haude) or ""
-    assert sentence.startswith("Annual-report deletion warning 12 March 2026; "), sentence
+    assert sentence.startswith("Annual-report deletion warning 12 Mar 2026; "), sentence
     assert "In the register since" not in sentence
     state, _ = await _statements(STATE)
     sentence = finding_ariregister(state) or ""
-    assert sentence.startswith("Net-assets dissolution warning 5 January 2026; ")
+    assert sentence.startswith("Net-assets dissolution warning 5 Jan 2026; ")
     assert "beneficial owners not required" in sentence
 
 

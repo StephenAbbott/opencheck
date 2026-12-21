@@ -104,7 +104,7 @@ async def test_the_link_is_followed_and_read(httpx_mock: HTTPXMock) -> None:
         ("exempt", "beneficial_owners", ["psc-exempt-as-trading-on-uk-regulated-market"])
     ]
     assert hints[0]["details"] == [
-        "From 1 January 2021 the company is exempt from the requirement to obtain "
+        "From 1 Jan 2021 the company is exempt from the requirement to obtain "
         "information of its PSC because it has voting shares admitted to trading on "
         "a UK regulated market"
     ]

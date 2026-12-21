@@ -402,7 +402,7 @@ async def test_mapper_yields_nothing_for_a_non_supplier(built) -> None:
 async def test_finding_counts_and_never_sums(built) -> None:
     bundle = await REGISTRY["find_tender_uk"].fetch(MCPHILLIPS)
     sentence = finding_find_tender_uk(bundle)
-    assert sentence == "4 UK public contract awards from 3 buyers, December 2020 to October 2026."
+    assert sentence == "4 UK public contract awards from 3 buyers, Dec 2020 to Oct 2026."
     assert "£" not in sentence and "GBP" not in sentence
 
 

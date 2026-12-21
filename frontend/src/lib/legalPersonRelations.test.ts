@@ -38,9 +38,9 @@ describe("legal-person relations", () => {
 
   it("words a relation with its dates and share", () => {
     expect(relationLine({ role: "Shareholder (osanik)", since: "2009-10-08", until: "2012-02-07", ended: true, founder: false, share_percent: "55" }))
-      .toBe("Shareholder (osanik) · 8 October 2009 – 7 February 2012 · 55%");
+      .toBe("Shareholder (osanik) · 8 Oct 2009 – 7 Feb 2012 · 55%");
     expect(relationLine({ role: "Founder (asutaja)", since: "2009-10-05", ended: false, founder: true, share_size: "22000", share_currency: "Estonian Kroon" }))
-      .toBe("Founder (asutaja) · at founding, 5 October 2009 · 22000 Estonian Kroon");
+      .toBe("Founder (asutaja) · at founding, 5 Oct 2009 · 22000 Estonian Kroon");
   });
 
   it("says a deleted company is deleted and a live one nothing", () => {
@@ -49,7 +49,7 @@ describe("legal-person relations", () => {
   });
 
   it("counts current and deleted companies, and never reads an unread list as none", () => {
-    expect(relationsSummary(base)).toBe("Recorded in 2 companies (1 with a current role, 1 deleted), read on 17 October 2026.");
+    expect(relationsSummary(base)).toBe("Recorded in 2 companies (1 with a current role, 1 deleted), read on 17 Oct 2026.");
     expect(relationsSummary({ ...base, status: "unavailable", detail: "the register's query allowance for today is spent", companies: [], total: 0 }))
       .toContain("This is not a finding that there are none");
     expect(relationsSummary({ ...base, status: "not_configured", companies: [], total: 0 })).toContain("not configured");
