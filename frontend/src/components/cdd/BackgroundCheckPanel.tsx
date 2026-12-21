@@ -19,6 +19,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { readableDate } from "../../lib/readableDate";
 import { companyStatusCounts, statusWords } from "../../lib/companyStatus";
+import { personLinkSentences } from "../../lib/personLinks";
 import { PERSON_VERB, sourceLabel } from "../../lib/vocab";
 import { Button } from "../ui";
 import { Explain } from "../ui/Explain";
@@ -552,6 +553,27 @@ function PersonCard({
   );
 }
 
+function PersonLinkList({ heading, sentences }: { heading: string; sentences: string[] }) {
+  if (sentences.length === 0) return null;
+  return (
+    <div>
+      <p className="text-[10px] font-semibold tracking-oo-eyebrow uppercase text-oo-muted mb-1.5">
+        {heading}
+      </p>
+      <ul className="space-y-1 list-none p-0 m-0">
+        {sentences.map((sentence, i) => (
+          <li
+            key={i}
+            className="text-[11px] text-oo-ink leading-[1.6] rounded-oo border border-oo-rule bg-white px-3 py-1.5"
+          >
+            {sentence}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 export function CheckResult({
   result,
   fetchedAt,
@@ -564,6 +586,7 @@ export function CheckResult({
   const weak = result.matches.filter((m) => !m.strong);
   const failed = result.sources.filter((s) => s.error);
   const checkedOk = result.sources.filter((s) => !s.error);
+  const links = personLinkSentences(result.cross_source_links);
 
   return (
     <div className="border-t border-violet-100 bg-violet-50/30 px-4 py-3 space-y-3">
@@ -591,26 +614,8 @@ export function CheckResult({
         </p>
       )}
 
-      {result.cross_source_links.length > 0 && (
-        <div>
-          <p className="text-[10px] font-semibold tracking-oo-eyebrow uppercase text-oo-muted mb-1.5">
-            Same person across sources
-          </p>
-          <ul className="space-y-1 list-none p-0 m-0">
-            {result.cross_source_links.map((link, i) => (
-              <li
-                key={i}
-                className="text-[11px] text-oo-ink leading-[1.6] rounded-oo border border-oo-rule bg-white px-3 py-1.5"
-              >
-                {link.hits.map((h) => h.source_id).join(" and ")} describe the
-                same record — matched on shared identifier{" "}
-                <span className="font-mono">{link.key}</span> ={" "}
-                <span className="font-mono">{link.key_value}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
+      <PersonLinkList heading="Same person across sources" sentences={links.same} />
+      <PersonLinkList heading="Possibly the same person" sentences={links.possible} />
 
       {strong.length > 0 && (
         <div>
@@ -791,6 +796,20 @@ function MatchRow({ match }: { match: PersonMatch }) {
       <p className="text-[11px] text-oo-muted mt-0.5">
         {match.hit.summary || "No summary from source."}{" "}
         <span>via {sourceLabel(match.hit.source_id)}</span>
+        {match.hit.identifiers.wikidata_qid && (
+          <>
+            {" "}
+            ·{" "}
+            <a
+              href={`https://www.wikidata.org/wiki/${match.hit.identifiers.wikidata_qid}`}
+              target="_blank"
+              rel="noreferrer"
+              className="underline hover:no-underline"
+            >
+              Wikidata QID {match.hit.identifiers.wikidata_qid}
+            </a>
+          </>
+        )}
       </p>
       {isChOfficer && (
         <div className="mt-1.5">

@@ -1,0 +1,115 @@
+/**
+ * The two lists a person check gives records that may be one person (21 Dec
+ * 2026). The page read "companies_house and companies_house describe the same
+ * record — matched on shared identifier name = andrew stewart mackenzie": raw
+ * ids, one source named twice, and a name presented as an identity.
+ */
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { render, screen, within } from "@testing-library/react";
+
+import type { CrossSourceLink, PersonCheckResponse } from "../../lib/api";
+import { setSourceNames } from "../../lib/vocab";
+import { CheckResult } from "./BackgroundCheckPanel";
+
+const hit = (source_id: string, hit_id: string, name = "Andrew Stewart MACKENZIE") => ({
+  source_id,
+  hit_id,
+  name,
+});
+
+const nameLink: CrossSourceLink = {
+  key: "name",
+  key_value: "andrew stewart mackenzie",
+  confidence: "possible",
+  hits: [hit("companies_house", "a"), hit("companies_house", "b")],
+};
+const qidLink = (...sources: string[]): CrossSourceLink => ({
+  key: "wikidata_qid",
+  key_value: "Q15042554",
+  confidence: "strong",
+  hits: sources.map((s, i) => hit(s, `${s}-${i}`)),
+});
+
+function show(links: CrossSourceLink[], matches: PersonCheckResponse["matches"] = []) {
+  render(
+    <CheckResult
+      fetchedAt="2026-12-21T12:00:00Z"
+      result={{
+        query: "ANDREW STEWART MACKENZIE",
+        birth_year: null,
+        matches,
+        risk_signals: [],
+        weak_match_count: 0,
+        sources: [],
+        caveats: [],
+        cross_source_links: links,
+      }}
+    />,
+  );
+}
+
+const itemsUnder = (heading: string) =>
+  within(screen.getByText(heading).parentElement!)
+    .getAllByRole("listitem")
+    .map((li) => li.textContent);
+
+describe("records that may be one person", () => {
+  beforeEach(() =>
+    setSourceNames({
+      companies_house: "UK Companies House",
+      opensanctions: "OpenSanctions",
+      wikidata: "Wikidata",
+    }),
+  );
+  afterEach(() => setSourceNames({}));
+
+  it("words a name match as possible, naming the source once", () => {
+    show([nameLink]);
+    expect(itemsUnder("Possibly the same person")).toEqual([
+      "2 UK Companies House records may describe the same person: the names agree, but no shared identifier confirms it.",
+    ]);
+    expect(screen.queryByText("Same person across sources")).toBeNull();
+    expect(document.body.textContent).not.toMatch(/companies_house|andrew stewart mackenzie/);
+  });
+
+  it("names the sources and the identifier two records share", () => {
+    show([qidLink("opensanctions", "wikidata")]);
+    expect(itemsUnder("Same person across sources")).toEqual([
+      "OpenSanctions and Wikidata describe the same person: each gives the Wikidata QID Q15042554.",
+    ]);
+    expect(screen.queryByText("Possibly the same person")).toBeNull();
+  });
+
+  it("counts the records of a source that has more than one beside another", () => {
+    show([qidLink("opensanctions", "opensanctions", "wikidata")]);
+    expect(itemsUnder("Same person across sources")[0]).toMatch(
+      /^OpenSanctions \(2 records\) and Wikidata describe the same person/,
+    );
+  });
+
+  it("does not call one record the same person, and keeps its QID on the match", () => {
+    show(
+      [qidLink("wikidata")],
+      [
+        {
+          hit: {
+            ...hit("wikidata", "Q15042554", "Andrew Mackenzie"),
+            kind: "person",
+            summary: "Scottish businessman",
+            identifiers: { wikidata_qid: "Q15042554" },
+            raw: {},
+            is_stub: false,
+          },
+          name_score: 1,
+          birth_year_compatible: true,
+          strong: true,
+        },
+      ],
+    );
+    expect(screen.queryByText("Same person across sources")).toBeNull();
+    expect(screen.getByRole("link", { name: "Wikidata QID Q15042554" })).toHaveAttribute(
+      "href",
+      "https://www.wikidata.org/wiki/Q15042554",
+    );
+  });
+});

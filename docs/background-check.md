@@ -98,8 +98,11 @@ person + relationship statements joins for free.
   nodes, hidden on a saved report. Keyed on the hash only — never a name
   search. MCP: `opencheck_person_positions(scheme, id)`.
 - **Q-ID bridging** — `/person-check` reconciles strong matches only into
-  `cross_source_links`; "Same person across sources" panel. Weak matches
-  excluded by design.
+  `cross_source_links`. Two or more records sharing an identifier are listed
+  under "Same person across sources"; records that only share a name are listed
+  under "Possibly the same person", never as an identity, and not at all when
+  their birth years conflict (`lib/personLinks.ts`). Weak matches excluded by
+  design.
 - **Wikidata human filter** — person searches post-filter to P31→Q5 via one
   batched SPARQL query, failing open on errors (fixes the painting/song noise
   found in the Phase B live smoke; benefits `/search?kind=person` too).
