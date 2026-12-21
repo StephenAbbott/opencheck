@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 797** — Argentina's Registro Único de Audiencias de Gestión de Intereses is now read by CUIT, saying how many meetings with senior officials a company was represented at, when and with which bodies.
+**Latest: Phase 798** — Records compared now says that GLEIF files an international branch under its head office's jurisdiction, instead of calling the branch register's country a disagreement.
 
 → [Full development history](docs/status.md)
 
