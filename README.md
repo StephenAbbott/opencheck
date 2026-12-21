@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 802** — The Government of Canada's proactive disclosure of grants and contributions is now read by Business Number, saying how many federal agreements a federal corporation or charity has, the sum of their published values and with which departments.
+**Latest: Phase 803** — Latvian lookups no longer time out when the register's file server stops answering, and the Argentina meetings and MEIP age limits now match how often those publishers release.
 
 → [Full development history](docs/status.md)
 
