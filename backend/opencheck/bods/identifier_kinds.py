@@ -80,6 +80,7 @@ SCHEME_KINDS: dict[str, str] = {
     "BRIGHTQUERY": OTHER,
     "CAPIQ": OTHER,
     "CA-ESTMA": OTHER,             # an ESTMA reporting-entity id
+    "CA-FINTRAC-MSB": OTHER,       # a FINTRAC money services business registration
     "DK-CVR-ENHEDSNUMMER": OTHER,  # CVR's participant number (a person key)
     "DO-RPE": OTHER,               # the Dominican state supplier register's number
     "EE-ARIREGISTER-HASH": OTHER,  # the register's person key

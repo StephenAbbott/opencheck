@@ -32,6 +32,7 @@ _ASSETS = (
     "bg_ppa.sqlite",
     "seao_quebec.sqlite",
     "grants_canada.sqlite",
+    "fintrac_msb.sqlite",
     "dgcp_dominican.sqlite",
     "mtender_moldova.sqlite",
     "prozorro_ukraine.sqlite",

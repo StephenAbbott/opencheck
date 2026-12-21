@@ -1340,6 +1340,9 @@ def assess_bundle(
     elif source_id == "dgcp_dominican":
         signals.extend(_dgcp_debarment_signals(raw, bods or [], hit_id=hit_id))
 
+    elif source_id == "fintrac_msb":
+        signals.extend(_fintrac_revocation_signals(raw, bods or [], hit_id=hit_id))
+
     if bods and source_id == "companies_house":
         overdue = _identity_overdue.facts(raw, bods)
         if overdue is not None:
@@ -1440,6 +1443,73 @@ def _dgcp_debarment_signals(
             source_id="dgcp_dominican",
             hit_id=hit_id or str(raw.get("rnc") or ""),
             evidence=evidence,
+        )
+    ]
+
+
+def _fintrac_revocation_signals(
+    raw: dict[str, Any], bods: list[dict[str, Any]], *, hit_id: str = ""
+) -> list[RiskSignal]:
+    """``REGULATORY_ACTION`` (context) from FINTRAC's money services business
+    registry (the FINTRAC MSB ticket, 21 Dec 2026).
+
+    One signal for a company with a registration FINTRAC **revoked**: a
+    supervisor's enforcement action under the Proceeds of Crime (Money
+    Laundering) and Terrorist Financing Act, which the registry dates but
+    does not explain or grade — so it is context, never a finding, the
+    OpenSanctions ``reg.action`` rule. Reached by jurisdiction and
+    incorporation number only, never by name. An expired or ceased
+    registration is the business's own lapse or choice and raises nothing.
+    """
+    regs = [r for r in raw.get("registrations") or [] if isinstance(r, dict)]
+    revoked = sorted(
+        (r for r in regs if r.get("status") == "Revoked"),
+        key=lambda r: str(r.get("revoked") or ""), reverse=True,
+    )
+    if not revoked:
+        return []
+    from .findings import human_date
+    from .sources.fintrac_msb import AUTHORITY
+
+    listed = "; ".join(
+        f"{r.get('registration')}"
+        + (f", revoked {human_date(r.get('revoked'))}" if human_date(r.get("revoked")) else "")
+        for r in revoked
+    )
+    plural = len(revoked) > 1
+    summary = (
+        f"FINTRAC, Canada's financial intelligence unit, revoked "
+        f"{'these money services business registrations' if plural else 'the money services business registration'} "
+        f"filed under this company's incorporation number ({listed}). "
+        "Context, not a risk finding: the registry does not say why."
+    )
+    if raw.get("status") == "Registered":
+        summary += " The company holds another registration that is current."
+    stmt_id = next(
+        (s.get("statementId") for s in bods
+         if isinstance(s, dict) and s.get("recordType") == "entity"),
+        None,
+    )
+    evidence: dict[str, Any] = {
+        "authority": AUTHORITY,
+        "matched_on": "incorporation number",
+        "registrations": [
+            {"registration": r.get("registration"), "revoked": r.get("revoked")} for r in revoked
+        ],
+        "current_status": raw.get("status") or None,
+        "source_url": raw.get("link") or None,
+    }
+    if stmt_id:
+        evidence["statement_id"] = stmt_id
+    return [
+        RiskSignal(
+            code=REGULATORY_ACTION,
+            confidence="high",
+            summary=summary,
+            source_id="fintrac_msb",
+            hit_id=hit_id or str(raw.get("key") or ""),
+            evidence=evidence,
+            kind="context",
         )
     ]
 

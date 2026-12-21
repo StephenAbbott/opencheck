@@ -262,6 +262,8 @@ services:
         value: /var/data/audiencias_argentina.sqlite
       - key: GRANTS_CANADA_DB_FILE
         value: /var/data/grants_canada.sqlite
+      - key: FINTRAC_MSB_DB_FILE
+        value: /var/data/fintrac_msb.sqlite
       - key: CCNI_DB_FILE
         value: /var/data/ccni.sqlite
       - key: DART_KOREA_DB_FILE

@@ -122,6 +122,8 @@ from opencheck.sources.audiencias_argentina import db_path as audiencias_argenti
 from opencheck.sources.audiencias_argentina import warm_index as warm_audiencias_argentina_index  # noqa: E402
 from opencheck.sources.grants_canada import db_path as grants_canada_db_path  # noqa: E402
 from opencheck.sources.grants_canada import warm_index as warm_grants_canada_index  # noqa: E402
+from opencheck.sources.fintrac_msb import db_path as fintrac_msb_db_path  # noqa: E402
+from opencheck.sources.fintrac_msb import warm_index as warm_fintrac_msb_index  # noqa: E402
 from opencheck.sources.estma import db_path as estma_db_path  # noqa: E402
 from opencheck.sources.estma import warm_index as warm_estma_index  # noqa: E402
 from opencheck.sources.ica_israel import db_path as ica_israel_db_path  # noqa: E402
@@ -170,6 +172,7 @@ WARMERS = (
     ("hatvp_lobbying", warm_hatvp_lobbying_index, hatvp_lobbying_db_path),
     ("audiencias_argentina", warm_audiencias_argentina_index, audiencias_argentina_db_path),
     ("grants_canada", warm_grants_canada_index, grants_canada_db_path),
+    ("fintrac_msb", warm_fintrac_msb_index, fintrac_msb_db_path),
     ("estma", warm_estma_index, estma_db_path),
     ("ica_israel", warm_ica_israel_index, ica_israel_db_path),
     ("si_prs", warm_si_prs_index, si_prs_db_path),

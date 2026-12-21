@@ -1315,6 +1315,48 @@ def _bh_audiencias_argentina(r: dict, local_id: str, ctx: _LookupCtx) -> SourceH
     )
 
 
+def _bh_fintrac_msb(r: dict, local_id: str, ctx: _LookupCtx) -> SourceHit:
+    """Hit builder for FINTRAC's money services business registry (the
+    FINTRAC MSB ticket, 21 Dec 2026).
+
+    Asserts the incorporation number under the key it was reached by
+    (``ca_corp_id``, ``ca_qc_neq`` or ``ca_prov_reg``): FINTRAC's file
+    carries the jurisdiction and number itself, so agreeing with GLEIF's is
+    a second observation, not a borrowed one. Never the REQ bridge's
+    ``CA-CORP:`` key, which is OpenCheck's match, and the MSB registration
+    numbers under ``ca_msb_reg``. A key with no registration is a stub.
+    """
+    from ..findings import finding_fintrac_msb
+
+    regs = [g for g in r.get("registrations") or [] if isinstance(g, dict)]
+    ra = str(r.get("ra") or "")
+    number = str(r.get("number_key") or "")
+    identifiers: dict[str, str] = {}
+    if number and not str(local_id).upper().startswith("CA-CORP:"):
+        if ra == "RA000072":
+            identifiers["ca_corp_id"] = number
+        elif ra == "RA000081":
+            identifiers["ca_qc_neq"] = number.zfill(10)
+        elif ra:
+            identifiers["ca_prov_reg"] = str(local_id)
+    if regs:
+        identifiers["ca_msb_reg"] = str(regs[0].get("registration") or "")
+    status = str(r.get("status") or "")
+    segments = [
+        f"MSB {regs[0]['registration']}" if regs else "",
+        status,
+        f"{len(regs):,} registrations" if len(regs) > 1 else "",
+    ]
+    return _hit(
+        "fintrac_msb", local_id,
+        name=ctx.legal_name or r.get("name") or "",
+        summary=" · ".join(s for s in segments if s),
+        finding=finding_fintrac_msb(r),
+        identifiers={k: v for k, v in identifiers.items() if v},
+        raw={k: v for k, v in r.items() if k != "source_id"},
+    )
+
+
 def _bh_ccni(r: dict, local_id: str, ctx: _LookupCtx) -> SourceHit:
     """Hit builder for the Charity Commission for Northern Ireland's
     register, from the index and the charity's page (the CCNI charities

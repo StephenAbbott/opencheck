@@ -34,6 +34,8 @@ IDENTIFIER_LABELS: dict[str, str] = {
     "bg_eik": "Bulgarian unified identification code (EIK)",
     "br_cnpj": "Brazilian CNPJ",
     "ca_corp_id": "Canadian federal corporation number",
+    "ca_msb_reg": "FINTRAC money services business registration number",
+    "ca_prov_reg": "Canadian provincial or territorial incorporation number",
     "che_uid": "Swiss enterprise identification number (UID)",
     "co_rues": "Colombian NIT or registration number",
     "cy_he": "Cypriot registration number",

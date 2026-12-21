@@ -590,6 +590,22 @@ async def _warm_caches_background() -> None:
             "not announced until present): %s",
             exc,
         )
+    # FINTRAC's money services business registry: FINTRAC's XLSX, rebuilt
+    # weekly into an index by a GitHub workflow and downloaded here when
+    # absent or changed. Until it lands ``fintrac_msb`` is not announced.
+    try:
+        from .sources.fintrac_msb import warm_index as warm_fintrac_msb_index
+
+        stats = await asyncio.to_thread(warm_fintrac_msb_index)
+        log.info("FINTRAC MSB registry index warm-up: %s", stats)
+    except asyncio.CancelledError:
+        raise
+    except Exception as exc:  # noqa: BLE001
+        log.warning(
+            "FINTRAC MSB registry index warm-up failed (the source is not "
+            "announced until present): %s",
+            exc,
+        )
     # ESTMA payments to governments: Statistics Canada's weekly file, rebuilt
     # into an index by a GitHub workflow and downloaded here when absent or
     # changed. Until it lands ``estma`` is not announced.

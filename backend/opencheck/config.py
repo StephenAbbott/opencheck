@@ -1364,6 +1364,21 @@ class Settings(BaseSettings):
         alias="GRANTS_CANADA_DB_URL",
     )
 
+    # --- FINTRAC Money Services Business registry (Canada, OGL - Canada) ---
+    # The registration index built weekly from FINTRAC's XLSX by
+    # .github/workflows/refresh-fintrac-msb-index.yml. Unset: the data-root
+    # default (``fintrac_msb.sqlite``).
+    fintrac_msb_db_file: str | None = Field(default=None, alias="FINTRAC_MSB_DB_FILE")
+    # Release asset downloaded at boot when absent and replaced when it
+    # changed. Empty string disables the download.
+    fintrac_msb_db_url: str = Field(
+        default=(
+            "https://github.com/StephenAbbott/opencheck/releases/download/"
+            "fintrac-msb-index/fintrac_msb.sqlite.gz"
+        ),
+        alias="FINTRAC_MSB_DB_URL",
+    )
+
     # --- DGCP (Dominican public procurement, ODbL 1.0) ---
     # The supplier index (RPE number, RNC, Registro Mercantil number and the
     # supplier register's classified actions; legal persons only) built weekly
