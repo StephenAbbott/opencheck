@@ -10,9 +10,23 @@ written, so a wrong input is visible rather than silently dropped.
 from __future__ import annotations
 
 import re
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 
+#: The one month style (the 21 Dec 2026 three-month-styles ticket): "Sept",
+#: never "Sep" or "September"; "June" and "July" in full. Every date a
+#: reader sees is written from this list — ``tests/test_one_date_style.py``
+#: fails a month table, ``%b`` or ``%B`` anywhere else in the package.
 MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "June", "July", "Aug", "Sept", "Oct", "Nov", "Dec"]
+
+
+def ui_day(d: date) -> str:
+    """"16 Sept 2026" from a ``date`` (or ``datetime``, as it stands)."""
+    return f"{d.day} {MONTHS[d.month - 1]} {d.year}"
+
+
+def ui_month(year: int | str, month: int) -> str:
+    """"Sept 2026" — a month at month precision."""
+    return f"{MONTHS[month - 1]} {year}"
 
 
 def ui_date(iso: object) -> str:
@@ -23,7 +37,7 @@ def ui_date(iso: object) -> str:
         return ""
     if len(text) == 7 and text[4] == "-" and text[:4].isdigit() and text[5:].isdigit():
         month = int(text[5:])
-        return f"{MONTHS[month - 1]} {text[:4]}" if 1 <= month <= 12 else text
+        return ui_month(text[:4], month) if 1 <= month <= 12 else text
     try:
         if len(text) == 10:
             d = datetime.fromisoformat(text)
@@ -31,7 +45,7 @@ def ui_date(iso: object) -> str:
             d = datetime.fromisoformat(text.replace("Z", "+00:00")).astimezone(UTC)
     except ValueError:
         return text[:10] if len(text) > 10 and text[4:5] == "-" else text
-    return f"{d.day} {MONTHS[d.month - 1]} {d.year}"
+    return ui_day(d)
 
 
 # Not inside an identifier: Prozorro's ``UA-2026-11-20-001568-a-c1`` or a

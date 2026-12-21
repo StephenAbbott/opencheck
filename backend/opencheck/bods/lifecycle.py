@@ -30,12 +30,9 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any
 
-_ISO_DAY = re.compile(r"^(\d{4}-\d{2}-\d{2})")
+from ..ui_dates import MONTHS
 
-_MONTHS = (
-    "January", "February", "March", "April", "May", "June",
-    "July", "August", "September", "October", "November", "December",
-)
+_ISO_DAY = re.compile(r"^(\d{4}-\d{2}-\d{2})")
 
 
 def today_iso() -> str:
@@ -93,7 +90,7 @@ def statement_lifecycle(stmt: dict[str, Any], as_of: str | None = None) -> Lifec
 
 
 def ended_phrase(ended_on: str | None) -> str:
-    """``"ended 30 November 2024"``, or ``"ended"`` when no usable date."""
+    """``"ended 30 Nov 2024"``, or ``"ended"`` when no usable date."""
     if not ended_on:
         return "ended"
     try:
@@ -102,4 +99,4 @@ def ended_phrase(ended_on: str | None) -> str:
         return "ended"
     if not (1 <= m <= 12) or not y or not d:
         return "ended"
-    return f"ended {d} {_MONTHS[m - 1]} {y}"
+    return f"ended {d} {MONTHS[m - 1]} {y}"

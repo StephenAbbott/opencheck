@@ -159,7 +159,7 @@ _OFFICER_TYPES = frozenset({"seniorManagingOfficial", "boardMember", "boardChair
 
 
 #: Bulgaria's open data holds the entries made since 1 January 2021 only.
-BG_SINCE_2021 = "none entered since 1 January 2021; earlier entries are not in the open data"
+BG_SINCE_2021 = "none entered since 1 Jan 2021; earlier entries are not in the open data"
 
 
 def _bg_tr_hints(raw: Mapping[str, Any]) -> list[dict[str, Any]]:
@@ -197,7 +197,7 @@ def _bg_tr_hints(raw: Mapping[str, Any]) -> list[dict[str, Any]]:
 #: Constitutional Court's judgment of 9 Nov 2026 (case 2024-01-01).
 LV_AS_SHAREHOLDERS = (
     "the register stopped publishing a joint-stock company's shareholders "
-    "on 19 November 2026, after a Constitutional Court judgment"
+    "on 19 Nov 2026, after a Constitutional Court judgment"
 )
 
 

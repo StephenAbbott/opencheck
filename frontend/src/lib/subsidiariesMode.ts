@@ -20,6 +20,7 @@ import type {
   SubsidiaryChild,
   SubsidiaryJurisdiction,
 } from "./api";
+import { readableDate } from "./readableDate";
 import { formatProfileDate } from "./subjectProfile";
 import { compareKey } from "./vocab";
 
@@ -248,12 +249,12 @@ function numberWord(n: number): string {
 // The MEIP band's first sentence (Phase 208)
 // ---------------------------------------------------------------------
 
-/** The first day of a register edition, written out — "31 December 2024". */
+/** The first day of a register edition, written out — "31 Dec 2024". */
 function editionDate(iso: unknown): string | null {
   if (typeof iso !== "string" || !/^\d{4}-\d{2}-\d{2}/.test(iso)) return null;
   const d = new Date(`${iso.slice(0, 10)}T00:00:00Z`);
   if (Number.isNaN(d.getTime())) return null;
-  return d.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+  return readableDate(iso.slice(0, 10));
 }
 
 /**

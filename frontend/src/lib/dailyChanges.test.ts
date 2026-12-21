@@ -77,9 +77,9 @@ describe("dailyChanges", () => {
       changes: [{ source_changed: [{ datasets: ["us_ofac_sdn"], modified_at: "2026-12-16" }] }],
     });
     expect(changeLines(os, { us_ofac_sdn: "US OFAC Specially Designated Nationals (SDN) List" })).toEqual([
-      { what: "US OFAC Specially Designated Nationals (SDN) List changed its entry on 16 December 2026" },
+      { what: "US OFAC Specially Designated Nationals (SDN) List changed its entry on 16 Dec 2026" },
     ]);
-    expect(changeLines(os)[0].what).toBe("us_ofac_sdn changed its entry on 16 December 2026");
+    expect(changeLines(os)[0].what).toBe("us_ofac_sdn changed its entry on 16 Dec 2026");
     expect(rowChip(os)).toEqual({ label: "Source changed listing", tone: "neutral" });
   });
 
@@ -98,7 +98,7 @@ describe("dailyChanges", () => {
     expect(neighbours(index, "2026-11-12")).toEqual({ older: "2026-11-11", newer: "2026-11-13" });
     expect(dayFromSearch("?day=2026-11-12")).toBe("2026-11-12");
     expect(dayFromSearch("?day=yesterday")).toBeNull();
-    expect(longDay("2026-11-02")).toBe("2 November 2026");
+    expect(longDay("2026-11-02")).toBe("2 Nov 2026");
   });
 
   it("counts what is not listed, from the day's counters", () => {

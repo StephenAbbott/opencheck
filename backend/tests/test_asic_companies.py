@@ -312,7 +312,7 @@ async def test_a_ban_is_a_note_never_a_signal(index):
     stmt = _entity(await _fetch(BANNED, "Trading Life Services Pty Ltd"))
     ban = [a for a in stmt.get("annotations") or [] if "banned" in a.get("description", "")]
     assert len(ban) == 1
-    assert "Australian Financial Services banning, 7 March 2022 to 7 March 2027" in ban[0]["description"]
+    assert "Australian Financial Services banning, 7 Mar 2022 to 7 Mar 2027" in ban[0]["description"]
     assert ban[0]["url"].startswith("https://asic.gov.au/")
     from opencheck import risk
 
@@ -326,13 +326,13 @@ async def test_a_ban_is_a_note_never_a_signal(index):
 
 async def test_the_finding(index):
     s = finding_asic_companies(await _fetch(BHP, "BHP Group Limited"))
-    assert s.startswith("Registered since 13 August 1885")
+    assert s.startswith("Registered since 13 Aug 1885")
     assert "listed public company" in s and "2 former names" in s
     s = finding_asic_companies(await _fetch(GONE, "Old Mining Pty Ltd"))
     assert s.startswith("Deregistered on 14 June 2026")
     assert finding_asic_companies(await _fetch(BANNED, "Trading Life Services Pty Ltd")) == (
-        "Registered since 10 December 2018, on ASIC's banned organisations register "
-        "until 7 March 2027, Australian proprietary company."
+        "Registered since 10 Dec 2018, on ASIC's banned organisations register "
+        "until 7 Mar 2027, Australian proprietary company."
     )
     assert finding_asic_companies(await _fetch(ABSENT, "X")).startswith("Not in ASIC's open company extract")
     assert "trustee company" in finding_asic_companies(await _fetch(TRUSTEE, "Arcside Family Trust"))

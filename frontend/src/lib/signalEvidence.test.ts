@@ -202,7 +202,7 @@ describe("corroborationClause", () => {
 describe("checkedClause", () => {
   it("formats an observed retrieval", () => {
     expect(checkedClause("2026-08-21T09:00:00Z")).toBe(
-      "last checked 21 August 2026"
+      "last checked 21 Aug 2026"
     );
   });
 
@@ -270,7 +270,7 @@ describe("evidenceFooter", () => {
 
   it("joins only the parts that are true", () => {
     expect(evidenceFooter(lead(2, "2026-08-21T09:00:00Z"))).toBe(
-      "Corroborated by two sources, last checked 21 August 2026."
+      "Corroborated by two sources, last checked 21 Aug 2026."
     );
     expect(evidenceFooter(lead(1, null))).toBe("Reported by one source.");
     expect(evidenceFooter(lead(0, null))).toBe("");

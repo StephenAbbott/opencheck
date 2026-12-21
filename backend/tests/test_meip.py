@@ -189,7 +189,7 @@ def test_finding_member_names_the_group_never_owned_by(fixture_db) -> None:
     sentence = finding_meip(raw)
     assert sentence == (
         "Listed in 2 groups: ALPHA GROUP PLC and BETA SA, hierarchy known, "
-        "register of 31 December 2024."
+        "register of 31 Dec 2024."
     )
     assert not re.search(r"\bown(s|ed|ership)?\b", sentence.lower())
 
@@ -199,7 +199,7 @@ def test_finding_single_membership_and_head(fixture_db) -> None:
     raw = store().bundle_for_lei(HEAD_A)
     assert finding_meip(raw) == (
         "One of the 500 largest multinational enterprise groups, with 2 subsidiaries "
-        "listed, register of 31 December 2024."
+        "listed, register of 31 Dec 2024."
     )
 
 

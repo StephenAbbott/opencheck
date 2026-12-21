@@ -199,7 +199,7 @@ class SourceHit(BaseModel):
         default=None,
         description=(
             "One plain-English SENTENCE saying what this source actually said "
-            "about the subject — 'Active since 12 March 1998, 6 officers on "
+            "about the subject — 'Active since 12 Mar 1998, 6 officers on "
             "file.' Deliberately distinct from ``summary``, which is an "
             "identifier fragment ('GB · registered entity', 'SG-UEN 12345 · "
             "live') consumed by search-result rows, the share card and "

@@ -182,9 +182,15 @@ def unreleased_lines(changelog_text: str) -> list[str]:
     return [line for line in lines[at:end]]
 
 
+#: ``opencheck.ui_dates.MONTHS``, copied: the release job runs this file on a
+#: bare ``python3`` with no package installed. ``tests/test_one_date_style.py``
+#: pins the two lists equal.
+MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "June", "July", "Aug", "Sept", "Oct", "Nov", "Dec"]
+
+
 def date_changelog(changelog_text: str, version: str, today: date) -> str:
     """Rename "## Unreleased" to the release; add an empty section if none."""
-    heading = f"## v{version} ({today.day} {today.strftime('%B %Y')})"
+    heading = f"## v{version} ({today.day} {MONTHS[today.month - 1]} {today.year})"
     lines = changelog_text.splitlines()
     if UNRELEASED in lines:
         lines[lines.index(UNRELEASED)] = heading

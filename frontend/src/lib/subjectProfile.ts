@@ -34,6 +34,7 @@ import type {
   SubjectProfileFact,
   SubjectProfileStatus,
 } from "./api";
+import { readableDate } from "./readableDate";
 import { sourceLabel, sourceList } from "./vocab";
 
 export type StatusChipTone = "neutral" | "warn" | "terminal";
@@ -48,14 +49,7 @@ export interface StatusChip {
 /** "5 Feb 2002" from an ISO date; a bare year or year-month stays as written. */
 export function formatProfileDate(iso: string): string {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return iso;
-  const d = new Date(`${iso}T00:00:00Z`);
-  if (Number.isNaN(d.getTime())) return iso;
-  return d.toLocaleDateString("en-GB", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    timeZone: "UTC",
-  });
+  return readableDate(iso);
 }
 
 const STATUS_WORD: Record<SubjectProfileStatus["liveness"], string> = {

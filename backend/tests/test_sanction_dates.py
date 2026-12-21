@@ -123,8 +123,8 @@ def test_a_value_that_is_not_a_date_is_dropped(record):
 def test_the_sentence_gives_the_first_listing_the_latest_change_and_the_count(record):
     rows = sanction_dates.designation_dates(record)
     assert sanction_dates.dates_summary(rows) == (
-        "First listed on 17 September 2020 (Office of Foreign Assets Control). "
-        "The source last changed its record on 9 December 2026 "
+        "First listed on 17 Sept 2020 (Office of Foreign Assets Control). "
+        "The source last changed its record on 9 Dec 2026 "
         "(Directorate‑General for Financial Stability, Financial Services and Capital Markets Union). "
         "Dates for all 3 listings are in the evidence."
     )
@@ -132,7 +132,7 @@ def test_the_sentence_gives_the_first_listing_the_latest_change_and_the_count(re
 
 def test_one_listing_with_only_a_start_date_says_in_effect_since():
     rows = [{"datasets": ["gb_fcdo_sanctions"], "start_date": "2026-02-24"}]
-    assert sanction_dates.dates_summary(rows) == "In effect since 24 February 2026."
+    assert sanction_dates.dates_summary(rows) == "In effect since 24 Feb 2026."
     assert sanction_dates.dates_summary([]) == ""
 
 
@@ -142,7 +142,7 @@ def test_the_subject_signal_from_deepen_carries_the_dates(record):
     assert sig.confidence == "high"
     assert sig.summary.startswith(
         "OpenSanctions lists its record of Example Trading LLC as sanctioned. "
-        "First listed on 17 September 2020 (Office of Foreign Assets Control)."
+        "First listed on 17 Sept 2020 (Office of Foreign Assets Control)."
     )
     assert len(sig.evidence["designation_dates"]) == 3
     assert sig.evidence["datasets"] == ["eu_fsf", "gb_fcdo_sanctions", "us_ofac_sdn"]
@@ -291,7 +291,7 @@ def test_one_dated_listing_beside_undated_ones_says_so(record):
     ]
     sentence, _ = sanction_dates.describe_entity(rec)
     assert sentence == (
-        "First listed on 16 November 2026 (Council of the European Union). "
+        "First listed on 16 Nov 2026 (Council of the European Union). "
         "1 of 4 listings is dated, and its dates are in the evidence; "
         "3 carry no date at the source."
     )

@@ -272,7 +272,7 @@ def test_mapper_is_defensive(bundle: dict[str, Any]) -> None:
 def test_finding() -> None:
     assert (
         finding_cr_hongkong(_bundle("guarantee_dummy_brn"))
-        == "Live company limited by guarantee, incorporated 14 March 2011."
+        == "Live company limited by guarantee, incorporated 14 Mar 2011."
     )
 
 
@@ -286,7 +286,7 @@ def test_finding_mentions_re_domiciliation_and_fits_the_cap() -> None:
     company = _company("mtr") | {"Re-domiciliation_Date": "02-06-2025"}
     finding = finding_cr_hongkong(_bundle("mtr", company=company))
     assert finding == (
-        "Live public company limited by shares, incorporated 26 April 2000, "
+        "Live public company limited by shares, incorporated 26 Apr 2000, "
         "re-domiciled into Hong Kong 2 June 2025."
     )
     assert len(finding) <= MAX_FINDING_CHARS

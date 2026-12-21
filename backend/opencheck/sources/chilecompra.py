@@ -108,6 +108,7 @@ from typing import Any
 
 from .. import provenance
 from ..config import get_settings
+from ..ui_dates import ui_month
 from .base import SearchKind, SourceAdapter, SourceHit, SourceInfo
 from .schemas import validate_raw
 from .schemas.chilecompra import ChileCompraBundle
@@ -760,13 +761,14 @@ def read_meta() -> dict[str, str]:
 
 
 def window_label(meta: dict[str, str]) -> str:
-    """``Sep 2025 – Aug 2026`` from the meta table's first and last month."""
+    """``Sept 2025 – Aug 2026`` from the meta table's first and last month."""
 
     def label(month: str) -> str:
         try:
-            return datetime.strptime(month, "%Y-%m").strftime("%b %Y")
+            d = datetime.strptime(month, "%Y-%m")
         except ValueError:
             return month
+        return ui_month(d.year, d.month)
 
     start, end = meta.get("data_from") or "", meta.get("data_to") or ""
     if not start or not end:

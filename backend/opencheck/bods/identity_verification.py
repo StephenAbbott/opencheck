@@ -82,6 +82,7 @@ from dataclasses import dataclass
 from datetime import date
 from typing import Any
 
+from ..ui_dates import ui_day
 from .annotations import commenting
 
 #: The custom property name on the annotation. Read by the frontend
@@ -100,12 +101,6 @@ _RECORDED_BY = {
     "name": "Companies House",
     "uri": "https://www.gov.uk/government/organisations/companies-house",
 }
-
-_MONTHS = (
-    "January", "February", "March", "April", "May", "June", "July",
-    "August", "September", "October", "November", "December",
-)
-
 
 @dataclass(frozen=True)
 class Verification:
@@ -207,7 +202,7 @@ def read_overdue(
 
 def _human_date(iso: str) -> str:
     d = date.fromisoformat(iso)
-    return f"{d.day} {_MONTHS[d.month - 1]} {d.year}"
+    return ui_day(d)
 
 
 def _and_join(items: tuple[str, ...]) -> str:

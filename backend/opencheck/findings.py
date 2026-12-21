@@ -53,7 +53,7 @@ from datetime import datetime
 from typing import Any
 
 from .topics import topic_list
-from .ui_dates import ui_dates_in
+from .ui_dates import MONTHS, ui_dates_in, ui_month
 
 #: Hard cap from rule 1. ``clauses_to_sentence`` drops trailing clauses until
 #: the sentence fits; a lead clause that is on its own longer than this is
@@ -62,11 +62,6 @@ MAX_FINDING_CHARS = 140
 
 #: Advisory target from rule 1 — templates aim here, tests pin the hard cap.
 TARGET_FINDING_CHARS = 90
-
-_MONTHS = (
-    "January", "February", "March", "April", "May", "June",
-    "July", "August", "September", "October", "November", "December",
-)
 
 _ISO_DATE = re.compile(r"^(\d{4})-(\d{2})-(\d{2})")
 
@@ -106,7 +101,8 @@ def clauses_to_sentence(parts: list[str | None], *, sep: str = ", ") -> str | No
 
 
 def human_date(value: str | None) -> str | None:
-    """Render an ISO date as house style: ``2026-06-03`` → ``3 June 2026``.
+    """Render an ISO date as house style: ``2026-09-03`` → ``3 Sept 2026``
+    (``ui_dates.MONTHS``, the one month style).
 
     Accepts a bare date or a full timestamp (Wikidata's SPARQL returns
     ``1909-04-14T00:00:00Z``). Anything unparseable returns ``None`` so the
@@ -120,7 +116,7 @@ def human_date(value: str | None) -> str | None:
     year, month, day = (int(g) for g in match.groups())
     if not 1 <= month <= 12:
         return None
-    return f"{day} {_MONTHS[month - 1]} {year}"
+    return f"{day} {MONTHS[month - 1]} {year}"
 
 
 def plural(count: int, singular: str, plural_form: str | None = None) -> str:
@@ -878,9 +874,10 @@ def finding_chilecompra(bundle: dict[str, Any]) -> str | None:
 
 def _month_year(day: str | None) -> str | None:
     try:
-        return datetime.strptime(str(day or "")[:10], "%Y-%m-%d").strftime("%B %Y")
+        d = datetime.strptime(str(day or "")[:10], "%Y-%m-%d")
     except ValueError:
         return None
+    return ui_month(d.year, d.month)
 
 
 def finding_find_tender_uk(bundle: dict[str, Any]) -> str | None:
@@ -2667,7 +2664,7 @@ def finding_bg_tr(bundle: dict[str, Any]) -> str | None:
     if bundle.get("not_found"):
         return (
             "No entry in the Commercial Register's open data, which holds the "
-            "entries made since 1 January 2021 only."
+            "entries made since 1 Jan 2021 only."
         )
     cls = bundle.get("status_class")
     status = str(bundle.get("status") or "").strip()
@@ -4455,12 +4452,6 @@ def finding_brreg(bundle: dict[str, Any]) -> str | None:
     return clauses_to_sentence(clauses, sep="; ")
 
 
-_RUZ_MONTHS = (
-    "January", "February", "March", "April", "May", "June", "July",
-    "August", "September", "October", "November", "December",
-)
-
-
 def _ruz_period_words(period_from: str | None, period_to: str | None) -> str | None:
     """``2025`` for a calendar year, else ``the year to June 2025``. RÚZ
     gives periods as ``YYYY-MM``."""
@@ -4473,7 +4464,7 @@ def _ruz_period_words(period_from: str | None, period_to: str | None) -> str | N
         return None
     if start == f"{year}-01" and month == 12:
         return year
-    return f"the year to {_RUZ_MONTHS[month - 1]} {year}"
+    return f"the year to {ui_month(year, month)}"
 
 
 def finding_ruz_slovakia(bundle: dict[str, Any]) -> str | None:

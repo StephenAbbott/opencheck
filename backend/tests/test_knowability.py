@@ -195,7 +195,7 @@ def test_estonia_shape_public_then_restricted_flips_on_the_date(monkeypatch) -> 
     monkeypatch.setitem(JURISDICTIONS, "EE", public)
     before = statement_for("EE", date(2030, 7, 1))
     assert "is open to the public" in before.sentence
-    assert "a change is announced for 10 Jul 2030" in before.sentence
+    assert "a change is announced for 10 July 2030" in before.sentence
     on_day = statement_for("EE", date(2030, 7, 10))
     assert "a change is announced" not in on_day.sentence  # the date has passed; the table must be updated
 
@@ -206,7 +206,7 @@ def test_estonia_shape_public_then_restricted_flips_on_the_date(monkeypatch) -> 
     after = statement_for("EE", date(2030, 8, 1))
     assert (
         "accessible to authorities and obliged entities, and to others on legitimate interest, "
-        "since 10 Jul 2030"
+        "since 10 July 2030"
     ) in after.sentence
 
 
@@ -645,7 +645,7 @@ def test_mongolia_and_namibia_sentences_read_as_sentences() -> None:
     ), mn
     assert na.startswith(
         "Register of beneficial owners (Registrar of Companies and Close Corporations, BIPA) "
-        "is open to the public after registration or a stated reason, since 21 Jul 2023."
+        "is open to the public after registration or a stated reason, since 21 July 2023."
     ), na
 
 

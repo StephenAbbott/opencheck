@@ -26,6 +26,7 @@
 
 import type { SourceHealthReport, SourceHealthRow, SourceHealthStatus } from "./api";
 import type { ChipTone } from "../components/ui/Chip";
+import { utcDate } from "./savedReport";
 
 export const STATUS_WORD: Record<SourceHealthStatus, string> = {
   ok: "Healthy",
@@ -63,22 +64,15 @@ export function formatSweepTime(iso: string | null | undefined): string {
   if (!iso) return "—";
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
-  const day = d.toLocaleDateString("en-GB", {
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    timeZone: "UTC",
-  });
+  const weekday = d.toLocaleDateString("en-GB", { weekday: "short", timeZone: "UTC" });
   const time = d.toLocaleTimeString("en-GB", {
     hour: "2-digit",
     minute: "2-digit",
     hour12: false,
     timeZone: "UTC",
   });
-  // en-GB puts a comma after the weekday ("Mon, 31 Aug"); the page reads
-  // "Mon 31 Aug 2026, 07:31 UTC", one comma, before the time.
-  return `${day.replace(",", "")}, ${time} UTC`;
+  // The page reads "Mon 31 Aug 2026, 07:31 UTC", one comma, before the time.
+  return `${weekday} ${utcDate(iso)}, ${time} UTC`;
 }
 
 /** "31 Aug 2026" — for a snapshot's own date, where the time is noise. */
@@ -86,7 +80,7 @@ export function formatSweepDate(iso: string | null | undefined): string {
   if (!iso) return "—";
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
-  return d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+  return utcDate(iso);
 }
 
 export interface HealthSummary {

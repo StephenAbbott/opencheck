@@ -145,7 +145,7 @@ def event_day(value: Any) -> str | None:
 
 
 def human_day(day: str) -> str:
-    """``2024-10-25`` → ``25 October 2024`` — house style, the findings
+    """``2024-10-25`` → ``25 Oct 2024`` — house style, the findings
     sentences' own :func:`findings.human_date`."""
     from ..findings import human_date
 

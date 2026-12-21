@@ -506,5 +506,5 @@ def test_a_long_record_keeps_the_declaration_and_drops_a_later_clause() -> None:
     sentence = finding_corporations_canada(bundle)
     assert sentence is not None
     assert sentence.startswith(
-        "Active since 31 December 1979, declares no individual with significant control"
+        "Active since 31 Dec 1979, declares no individual with significant control"
     )

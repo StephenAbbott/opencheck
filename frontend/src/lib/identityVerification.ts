@@ -29,6 +29,8 @@
  *   gives neither.
  */
 
+import { MONTHS } from "./savedReport";
+
 export const IDENTITY_VERIFICATION_KEY = "identityVerification";
 
 export const ROUTE_ACSP = "authorisedCorporateServiceProvider";
@@ -144,12 +146,7 @@ export function isIdentityVerified(stmt: unknown): boolean {
   return readIdentityVerification(stmt) !== null;
 }
 
-const MONTHS = [
-  "January", "February", "March", "April", "May", "June",
-  "July", "August", "September", "October", "November", "December",
-];
-
-/** "2025-07-28" → "28 July 2025". Parsed by hand: `new Date()` would shift a
+/** "2025-07-28" → "28 July 2025", in the one month style (`MONTHS`). Parsed by hand: `new Date()` would shift a
  *  bare date across midnight in a negative-offset timezone. */
 export function humanDate(iso: string): string {
   const [y, m, d] = iso.split("-").map(Number);

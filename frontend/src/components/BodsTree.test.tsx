@@ -89,7 +89,7 @@ describe("BodsTree ended relationships (Phase 219)", () => {
     const items = screen.getAllByRole("treeitem");
     const ended = items.filter((r) => /ended/.test(r.textContent ?? ""));
     expect(ended).toHaveLength(1);
-    expect(ended[0].textContent).toContain("Owns 25–50% · ended 30 November 2024");
+    expect(ended[0].textContent).toContain("Owns 25–50% · ended 30 Nov 2024");
     const current = items.find((r) => r.textContent?.includes("Owns 50–75%"))!;
     expect(current.textContent).not.toMatch(/ended/);
   });

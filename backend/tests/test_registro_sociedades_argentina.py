@@ -585,7 +585,7 @@ def test_risk_and_verdict_do_not_read_the_module():
 async def test_the_finding_sentences(index):
     toyota = finding_registro_sociedades_argentina(await _fetch(TOYOTA))
     assert toyota == (
-        "Founded 22 April 1994, public limited company (sociedad anónima), "
+        "Founded 22 Apr 1994, public limited company (sociedad anónima), "
         "2 people named in IGJ filings over time."
     ), "the balance-sheet clause falls off the 140-character cap"
     bioseeds = finding_registro_sociedades_argentina(await _fetch(str(BIOSEEDS_IGJ), "Bioseeds S.A"))

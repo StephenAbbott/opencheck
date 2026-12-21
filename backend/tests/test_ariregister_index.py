@@ -902,7 +902,7 @@ async def test_the_note_card_survives_the_pipelines_stub_drop(index) -> None:
     hit = _build_result_hit("ariregister", bundle, ctx)
     assert hit is not None
     assert hit.identifiers == {}, "the register published no identifier for us"
-    assert hit.finding and hit.finding.startswith("Not in the e-Business Register's open data of 12 October 2026")
+    assert hit.finding and hit.finding.startswith("Not in the e-Business Register's open data of 12 Oct 2026")
 
 
 async def test_a_record_asserts_the_code_and_says_what_is_on_file(index) -> None:
@@ -914,7 +914,7 @@ async def test_a_record_asserts_the_code_and_says_what_is_on_file(index) -> None
     # The 140-character cap drops the chain clause and the legal form here;
     # the counts come first on purpose.
     assert hit.finding == (
-        "In the register since 31 March 1998; 1 shareholder, 3 on the registry card, "
+        "In the register since 31 Mar 1998; 1 shareholder, 3 on the registry card, "
         "2 on the supervisory board, no owner identified, 2 named."
     )
     assert len(hit.finding) <= MAX_FINDING_CHARS
@@ -1199,7 +1199,7 @@ async def test_a_schema_one_index_is_read_with_no_off_card_list(tmp_path: Path) 
         assert bundle["tier"] == "index" and bundle["off_card_persons"] == []
         # With no AS shareholder row, the registrar on the card says where
         # the shareholders are (the üldandmed phase).
-        assert finding_ariregister(bundle).startswith("In the register since 31 March 1998; shareholders kept at Nasdaq CSD")
+        assert finding_ariregister(bundle).startswith("In the register since 31 Mar 1998; shareholders kept at Nasdaq CSD")
     finally:
         _point_at(None)
 

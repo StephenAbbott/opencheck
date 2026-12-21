@@ -15,6 +15,7 @@
  */
 
 import { readableDatesIn } from "../../lib/readableDate";
+import { utcDate } from "../../lib/savedReport";
 
 export type Liveness = "live" | "cached" | "snapshot" | "curated" | "stub";
 
@@ -76,13 +77,7 @@ function isToday(iso: string, now: Date = new Date()): boolean {
 }
 
 function formatDate(iso: string): string {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return iso;
-  return d.toLocaleDateString("en-GB", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  });
+  return utcDate(iso);
 }
 
 function formatDateTime(iso: string): string {

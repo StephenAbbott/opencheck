@@ -37,6 +37,8 @@ from opencheck.findings import finding_abr_australia, finding_zefix
 from opencheck.knowability import JURISDICTIONS
 from opencheck.routers import hit_builders
 
+from tests.test_one_date_style import OFF_STYLE_DAY
+
 ISO_DAY = re.compile(r"(?<![\w/.-])\d{4}-\d{2}-\d{2}(?![\w/-])")
 TODAY = date(2026, 12, 7)
 
@@ -107,6 +109,10 @@ def _page(row: ep.EntityRow) -> str:
 def test_no_iso_date_on_any_jurisdictions_entity_page(code: str) -> None:
     text = _visible(_page(_row(code)))
     assert not ISO_DAY.search(text), ISO_DAY.search(text).group(0)  # type: ignore[union-attr]
+    # One month style too (the 21 Dec 2026 explorer: "1 Sept 2025" beside
+    # "29 Sept 2023"); see tests/test_one_date_style.py.
+    off = OFF_STYLE_DAY.search(text)
+    assert not off, off.group(0)
 
 
 def test_the_knowability_badge_says_the_checked_day_in_words() -> None:
@@ -181,12 +187,12 @@ _ABR = {
 
 def test_finding_abr_australia() -> None:
     assert finding_abr_australia(_ABR) == (
-        "ABN active since 14 August 2019, Australian Private Company, "
-        "registered for GST from 14 August 2019."
+        "ABN active since 14 Aug 2019, Australian Private Company, "
+        "registered for GST from 14 Aug 2019."
     )
     no_gst = {**_ABR, "gst": None, "business_names": ["EXAMPLE"]}
     assert finding_abr_australia(no_gst) == (
-        "ABN active since 14 August 2019, Australian Private Company, "
+        "ABN active since 14 Aug 2019, Australian Private Company, "
         "not registered for GST, 1 business name registered."
     )
     assert finding_abr_australia({**_ABR, "is_stub": True}) is None

@@ -35,6 +35,7 @@
  *   them stated a currency nothing had established.
  */
 
+import { utcDate } from "./savedReport";
 import { sourceList } from "./vocab";
 import type { RiskSignal, SourceLiveness } from "./api";
 
@@ -200,20 +201,12 @@ export function corroborationClause(sourceCount: number): string {
   return `Corroborated by ${n} sources`;
 }
 
-/** "last checked 21 August 2026", or "" when nothing was observed. */
-export function checkedClause(
-  iso: string | null,
-  locale = "en-GB"
-): string {
+/** "last checked 21 Aug 2026", or "" when nothing was observed. */
+export function checkedClause(iso: string | null): string {
   if (!iso) return "";
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "";
-  const formatted = d.toLocaleDateString(locale, {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  });
-  return `last checked ${formatted}`;
+  return `last checked ${utcDate(iso)}`;
 }
 
 /**
@@ -254,8 +247,8 @@ export function splitEvidenceSources(
 }
 
 /** The whole second sentence, with only the parts that are true. */
-export function evidenceFooter(lead: SignalEvidenceData, locale = "en-GB"): string {
-  const parts = [corroborationClause(lead.sourceCount), checkedClause(lead.checkedAt, locale)]
+export function evidenceFooter(lead: SignalEvidenceData): string {
+  const parts = [corroborationClause(lead.sourceCount), checkedClause(lead.checkedAt)]
     .filter(Boolean);
   return parts.length === 0 ? "" : `${parts.join(", ")}.`;
 }

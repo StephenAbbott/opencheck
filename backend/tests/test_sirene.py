@@ -411,7 +411,7 @@ class TestFinding:
 
     def test_a_ceased_unit(self, no_index) -> None:
         text = finding_sirene(_bundle(etatAdministratifUniteLegale="C", dateDebut="2021-01-01"))
-        assert "ceased on 1 January 2021" in text
+        assert "ceased on 1 Jan 2021" in text
 
     def test_creation_not_recorded(self, no_index) -> None:
         text = finding_sirene(_bundle(dateCreationUniteLegale="1900-01-01"))

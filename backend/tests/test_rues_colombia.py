@@ -415,7 +415,7 @@ class TestFindingAndHit:
         rows = _rows("nit_860002964")
         rows[0] = dict(rows[0], estado_matricula="CANCELADA", fecha_cancelacion="20190403")
         sentence = finding_rues_colombia({"rows": rows})
-        assert sentence and sentence.startswith("Registration cancelled in RUES on 3 April 2019")
+        assert sentence and sentence.startswith("Registration cancelled in RUES on 3 Apr 2019")
 
     def test_the_hit_asserts_the_nit_rues_carries(self):
         hit = _bh_rues_colombia(_bundle("nit_860002964"), "860002964", _LookupCtx(lei="549300LYHE7LWSKDZT53"))

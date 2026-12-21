@@ -826,7 +826,7 @@ describe("the National Tax Agency (Japan) on the History tab", () => {
   it("carries the Web-API notice in Japanese, and says the history starts in 2015", () => {
     const [note] = registerReadNotes({ ...RESP, sources: ["nta_japan"] });
     expect(note).toContain(NTA_API_NOTICE);
-    expect(note).toContain("5 October 2015");
+    expect(note).toContain("5 Oct 2015");
     expect(note).toContain("is not guaranteed by the National Tax Agency");
     expect(registerReadNotes({ ...RESP, sources: ["gleif"] }).join(" ")).not.toContain(NTA_API_NOTICE);
   });

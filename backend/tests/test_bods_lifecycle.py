@@ -66,8 +66,8 @@ def test_statement_reads_record_status_and_interests():
 
 
 def test_phrase_spells_the_month_and_never_guesses():
-    assert ended_phrase("2024-11-30") == "ended 30 November 2024"
-    assert ended_phrase("2018-01-05") == "ended 5 January 2018"
+    assert ended_phrase("2024-11-30") == "ended 30 Nov 2024"
+    assert ended_phrase("2018-01-05") == "ended 5 Jan 2018"
     assert ended_phrase(None) == "ended"
     assert ended_phrase("2024-13-01") == "ended"
     assert ended_phrase("garbage") == "ended"

@@ -6,9 +6,7 @@
  * format, so one date reads the same everywhere.
  */
 
-import { utcDate } from "./savedReport";
-
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "June", "July", "Aug", "Sept", "Oct", "Nov", "Dec"];
+import { MONTHS, utcDate } from "./savedReport";
 
 /** A date at whatever precision the source gave it: a day, a month or a
  *  year. Anything that is not an ISO date comes back unchanged. */

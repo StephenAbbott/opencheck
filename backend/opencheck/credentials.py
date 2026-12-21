@@ -205,7 +205,7 @@ CREDENTIALS: tuple[Credential, ...] = (
     Credential(
         "WIKIRATE_API_KEY", ("wikirate",), "free",
         "Wikirate legacy API key, read only when the REST credentials are not "
-        "set. The legacy API is retired after 31 December 2026.",
+        "set. The legacy API is retired after 31 Dec 2026.",
         "https://wikirate.org/api",
         optional=True,
     ),

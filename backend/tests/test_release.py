@@ -73,7 +73,7 @@ def test_settings_and_the_contract_version_are_read_from_the_source() -> None:
 def test_the_changelog_section_is_dated_or_added() -> None:
     head = "# Changelog\n\nIntro.\n"
     dated = rel.date_changelog(head + "\n## Unreleased\n\n- Phase 9: X.\n", "2026.12.0", TODAY)
-    assert "## v2026.12.0 (12 December 2026)\n\n- Phase 9: X." in dated
+    assert "## v2026.12.0 (12 Dec 2026)\n\n- Phase 9: X." in dated
     assert "Unreleased" not in dated
     empty = rel.date_changelog(head + "\n## v2026.11.0 (1 November 2026)\n\n- Old.\n", "2026.12.0", TODAY)
     assert empty.index("## v2026.12.0") < empty.index("## v2026.11.0")
@@ -135,7 +135,7 @@ def test_a_first_release_writes_every_version_and_dates_the_changelog(repo: Path
     assert rel.main(["--apply", "--notes-out", str(notes), "--today", "2026-12-12"]) == 0
     assert "RELEASED 2026.12.0" in capsys.readouterr().out
     assert set(rel.read_versions(repo).values()) == {"2026.12.0"}
-    assert "## v2026.12.0 (12 December 2026)" in (repo / "CHANGELOG.md").read_text()
+    assert "## v2026.12.0 (12 Dec 2026)" in (repo / "CHANGELOG.md").read_text()
     text = notes.read_text()
     assert "- Phase 2: New thing." in text
     assert "The first tagged release of OpenCheck, through Phase 2." in text

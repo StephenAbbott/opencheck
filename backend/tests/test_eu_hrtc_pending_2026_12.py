@@ -71,7 +71,7 @@ def test_a_pending_removal_still_fires_and_says_it_is_pending(code: str, name: s
     sig = next(s for s in _signals(code, name) if s.code == EU_HIGH_RISK_THIRD_COUNTRY)
     assert sig.confidence == "high"
     assert f"removing {name} from the list" in sig.summary
-    assert "7 December 2026" in sig.summary
+    assert "7 Dec 2026" in sig.summary
     assert "not yet in force" in sig.summary
     assert sig.evidence["jurisdictions"][0]["eu_pending_change"] == "removal"
     pending = sig.evidence["eu_pending_amendment"]
@@ -94,10 +94,10 @@ def test_a_pending_addition_fires_fatf_grey_naming_the_eu_update(code: str, name
 
 def test_a_listing_the_update_leaves_alone_says_nothing_about_it() -> None:
     eu = next(s for s in _signals("VG", "British Virgin Islands") if s.code == EU_HIGH_RISK_THIRD_COUNTRY)
-    assert "7 December 2026" not in eu.summary
+    assert "7 Dec 2026" not in eu.summary
     assert "eu_pending_amendment" not in eu.evidence
     grey = next(s for s in _signals("BA", "Bosnia and Herzegovina") if s.code == FATF_GREY_LIST)
-    assert "7 December 2026" not in grey.summary
+    assert "7 Dec 2026" not in grey.summary
     assert "eu_pending_amendment" not in grey.evidence
 
 

@@ -268,7 +268,7 @@ def _analyse(f: str, api: str) -> str:
 
 OpenCheck answers one company at a time. To ask a question across a network or a whole register, download a check's data (`{api}/export?lei=…&format=…`) and open it in a tool built for that question. The BODS v0.4 statements are the record; every other format is derived from them. The tools are for you, not dependencies of OpenCheck.
 
-- **Cypher** (`format=cypher`): Neo4j 5 (tested on 5.26 without APOC), FalkorDB (tested 18 November 2026), Memgraph, Relate, and graph IDEs such as gdotv (not yet tested).
+- **Cypher** (`format=cypher`): Neo4j 5 (tested on 5.26 without APOC), FalkorDB (tested 18 Nov 2026), Memgraph, Relate, and graph IDEs such as gdotv (not yet tested).
 - **RDF** (`format=rdf`): any triple store that reads TriG; a release's `.rete` file runs SPARQL with no server.
 - **CSV and Excel** (`format=csv`, `xlsx`): spreadsheets, DuckDB, Open Ownership's bodsdata.
 - **BigQuery GQL** (`format=gql`): BigQuery Graph in your own Google Cloud project.

@@ -562,13 +562,13 @@ def test_a_note_card_and_a_stub_map_to_nothing():
 async def test_the_finding_sentence(index):
     s = finding_sunbiz_florida(await _fetch(ALTA))
     assert s == (
-        "Active, filed 1 September 2022, Florida limited liability company, "
+        "Active, filed 1 Sept 2022, Florida limited liability company, "
         "3 officers listed, last annual report 2026."
     )
     assert len(s) <= MAX_FINDING_CHARS
     s = finding_sunbiz_florida(await _fetch(DISSOLVED))
     assert s.startswith(
-        "Administratively dissolved for not filing an annual report on 22 September 2017"
+        "Administratively dissolved for not filing an annual report on 22 Sept 2017"
     )
     assert "1 officer listed" in s
     s = finding_sunbiz_florida(await _fetch(MORE6))

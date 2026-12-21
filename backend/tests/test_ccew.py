@@ -390,7 +390,7 @@ async def test_trustees_are_board_members_never_owners(index):
     # Registration is not founding for a trust; it is said in a note.
     assert "foundingDate" not in charity["recordDetails"]
     notes = [a["description"] for a in charity.get("annotations", [])]
-    assert any("Registered as a charity on 5 November 1962" in n for n in notes)
+    assert any("Registered as a charity on 5 Nov 1962" in n for n in notes)
     assert any("Assets received from OLD FRIENDS FUND (charity 212345)" in n for n in notes)
     assert charity["recordDetails"]["alternateNames"] == [
         "NATIONAL TRUST", "THE NATIONAL TRUST FOR PLACES OF HISTORIC INTEREST",
@@ -455,11 +455,11 @@ def test_stubs_and_note_cards_map_to_nothing():
 async def test_the_finding(index):
     s = finding_ccew(await _fetch(TRUST))
     assert s == (
-        "Registered charity since 5 November 1962, trust, 3 trustees on file, "
-        "accounts and annual return received for the year to 28 February 2025."
+        "Registered charity since 5 Nov 1962, trust, 3 trustees on file, "
+        "accounts and annual return received for the year to 28 Feb 2025."
     )
     s = finding_ccew(await _fetch(GONE))
-    assert s.startswith("Removed from the register on 22 February 2019 (ceased to exist), statement of inquiry published 11 July 2016")
+    assert s.startswith("Removed from the register on 22 Feb 2019 (ceased to exist), statement of inquiry published 11 July 2016")
     assert "insolvent" in finding_ccew(await _fetch(CIO))
     assert finding_ccew(await _fetch(ABSENT)).startswith("Not in the Charity Commission's register extract")
     for key in (TRUST, COMPANY, LINKED, GONE, ENDED, CIO):

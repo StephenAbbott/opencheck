@@ -416,7 +416,7 @@ async def test_the_statement(index):
     assert rd["foundingDate"] == "1981-09-29"
     assert "GROUPE CGI INC." in rd["alternateNames"] and "CGI GROUP INC." in rd["alternateNames"]
     # Decision 1: every statement says it is the open data, which may lag.
-    assert any("may lag the official register" in n and "29 November 2026" in n
+    assert any("may lag the official register" in n and "29 Nov 2026" in n
                for n in _notes(stmt))
 
 

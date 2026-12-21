@@ -26,6 +26,7 @@
  * month names, date pattern, closed status or `<=` drift from the backend's.
  */
 
+import { MONTHS } from "./savedReport";
 import { UNDATED_LABEL } from "./undated";
 
 export interface EndableInterest {
@@ -96,13 +97,9 @@ export function recordClosed(stmt: Record<string, unknown>): boolean {
   return stmt.recordStatus === "closed";
 }
 
-const MONTHS = [
-  "January", "February", "March", "April", "May", "June",
-  "July", "August", "September", "October", "November", "December",
-];
 
 /**
- * "ended 30 November 2024", or "ended" when no date was published. Parsed by
+ * "ended 30 Nov 2024", or "ended" when no date was published. Parsed by
  * hand: `new Date("2024-11-30")` is midnight UTC, which a negative-offset
  * timezone renders as the day before.
  */

@@ -500,8 +500,8 @@ describe("ended relationships (Phase 219)", () => {
       { asOf: AS_OF }
     );
     expect(m.edges[0]).toMatchObject({ ended: true, endedOn: "2024-11-30", category: "ownership" });
-    expect(m.edges[0].label).toBe("Owns 75–100%\nended 30 November 2024");
-    expect(m.edges[0].details).toMatch(/^Ended 30 November 2024\./);
+    expect(m.edges[0].label).toBe("Owns 75–100%\nended 30 Nov 2024");
+    expect(m.edges[0].details).toMatch(/^Ended 30 Nov 2024\./);
   });
 
   it("marks a closed record with no endDate ended without inventing a date", () => {

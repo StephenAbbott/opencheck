@@ -276,7 +276,7 @@ export const GEMINI_ENTERPRISE_GUIDE_URL =
   "https://docs.cloud.google.com/gemini/enterprise/docs/connectors/custom-mcp-server/set-up-custom-mcp-server";
 
 /** The day the Gemini Enterprise steps were checked against Google's guide. */
-export const GEMINI_ENTERPRISE_CHECKED = "9 December 2026";
+export const GEMINI_ENTERPRISE_CHECKED = "9 Dec 2026";
 
 /** The most actions Gemini Enterprise turns on for one custom MCP server. */
 export const GEMINI_ENTERPRISE_MAX_ACTIONS = 100;

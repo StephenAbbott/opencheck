@@ -132,7 +132,7 @@ def test_companies_house_dates_each_former_name() -> None:
     note = next(a for a in e["annotations"] if fn.FORMER_NAME_PROPERTY in a)
     assert note["description"] == (
         "Former legal name, as filed: THE ARSENAL FOOTBALL CLUB PUBLIC LIMITED COMPANY "
-        "(from 23 August 1991 until 29 March 2019)."
+        "(from 23 Aug 1991 until 29 Mar 2019)."
     )
 
 

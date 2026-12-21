@@ -14,6 +14,7 @@
  */
 
 import { BASE_URL } from "./api";
+import { MONTHS } from "./savedReport";
 import { topicList } from "./vocab";
 
 export type Band = "headline" | "ceased" | "ceased_lapsed" | "record" | "note" | "new";
@@ -243,12 +244,7 @@ export function sourceLine(row: DailyRow): string {
   return time ? `GLEIF · ${time} UTC delta` : "GLEIF";
 }
 
-const MONTHS = [
-  "January", "February", "March", "April", "May", "June",
-  "July", "August", "September", "October", "November", "December",
-];
-
-/** `2026-11-12` → `12 November 2026`. */
+/** `2026-11-12` → `12 Nov 2026`, in the one month style (`MONTHS`). */
 export function longDay(day: string): string {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(day);
   if (!m) return day;

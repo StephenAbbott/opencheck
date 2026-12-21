@@ -295,7 +295,7 @@ def _bundle(accounts: dict[str, Any] | None, **entity: Any) -> dict[str, Any]:
           "liquidation_accounts": True, "not_audited": True}, {"underAvvikling": True},
          "In liquidation (under avvikling); latest annual accounts filed for 2024; "
          "liquidation accounts; accounts not audited."),
-        (None, {"slettedato": "2021-03-04"}, "Deleted from the register on 4 March 2021."),
+        (None, {"slettedato": "2021-03-04"}, "Deleted from the register on 4 Mar 2021."),
         (None, {}, None),
     ],
 )

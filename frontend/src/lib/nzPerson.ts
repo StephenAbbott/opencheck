@@ -60,7 +60,7 @@ export function nzCompaniesSummary(data: NzPersonAssociationsResponse): string {
 export const NZ_MATCH_CAVEAT =
   "The register searches by name, so each company is a match, not an identity: " +
   "a matching filed address makes it stronger; a name-only match may be a " +
-  "different person who shares the name. From 18 November 2026 a director may " +
+  "different person who shares the name. From 18 Nov 2026 a director may " +
   "publish an alternative address instead of their home address — often an " +
   "accountant's or agent's office shared by all of their clients. Where the " +
   "name search publishes no address for them, it is read from each company's " +

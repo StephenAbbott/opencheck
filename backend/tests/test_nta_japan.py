@@ -554,7 +554,7 @@ async def test_the_finding_sentences(index):
         "Registration record open, stock company (kabushiki kaisha), 神奈川県厚木市"
     )
     star = finding_nta_japan(await _fetch(STAR))
-    assert star.startswith("Registration record closed on 17 September 2026 (dissolved by merger)")
+    assert star.startswith("Registration record closed on 17 Sept 2026 (dissolved by merger)")
     assert "successor スター精密株式会社" in star
     hihyoji = finding_nta_japan(await _fetch(HIHYOJI))
     assert "address no longer exists" in hihyoji

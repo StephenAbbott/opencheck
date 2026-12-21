@@ -98,7 +98,7 @@ _BG_SENIOR_MANAGER = "SENIOR_MANAGEMENT_POSITION"
 
 BG_COVERAGE_NOTE = (
     "The Commercial Register's open data holds the entries made since "
-    "1 January 2021. A field not changed since then is not in it, so a list "
+    "1 Jan 2021. A field not changed since then is not in it, so a list "
     "that is absent here is unknown, not empty."
 )
 _BG_PARTNER_SHARE_NOTE = (

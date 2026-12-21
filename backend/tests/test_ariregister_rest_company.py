@@ -298,7 +298,7 @@ def test_every_ownership_record_of_a_deleted_company_is_closed() -> None:
 
 def test_the_finding_leads_with_the_deletion() -> None:
     finding = finding_ariregister(bundle_from_rest(_body(POGI), POGI)) or ""
-    assert finding.startswith("Deleted from the register on 18 August 2017")
+    assert finding.startswith("Deleted from the register on 18 Aug 2017")
     assert "ended ownership records" in finding and "beneficial owners not read" in finding
     assert len(finding) <= MAX_FINDING_CHARS
 
@@ -316,7 +316,7 @@ def test_a_company_newer_than_the_cut_says_so() -> None:
     bundle["index_miss"] = True
     assert bundle["dissolution_date"] is None
     finding = finding_ariregister(bundle) or ""
-    assert finding.startswith("Entered on 15 October 2026, after the open data's cut;")
+    assert finding.startswith("Entered on 15 Oct 2026, after the open data's cut;")
     assert "beneficial owners not read" in finding
 
 

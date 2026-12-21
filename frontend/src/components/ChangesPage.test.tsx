@@ -72,7 +72,7 @@ describe("ChangesPage", () => {
 
   it("opens the headline band, cut at five, and folds the rest", async () => {
     renderPage();
-    expect(await screen.findByRole("heading", { level: 2, name: "What changed on 12 November 2026" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { level: 2, name: "What changed on 12 Nov 2026" })).toBeTruthy();
     const headline = await screen.findByRole("region", { name: "Ownership and sanctions" });
     expect(within(headline).getAllByRole("listitem")).toHaveLength(5);
     expect(within(headline).getByText("Listing added").className).toMatch(/oo-risk/);

@@ -317,7 +317,7 @@ async def test_a_code_the_index_lacks_is_a_note_card(index) -> None:
     assert bundle["not_found"] is True
     assert bundle["is_stub"] is False
     assert list(map_bg_tr(bundle)) == []
-    assert "since 1 January 2021" in finding_bg_tr(bundle)
+    assert "since 1 Jan 2021" in finding_bg_tr(bundle)
 
 
 async def test_a_malformed_code_is_a_stub(index) -> None:
@@ -384,7 +384,7 @@ async def test_the_company_statement(index) -> None:
     assert company["foundingDate"] == "2021-01-04"
     assert "DVAMA SADRUZHNITSI" in company["alternateNames"]
     notes = [a["description"] for a in statements[0].get("annotations") or []]
-    assert any("since 1 January 2021" in n for n in notes)
+    assert any("since 1 Jan 2021" in n for n in notes)
 
 
 async def test_one_person_on_two_lists_is_one_party_with_no_address_beyond_residence(index) -> None:
@@ -501,10 +501,10 @@ def test_a_senior_manager_named_for_want_of_an_owner_is_no_owner() -> None:
 
 async def test_the_findings(index) -> None:
     live = finding_bg_tr(await _fetch(OOD))
-    assert live.startswith("Registered on 4 January 2021")
+    assert live.startswith("Registered on 4 Jan 2021")
     assert "1 beneficial owner filed" in live
     deleted = finding_bg_tr(await _fetch(EOOD))
-    assert deleted.startswith("Deleted from the register on 5 January 2021")
+    assert deleted.startswith("Deleted from the register on 5 Jan 2021")
     assert "no beneficial owners in the open data since 2021" in deleted
 
 
@@ -537,7 +537,7 @@ def test_the_finding_counts_people_not_entries() -> None:
 
 
 def test_the_snapshot_detail_writes_the_cut_in_words() -> None:
-    """The data-as-of line says "17 November 2026", like OPEN_DATA_SINCE,
+    """The data-as-of line says "17 Nov 2026", like OPEN_DATA_SINCE,
     never the ISO cut (post-deploy test, 19 Nov 2026)."""
     from opencheck import provenance
 
@@ -545,7 +545,7 @@ def test_the_snapshot_detail_writes_the_cut_in_words() -> None:
         bg_tr.declare_snapshot({"cut": "2026-11-17", "built_at": "2026-11-18T09:00:00Z"})
     detail = recorder.resolve().detail
     assert detail == (
-        "Commercial Register open data, entries 1 January 2021 to 17 November 2026"
+        "Commercial Register open data, entries 1 Jan 2021 to 17 Nov 2026"
     )
     assert "2026-11-17" not in detail
 

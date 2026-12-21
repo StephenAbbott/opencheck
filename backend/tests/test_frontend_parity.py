@@ -133,8 +133,12 @@ def test_registry_numbers_only_name_history_sources() -> None:
 
 
 def test_month_names_match() -> None:
-    frontend = _string_list(_ts("relationshipStatus.ts"), r"const MONTHS\s*=\s*\[(.*?)\]")
-    assert tuple(frontend) == lifecycle._MONTHS
+    # Both sides write the one month style (tests/test_one_date_style.py):
+    # relationshipStatus.ts imports savedReport.ts's MONTHS, lifecycle.py
+    # imports ui_dates.MONTHS.
+    assert 'import { MONTHS } from "./savedReport"' in _ts("relationshipStatus.ts")
+    frontend = _string_list(_ts("savedReport.ts"), r"const MONTHS\s*=\s*\[(.*?)\]")
+    assert list(frontend) == list(lifecycle.MONTHS)
 
 
 def test_the_date_part_is_read_by_the_same_pattern() -> None:
