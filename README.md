@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 804** — BackgroundCheck lists records that only share a name as possibly the same person, apart from records that share an identifier, and names each source in words.
+**Latest: Phase 805** — The federal grants and contributions card (Canada) now lists the agreements themselves, each with its department, value, program, dates and a link to the record.
 
 → [Full development history](docs/status.md)
 
