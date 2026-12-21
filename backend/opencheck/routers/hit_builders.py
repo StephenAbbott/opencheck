@@ -1292,6 +1292,29 @@ def _bh_hatvp_lobbying(r: dict, local_id: str, ctx: _LookupCtx) -> SourceHit:
     )
 
 
+def _bh_audiencias_argentina(r: dict, local_id: str, ctx: _LookupCtx) -> SourceHit:
+    """Hit builder for Argentina's Registro Único de Audiencias de Gestión de
+    Intereses (the Argentina lobbying-meetings wiring, 20 Dec 2026).
+
+    Asserts the CUIT: it is the register's own column for the company
+    represented. Dispatched on the ``ar_cuit`` key; gated on the index file.
+    A CUIT with no meeting is a stub, which reads "answered with no record".
+    """
+    from ..findings import finding_audiencias_argentina
+
+    cuit = str(r.get("cuit") or local_id)
+    n = int(r.get("meetings") or 0)
+    segments = [f"AR-CUIT {cuit}", f"{n} lobbying {'meeting' if n == 1 else 'meetings'}"]
+    return _hit(
+        "audiencias_argentina", local_id,
+        name=r.get("name") or ctx.legal_name or "",
+        summary=" · ".join(segments),
+        finding=finding_audiencias_argentina(r),
+        identifiers={"ar_cuit": cuit},
+        raw={k: v for k, v in r.items() if k != "source_id"},
+    )
+
+
 def _bh_ccni(r: dict, local_id: str, ctx: _LookupCtx) -> SourceHit:
     """Hit builder for the Charity Commission for Northern Ireland's
     register, from the index and the charity's page (the CCNI charities

@@ -160,7 +160,7 @@ Data generated 2026-12-17T14:08:21+00:00; sentences rendered as of 2026-12-17. *
 
 ### Argentina (AR) — verified 2026-12-02
 
-> Registro de Beneficiarios Finales (ARCA) is open to authorities and obliged entities only. OpenCheck reads Argentina — Registro Nacional de Sociedades and IGJ for the register record only, not officers or owners.
+> Registro de Beneficiarios Finales (ARCA) is open to authorities and obliged entities only. OpenCheck reads Registro Único de Audiencias de Gestión de Intereses (Argentina), Argentina — Registro Nacional de Sociedades and IGJ.
 
 | Field | Value |
 |---|---|
@@ -176,7 +176,7 @@ Data generated 2026-12-17T14:08:21+00:00; sentences rendered as of 2026-12-17. *
 | 6AMLD LIA / BORIS | Not applicable / Not applicable |
 | Pending changes | IGJ General Resolution 12/2026 takes effect on 4 Dec 2026. Entities and trustees already registered have 180 days from that date to bring their PEP, beneficial owner and trust information into line; no sanctions apply for missing updates during that period. Access does not change: the declarations stay reserved. |
 | Company register | Registro Nacional de Sociedades (Ministerio de Justicia) and Inspección General de Justicia (City of Buenos Aires) — https://datos.jus.gob.ar/dataset/registro-nacional-de-sociedades; public: Partly; publishes: — |
-| OpenCheck reads | `registro_sociedades_argentina` |
+| OpenCheck reads | `audiencias_argentina`, `registro_sociedades_argentina` |
 | OpenCheck source (note) | registro_sociedades_argentina |
 | Sources | https://datos.jus.gob.ar/dataset/registro-nacional-de-sociedades · https://datos.jus.gob.ar/dataset/entidades-constituidas-en-la-inspeccion-general-de-justicia-igj · https://www.argentina.gob.ar/normativa/nacional/resolución-4697-2020-337045 |
 | Notes | Beneficial owners are reported to ARCA (Registro de Beneficiarios Finales, RG AFIP 4697/2020) and declared to the IGJ (Book XI of RG IGJ 15/24 as replaced by RG IGJ 12/2026, in force 4 Dec 2026); neither is published. From 4 Dec 2026 the IGJ declaration is filed on formation or registration, updated within 30 calendar days of a change, confirmed once a year, and must name at least one natural person; it is reserved and kept out of the public file. The IGJ checks it against the Registro Público de Beneficiarios Finales (Law 27.739, art. 28) and other official sources. The RNS and the IGJ entity file are open data on datos.jus.gob.ar (name, CUIT, form, founding date, addresses; the IGJ also names people in an entity's filings without dates or roles), not shareholders or beneficial owners. |

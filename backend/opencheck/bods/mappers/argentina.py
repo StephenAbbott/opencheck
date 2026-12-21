@@ -243,3 +243,75 @@ def map_registro_sociedades_argentina(bundle: dict[str, Any]) -> Iterable[dict[s
         )
     annotate(entity, *notes)
     yield entity
+
+
+# ---------------------------------------------------------------------------
+# Registro Único de Audiencias de Gestión de Intereses (audiencias_argentina)
+# ---------------------------------------------------------------------------
+
+_AUD_SOURCE = "audiencias_argentina"
+
+#: Said on every statement: what the register is, and that it is context.
+AUDIENCIAS_REGISTER_NOTE = (
+    "Read from Argentina's Registro Único de Audiencias de Gestión de "
+    "Intereses (Decreto 1172/2003), where senior officials of the national "
+    "executive publish the meetings held at someone's request to influence "
+    "a decision. A meeting describes contact with government; it is not "
+    "ownership or control, and not a finding against the company."
+)
+
+
+def audiencias_note(bundle: dict[str, Any]) -> str:
+    """The company's meetings in one note: how many, when, with which bodies.
+    No person is named."""
+    from ...findings import human_date
+
+    n = int(bundle.get("meetings") or 0)
+    first = human_date(bundle.get("first_day")) or bundle.get("first_day")
+    last = human_date(bundle.get("last_day")) or bundle.get("last_day")
+    text = f"Represented at {n} {'meeting' if n == 1 else 'meetings'} recorded in the register"
+    if first and last and first != last:
+        text += f", from {first} to {last}"
+    elif last:
+        text += f", on {last}"
+    bodies = [b for b in bundle.get("top_bodies") or [] if b.get("body")]
+    if bodies:
+        listed = "; ".join(f"{b['body']} ({b['meetings']})" for b in bodies)
+        text += f". Most often with: {listed}"
+    text += ". The officials and the people who attended are counted, not named."
+    cut = bundle.get("cut")
+    if cut:
+        text += f" Open data files of {human_date(cut) or cut}."
+    return text
+
+
+@content_addressed
+def map_audiencias_argentina(bundle: dict[str, Any]) -> Iterable[dict[str, Any]]:
+    """Map an AudienciasArgentinaAdapter bundle to BODS v0.4: one entity
+    statement for the company, with notes. A stub yields nothing.
+
+    The CUIT is the register's own column for the company represented, so it
+    is asserted. Nothing else is drawn: no person, no relationship.
+    """
+    from ...sources.registro_sociedades_argentina import AR_CUIT_SCHEME, AR_CUIT_SCHEME_NAME
+
+    if not bundle or bundle.get("is_stub"):
+        return
+    cuit = str(bundle.get("cuit") or "").strip()
+    if len(cuit) != 11:
+        return
+    entity = make_entity_statement(
+        source_id=_AUD_SOURCE,
+        local_id=cuit,
+        name=str(bundle.get("name") or f"CUIT {format_cuit(cuit)}"),
+        jurisdiction=("Argentina", "AR"),
+        identifiers=[{"id": format_cuit(cuit), "scheme": AR_CUIT_SCHEME, "schemeName": AR_CUIT_SCHEME_NAME}],
+        source_url=bundle.get("link") or None,
+        statement_date=record_date(bundle.get("last_day")),
+    )
+    annotate(
+        entity,
+        commenting("/recordDetails", AUDIENCIAS_REGISTER_NOTE),
+        commenting("/recordDetails", audiencias_note(bundle)),
+    )
+    yield entity

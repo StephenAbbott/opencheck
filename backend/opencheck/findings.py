@@ -3087,6 +3087,31 @@ def finding_hatvp_lobbying(bundle: dict[str, Any]) -> str | None:
     return clauses_to_sentence(clauses)
 
 
+def finding_audiencias_argentina(bundle: dict[str, Any]) -> str | None:
+    """What Argentina's register of meetings to influence decisions says
+    about the company (the Argentina lobbying-meetings wiring, 20 Dec 2026):
+    how many meetings, over which years, and the latest one.
+
+    * People are counted, never named (decision D3).
+    * Context only: nothing here is a risk word.
+    """
+    if not bundle or bundle.get("is_stub"):
+        return None
+    n = int(bundle.get("meetings") or 0)
+    if n < 1:
+        return None
+    first = str(bundle.get("first_day") or "")[:4]
+    last = str(bundle.get("last_day") or "")[:4]
+    span = f"{first}–{last}" if first and last and first != last else (last or first)
+    clauses: list[str | None] = [
+        f"{plural(n, 'meeting')} with officials recorded" + (f", {span}" if span else "")
+    ]
+    latest = human_date(bundle.get("last_day"))
+    if latest and n > 1:
+        clauses.append(f"latest {latest}")
+    return clauses_to_sentence(clauses, sep="; ")
+
+
 def finding_asic_companies(bundle: dict[str, Any]) -> str | None:
     """What ASIC's company register says: the status (dated where it ended),
     the kind of company, a banned-organisations entry and the latest former

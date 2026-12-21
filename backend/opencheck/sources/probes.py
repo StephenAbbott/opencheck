@@ -1035,6 +1035,26 @@ PROBES: dict[str, SourceProbe] = {
             "Context only; no people are named."
         ),
     ),
+    "audiencias_argentina": _p(
+        tier="index",
+        subject="YPF SOCIEDAD ANONIMA (CUIT 30-54668997-9)",
+        args=("30546689979",),
+        kwargs={"legal_name": "YPF SOCIEDAD ANONIMA"},
+        expect_fields=("cuit", "meetings", "last_day"),
+        # SKIP without an index (the hatvp_lobbying shape), never allow_empty.
+        requires_files=("audiencias_argentina.sqlite",),
+        expect_liveness=frozenset({"snapshot"}),
+        # Rebuilt monthly (the ministry publishes about once a year).
+        snapshot_max_age_days=45,
+        anchor_lei="5493003N7447U18U5U53",
+        bods_mapper="map_audiencias_argentina",
+        notes=(
+            "The Argentina lobbying-meetings wiring (20 Dec 2026): an index of "
+            "the Registro Único de Audiencias de Gestión de Intereses — the "
+            "meetings a company was represented at, by CUIT. Context only; no "
+            "people are named."
+        ),
+    ),
     "sunbiz_florida": _p(
         tier="index",
         subject="ALTA NEW RIVER LLC (US-FL L22000385605)",

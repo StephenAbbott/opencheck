@@ -258,6 +258,8 @@ services:
         value: /var/data/onrc_romania.sqlite
       - key: HATVP_LOBBYING_DB_FILE
         value: /var/data/hatvp_lobbying.sqlite
+      - key: AUDIENCIAS_ARGENTINA_DB_FILE
+        value: /var/data/audiencias_argentina.sqlite
       - key: CCNI_DB_FILE
         value: /var/data/ccni.sqlite
       - key: DART_KOREA_DB_FILE
