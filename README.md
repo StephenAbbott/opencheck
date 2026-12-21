@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 806** — FINTRAC's registry of Canadian money services businesses is now read by jurisdiction and incorporation number, saying whether a company is registered to offer foreign exchange, money transfers, virtual currency or payment services, and when FINTRAC revoked a registration.
+**Latest: Phase 807** — The weekly findings check now expects dates in the same month style the site writes, and a test catches a mismatch before it merges.
 
 → [Full development history](docs/status.md)
 

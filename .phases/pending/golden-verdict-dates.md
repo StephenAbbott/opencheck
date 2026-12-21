@@ -1,6 +1,0 @@
----
-title: The METASTAR golden expectation reads its dissolution date in the one month style, and a guard fails an off-style date in any golden verdict pattern.
-readme: The weekly findings check now expects dates in the same month style the site writes, and a test catches a mismatch before it merges.
-tests: backend +1
----
-The weekly findings regression of 21 Dec 2026 failed one subject of 16, METASTAR INVEST LLP (`GB-COH:OC346224`), on its `verdict` class. The finding was right and Companies House had answered: the one-month-style work merged that day made the verdict say "Dissolved on 19 Jan 2016", and `backend/findings_golden/metastar-invest-llp.json` still required "19 January 2016". The expectation (and the sample verdict in `tests/test_findings_regression.py`) now use the house form. It was the only golden verdict pattern holding a written-out date. Golden patterns are compared with production only in the weekly run, so nothing in the pull request could see the mismatch; `tests/test_one_date_style.py` now scans every golden file's `matches` and `not_matches` patterns for an off-style day. No product code changed. Check after merging: run the Findings regression workflow by hand; 16 of 16 subjects as expected closes issue 350.
