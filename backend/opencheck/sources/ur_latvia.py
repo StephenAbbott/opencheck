@@ -94,6 +94,12 @@ _RES_SECURING = "a572e7a4-b23d-44b7-93d8-d09fc47729dd"
 #: historical names are read from here because the CKAN copy is stale.
 _NAME_HISTORY_URL = "https://dati.ur.gov.lv/register/register_name_history.csv"
 _NAME_HISTORY_CACHE_DAYS = 1.0
+#: How long to wait for ``dati.ur.gov.lv``. The file is optional (the CKAN
+#: copy is the fallback), so it must never eat the lookup's budget: on
+#: 21 Dec 2026 the host stopped answering while CKAN still did, and the old
+#: 60 s wait equalled the whole source-health probe, so every Latvian lookup
+#: timed out instead of loading the card without the former names.
+_NAME_HISTORY_TIMEOUT_S = 15.0
 
 _CACHE_NS = "ur_latvia"
 
@@ -647,7 +653,7 @@ class UrLatviaAdapter(SourceAdapter):
         text: str | None = cached[0] if cached is not None else None
         if text is None:
             try:
-                resp = await client.get(_NAME_HISTORY_URL, timeout=60.0)
+                resp = await client.get(_NAME_HISTORY_URL, timeout=_NAME_HISTORY_TIMEOUT_S)
             except Exception as exc:  # noqa: BLE001
                 _log.warning("UR Latvia name-history file failed: %s", type(exc).__name__)
                 return None
