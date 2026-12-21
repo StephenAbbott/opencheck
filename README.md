@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 803** — Latvian lookups no longer time out when the register's file server stops answering, and the Argentina meetings and MEIP age limits now match how often those publishers release.
+**Latest: Phase 804** — BackgroundCheck lists records that only share a name as possibly the same person, apart from records that share an identifier, and names each source in words.
 
 → [Full development history](docs/status.md)
 
