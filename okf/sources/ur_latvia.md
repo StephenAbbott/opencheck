@@ -7,7 +7,7 @@ tags: [cdd, national-register, Open Government Data (PSI Directive), commercial-
 status: stable
 generated:
   by: process:generate_okf
-  at: 2026-12-14T12:41:21Z
+  at: 2026-12-21T18:28:12Z
 verified:
 - by: human:StephenAbbott
   at: 2026-12-16T00:00:00Z
@@ -20,7 +20,7 @@ sources:
   resource: https://github.com/StephenAbbott/opencheck/blob/main/backend/opencheck/sources/ur_latvia.py
   title: OpenCheck ur_latvia adapter
   author: team:opencheck
-  last_modified: 2026-12-14T12:41:21Z
+  last_modified: 2026-12-21T18:28:12Z
 - id: licence-matrix
   resource: /licensing/matrix.md
   title: OpenCheck licensing compatibility matrix

@@ -1038,9 +1038,12 @@ PROBES: dict[str, SourceProbe] = {
     "grants_canada": _p(
         tier="index",
         subject="DUCKS UNLIMITED CANADA (corporation 407356, BN 118888957)",
-        args=("407356",),
+        # The lookup's entry point with the anchor's real pair: GLEIF files
+        # the corporation number under Corporations Canada (RA000072).
+        method="fetch_by_identifiers",
+        args=("549300BPZYXJ0IQG6K48", "407356", "RA000072"),
         kwargs={"legal_name": "DUCKS UNLIMITED CANADA"},
-        expect_fields=("bn", "agreements", "value_cad"),
+        expect_fields=("recipient", "departments", "agreements"),
         # SKIP without an index (the hatvp_lobbying shape), never allow_empty.
         requires_files=("grants_canada.sqlite",),
         expect_liveness=frozenset({"snapshot"}),

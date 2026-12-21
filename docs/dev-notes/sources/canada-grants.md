@@ -24,12 +24,27 @@ Stephen's decision ("Build, BN link only", 21 Dec 2026) are written there.
   account). A for-profit that is not a federal corporation is left out, and a
   row of type `P` (an individual or sole proprietorship) is never kept,
   whatever number it carries.
-- **Dispatch.** `ca_corp_id` (RA000072, Corporations Canada's deriver) is read
-  through the index's own `federal` table, so a lookup does not need the
-  Corporations Canada index on the host; `BN<9 digits>` (a BN filed under
-  RA000072) and the nine digits are Business Numbers. The adapter owns the
-  RA001121 deriver (`ca_bn`); a future CRA charities source would share it.
-- **Names are the departments'.** The card and the BODS say when no entered
+- **The page lists the agreements** (Stephen, 21 Dec 2026, after the first
+  build showed only a sentence and one BODS statement): the SEAO shape. The
+  bundle is `recipient` (totals), `departments` (the three met most often) and
+  `agreements` (the latest eight and largest four the index keeps, newest
+  first); `GrantsCanadaAgreementsList` in `SourceBucketCard.tsx` shows five and
+  then the rest. A blank title, or one that is only a file number (`506527`,
+  a sixth of agreements), gives way to the program's name (`agreement_title`).
+  A report saved on 21 Dec 2026 before this holds a count in `agreements`, so
+  the component checks for a list.
+- **Dispatch** is the procurement one, not a register's: no `lookup_derivers`;
+  `_dispatch` asks `applies_to` and calls `fetch_by_identifiers`, and a
+  register-anchored lookup reaches it through `_register_procurement`
+  (`CA-CC`). RA000072's corporation number is read through the index's own
+  `federal` table, so a lookup does not need the Corporations Canada index on
+  the host; `BN<9 digits>` (a BN filed under RA000072) and RA001121's nine
+  digits are Business Numbers. A company with no agreement answers with no
+  card, and the hit asserts no identifier (an agreement is activity, not a
+  register confirming the number).
+- **Not in `sector_exposure`.** That line counts public contracts; a grant is
+  not one.
+- **Names are the departments'.** The card's footnote and the BODS say when no entered
   name agrees with GLEIF's (`register_names_agree`): 36 of 504 federal LEIs on
   21 Dec 2026. Most are former or other-language names; some are wrong
   numbers (Nissan Canada's BN entered for dealers' iZEV rebates). The link

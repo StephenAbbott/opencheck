@@ -2194,6 +2194,127 @@ export function SeaoQuebecAwardsList({ hit }: { hit: SourceHit }) {
 }
 
 /**
+ * GrantsCanadaAgreementsList — Canada's federal grants and contributions
+ * (grants_canada source), the SEAO card's counterpart.
+ *
+ * Lists the company's latest and largest agreements, newest first, each
+ * linked to its record on open.canada.ca, with department, published value,
+ * program, dates and whether it is a grant or a contribution. The Business
+ * Number a department entered is the only link, so when none of the names
+ * entered with it agrees with the company's, the footnote gives them.
+ */
+export function GrantsCanadaAgreementsList({ hit }: { hit: SourceHit }) {
+  const [expanded, setExpanded] = useState(false);
+  const listId = useId();
+  if (hit.source_id !== "grants_canada") return null;
+  const raw = hit.raw as Record<string, unknown> | undefined;
+  // A report saved before the list existed holds the count here, not a list.
+  const agreements = (Array.isArray(raw?.agreements) ? raw.agreements : []) as {
+    key: string;
+    url: string;
+    title?: string;
+    program?: string;
+    department?: string;
+    type?: string;
+    value_cad?: number | null;
+    start?: string | null;
+    end?: string | null;
+    amendments?: number;
+  }[];
+  if (!agreements.length) return null;
+  const recipient = (raw?.recipient ?? {}) as {
+    agreements?: number;
+    value_cad?: number;
+    first_start?: string | null;
+    no_value?: number;
+    names?: string[];
+  };
+  const link = String(
+    raw?.link || "https://open.canada.ca/data/en/dataset/432527ab-7aac-45b5-81d6-7597107a7013",
+  );
+  const otherNames = raw?.names_agree === false ? (recipient.names ?? []) : [];
+  const shown = expanded ? agreements : agreements.slice(0, 5);
+  const dates = (start?: string | null, end?: string | null) =>
+    start && end && start !== end
+      ? `${readableDate(start)} to ${readableDate(end)}`
+      : start
+        ? `from ${readableDate(start)}`
+        : "";
+
+  return (
+    <RowList
+      controls={listId}
+      total={agreements.length}
+      expanded={expanded}
+      onToggle={() => setExpanded((v) => !v)}
+      moreLabel="agreement"
+      items={shown.map((a) => ({
+        key: a.key,
+        title: (
+          <a
+            href={a.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-oo-blue hover:underline underline-offset-2"
+          >
+            {a.title || "Funding agreement"}
+            <span className="sr-only"> (opens in new tab)</span>
+          </a>
+        ),
+        meta: (
+          <span className="inline-flex flex-wrap items-baseline gap-x-2 gap-y-1">
+            {[
+              a.department,
+              a.value_cad != null ? `CAD ${Number(a.value_cad).toLocaleString()}` : "no value published",
+              a.program,
+              dates(a.start, a.end),
+              a.amendments
+                ? `${a.amendments} amendment${a.amendments === 1 ? "" : "s"}`
+                : "",
+            ]
+              .filter(Boolean)
+              .join(" · ")}
+            <Chip tone="ok" size="sm">{(a.type || "agreement").toLowerCase()}</Chip>
+          </span>
+        ),
+      }))}
+      footnote={
+        <>
+          The latest and largest agreements in the{" "}
+          <a
+            href={link}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-oo-blue hover:underline underline-offset-2"
+          >
+            Government of Canada&apos;s grants and contributions disclosure
+            <span className="sr-only"> (opens in new tab)</span>
+          </a>
+          {recipient.agreements ? (
+            <>
+              {" "}— of {recipient.agreements.toLocaleString()} agreement
+              {recipient.agreements === 1 ? "" : "s"}
+              {recipient.first_start ? ` since ${recipient.first_start.slice(0, 4)}` : ""}, with
+              published values totalling CAD {(recipient.value_cad ?? 0).toLocaleString()}{" "}
+              (OpenCheck&apos;s sum)
+            </>
+          ) : null}
+          . These are agreement values, not money paid. Agreements are matched on
+          the Business Number the department entered, which about half of the
+          file&apos;s rows leave blank, so others may be missing.
+          {recipient.no_value
+            ? ` ${recipient.no_value.toLocaleString()} agreement${recipient.no_value === 1 ? " was" : "s were"} published with no value.`
+            : ""}
+          {otherNames.length > 0
+            ? ` The names entered with this number differ from the company's: ${otherNames.join("; ")}. That may be a former or other-language name, or a department may have entered the wrong number.`
+            : ""}
+        </>
+      }
+    />
+  );
+}
+
+/**
  * The finding line. Lives here rather than inline so the fallback chain is
  * testable — see `lib/sourceFinding.ts`, which is where the reasoning is.
  */
@@ -2462,6 +2583,7 @@ function HitRow({
       <ComprasGovBrAwardsList hit={hit} />
       <BgPpaContractsList hit={hit} />
       <SeaoQuebecAwardsList hit={hit} />
+      <GrantsCanadaAgreementsList hit={hit} />
       <FindTenderAwardsList hit={hit} />
       {/* Risk findings only (Phase 245). A structural observation — "No
           parent in GLEIF (exempt)" — is what the row's own sentence above
