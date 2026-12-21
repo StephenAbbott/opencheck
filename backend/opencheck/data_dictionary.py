@@ -1325,9 +1325,9 @@ def list_objects() -> list[ModelDoc]:
     link = _with_descriptions(
         harvest_dataclass(CrossSourceLink),
         {
-            "key": "Which identifier the hits share — `lei`, `gb_coh`, `wikidata_qid`, `opensanctions_id` … (a `SourceHit.identifiers` key), or `name_dob` for a person match.",
-            "key_value": "The shared value.",
-            "confidence": "`strong` — a shared structured identifier; `possible` — a name + birth-year match between persons.",
+            "key": "Which identifier the hits share — `lei`, `gb_coh`, `wikidata_qid`, `opensanctions_id` … (a `SourceHit.identifiers` key), or `name` for a possible person match, which is not an identifier.",
+            "key_value": "The shared value; for `name`, the normalised name the records agree on.",
+            "confidence": "`strong` — a shared structured identifier; `possible` — persons whose names agree and whose stated birth years do not conflict, which is never an identity.",
             "hits": "The hits bridged, each reduced to `source_id`, `hit_id` and `name`. The serialised link also carries `independent_source_count`: how many independent origins the hits represent once source lineage is applied — the number to count as corroboration, never `len(hits)`.",
         },
     )

@@ -1,20 +1,11 @@
 import type { CrossSourceLink } from "../../lib/api";
 import { scrollBehavior } from "../../lib/motion";
-import { sourceLabel } from "../../lib/vocab";
+import { bridgeKeyLabel, sourceLabel } from "../../lib/vocab";
 
 /*
  * The identifier table in the report's "Is this the right company?" band.
  * Moved out of App.tsx in Phase 246, unchanged.
  */
-
-/** Human-readable label for each reconcile bridge key. */
-const SCHEME_LABELS: Record<string, string> = {
-  lei: "Legal Entity Identifier (LEI)",
-  wikidata_qid: "Wikidata QID",
-  gb_coh: "Companies House number",
-  opensanctions_id: "OpenSanctions ID",
-  name: "Name match",
-};
 
 /** Short display name for a source chip — the lead clause of the registry
  *  name ("EITI — Extractive Industries…" → "EITI"). */
@@ -54,7 +45,7 @@ export function CrossSourceIdentifiersTable({
         {links.map((link, i) => (
           <tr key={`${link.key}:${link.key_value}:${i}`} className="border-t border-oo-rule">
             <td className="py-2 pr-3 text-oo-muted">
-              {SCHEME_LABELS[link.key] ?? link.key}
+              {bridgeKeyLabel(link.key)}
             </td>
             <td className="py-2 pr-3 font-mono text-oo-meta text-oo-ink break-all">
               {link.key_value}

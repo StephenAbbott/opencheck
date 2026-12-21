@@ -477,7 +477,7 @@ BackgroundCheck: a person screened by name across the watchlist sources, and the
 | `weak_match_count` | `int` | `required` | — |
 | `sources` | `list[CheckedSource]` | `required` | — |
 | `caveats` | `list[str]` | `required` | — |
-| `cross_source_links` | `list[dict[str, Any]]` | `[]` | Identifier-backed links between STRONG matches only (shared wikidata_qid / opensanctions_id / …) — the person-world version of the entity report's cross-source panel. Weak matches are excluded: bridging two below-threshold hits would manufacture a same-person claim the name evidence doesn't support. |
+| `cross_source_links` | `list[dict[str, Any]]` | `[]` | Links between STRONG matches only — the person-world version of the entity report's cross-source panel. `confidence: strong` is a shared identifier (wikidata_qid / opensanctions_id / …); `possible`, keyed `name`, is only names that agree, never an identity. Weak matches are excluded: bridging two below-threshold hits would manufacture a same-person claim the name evidence doesn't support. |
 
 #### `CheckedSource`
 
@@ -766,9 +766,9 @@ A confirmed bridge: ``hits`` all describe the same subject.
 
 | Field | Type | Default | Meaning |
 |---|---|---|---|
-| `key` | `str` | `required` | Which identifier the hits share — `lei`, `gb_coh`, `wikidata_qid`, `opensanctions_id` … (a `SourceHit.identifiers` key), or `name_dob` for a person match. |
-| `key_value` | `str` | `required` | The shared value. |
-| `confidence` | `str` | `required` | `strong` — a shared structured identifier; `possible` — a name + birth-year match between persons. |
+| `key` | `str` | `required` | Which identifier the hits share — `lei`, `gb_coh`, `wikidata_qid`, `opensanctions_id` … (a `SourceHit.identifiers` key), or `name` for a possible person match, which is not an identifier. |
+| `key_value` | `str` | `required` | The shared value; for `name`, the normalised name the records agree on. |
+| `confidence` | `str` | `required` | `strong` — a shared structured identifier; `possible` — persons whose names agree and whose stated birth years do not conflict, which is never an identity. |
 | `hits` | `list[SourceHit]` | `list()` | The hits bridged, each reduced to `source_id`, `hit_id` and `name`. The serialised link also carries `independent_source_count`: how many independent origins the hits represent once source lineage is applied — the number to count as corroboration, never `len(hits)`. |
 
 #### `PossiblySame`

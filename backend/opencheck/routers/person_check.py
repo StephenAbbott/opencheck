@@ -123,9 +123,10 @@ class PersonCheckResponse(BaseModel):
     weak_match_count: int
     sources: list[CheckedSource]
     caveats: list[str]
-    #: Identifier-backed links between STRONG matches only (shared
-    #: wikidata_qid / opensanctions_id / …) — the person-world version of
-    #: the entity report's cross-source panel. Weak matches are excluded:
+    #: Links between STRONG matches only — the person-world version of the
+    #: entity report's cross-source panel. ``confidence: strong`` is a shared
+    #: identifier (wikidata_qid / opensanctions_id / …); ``possible``, keyed
+    #: ``name``, is only names that agree, never an identity. Weak matches are excluded:
     #: bridging two below-threshold hits would manufacture a same-person
     #: claim the name evidence doesn't support.
     cross_source_links: list[dict[str, Any]] = []

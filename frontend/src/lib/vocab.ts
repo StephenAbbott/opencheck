@@ -385,6 +385,19 @@ export function sourceList(ids: string[], names?: Record<string, string>): strin
   return `${labels.slice(0, -1).join(", ")} and ${labels[labels.length - 1]}`;
 }
 
+/** Human-readable label for each key the reconciler links records on. */
+const BRIDGE_KEY_LABELS: Record<string, string> = {
+  lei: "Legal Entity Identifier (LEI)",
+  wikidata_qid: "Wikidata QID",
+  gb_coh: "Companies House number",
+  opensanctions_id: "OpenSanctions ID",
+  name: "Name match",
+};
+
+export function bridgeKeyLabel(key: string): string {
+  return BRIDGE_KEY_LABELS[key] ?? key.replace(/_/g, " ");
+}
+
 // ---------------------------------------------------------------------------
 // OpenAleph topics
 // ---------------------------------------------------------------------------
