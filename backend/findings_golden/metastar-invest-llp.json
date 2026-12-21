@@ -10,7 +10,7 @@
   "absent": [],
   "verdict": {
     "matches": [
-      "^Dissolved on 19 January 2016, according to UK Companies House\\.",
+      "^Dissolved on 19 Jan 2016, according to UK Companies House\\.",
       "No risk signals surfaced"
     ],
     "not_matches": []

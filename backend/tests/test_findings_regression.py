@@ -817,7 +817,7 @@ def _reg_payload(**over: Any) -> dict[str, Any]:
         lei=None,
         scheme="GB-COH",
         id="OC346224",
-        verdict="Dissolved on 19 January 2016, according to UK Companies House.",
+        verdict="Dissolved on 19 Jan 2016, according to UK Companies House.",
         risk_signals=[],
         hits=[{"source_id": "companies_house", "is_stub": False}],
         source_liveness={"companies_house": {"liveness": "cached"}},

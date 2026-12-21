@@ -348,3 +348,7 @@ There were about twenty formatters, in four styles ("Sep", "Sept",
   entity page (`test_raw_codes_on_screen.py`) is scanned for an off-style
   day. A new date on screen should call one of these helpers, never
   `toLocaleDateString` with a month.
+- **The golden expectations are guarded too.** `backend/findings_golden/`
+  verdict patterns are compared with production only in the weekly findings
+  regression, so METASTAR's "19 January 2016" went red after the merge, not
+  in the pull request. The same test file now fails an off-style date there.
