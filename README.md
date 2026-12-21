@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 798** — Records compared now says that GLEIF files an international branch under its head office's jurisdiction, instead of calling the branch register's country a disagreement.
+**Latest: Phase 799** — A Czech s.r.o. share that ARES files as a fraction (13500/13500) is now stated as a percentage, so a 100% owner reads as 100%, and an owner who also sits on the statutory body is one person with two roles.
 
 → [Full development history](docs/status.md)
 
