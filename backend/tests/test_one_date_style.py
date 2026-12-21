@@ -16,12 +16,16 @@ rest, so the guards here are whole-class, the PR 787 lesson:
   option to ``toLocaleDateString`` in the frontend outside ``savedReport.ts``;
 - **every formatter that is left says the house form** for all twelve months;
 - **whole surfaces are scanned**: the entity page for every jurisdiction and
-  every jurisdiction's knowability sentence carry no off-style date.
+  every jurisdiction's knowability sentence carry no off-style date;
+- **the golden expectations expect the house form.** The weekly findings
+  regression compares their verdict patterns with production, so an
+  off-style date there fails only after the merge (METASTAR, 21 Dec 2026).
 """
 
 from __future__ import annotations
 
 import ast
+import json
 import re
 import sys
 from datetime import UTC, date, datetime
@@ -170,6 +174,19 @@ def test_no_prose_date_in_the_frontend_is_written_off_style() -> None:
             if m:
                 offenders.append(f"{path.relative_to(FRONTEND_SRC)}:{n}: {m.group(0)}")
     assert not offenders, "write the house form, 16 Sept 2026:\n" + "\n".join(offenders)
+
+
+def test_no_golden_verdict_pattern_expects_an_off_style_date() -> None:
+    paths = sorted((BACKEND / "findings_golden").glob("*.json"))
+    assert paths, "no golden files found"
+    offenders = []
+    for path in paths:
+        expected = json.loads(path.read_text(encoding="utf-8")).get("verdict") or {}
+        for pattern in [*expected.get("matches", []), *expected.get("not_matches", [])]:
+            m = OFF_STYLE_DAY.search(pattern)
+            if m:
+                offenders.append(f"{path.name}: {m.group(0)}")
+    assert not offenders, "the verdict writes the house form, 16 Sept 2026:\n" + "\n".join(offenders)
 
 
 # ---------------------------------------------------------------------------
