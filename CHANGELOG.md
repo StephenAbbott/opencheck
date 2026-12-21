@@ -15,6 +15,7 @@ Everything else that changed is in [docs/status.md](docs/status.md).
 - Phase 776: Set `CORPORATION_CANADA_V1_API_KEY` (a free user key for Corporations Canada's Federal Corporation API, separate from `CORPORATIONS_CANADA_API_KEY`) to show individuals with significant control on Canadian federal corporations.
 - Phase 797: A new index source, audiencias_argentina, downloads the audiencias-argentina-index release asset at boot (AUDIENCIAS_ARGENTINA_DB_URL; AUDIENCIAS_ARGENTINA_DB_FILE to place it); run refresh-audiencias-argentina-index.yml once to publish it.
 - Phase 802: A new index source, grants_canada, downloads the grants-canada-index release asset at boot (GRANTS_CANADA_DB_URL; GRANTS_CANADA_DB_FILE to place it); run refresh-grants-canada-index.yml once to publish it.
+- Phase 806: A new index source, fintrac_msb, downloads the fintrac-msb-index release asset at boot (FINTRAC_MSB_DB_URL; FINTRAC_MSB_DB_FILE to place it); run refresh-fintrac-msb-index.yml once to publish it.
 
 ## v2026.12.1 (12 December 2026)
 

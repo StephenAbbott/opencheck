@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 805** — The federal grants and contributions card (Canada) now lists the agreements themselves, each with its department, value, program, dates and a link to the record.
+**Latest: Phase 806** — FINTRAC's registry of Canadian money services businesses is now read by jurisdiction and incorporation number, saying whether a company is registered to offer foreign exchange, money transfers, virtual currency or payment services, and when FINTRAC revoked a registration.
 
 → [Full development history](docs/status.md)
 
