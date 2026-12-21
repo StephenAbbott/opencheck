@@ -353,6 +353,11 @@
    "fingerprint": "7b1b058f9c59db52",
    "note": "Reviewed on the OKF concept reviews board"
   },
+  "sources/fintrac_msb.md": {
+   "by": "human:StephenAbbott",
+   "at": "2026-12-21T00:00:00Z",
+   "fingerprint": "c78ec8a4dbabb039"
+  },
   "sources/firmenbuch.md": {
    "by": "human:StephenAbbott",
    "at": "2026-12-16T00:00:00Z",

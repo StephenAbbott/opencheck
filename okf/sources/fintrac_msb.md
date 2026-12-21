@@ -8,6 +8,10 @@ status: stable
 generated:
   by: process:generate_okf
   at: 2026-12-21T18:58:24Z
+verified:
+- by: human:StephenAbbott
+  at: 2026-12-21T00:00:00Z
+stale_after: 2027-12-21T00:00:00Z
 sources:
 - id: register
   resource: https://open.canada.ca/data/en/dataset/8beacccf-3b54-4d12-9cf7-24e2ada90a83
