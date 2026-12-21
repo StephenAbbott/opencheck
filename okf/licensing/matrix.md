@@ -7,7 +7,7 @@ tags: [licensing, export, compliance]
 status: stable
 generated:
   by: process:generate_okf
-  at: 2026-12-21T12:10:00Z
+  at: 2026-12-21T13:19:22Z
 verified:
 - by: human:StephenAbbott
   at: 2026-12-16T00:00:00Z
@@ -77,6 +77,7 @@ Generated from the live registry. The OpenCheck `/license-matrix` API endpoint a
 | Taiwan company register (MOEA GCIS) (`gcis_taiwan`) | `OGDL-Taiwan-1.0` | yes | yes | no |
 | ΓΕΜΗ — Greek General Commercial Registry (`gemi_greece`) | `ODC-BY-1.0` | yes | yes | no |
 | GLEIF (`gleif`) | `CC0-1.0` | yes | no | no |
+| Grants and Contributions — Government of Canada proactive disclosure (`grants_canada`) | `OGL-Canada-2.0` | yes | yes | no |
 | HATVP — Register of interest representatives (France) (`hatvp_lobbying`) | `Licence Ouverte / Open Licence 2.0` | yes | yes | no |
 | Israel Corporations Authority — Registrar of Companies and Partnerships (`ica_israel`) | `data.gov.il open data (free use with attribution; partnerships CC BY)` | yes | yes | no |
 | INPI — Registre National des Entreprises (`inpi`) | `Licence Ouverte / Open Licence 2.0` | yes | yes | no |

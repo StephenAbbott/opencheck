@@ -1,0 +1,79 @@
+name: Refresh federal Grants and Contributions (Canada) index
+
+# Rebuilds the grants_canada index from open.canada.ca's "Proactive Disclosure
+# - Grants and Contributions" file (grants.csv, ~2.5 GB, regenerated daily,
+# Open Government Licence - Canada) and replaces the `grants-canada-index`
+# release asset the backend downloads at boot (GRANTS_CANADA_DB_URL).
+#
+# Which Business Numbers are federal corporations' comes from the
+# `corporations-canada-index` release asset (rebuilt daily), so the build
+# downloads it too, and refuses to run without it.
+#
+# Monthly, on the 8th: departments publish quarterly, so a monthly rebuild
+# keeps up without downloading 2.5 GB a day.
+on:
+  schedule:
+    - cron: "37 13 8 * *" # 13:37 UTC on the 8th, after the daily Corporations Canada rebuild
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: refresh-grants-canada-index
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: write # required to create/upload the release asset
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false # uploads use GH_TOKEN; nothing pushes
+
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+
+      - name: Download the Corporations Canada index (which numbers are federal)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download corporations-canada-index --pattern corporations_canada.sqlite.gz \
+            --dir "$RUNNER_TEMP" --repo "$GITHUB_REPOSITORY"
+          gunzip "$RUNNER_TEMP/corporations_canada.sqlite.gz"
+
+      - name: Build the index from open.canada.ca's file
+        working-directory: backend
+        run: |
+          uv sync
+          uv run python scripts/build_grants_canada_index.py --download \
+            --cc-index "$RUNNER_TEMP/corporations_canada.sqlite" \
+            --out "$RUNNER_TEMP/grants_canada.sqlite" --gzip
+          rm -f "$RUNNER_TEMP/grants.csv"
+
+      - name: Sanity-check the output (guard against a broken or partial file)
+        run: |
+          python3 - <<'PY'
+          import os, sqlite3, sys
+          path = os.path.join(os.environ["RUNNER_TEMP"], "grants_canada.sqlite")
+          conn = sqlite3.connect(path)
+          meta = dict(conn.execute("SELECT key, value FROM meta"))
+          n = conn.execute("SELECT COUNT(*) FROM recipient").fetchone()[0]
+          fed = conn.execute("SELECT COUNT(*) FROM federal").fetchone()[0]
+          print(f"{n} recipients ({fed} federal corporations) from {meta.get('rows')} rows, file of {meta.get('cut')}")
+          if n < 45000 or fed < 15000:
+              sys.exit(f"Refusing to publish: only {n} recipients / {fed} federal — likely a source/format change.")
+          PY
+
+      - name: Replace the `grants-canada-index` release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: |
+          gh release view grants-canada-index >/dev/null 2>&1 || gh release create grants-canada-index \
+            --title "Federal Grants and Contributions (Canada) index" \
+            --notes "Built by refresh-grants-canada-index.yml from Proactive Disclosure - Grants and Contributions (open.canada.ca, Open Government Licence - Canada). Federal corporations and charities by Business Number; no individuals or sole proprietorships. Downloaded by the backend at boot (GRANTS_CANADA_DB_URL)."
+          bash backend/scripts/replace_release_asset.sh grants-canada-index \
+            "$RUNNER_TEMP/grants_canada.sqlite.gz" grants_canada.sqlite.gz

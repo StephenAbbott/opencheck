@@ -1315,6 +1315,32 @@ def _bh_audiencias_argentina(r: dict, local_id: str, ctx: _LookupCtx) -> SourceH
     )
 
 
+def _bh_grants_canada(r: dict, local_id: str, ctx: _LookupCtx) -> SourceHit:
+    """Hit builder for the federal Grants and Contributions disclosure (the
+    Grants & Contributions ticket, 21 Dec 2026).
+
+    Asserts the Business Number (``ca_bn``): it is the file's own column for
+    the recipient. Never the corporation number it was reached by, which the
+    file does not carry. Dispatched on ``ca_corp_id`` (RA000072, through the
+    index's table of federal corporations' numbers) or ``ca_bn`` (a charity's
+    RA001121 filing); gated on the index file. A key with no agreement is a
+    stub, which reads "answered with no record".
+    """
+    from ..findings import finding_grants_canada
+
+    bn = str(r.get("bn") or "")
+    n = int(r.get("agreements") or 0)
+    segments = [f"CA-BN {bn}" if bn else "", f"{n:,} federal {'agreement' if n == 1 else 'agreements'}"]
+    return _hit(
+        "grants_canada", local_id,
+        name=ctx.legal_name or r.get("name") or "",
+        summary=" · ".join(s for s in segments if s),
+        finding=finding_grants_canada(r),
+        identifiers={"ca_bn": bn} if bn else {},
+        raw={k: v for k, v in r.items() if k != "source_id"},
+    )
+
+
 def _bh_ccni(r: dict, local_id: str, ctx: _LookupCtx) -> SourceHit:
     """Hit builder for the Charity Commission for Northern Ireland's
     register, from the index and the charity's page (the CCNI charities

@@ -196,6 +196,9 @@ _IDENTIFIER_KEYED = {
     # audiencias_argentina (the Argentina lobbying-meetings wiring): read by
     # CUIT only; the register is not a directory of companies.
     "audiencias_argentina",
+    # grants_canada (the Grants & Contributions wiring): read by Business
+    # Number only; the file is not a directory of companies.
+    "grants_canada",
     # ica_israel (the Israel wiring): the same LIKE over the local index.
     "ica_israel",
     # si_prs (the Slovenia wiring): a LIKE over the local index, legal

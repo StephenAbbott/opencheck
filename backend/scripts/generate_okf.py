@@ -382,6 +382,7 @@ OKF_TITLES: dict[str, str] = {
     "gleif": "GLEIF — Global Legal Entity Identifier Foundation",
     "hatvp_lobbying": "HATVP — Haute Autorité pour la transparence de la vie publique, register of interest representatives (France)",
     "audiencias_argentina": "Registro Único de Audiencias de Gestión de Intereses — Argentina's register of meetings to influence decisions",
+    "grants_canada": "Grants and Contributions — the Government of Canada's proactive disclosure of federal grants and contributions",
     "inpi": "INPI — Institut national de la propriété industrielle, Registre National des Entreprises (France)",
     "kimdis_greece": "ΚΗΜΔΗΣ — Central Electronic Registry of Public Contracts (Greece)",
     "nrgi_noc": "Natural Resource Governance Institute (NRGI) National Oil Company Database",

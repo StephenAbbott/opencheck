@@ -7,7 +7,7 @@ tags: [cdd, national-register, BOE-Reuse-2024, commercial-yes]
 status: stable
 generated:
   by: process:generate_okf
-  at: 2026-12-01T13:43:30Z
+  at: 2026-12-21T12:10:52Z
 verified:
 - by: human:StephenAbbott
   at: 2026-12-16T00:00:00Z
@@ -22,7 +22,7 @@ sources:
   resource: https://github.com/StephenAbbott/opencheck/blob/main/backend/opencheck/sources/borme.py
   title: OpenCheck borme adapter
   author: team:opencheck
-  last_modified: 2026-12-01T13:43:30Z
+  last_modified: 2026-12-21T12:10:52Z
 - id: licence
   resource: https://www.boe.es/buscar/doc.php?id=BOE-A-2024-13134
   title: BOE reuse conditions (Resolución de 27 de junio de 2024)
