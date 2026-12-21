@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 796** — The Canada card keeps reading directors from the older ISED API and, when that call fails, shows the Federal Corporation API's list instead of none.
+**Latest: Phase 797** — Argentina's Registro Único de Audiencias de Gestión de Intereses is now read by CUIT, saying how many meetings with senior officials a company was represented at, when and with which bodies.
 
 → [Full development history](docs/status.md)
 
