@@ -429,7 +429,10 @@ async def test_findings(index):
     revoked = finding_fintrac_msb(await _fetch("CA-ON:2164732", "SALAMA EXPRESS INC."))
     assert revoked == "FINTRAC revoked its money services business registration on 6 Mar 2026."
     again = finding_fintrac_msb(await _fetch("CA-BC:811357", "FPS GLOBAL LTD."))
-    assert again and again.startswith("FINTRAC revoked") and "holds another, registered" in again
+    assert again == (
+        "FINTRAC revoked its money services business registration on 6 Mar 2026. "
+        "It holds another registration that is current (2 in all)."
+    )
     registered = finding_fintrac_msb(await _fetch("3705013", "UNITRANSFER CANADA INC."))
     assert registered == "Registered with FINTRAC as a money services business."
     ceased = finding_fintrac_msb(await _fetch("1161760005"))
