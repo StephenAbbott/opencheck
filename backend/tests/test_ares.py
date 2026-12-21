@@ -22,6 +22,7 @@ from opencheck.sources.ares import (
     normalise_ico,
     _extract_latest,
     _resolve_status,
+    parse_share_size,
 )
 from opencheck.bods.mapper import map_ares
 
@@ -341,7 +342,8 @@ class TestBuildBundle:
         assert owner["type"] == "entity"
         assert owner["role"] == "partner"
         assert owner["ico"] == "26168685"
-        assert owner["stake_percent"] == "100"
+        assert owner["stake_percent"] == 100.0
+        assert owner["stake_text"] == "100%"
 
     def test_seznam_dc_jednatel(self) -> None:
         bundle = self.adapter._build_bundle("01673408", AGGREGATE_SEZNAM_DC, VR_SEZNAM_DC)
@@ -576,3 +578,157 @@ async def test_fetch_builds_bundle(monkeypatch, tmp_path) -> None:
     assert len(bundle["owners"]) == 1
     assert bundle["owners"][0]["name"] == "L.S. INVESTMENTS LIMITED"
     assert call_count[0] == 2  # one aggregate + one VR call
+
+
+# ---------------------------------------------------------------------------
+# A share filed as a fraction, and the sole owner who is also the jednatel
+# (the ARES fraction ticket: TKL Děčín s.r.o., IČO 21701814, from the live
+# VR record of 21 Dec 2026, address trimmed).
+# ---------------------------------------------------------------------------
+
+AGGREGATE_TKL: dict[str, Any] = {
+    "ico": "21701814",
+    "obchodniJmeno": "TKL Děčín s.r.o.",
+    "pravniForma": "112",
+    "datumVzniku": "2024-06-10",
+    "seznamRegistraci": {"stavZdrojeVr": "AKTIVNI"},
+    "primarniZdroj": "vr",
+}
+
+_LISEC = {
+    "adresa": {"kodStatu": "CZ", "textovaAdresa": "Akátová 804, 25064 Hovorčovice"},
+    "datumNarozeni": "1966-09-28",
+    "jmeno": "KAREL",
+    "prijmeni": "LISEC",
+    "titulPredJmenem": "Ing.",
+}
+
+VR_TKL: dict[str, Any] = {
+    "zaznamy": [{
+        "ico": "21701814",
+        "stavSubjektu": "AKTIVNI",
+        "spolecnici": [{
+            "nazevOrganu": "Společníci",
+            "spolecnik": [{
+                "datumZapisu": "2024-06-10",
+                "podil": [{
+                    "datumZapisu": "2024-06-10",
+                    "vklad": {"typObnos": "KORUNY", "hodnota": "13500;00"},
+                    "velikostPodilu": {"typObnos": "ZLOMEK", "hodnota": "13500;13500"},
+                    "splaceni": {"typObnos": "PROCENTA", "hodnota": "100;00"},
+                }],
+                "osoba": {
+                    "datumZapisu": "2024-06-10",
+                    "typAngazma": "SPOLECNIK_OSOBA",
+                    "fyzickaOsoba": dict(_LISEC),
+                },
+            }],
+        }],
+        "statutarniOrgany": [{
+            "nazevOrganu": "Statutární orgán",
+            "clenoveOrganu": [{
+                "datumZapisu": "2024-06-10",
+                "typAngazma": "STATUTARNI_ORGAN_CLEN",
+                "clenstvi": {"funkce": {"nazev": "jednatel"}},
+                "fyzickaOsoba": dict(_LISEC),
+            }],
+        }],
+    }]
+}
+
+
+class TestParseShareSize:
+    @pytest.mark.parametrize(
+        ("value", "expected"),
+        [
+            ({"typObnos": "ZLOMEK", "hodnota": "13500;13500"}, (100.0, "13500/13500")),
+            ({"typObnos": "ZLOMEK", "hodnota": "1;3"}, (33.3333, "1/3")),
+            ({"typObnos": "PROCENTA", "hodnota": "100;00"}, (100.0, "100%")),
+            ({"typObnos": "PROCENTA", "hodnota": "33;5"}, (33.5, "33.5%")),
+            ({"typObnos": "PROCENTA", "hodnota": "50"}, (50.0, "50%")),
+            ({"typObnos": "TEXT", "hodnota": "obchodní podíl"}, (None, "obchodní podíl")),
+            ({"typObnos": "ZLOMEK", "hodnota": "1;0"}, (None, "1/0")),
+            ({"typObnos": "ZLOMEK", "hodnota": "3;2"}, (None, "3/2")),
+            ({"typObnos": "ZLOMEK", "hodnota": "1;2;3"}, (None, "1;2;3")),
+            ({"typObnos": "PROCENTA", "hodnota": "abc"}, (None, "abc")),
+            ({"typObnos": "KORUNY", "hodnota": "13500;00"}, (None, None)),
+            ({}, (None, None)),
+        ],
+    )
+    def test_forms(self, value: dict, expected: tuple) -> None:
+        assert parse_share_size(value) == expected
+
+
+class TestFractionalShareAndOwnerDirector:
+    def _stmts(self) -> list[dict]:
+        bundle = AresAdapter()._build_bundle("21701814", AGGREGATE_TKL, VR_TKL)
+        return list(map_ares(bundle))
+
+    def test_bundle_carries_the_parsed_share(self) -> None:
+        bundle = AresAdapter()._build_bundle("21701814", AGGREGATE_TKL, VR_TKL)
+        (owner,) = bundle["owners"]
+        assert owner["stake_percent"] == 100.0
+        assert owner["stake_text"] == "13500/13500"
+
+    def test_fraction_becomes_a_share(self) -> None:
+        rels = [s for s in self._stmts() if s["recordType"] == "relationship"]
+        holding = [
+            i for r in rels for i in r["recordDetails"]["interests"]
+            if i["type"] == "shareholding"
+        ]
+        assert len(holding) == 1
+        assert holding[0]["share"] == {"exact": 100.0}
+        assert holding[0]["details"] == "Stake: 13500/13500"
+
+    def test_the_transformation_is_recorded(self) -> None:
+        rels = [s for s in self._stmts() if s["recordType"] == "relationship"]
+        owner_rel = next(
+            r for r in rels
+            if r["recordDetails"]["interests"][0]["type"] == "shareholding"
+        )
+        notes = [
+            a for a in owner_rel.get("annotations", [])
+            if a.get("motivation") == "transformation"
+            and a["statementPointerTarget"].endswith("/share")
+        ]
+        assert len(notes) == 1
+        assert "13500/13500" in notes[0]["description"]
+
+    def test_owner_director_is_one_person_with_two_roles(self) -> None:
+        stmts = self._stmts()
+        people = [s for s in stmts if s["recordType"] == "person"]
+        assert len(people) == 1
+        person_id = people[0]["recordId"]
+        rels = [s for s in stmts if s["recordType"] == "relationship"]
+        assert len(rels) == 2
+        assert {r["recordDetails"]["interestedParty"] for r in rels} == {person_id}
+        assert sorted(r["recordDetails"]["interests"][0]["type"] for r in rels) == [
+            "seniorManagingOfficial", "shareholding",
+        ]
+
+    def test_same_name_without_birth_date_is_not_merged(self) -> None:
+        vr = {"zaznamy": [dict(VR_TKL["zaznamy"][0])]}
+        no_dob = {k: v for k, v in _LISEC.items() if k != "datumNarozeni"}
+        vr["zaznamy"][0]["statutarniOrgany"] = [{
+            "nazevOrganu": "Statutární orgán",
+            "clenoveOrganu": [{
+                "datumZapisu": "2024-06-10",
+                "clenstvi": {"funkce": {"nazev": "jednatel"}},
+                "fyzickaOsoba": no_dob,
+            }],
+        }]
+        bundle = AresAdapter()._build_bundle("21701814", AGGREGATE_TKL, vr)
+        people = [s for s in map_ares(bundle) if s["recordType"] == "person"]
+        assert len(people) == 2
+
+    def test_bundle_cached_before_the_parse_still_maps_a_share(self) -> None:
+        bundle = AresAdapter()._build_bundle("01673408", AGGREGATE_SEZNAM_DC, VR_SEZNAM_DC)
+        bundle["owners"][0]["stake_percent"] = "100"
+        bundle["owners"][0].pop("stake_text")
+        rels = [s for s in map_ares(bundle) if s["recordType"] == "relationship"]
+        holding = next(
+            i for r in rels for i in r["recordDetails"]["interests"]
+            if i["type"] == "shareholding"
+        )
+        assert holding["share"] == {"exact": 100.0}
+        assert holding["details"] == "Stake: 100%"
