@@ -74,7 +74,10 @@ _CACHE_NS = "ares"
 # from the (still valid) aggregate cache plus a fresh VR answer.
 # bundle-v3: person rows gained ``residence_country`` (the country-of-residence
 # ticket).
-_BUNDLE_NS = f"{_CACHE_NS}/bundle-v3"
+# bundle-v4: a partner's ``stake_percent`` is a number, parsed from a fraction
+# (ZLOMEK "13500;13500") or a percentage (PROCENTA "100;00"), and the register's
+# own wording is ``stake_text``. A v3 bundle dropped every fractional share.
+_BUNDLE_NS = f"{_CACHE_NS}/bundle-v4"
 
 # Degradation details — fixed sentences, never an entity name (the
 # ``DegradedSource`` privacy contract).
@@ -137,6 +140,51 @@ _STATUS_MAP: dict[str, str] = {
 def normalise_ico(ico: str | int) -> str:
     """Return IČO normalised to an 8-digit zero-padded string."""
     return str(ico).strip().zfill(8)
+
+
+def _ares_number(text: str) -> float | None:
+    """A number as ARES writes it: the decimal separator is a semicolon
+    (``"100;00"``), and a comma or a full stop is read the same way."""
+    t = text.strip().replace(" ", "").replace("\u00a0", "")
+    t = t.replace(";", ".").replace(",", ".")
+    try:
+        value = float(t)
+    except ValueError:
+        return None
+    return value if value == value else None  # NaN is not a number here
+
+
+def parse_share_size(velikost: dict[str, Any]) -> tuple[float | None, str | None]:
+    """A partner's ``velikostPodilu`` as (percentage, the register's wording).
+
+    ARES files the size of an s.r.o. share three ways: ``ZLOMEK``, a fraction
+    with its two parts separated by a semicolon (``"13500;13500"``, 100%);
+    ``PROCENTA``, a percentage with a semicolon for the decimal point
+    (``"100;00"``); and ``TEXT``, free wording, kept as words and never read
+    as a number. A value that is not a share between 0 and 100 has no
+    percentage, only its wording.
+    """
+    kind = (velikost.get("typObnos") or "").upper()
+    raw = str(velikost.get("hodnota") or "").strip()
+    if not raw:
+        return None, None
+    pct: float | None = None
+    text: str | None = raw
+    if kind == "ZLOMEK":
+        parts = raw.split(";")
+        if len(parts) == 2:
+            num, den = _ares_number(parts[0]), _ares_number(parts[1])
+            text = f"{parts[0].strip()}/{parts[1].strip()}"
+            if num is not None and den:
+                pct = num / den * 100
+    elif kind == "PROCENTA":
+        pct = _ares_number(raw)
+        text = f"{pct:g}%" if pct is not None else raw
+    elif kind != "TEXT":
+        return None, None
+    if pct is not None and not 0 <= pct <= 100:
+        pct = None
+    return (round(pct, 4) if pct is not None else None), text
 
 
 def _extract_latest(items: list[dict]) -> str | None:
@@ -519,22 +567,22 @@ class AresAdapter(SourceAdapter):
                     osoba = sp.get("osoba", {})
                     person = _extract_person(osoba)
                     if person:
-                        # Extract stake if available.
-                        podily = sp.get("podil", [])
-                        stake: str | None = None
-                        for p in podily:
+                        # The current share, as a percentage where the
+                        # register states one, and in the register's words.
+                        stake: float | None = None
+                        stake_text: str | None = None
+                        for p in sp.get("podil", []):
                             if "datumVymazu" not in p:
-                                vp = p.get("velikostPodilu", {})
-                                if vp.get("typObnos") == "PROCENTA":
-                                    stake = vp.get("hodnota")
-                                elif vp.get("typObnos") == "TEXT":
-                                    stake = vp.get("hodnota")
+                                stake, stake_text = parse_share_size(
+                                    p.get("velikostPodilu") or {}
+                                )
                                 break
                         row = {
                             **person,
                             "role": "partner",
                             "role_label": "Společník",
                             "stake_percent": stake,
+                            "stake_text": stake_text,
                             "start_date": sp.get("datumZapisu"),
                         }
                         if sp.get("datumVymazu"):

@@ -11,7 +11,7 @@ from typing import Any, Iterable
 import pycountry
 
 from .. import liveness as _liveness
-from ..annotations import annotate, entry_date_as_start
+from ..annotations import annotate, entry_date_as_start, pointer, transformation
 from ..residence import residence_address, residence_note
 from ..statements import (
     content_addressed,
@@ -26,6 +26,33 @@ from ..statements import (
 # ----------------------------------------------------------------------
 # ARES (Czechia) → BODS
 # ----------------------------------------------------------------------
+
+
+def _ares_stake_number(value: Any) -> float | None:
+    """A share as a number: the adapter's parsed percentage, or a bundle
+    cached before it parsed one (a string such as ``"100"``)."""
+    if isinstance(value, bool) or value is None:
+        return None
+    if isinstance(value, (int, float)):
+        pct = float(value)
+    else:
+        try:
+            pct = float(str(value).strip().replace(";", ".").replace(",", "."))
+        except ValueError:
+            return None
+    return pct if 0 <= pct <= 100 else None
+
+
+def _ares_party_key(row: dict[str, Any]) -> tuple[str, ...] | None:
+    """Who a register row names, for merging one party's roles: a person by
+    name and birth date, a company by its IČO. A row with neither key is
+    never merged; two people can share a name."""
+    name = (row.get("name") or "").strip().casefold()
+    if row.get("type") == "person":
+        birth = (row.get("birth_date") or "").strip()
+        return ("person", name, birth) if name and birth else None
+    o_ico = str(row.get("ico") or "").strip()
+    return ("entity", o_ico.zfill(8)) if o_ico else None
 
 
 def _ares_person(
@@ -168,6 +195,12 @@ def map_ares(bundle: dict[str, Any]) -> Iterable[dict[str, Any]]:
     # 2.  Owners (shareholders / partners)
     # ----------------------------------------------------------------
 
+    # One party per person or company within this record: a sole společník
+    # who is also the jednatel is one person with two relationships, not two
+    # people (the ARES fraction ticket; the PR #832 pattern). The first
+    # appearance keeps its local id, so no owner's statementId moves.
+    seen: dict[tuple[str, ...], str] = {}
+
     owners: list[dict[str, Any]] = bundle.get("owners") or []
     # Phase 317: shareholders and partners the register has struck off
     # (``datumVymazu``) are ended ownership, emitted closed with their end date
@@ -183,7 +216,10 @@ def map_ares(bundle: dict[str, Any]) -> Iterable[dict[str, Any]]:
 
         role: str = owner.get("role", "shareholder")
         start_date: str | None = owner.get("start_date")
-        stake: str | None = owner.get("stake_percent")
+        stake = _ares_stake_number(owner.get("stake_percent"))
+        stake_text: str | None = owner.get("stake_text") or (
+            None if owner.get("stake_percent") in (None, "") else f"{owner['stake_percent']}%"
+        )
 
         if owner.get("type") == "person":
             given = (owner.get("given_name") or "").strip()
@@ -199,13 +235,19 @@ def map_ares(bundle: dict[str, Any]) -> Iterable[dict[str, Any]]:
                 except Exception:  # noqa: BLE001
                     pass
 
-            person_local_id = f"{prefix}-person-{ico}-{idx}"
-            person_stmt = _ares_person(
-                person_local_id, o_name, nationalities, birth_date,
-                owner.get("residence_country"), source_url,
-            )
-            yield person_stmt
-            interested_party_id = person_stmt["recordId"]
+            key = _ares_party_key(owner)
+            if key in seen:
+                interested_party_id = seen[key]
+            else:
+                person_local_id = f"{prefix}-person-{ico}-{idx}"
+                person_stmt = _ares_person(
+                    person_local_id, o_name, nationalities, birth_date,
+                    owner.get("residence_country"), source_url,
+                )
+                yield person_stmt
+                interested_party_id = person_stmt["recordId"]
+                if key:
+                    seen[key] = interested_party_id
             interested_party_type = "person"
 
         else:
@@ -236,19 +278,25 @@ def map_ares(bundle: dict[str, Any]) -> Iterable[dict[str, Any]]:
                 except Exception:  # noqa: BLE001
                     o_jur = (o_country, o_country)
 
-            entity_local_id = f"{prefix}-entity-{ico}-{idx}"
-            o_entity_stmt = make_entity_statement(
-                source_id="ares",
-                local_id=entity_local_id,
-                name=o_name,
-                jurisdiction=o_jur,
-                identifiers=o_identifiers,
-                addresses=o_addresses,
-                entity_type="registeredEntity",
-                source_url=source_url,
-            )
-            yield o_entity_stmt
-            interested_party_id = o_entity_stmt["recordId"]
+            key = _ares_party_key(owner)
+            if key in seen:
+                interested_party_id = seen[key]
+            else:
+                entity_local_id = f"{prefix}-entity-{ico}-{idx}"
+                o_entity_stmt = make_entity_statement(
+                    source_id="ares",
+                    local_id=entity_local_id,
+                    name=o_name,
+                    jurisdiction=o_jur,
+                    identifiers=o_identifiers,
+                    addresses=o_addresses,
+                    entity_type="registeredEntity",
+                    source_url=source_url,
+                )
+                yield o_entity_stmt
+                interested_party_id = o_entity_stmt["recordId"]
+                if key:
+                    seen[key] = interested_party_id
             interested_party_type = "entity"
 
         # Relationship: owner → subject entity
@@ -258,8 +306,10 @@ def map_ares(bundle: dict[str, Any]) -> Iterable[dict[str, Any]]:
             "directOrIndirect": "direct",
             "beneficialOwnershipOrControl": False,
         }
-        if stake:
-            interest["details"] = f"Stake: {stake}%"
+        if stake_text:
+            interest["details"] = f"Stake: {stake_text}"
+        if stake is not None:
+            interest["share"] = {"exact": stake}
         if start_date:
             interest["startDate"] = start_date
         if owner.get("end_date"):
@@ -279,6 +329,15 @@ def map_ares(bundle: dict[str, Any]) -> Iterable[dict[str, Any]]:
         )
         if start_date:
             annotate(owner_rel, entry_date_as_start("The Czech public register (ARES)", "datumZapisu"))
+        if stake is not None and stake_text:
+            annotate(owner_rel, transformation(
+                target=pointer("recordDetails", "interests", 0, "share"),
+                description=(
+                    "The Czech commercial register (ARES) files the size of this "
+                    f"share as {stake_text} (velikostPodilu); OpenCheck states it "
+                    "as a percentage."
+                ),
+            ))
         yield owner_rel
 
     # ----------------------------------------------------------------
@@ -307,10 +366,12 @@ def map_ares(bundle: dict[str, Any]) -> Iterable[dict[str, Any]]:
                     pass
 
             dir_local_id = f"director-person-{ico}-{idx}"
-            dir_stmt = _ares_person(
-                dir_local_id, d_name, nats_d, birth_date_d,
-                director.get("residence_country"), source_url,
-            )
+            dir_stmt: dict[str, Any] | None = None
+            if _ares_party_key(director) not in seen:
+                dir_stmt = _ares_person(
+                    dir_local_id, d_name, nats_d, birth_date_d,
+                    director.get("residence_country"), source_url,
+                )
         else:
             d_ico: str | None = director.get("ico")
             d_country: str | None = director.get("country")
@@ -330,17 +391,27 @@ def map_ares(bundle: dict[str, Any]) -> Iterable[dict[str, Any]]:
                     d_jur = (d_country, d_country)
 
             dir_local_id = f"director-entity-{ico}-{idx}"
-            dir_stmt = make_entity_statement(
-                source_id="ares",
-                local_id=dir_local_id,
-                name=d_name,
-                jurisdiction=d_jur,
-                identifiers=d_ids,
-                entity_type="registeredEntity",
-                source_url=source_url,
-            )
+            dir_stmt = None
+            if _ares_party_key(director) not in seen:
+                dir_stmt = make_entity_statement(
+                    source_id="ares",
+                    local_id=dir_local_id,
+                    name=d_name,
+                    jurisdiction=d_jur,
+                    identifiers=d_ids,
+                    entity_type="registeredEntity",
+                    source_url=source_url,
+                )
 
-        yield dir_stmt
+        d_key = _ares_party_key(director)
+        if dir_stmt is not None:
+            yield dir_stmt
+            director_party_id: str = dir_stmt["recordId"]
+            if d_key:
+                seen[d_key] = director_party_id
+        else:
+            assert d_key is not None
+            director_party_id = seen[d_key]
 
         # A member of the statutory body manages the company. BODS reserves
         # appointmentOfBoard for the *power to appoint* directors, so this
@@ -360,7 +431,7 @@ def map_ares(bundle: dict[str, Any]) -> Iterable[dict[str, Any]]:
             source_id="ares",
             local_id=dir_rel_local_id,
             subject_statement_id=entity_stmt_id,
-            interested_party_statement_id=dir_stmt["recordId"],
+            interested_party_statement_id=director_party_id,
             interested_party_type="person" if director.get("type") == "person" else "entity",
             interests=[dir_interest],
             source_url=source_url,

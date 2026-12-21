@@ -39,6 +39,7 @@ class AresPersonOrEntity(_Base):
     role: str | None = None
     role_label: str | None = None
     stake_percent: float | None = None
+    stake_text: str | None = None
     start_date: str | None = None
 
 
