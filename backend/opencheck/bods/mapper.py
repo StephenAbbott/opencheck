@@ -2471,9 +2471,43 @@ def _gleif_branch_jurisdiction_note(entity_block: dict[str, Any]) -> dict[str, A
         return None
     return commenting(
         pointer("recordDetails", "jurisdiction"),
-        f"GLEIF files an international branch under its head office's "
-        f"jurisdiction ({jur}); this branch's legal address is in {country}.",
+        f"{GLEIF_BRANCH_JURISDICTION_NOTE} ({jur}); this branch's legal address is in {country}.",
     )
+
+
+#: The opening of the note :func:`_gleif_branch_jurisdiction_note` writes;
+#: :func:`gleif_branch_address_country` reads it back.
+GLEIF_BRANCH_JURISDICTION_NOTE = "GLEIF files an international branch under its head office's jurisdiction"
+
+
+def gleif_branch_address_country(stmt: dict[str, Any]) -> str | None:
+    """The legal-address country of a GLEIF branch whose jurisdiction is its
+    head office's, or ``None`` for any other statement.
+
+    Read back from the statement OpenCheck wrote: the branch note on
+    ``/recordDetails/jurisdiction`` marks it (the mapper writes the note only
+    for a ``BRANCH`` whose legal address is in another country), and the
+    registered address gives the country. Enercon GmbH Germany Filial
+    (``529900P7WTPRNZT26P36``): jurisdiction DE, legal address SE, registered
+    by Bolagsverket in Sweden — the consistency check reads that as the branch
+    and its head office, not a disagreement (the branch-jurisdiction ticket).
+    """
+    target = pointer("recordDetails", "jurisdiction")
+    marked = any(
+        a.get("statementPointerTarget") == target
+        and str(a.get("description") or "").startswith(GLEIF_BRANCH_JURISDICTION_NOTE)
+        for a in stmt.get("annotations") or []
+        if isinstance(a, dict)
+    )
+    if not marked:
+        return None
+    for addr in (stmt.get("recordDetails") or {}).get("addresses") or []:
+        if not isinstance(addr, dict) or addr.get("type") != "registered":
+            continue
+        code = str((addr.get("country") or {}).get("code") or "").strip().upper()
+        if code:
+            return code
+    return None
 
 
 def _gleif_legal_form_label(legal_form: dict[str, Any] | None) -> str | None:

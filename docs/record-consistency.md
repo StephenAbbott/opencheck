@@ -70,7 +70,15 @@ from that reading and pinned by a test:
   registers against each other. Austria's Firmenbuch (11.1 %), Brazil's CNPJ (10.2 %),
   Corporations Canada (10.3 %) and Switzerland's Zefix (19 pairs) are held until re-read.
 - **Jurisdiction** — 36,348 decided, 73 disagree (0.2 %). Every pair with at least
-  twenty decided comparisons is shown.
+  twenty decided comparisons is shown. An international branch is the one case where
+  the two records answer different questions: GLEIF files a `BRANCH` under its head
+  office's jurisdiction, and the branch's own register records the country it is
+  registered in (Enercon GmbH Germany Filial: GLEIF DE, Bolagsverket SE). When GLEIF's
+  branch note is on the statement and the other record gives the branch's legal-address
+  country, the pair is `branch_head_office`, neither agreement nor disagreement, and the
+  sentence says what each holds: "GLEIF records the head office's jurisdiction (DE), as
+  it does for an international branch; Bolagsverket … registers the branch in SE." It
+  never reaches a discrepancy note. A third country is still a disagreement.
 - **Incorporation date** — not shown. Register ↔ OpenAleph split five passing, six above
   10 %; which OpenAleph collection a date came from is not yet known per record, so the
   second party in the comparison is unknown. Counted and logged.

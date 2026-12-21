@@ -95,7 +95,7 @@ from . import identifiers as _identifiers
 from . import lei_registration as _lei_reg
 from .bods import liveness as _liveness
 from .bods.annotations import annotate, commenting, dropped_partial_date, pointer, resolve_pointer
-from .bods.mapper import SOURCE_NAMES
+from .bods.mapper import SOURCE_NAMES, gleif_branch_address_country
 from .consistency_allowlist import READING, is_shown
 from .ra_codes import is_ra_scheme
 from .reconcile import NON_REGISTER_SEGMENTS as _NON_REGISTER_SEGMENTS
@@ -113,8 +113,14 @@ DISAGREE = "disagree"
 MIRROR = "mirror"
 STALE = "stale"
 ONE_MISSING = "one_missing"
+#: The branch-jurisdiction ticket (21 Dec 2026): GLEIF files an international
+#: branch under its head office's jurisdiction, and the branch's own register
+#: (or a copy of it) records the country the branch is registered in. The two
+#: answer different questions, so the pair is neither agreement nor
+#: disagreement: it is said as what each record holds.
+BRANCH_HEAD_OFFICE = "branch_head_office"
 
-RELATIONS: tuple[str, ...] = (AGREE, DISAGREE, MIRROR, STALE, ONE_MISSING)
+RELATIONS: tuple[str, ...] = (AGREE, DISAGREE, MIRROR, STALE, ONE_MISSING, BRANCH_HEAD_OFFICE)
 
 
 @dataclass
@@ -423,6 +429,22 @@ def _extract_founding(stmt: dict[str, Any]) -> str | None:
     return raw or dropped_partial_date(stmt, "foundingDate")
 
 
+def _branch_head_office_pair(
+    a: dict[str, Any], b: dict[str, Any], va: str, vb: str
+) -> bool:
+    """True when one side is a GLEIF branch filed under its head office's
+    jurisdiction and the other records the country the branch is registered
+    in. Enercon GmbH Germany Filial: GLEIF DE, Bolagsverket SE. A third
+    country on the other side is still a disagreement."""
+    for g, other, g_val, other_val in ((a, b, va, vb), (b, a, vb, va)):
+        if source_id_of(g) != "gleif" or source_id_of(other) == "gleif":
+            continue
+        country = gleif_branch_address_country(g)
+        if country and other_val == country and g_val != country:
+            return True
+    return False
+
+
 def _dates_same(a: str, b: str) -> bool:
     """Compare at the coarser precision of the two (``2002`` vs ``2002-02-05``
     agree; ``2002-02`` vs ``2002-03`` do not)."""
@@ -549,7 +571,11 @@ def _compare_pair(a: dict[str, Any], b: dict[str, Any]) -> list[Item]:
         if va is None or vb is None:
             items.append(Item(cmp.field, ONE_MISSING, ids, srcs, (va, vb)))
             continue
-        items.append(Item(cmp.field, _relation(independent, cmp.same(va, vb)), ids, srcs, (va, vb)))
+        same = cmp.same(va, vb)
+        if cmp.field == "jurisdiction" and not same and _branch_head_office_pair(a, b, va, vb):
+            items.append(Item(cmp.field, BRANCH_HEAD_OFFICE, ids, srcs, (va, vb)))
+            continue
+        items.append(Item(cmp.field, _relation(independent, same), ids, srcs, (va, vb)))
 
     # One side not carrying a scheme is the normal case (each source carries
     # its own register's number) and is not even worth a one_missing row —
@@ -699,6 +725,20 @@ def _disagreement_clause(item: Item, by_id: dict[str, dict[str, Any]]) -> str:
     return f"{_source_label(a)} records the {noun} as {va}; {_source_label(b)} records {vb}"
 
 
+def _branch_sentence(item: Item) -> str:
+    """"GLEIF records the head office's jurisdiction (DE), as it does for an
+    international branch; Bolagsverket … registers the branch in SE." """
+    if item.sources[0] == "gleif":
+        head, branch, other = item.values[0], item.values[1], item.sources[1]
+    else:
+        head, branch, other = item.values[1], item.values[0], item.sources[0]
+    return (
+        f"{_source_label('gleif')} records the head office's jurisdiction ({head}), "
+        f"as it does for an international branch; {_source_label(other)} "
+        f"registers the branch in {branch}."
+    )
+
+
 def _not_answered(
     degraded: Iterable[dict[str, Any]] | None, present: set[str]
 ) -> list[str]:
@@ -772,6 +812,13 @@ def _build_signal(
         and i.relation in (AGREE, DISAGREE)
         and is_shown(i.field, *i.sources)
     ]
+    branch = [
+        i for i in result.items
+        if i.statement_ids[0] in members
+        and i.statement_ids[1] in members
+        and i.relation == BRANCH_HEAD_OFFICE
+        and is_shown(i.field, *i.sources)
+    ]
     disagreed = [i for i in shown if i.relation == DISAGREE]
     disagreed_fields = sorted({i.field for i in disagreed}, key=list(FIELD_NOUNS).index)
     agreed_fields = sorted(
@@ -790,8 +837,11 @@ def _build_signal(
     if agreed_fields:
         nouns = [FIELD_NOUNS[f] for f in agreed_fields]
         sentences.append(f"They agree on {' and '.join(nouns)}.")
-    elif not shown:
+    elif not shown and not branch:
         sentences.append("No field could be compared between independent sources.")
+    # A branch's jurisdiction: what each record holds, once per other source.
+    for line in dict.fromkeys(_branch_sentence(i) for i in branch):
+        sentences.append(line)
     # Sentence 3: each disagreement, both values.
     if disagreed:
         clauses = [_disagreement_clause(i, by_id) for i in disagreed]
@@ -816,7 +866,7 @@ def _build_signal(
                     _value_said(i.field, by_id.get(i.statement_ids[1]), i.values[1]),
                 ],
             }
-            for i in shown
+            for i in [*shown, *branch]
         ],
         "sources": n,
         "independent_sources": m,
