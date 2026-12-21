@@ -36,7 +36,7 @@ The grants and contributions federal departments and agencies disclose on open.c
 - **Search kinds:** entity
 - **Requires API key:** no
 - **National register:** no
-- **Lookup keys (LEI-anchored dispatch):** `ca_corp_id`, `ca_bn`
+
 
 # Licensing
 

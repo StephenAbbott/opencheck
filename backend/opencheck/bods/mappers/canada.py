@@ -555,19 +555,20 @@ def grants_canada_note(bundle: dict[str, Any]) -> str:
     published values, when, and with which departments."""
     from ...findings import human_date
 
-    n = int(bundle.get("agreements") or 0)
+    recipient = bundle.get("recipient") or {}
+    n = int(recipient.get("agreements") or 0)
     text = (
         f"{n:,} federal {'agreement' if n == 1 else 'agreements'} disclosed, with "
-        f"published values summing to {_gc_cad(int(bundle.get('value_cad') or 0))} "
+        f"published values summing to {_gc_cad(int(recipient.get('value_cad') or 0))} "
         "(OpenCheck's sum of the latest value of each agreement, not money paid)"
     )
-    first = human_date(bundle.get("first_start"))
-    last = human_date(bundle.get("last_start"))
+    first = human_date(recipient.get("first_start"))
+    last = human_date(recipient.get("last_start"))
     if first and last and first != last:
         text += f", the agreements starting between {first} and {last}"
     elif last:
         text += f", starting {last}"
-    departments = [d for d in bundle.get("top_departments") or [] if d.get("department")]
+    departments = [d for d in bundle.get("departments") or [] if d.get("department")]
     if departments:
         listed = "; ".join(f"{d['department']} ({d['agreements']:,})" for d in departments)
         text += f". Most often with: {listed}"
@@ -581,7 +582,7 @@ def grants_canada_note(bundle: dict[str, Any]) -> str:
 def grants_canada_names_note(bundle: dict[str, Any]) -> str | None:
     """Said when no name the departments entered agrees with the company's:
     the Business Number is the link, and the names are the departments'."""
-    names = [n for n in bundle.get("names") or [] if n]
+    names = [n for n in (bundle.get("recipient") or {}).get("names") or [] if n]
     if bundle.get("names_agree") is not False or not names:
         return None
     return (
@@ -595,7 +596,8 @@ def grants_canada_names_note(bundle: dict[str, Any]) -> str | None:
 @content_addressed
 def map_grants_canada(bundle: dict[str, Any]) -> Iterable[dict[str, Any]]:
     """Map a GrantsCanadaAdapter bundle to BODS v0.4: one entity statement
-    for the recipient, with notes. A stub yields nothing.
+    for the recipient, with notes (the SEAO rule: the agreements are listed on
+    the card, never drawn). A stub or no agreement yields nothing.
 
     The Business Number is the file's own column for the recipient, so it is
     asserted (``CA-BN``). No jurisdiction: the file does not say where a
@@ -605,12 +607,14 @@ def map_grants_canada(bundle: dict[str, Any]) -> Iterable[dict[str, Any]]:
     from ..annotations import annotate, commenting
     from ..statements import record_date
 
-    if not bundle or bundle.get("is_stub"):
+    recipient = bundle.get("recipient") if bundle else None
+    if not recipient:
         return
     bn = str(bundle.get("bn") or "").strip()
     if not re.fullmatch(r"\d{9}", bn):
         return
-    name = str(bundle.get("legal_name") or "").strip() or str(bundle.get("name") or "").strip()
+    names = [n for n in recipient.get("names") or [] if n]
+    name = str(bundle.get("legal_name") or "").strip() or (names[0] if names else "")
     entity = make_entity_statement(
         source_id=_GC_SOURCE,
         local_id=bn,
@@ -622,7 +626,7 @@ def map_grants_canada(bundle: dict[str, Any]) -> Iterable[dict[str, Any]]:
         }],
         source_url=bundle.get("link") or None,
         # The latest agreement the departments published for this recipient.
-        statement_date=record_date(bundle.get("last_start")),
+        statement_date=record_date(recipient.get("last_start")),
     )
     notes = [
         commenting("/recordDetails", GRANTS_CANADA_NOTE),

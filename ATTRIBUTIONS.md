@@ -158,7 +158,7 @@ OpenCheck's own source code is MIT-licensed (see [`LICENSE`](LICENSE)).
 - **Access:** the dataset's `grants.csv` (regenerated daily), built with the `corporations_canada` index into a SQLite index by `scripts/build_grants_canada_index.py` monthly on GitHub Actions (`refresh-grants-canada-index.yml`), shipped as the `grants-canada-index` release asset and downloaded by the backend at boot.
 - **License:** [Open Government Licence – Canada](https://open.canada.ca/en/open-government-licence-canada).
 - **Attribution:** "Contains information licensed under the Open Government Licence – Canada: Proactive Disclosure - Grants and Contributions (open.canada.ca)."
-- **Entry point:** `ca_corp_id` derived from GLEIF RA code `RA000072` (the key Corporations Canada's deriver builds; the index holds each federal corporation's Business Number), or `ca_bn` derived from `RA001121` (the CRA's List of Charities).
+- **Entry point:** the corporation number GLEIF files under RA code `RA000072` (the index holds each federal corporation's Business Number), or the Business Number filed under `RA001121` (the CRA's List of Charities), via `fetch_by_identifiers` (the SEAO shape).
 
 ## Registro Único de Audiencias de Gestión de Intereses (Argentina)
 

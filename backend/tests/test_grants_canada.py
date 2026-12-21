@@ -1,5 +1,5 @@
 """Tests for Canada's federal Grants and Contributions disclosure: the index
-builder, the adapter, the dispatch keys, the mapper, the hit builder and the
+builder, the adapter, the dispatch, the agreements list, the mapper, the hit builder and the
 finding.
 
 The CSV fixture has the columns open.canada.ca publishes and the traps the
@@ -25,7 +25,13 @@ from opencheck.bods import map_grants_canada, validate_shape
 from opencheck.config import get_settings
 from opencheck.findings import MAX_FINDING_CHARS, finding_grants_canada
 from opencheck.routers.hit_builders import _bh_grants_canada
-from opencheck.routers.lookup import _build_derived, _LookupCtx
+from opencheck.routers.lookup import (
+    _build_derived,
+    _build_result_hit,
+    _dispatch,
+    _LookupCtx,
+    _register_procurement,
+)
 from opencheck.sources import REGISTRY
 from opencheck.sources import grants_canada as gc
 
@@ -247,34 +253,66 @@ async def test_fetch_by_corporation_number(index):
     bundle = await _fetch(DUCKS_CORP, "DUCKS UNLIMITED CANADA")
     assert not bundle["is_stub"]
     assert bundle["bn"] == DUCKS_BN and bundle["corp_id"] == DUCKS_CORP
-    assert (bundle["agreements"], bundle["value_cad"]) == (2, 255000)
-    assert (bundle["first_start"], bundle["last_start"]) == ("2021-04-01", "2025-06-01")
-    assert bundle["department_count"] == 2
+    recipient = bundle["recipient"]
+    assert (recipient["agreements"], recipient["value_cad"]) == (2, 255000)
+    assert (recipient["first_start"], recipient["last_start"]) == ("2021-04-01", "2025-06-01")
+    assert recipient["departments"] == 2
     assert bundle["names_agree"] is True
-    assert bundle["latest"][0]["department"] == "Canadian Heritage"
-    assert bundle["largest"][0]["value_cad"] == 250000
-    assert bundle["largest"][0]["url"] == (
-        "https://search.open.canada.ca/grants/record/eccc%2CA-1%2Ccurrent"
-    )
     assert bundle["cut"] == CUT
 
 
+async def test_the_agreements_are_a_list_newest_first(index):
+    bundle = await _fetch(DUCKS_CORP, "DUCKS UNLIMITED CANADA")
+    assert bundle["agreements"] == [
+        {
+            "key": "pch,A-2",
+            "url": "https://search.open.canada.ca/grants/record/pch%2CA-2%2Ccurrent",
+            "title": "Wetland conservation", "program": "Habitat Stewardship Program",
+            "department": "Canadian Heritage", "type": "Grant", "value_cad": 5000,
+            "start": "2025-06-01", "end": "2026-03-31", "amendments": 0,
+        },
+        {
+            "key": "eccc,A-1",
+            "url": "https://search.open.canada.ca/grants/record/eccc%2CA-1%2Ccurrent",
+            "title": "Wetland conservation", "program": "Habitat Stewardship Program",
+            "department": "Environment and Climate Change Canada", "type": "Contribution",
+            "value_cad": 250000, "start": "2021-04-01", "end": "2026-03-31", "amendments": 2,
+        },
+    ]
+
+
+@pytest.mark.parametrize(
+    ("title", "program", "expected"),
+    [
+        ("Wetlands", "Habitat", ("Wetlands", "Habitat")),
+        ("", "Habitat", ("Habitat", "")),
+        ("506527", "Habitat", ("Habitat", "")),  # a bare file number
+        ("HABITAT", "Habitat", ("HABITAT", "")),
+        ("506527", "", ("506527", "")),
+    ],
+)
+def test_a_title_that_says_nothing_gives_way_to_the_program(title, program, expected):
+    assert gc.agreement_title(title, program) == expected
+
+
 async def test_fetch_by_business_number_keys(index):
-    assert (await _fetch(CHARITY_BN))["agreements"] == 1
+    assert (await _fetch(CHARITY_BN))["recipient"]["agreements"] == 1
     assert (await _fetch(f"BN{DUCKS_BN}"))["bn"] == DUCKS_BN
 
 
 async def test_names_that_disagree_are_said(index):
     bundle = await _fetch(NISSAN_CORP, "Nissan Canada Inc.")
-    assert bundle["names"] == ["AMI JUNIOR NISSAN"]
+    assert bundle["recipient"]["names"] == ["AMI JUNIOR NISSAN"]
     assert bundle["names_agree"] is False
 
 
-async def test_unknown_keys_are_stubs(index):
-    assert (await _fetch("5000001"))["is_stub"]  # federal, no BN
-    assert (await _fetch("9999999"))["is_stub"]  # not in the index
-    assert (await _fetch(SHOP_BN))["is_stub"]
-    assert (await _fetch(PERSON_BN))["is_stub"]
+@pytest.mark.parametrize("key", ["5000001", "9999999", SHOP_BN, PERSON_BN])
+async def test_a_key_with_no_agreement_answers_with_no_card(index, key):
+    bundle = await _fetch(key)
+    assert bundle["not_found"] and not bundle["is_stub"]
+    assert bundle["recipient"] is None and bundle["agreements"] == []
+    assert _build_result_hit("grants_canada", bundle, _LookupCtx(lei="X")) is None
+    assert list(map_grants_canada(bundle)) == []
 
 
 async def test_no_index_is_a_stub_and_not_announced(no_index):
@@ -295,31 +333,67 @@ async def test_an_unreadable_index_is_degraded(index, monkeypatch):
     assert "not a confirmation" in recorded[0].detail
 
 
-def test_registered_as_context_reached_by_business_number():
+def test_registered_as_a_context_source_and_not_a_register():
     adapter = REGISTRY["grants_canada"]
-    assert adapter.lookup_keys() == ("ca_corp_id", "ca_bn")
+    assert adapter.lookup_derivers == () and adapter.lookup_keys() == ()
     assert adapter.lookup_pass_legal_name
     info = adapter.info
     assert info.country is None and not info.is_national_register
     assert info.license == "OGL-Canada-2.0"
 
 
-def test_a_charity_filing_derives_the_business_number():
-    ctx = _LookupCtx(lei="254900W7BGKNGTYUGP23", legal_name="Pacific Pilotage Authority")
-    ctx.jurisdiction = "CA"
-    ctx.registered_as = "119430577RT0001"
-    _build_derived(ctx, gc.CHARITY_RA_CODE)
-    assert ctx.derived["ca_bn"] == CHARITY_BN
-    assert "ca_corp_id" not in ctx.derived
+# -- dispatch ----------------------------------------------------------------
 
 
-def test_a_federal_filing_keeps_the_corporation_number():
-    ctx = _LookupCtx(lei="549300BPZYXJ0IQG6K48", legal_name="DUCKS UNLIMITED CANADA")
-    ctx.jurisdiction = "CA"
-    ctx.registered_as = "040735-6"
-    _build_derived(ctx, "RA000072")
-    assert ctx.derived["ca_corp_id"] == DUCKS_CORP
-    assert "ca_bn" not in ctx.derived
+def _dispatched(ra: str, registered_as: str, jurisdiction: str = "CA") -> set[str]:
+    ctx = _LookupCtx(lei="X", jurisdiction=jurisdiction, registered_as=registered_as)
+    _build_derived(ctx, ra)
+    tasks = _dispatch(ctx, only="grants_canada")
+    for _, awaitable in tasks:
+        close = getattr(awaitable, "close", None)
+        if close:
+            close()
+    return {sid for sid, _ in tasks}
+
+
+@pytest.mark.parametrize(
+    ("ra", "registered_as"),
+    [("RA000072", "040735-6"), ("RA000072", "118888957RC0001"), ("RA001121", "119430577RT0001")],
+)
+def test_dispatched_for_a_federal_corporation_or_a_charity(index, ra, registered_as):
+    assert _dispatched(ra, registered_as) == {"grants_canada"}
+
+
+@pytest.mark.parametrize(
+    ("ra", "registered_as", "jurisdiction"),
+    [
+        ("RA000081", "8811141181", "CA-QC"),  # a provincial number, never a BN
+        ("RA001121", "not a number", "CA"),
+        ("RA000072", "", "CA"),
+        ("RA000181", "10421629", "EE"),
+    ],
+)
+def test_not_announced_for_a_filing_it_cannot_answer(index, ra, registered_as, jurisdiction):
+    assert _dispatched(ra, registered_as, jurisdiction) == set()
+
+
+def test_not_announced_without_an_index(no_index):
+    assert _dispatched("RA000072", "040735-6") == set()
+
+
+async def test_the_entry_point_reads_both_filings(index):
+    adapter = REGISTRY["grants_canada"]
+    ducks = await adapter.fetch_by_identifiers("X", "040735-6", "RA000072", legal_name="D")
+    charity = await adapter.fetch_by_identifiers("X", "119430577RT0001", "RA001121")
+    assert (ducks["bn"], charity["bn"]) == (DUCKS_BN, CHARITY_BN)
+    assert await adapter.fetch_by_identifiers("X", "10421629", "RA000181") is None
+
+
+def test_a_register_anchored_lookup_asks_by_the_corporation_number(index):
+    asked = _register_procurement("CA-CC", DUCKS_CORP, "DUCKS UNLIMITED CANADA")
+    for _, coro in asked:
+        coro.close()
+    assert [sid for sid, _ in asked] == ["grants_canada"]
 
 
 # -- mapper, hit, finding ----------------------------------------------------
@@ -354,12 +428,14 @@ def test_mapper_ignores_stubs():
     assert list(map_grants_canada({})) == []
 
 
-async def test_hit_asserts_the_business_number_and_carries_a_finding(index):
+async def test_hit_carries_the_list_and_asserts_no_identifier(index):
     bundle = await _fetch(DUCKS_CORP, "DUCKS UNLIMITED CANADA")
-    hit = _bh_grants_canada(bundle, DUCKS_CORP, _LookupCtx(lei="549300BPZYXJ0IQG6K48",
-                                                          legal_name="DUCKS UNLIMITED CANADA"))
-    assert hit.identifiers == {"ca_bn": DUCKS_BN}
-    assert hit.summary == f"CA-BN {DUCKS_BN} · 2 federal agreements"
+    hit = _bh_grants_canada(bundle, _LookupCtx(lei="549300BPZYXJ0IQG6K48",
+                                               legal_name="DUCKS UNLIMITED CANADA"))
+    assert hit.identifiers == {}
+    assert hit.hit_id == DUCKS_BN  # what a re-fetch asks by
+    assert hit.summary == f"2 federal funding agreements · 2021–2025 · BN {DUCKS_BN}"
+    assert len(hit.raw["agreements"]) == 2
     assert hit.finding and len(hit.finding) <= MAX_FINDING_CHARS
     assert "2021–2025" in hit.finding and "CAD 255,000" in hit.finding
 
@@ -372,4 +448,4 @@ async def test_finding_says_another_name(index):
 def test_finding_degrades():
     assert finding_grants_canada({}) is None
     assert finding_grants_canada({"is_stub": True}) is None
-    assert finding_grants_canada({"agreements": 0}) is None
+    assert finding_grants_canada({"recipient": {"agreements": 0}}) is None

@@ -44,14 +44,20 @@ BN link only"):
   proprietorship), whatever number it carries.
 * **One row per agreement:** the latest amendment (highest number, then
   latest day), because each amendment restates the whole value.
-* **Context only**: an entity statement and a "Public funding" card; no
+* **Context only**: a "Public funding" card and an entity statement; no
   signal, no verdict clause, no relationship. The total is the sum of the
   published agreement values, not money paid.
 
-How a lookup reaches it: the ``ca_corp_id`` key the Corporations Canada
-deriver builds from RA000072 (the index holds the corporation's Business
-Number), or the ``ca_bn`` key this adapter's own deriver builds from a
-charity's RA001121 filing (``119430577RT0001`` → ``119430577``).
+The page lists the agreements themselves, the way SEAO, Find a Tender and TED
+list awards (Stephen, 21 Dec 2026): each with its department, value, dates and
+a link to the record on open.canada.ca. So the adapter is wired as the
+procurement sources are, not as a register: no ``lookup_derivers``;
+``routers/lookup.py`` asks ``applies_to`` and calls ``fetch_by_identifiers``.
+
+How a lookup reaches it: a Corporations Canada filing (RA000072), whose
+corporation number the index's ``federal`` table turns into a Business Number,
+or a charity's RA001121 filing, which is one (``119430577RT0001`` →
+``119430577``). A company with no agreement answers with no card.
 """
 
 from __future__ import annotations
@@ -72,7 +78,7 @@ from typing import Any
 
 from .. import degradation, provenance
 from ..config import get_settings
-from .base import LookupDeriver, SearchKind, SourceAdapter, SourceHit, SourceInfo
+from .base import SearchKind, SourceAdapter, SourceHit, SourceInfo
 from .index_conn import PerThreadConnections
 from .schemas import validate_raw
 from .schemas.grants_canada import GrantsCanadaBundle
@@ -153,9 +159,9 @@ def parse_bn(raw: object) -> tuple[str, str] | None:
 
 
 def normalise_bn(raw: str) -> str:
-    """The deriver's key from a charity's RA001121 filing: the nine digits.
+    """The key from a charity's RA001121 filing: the nine digits.
 
-    Raises ``ValueError`` (the source is then skipped) when it is not one.
+    Raises ``ValueError`` when it is not one.
     """
     parsed = parse_bn(raw)
     if parsed is None:
@@ -606,8 +612,8 @@ def warm_index() -> dict[str, Any]:
 def bn_for_key(key: str) -> tuple[str | None, str | None]:
     """A dispatch key → ``(Business Number, corporation number)``.
 
-    Nine digits (the ``ca_bn`` deriver's key) is a Business Number. Anything
-    else is a Corporations Canada key: a corporation number, read through
+    Nine digits is a Business Number. Anything else is a Corporations Canada
+    key: a corporation number, read through
     the index's ``federal`` table, or ``BN<9 digits>`` (a BN GLEIF filed
     under RA000072). Raises ``sqlite3.Error``.
     """
@@ -625,17 +631,28 @@ def bn_for_key(key: str) -> tuple[str | None, str | None]:
     return (str(row["bn"]) if row else None), digits
 
 
+def agreement_title(title: str, program: str) -> tuple[str, str]:
+    """``(title, program)`` as the card shows them.
+
+    A sixth of titles are blank or a bare file number (``506527``): the
+    program's name then stands as the title, and is not repeated beside it.
+    """
+    title, program = title.strip(), program.strip()
+    if not any(c.isalpha() for c in title) and program:
+        return program, ""
+    return title, "" if program.casefold() == title.casefold() else program
+
+
 def recipient_record(bn: str) -> dict[str, Any] | None:
-    """What the index holds for one Business Number, or None."""
+    """What the index holds for one Business Number, or None: the totals
+    (``recipient``), the departments met most often, and the latest and
+    largest ``agreements``, newest first."""
     conn = _shared_conn()
     if conn is None:
         return None
     row = conn.execute("SELECT * FROM recipient WHERE bn = ?", (bn,)).fetchone()
     if row is None:
         return None
-    head = dict(row)
-    names = [n for n in str(head.pop("names") or "").split("\n") if n]
-    kinds = str(head.pop("kinds") or "")
     departments = [
         {"department": r["name"], "agreements": int(r["agreements"]), "value_cad": int(r["value_cad"])}
         for r in conn.execute(
@@ -645,43 +662,54 @@ def recipient_record(bn: str) -> dict[str, Any] | None:
             (bn, TOP_DEPARTMENTS),
         )
     ]
-    rows = [
-        dict(r)
-        for r in conn.execute(
-            "SELECT a.*, d.name AS department_name FROM agreement a"
-            " LEFT JOIN department d ON d.id = a.department WHERE a.bn = ?",
-            (bn,),
-        )
-    ]
-
-    def shape(r: dict[str, Any]) -> dict[str, Any]:
-        return {
-            "start": r["start"],
-            "end": r["end"],
+    agreements: list[dict[str, Any]] = []
+    for r in conn.execute(
+        "SELECT a.*, d.name AS department_name FROM agreement a"
+        " LEFT JOIN department d ON d.id = a.department WHERE a.bn = ?"
+        " ORDER BY a.start DESC, a.ref_number DESC, a.owner_org",
+        (bn,),
+    ):
+        title, program = agreement_title(r["title"] or "", r["program"] or "")
+        agreements.append({
+            "key": f"{r['owner_org']},{r['ref_number']}",
+            "url": record_url(r["owner_org"], r["ref_number"]),
+            "title": title,
+            "program": program,
             "department": r["department_name"] or "",
             "type": AGREEMENT_TYPES.get(str(r["type"] or ""), ""),
-            "program": r["program"] or "",
-            "title": r["title"] or "",
             "value_cad": r["value_cad"],
-            "amendment": int(r["amendment"] or 0),
-            "url": record_url(r["owner_org"], r["ref_number"]),
-        }
-
-    latest = sorted(rows, key=lambda r: (r["start"] or "", r["ref_number"]), reverse=True)
-    largest = sorted(rows, key=lambda r: (r["value_cad"] or 0, r["start"] or ""), reverse=True)
+            "start": r["start"],
+            "end": r["end"],
+            "amendments": int(r["amendment"] or 0),
+        })
     return {
-        "agreements": int(head["agreements"]),
-        "value_cad": int(head["value_cad"]),
-        "no_value": int(head["no_value"]),
-        "department_count": int(head["departments"]),
-        "first_start": head["first_start"],
-        "last_start": head["last_start"],
-        "recipient_types": [RECIPIENT_TYPES[k] for k in kinds if k in RECIPIENT_TYPES],
-        "names": names,
-        "top_departments": departments,
-        "latest": [shape(r) for r in latest[:5]],
-        "largest": [shape(r) for r in largest[:3]],
+        "recipient": {
+            "agreements": int(row["agreements"]),
+            "value_cad": int(row["value_cad"]),
+            "no_value": int(row["no_value"]),
+            "departments": int(row["departments"]),
+            "first_start": row["first_start"],
+            "last_start": row["last_start"],
+            "types": [RECIPIENT_TYPES[k] for k in str(row["kinds"] or "") if k in RECIPIENT_TYPES],
+            "names": [n for n in str(row["names"] or "").split("\n") if n],
+        },
+        "departments": departments,
+        "agreements": agreements,
     }
+
+
+def _dispatch_key(registered_at: str, registered_as: str) -> str | None:
+    """What ``fetch`` is asked for: the nine digits of a charity's filing, or
+    the Corporations Canada key (a corporation number, or ``BN<9 digits>``).
+    None for any other filing."""
+    if registered_at == CHARITY_RA_CODE:
+        parsed = parse_bn(registered_as)
+        return parsed[0] if parsed else None
+    from .corporations_canada import CA_CORP_RA_CODE, normalise_corp_id
+
+    if registered_at != CA_CORP_RA_CODE:
+        return None
+    return normalise_corp_id(registered_as) or None
 
 
 # ---------------------------------------------------------------------------
@@ -695,12 +723,12 @@ class GrantsCanadaAdapter(SourceAdapter):
     id = SOURCE_ID
     supplies = frozenset({"identity"})
 
-    #: A charity's RA001121 filing (the Corporations Canada deriver owns
-    #: RA000072 and builds ``ca_corp_id``).
-    lookup_derivers = (LookupDeriver(frozenset({CHARITY_RA_CODE}), "ca_bn", normalise_bn),)
-    lookup_dispatch_keys = ("ca_corp_id", "ca_bn")
-    #: The names departments entered are compared with GLEIF's, and the
-    #: card says when none agrees (the link stays the Business Number).
+    # No ``lookup_derivers``: reached the way SEAO, Find a Tender and TED are,
+    # from ``_dispatch`` via ``fetch_by_identifiers``. ``corporations_canada``
+    # owns RA000072 as the register.
+    #: The names departments entered are compared with GLEIF's, and the card
+    #: says when none agrees (the link stays the Business Number). The
+    #: re-fetch behind /deepen and the export passes the name too.
     lookup_pass_legal_name = True
 
     @property
@@ -744,22 +772,30 @@ class GrantsCanadaAdapter(SourceAdapter):
         # Reached by Business Number; the file is not a directory of companies.
         return []
 
-    def _stub(self, bn: str, legal_name: str, corp_id: str | None = None) -> dict[str, Any]:
-        """Nothing to say: no index, no Business Number, or no agreement."""
-        return {
+    def _bundle(self, bn: str, legal_name: str, **extra: Any) -> dict[str, Any]:
+        bundle: dict[str, Any] = {
             "source_id": self.id,
             "bn": bn,
-            "corp_id": corp_id,
-            "name": legal_name or "",
-            "legal_name": legal_name,
+            "corp_id": None,
+            "legal_name": legal_name or "",
+            "recipient": None,
+            "departments": [],
+            "agreements": [],
+            "names_agree": None,
+            "cut": None,
+            "data_to": None,
+            "link": DATASET_URL,
+            "not_found": False,
             "is_stub": True,
         }
+        bundle.update(extra)
+        return bundle
 
     async def fetch(self, hit_id: str, *, legal_name: str = "") -> dict[str, Any]:
         """The index's record of one Business Number (or of the corporation
         whose Business Number the index holds)."""
         if _shared_conn() is None:
-            return self._stub("", legal_name)
+            return self._bundle("", legal_name)
         try:
             bn, corp_id = bn_for_key(hit_id)
             record = recipient_record(bn) if bn else None
@@ -771,29 +807,42 @@ class GrantsCanadaAdapter(SourceAdapter):
                 "this is not a confirmation that the company received none.",
                 reason=degradation.reason_for_failure(type(exc).__name__),
             )
-            return self._stub("", legal_name)
-        if not bn or record is None:
-            return self._stub(bn or "", legal_name, corp_id)
+            return self._bundle("", legal_name)
         declare_snapshot(meta)
-        names = record.get("names") or []
-        from ..names import register_names_agree
-
-        names_agree: bool | None = None
-        if legal_name and names:
-            names_agree = any(register_names_agree(n, legal_name) for n in names)
-        bundle: dict[str, Any] = {
-            "source_id": self.id,
-            "bn": bn,
+        extra: dict[str, Any] = {
             "corp_id": corp_id,
-            "name": (names[0] if names else "") or legal_name or f"Business Number {bn}",
-            "legal_name": legal_name,
-            **record,
-            "names_agree": names_agree,
             "cut": (meta.get("cut") or "")[:10] or None,
             "data_to": meta.get("data_to") or None,
-            "link": DATASET_URL,
             "coverage_note": COVERAGE_NOTE,
             "is_stub": False,
         }
+        if not bn or record is None:
+            return self._bundle(bn or "", legal_name, not_found=True, **extra)
+        names = record["recipient"]["names"]
+        if legal_name and names:
+            from ..names import register_names_agree
+
+            extra["names_agree"] = any(register_names_agree(n, legal_name) for n in names)
+        bundle = self._bundle(bn, legal_name, **extra, **record)
         validate_raw(self.id, GrantsCanadaBundle, bundle)
         return bundle
+
+    @staticmethod
+    def applies_to(registered_at: str, registered_as: str) -> bool:
+        """A Corporations Canada filing, or a charity's Business Number. Asked
+        before dispatch, so any other company is never announced as checked."""
+        return _dispatch_key(registered_at, registered_as) is not None
+
+    async def fetch_by_identifiers(
+        self,
+        lei: str,
+        registered_as: str,
+        registered_at: str,
+        *,
+        legal_name: str = "",
+    ) -> dict[str, Any] | None:
+        """The pipeline's entry point (the SEAO / TED shape)."""
+        key = _dispatch_key(registered_at, registered_as)
+        if key is None:
+            return None
+        return await self.fetch(key, legal_name=legal_name)
