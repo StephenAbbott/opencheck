@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 800** — Dates on screen now use one month style everywhere ("1 Sept 2025", "2 Dec 2025", "21 July 2026"), written by one shared list on the backend and the frontend.
+**Latest: Phase 801** — Denmark's entry in the beneficial ownership access data now describes the draft Act on the registration of beneficial owners, out for consultation until 1 February 2027.
 
 → [Full development history](docs/status.md)
 
