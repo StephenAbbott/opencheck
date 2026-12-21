@@ -11,8 +11,6 @@ generated:
 verified:
 - by: human:StephenAbbott
   at: 2026-12-16T00:00:00Z
-- by: process:source-health-sweep
-  at: 2026-12-15T04:03:52Z
 stale_after: 2027-12-16T00:00:00Z
 sources:
 - id: register

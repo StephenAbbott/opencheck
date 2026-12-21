@@ -7,6 +7,7 @@ tags: [cdd, aggregator, OGL-Canada-2.0, commercial-yes]
 status: stable
 generated:
   by: process:generate_okf
+  at: 2026-12-21T13:56:23Z
 sources:
 - id: register
   resource: https://open.canada.ca/data/en/dataset/432527ab-7aac-45b5-81d6-7597107a7013
@@ -15,6 +16,7 @@ sources:
   resource: https://github.com/StephenAbbott/opencheck/blob/main/backend/opencheck/sources/grants_canada.py
   title: OpenCheck grants_canada adapter
   author: team:opencheck
+  last_modified: 2026-12-21T13:56:23Z
 - id: licence-matrix
   resource: /licensing/matrix.md
   title: OpenCheck licensing compatibility matrix
