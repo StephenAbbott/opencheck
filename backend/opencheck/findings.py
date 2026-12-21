@@ -3120,14 +3120,13 @@ def finding_grants_canada(bundle: dict[str, Any]) -> str | None:
       sentence says so second, so the 140-character cap never drops it.
     * Context only: nothing here is a risk word.
     """
-    if not bundle or bundle.get("is_stub"):
-        return None
-    n = int(bundle.get("agreements") or 0)
+    recipient = bundle.get("recipient") or {}
+    n = int(recipient.get("agreements") or 0)
     if n < 1:
         return None
-    value = int(bundle.get("value_cad") or 0)
-    first = str(bundle.get("first_start") or "")[:4]
-    last = str(bundle.get("last_start") or "")[:4]
+    value = int(recipient.get("value_cad") or 0)
+    first = str(recipient.get("first_start") or "")[:4]
+    last = str(recipient.get("last_start") or "")[:4]
     span = f" {first}–{last}" if first and last and first != last else (f" {last}" if last else "")
     lead = (
         f"Federal grants and contributions{span}: "
@@ -3136,7 +3135,7 @@ def finding_grants_canada(bundle: dict[str, Any]) -> str | None:
     names = None
     if bundle.get("names_agree") is False:
         names = "entered under another name"
-    depts = int(bundle.get("department_count") or 0)
+    depts = int(recipient.get("departments") or 0)
     dept_clause = (
         f"from {depts:,} federal {'department' if depts == 1 else 'departments'}" if depts else None
     )

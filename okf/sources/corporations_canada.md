@@ -10,7 +10,7 @@ generated:
   at: 2026-12-20T21:28:05Z
 verified:
 - by: process:source-health-sweep
-  at: 2026-12-15T04:03:52Z
+  at: 2026-12-21T17:10:43Z
 sources:
 - id: register
   resource: https://ised-isde.canada.ca/site/corporations-canada/en

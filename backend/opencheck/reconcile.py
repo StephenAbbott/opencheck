@@ -15,7 +15,8 @@ Bridge keys (in order of confidence):
 
 Weak bridges (``possibly-same-as``) — surfaced separately, not merged:
 
-* ``name`` (case-folded, punctuation-stripped) + matching DOB or LEI
+* ``name`` (case-folded, punctuation-stripped), persons only, between
+  records whose stated birth years do not conflict
 """
 
 from __future__ import annotations
@@ -39,7 +40,9 @@ class CrossSourceLink:
 
     * ``"strong"`` — shared structured identifier (Q-ID / LEI / CH /
       OpenSanctions id).
-    * ``"possible"`` — name + birth-year match between persons.
+    * ``"possible"`` — persons whose names agree and whose stated birth years
+      do not conflict. Never an identity: the key is ``name`` and the value a
+      normalised name, not an identifier.
 
     ``independent_source_count`` is how many *independent* origins the hits
     represent once source lineage is applied (``sources/lineage.py``): GLEIF
@@ -162,16 +165,60 @@ def reconcile(hits: Iterable[SourceHit]) -> list[CrossSourceLink]:
         # Don't pretend two stubs match.
         if any(hit.is_stub for hit in group):
             continue
-        links.append(
-            CrossSourceLink(
-                key="name",
-                key_value=norm,
-                confidence="possible",
-                hits=group,
+        for same in _split_on_birth_year(group):
+            if len(same) < 2:
+                continue
+            links.append(
+                CrossSourceLink(
+                    key="name",
+                    key_value=norm,
+                    confidence="possible",
+                    hits=same,
+                )
             )
-        )
 
     return links
+
+
+def _birth_years(hit: SourceHit) -> set[int]:
+    """The birth years a person record states: FollowTheMoney ``birthDate``
+    values, or a Companies House officer's ``date_of_birth.year``."""
+    raw = hit.raw if isinstance(hit.raw, dict) else {}
+    props = raw.get("properties")
+    values: list[object] = []
+    for container in (raw, props if isinstance(props, dict) else {}):
+        value = container.get("birthDate")
+        values.extend(value if isinstance(value, list) else [value])
+    dob = raw.get("date_of_birth")
+    if isinstance(dob, dict):
+        values.append(dob.get("year"))
+    matches = (re.match(r"\d{4}", str(v)) for v in values if v)
+    return {int(m.group()) for m in matches if m}
+
+
+def _split_on_birth_year(group: list[SourceHit]) -> list[list[SourceHit]]:
+    """Split same-name person records whose stated birth years conflict.
+
+    Years one apart agree, as in ``cross_check._birth_year_compatible``. A
+    record that states no year stays with the others while they all agree;
+    once they conflict nothing says which person it is, so it joins none.
+    """
+    buckets: list[list[tuple[SourceHit, set[int]]]] = []
+    undated: list[SourceHit] = []
+    for hit in group:
+        years = _birth_years(hit)
+        if not years:
+            undated.append(hit)
+            continue
+        for bucket in buckets:
+            if all(any(abs(a - b) <= 1 for a in years for b in ys) for _, ys in bucket):
+                bucket.append((hit, years))
+                break
+        else:
+            buckets.append([(hit, years)])
+    if len(buckets) <= 1:
+        return [group]
+    return [[hit for hit, _ in bucket] for bucket in buckets]
 
 
 def _normalise_name(name: str) -> str:

@@ -150,6 +150,48 @@ def test_reconcile_emits_possible_link_on_normalised_name_match() -> None:
     assert links[0].confidence == "possible"
 
 
+def _officer(hit_id: str, year: int | None) -> SourceHit:
+    return SourceHit(
+        source_id="companies_house",
+        hit_id=hit_id,
+        kind=SearchKind.PERSON,
+        name="Andrew MACKENZIE",
+        summary="",
+        identifiers={},
+        raw={"date_of_birth": {"year": year, "month": 12}} if year else {},
+        is_stub=False,
+    )
+
+
+def _ftm_person(hit_id: str, birth_date: str) -> SourceHit:
+    return SourceHit(
+        source_id="opensanctions",
+        hit_id=hit_id,
+        kind=SearchKind.PERSON,
+        name="Andrew Mackenzie",
+        summary="",
+        identifiers={},
+        raw={"properties": {"birthDate": [birth_date]}},
+        is_stub=False,
+    )
+
+
+def test_reconcile_name_link_needs_birth_years_that_do_not_conflict() -> None:
+    def linked(*hits: SourceHit) -> list[list[str]]:
+        return [[h.hit_id for h in link.hits] for link in reconcile(hits)]
+
+    assert linked(_officer("a", 1956), _officer("b", 1956)) == [["a", "b"]]
+    assert linked(_officer("a", 1956), _officer("b", None)) == [["a", "b"]]
+    assert linked(_officer("a", 1956), _officer("b", 1980)) == []
+    assert linked(_officer("a", 1956), _ftm_person("p", "1980-01-02")) == []
+    assert linked(_officer("a", 1956), _ftm_person("p", "1957")) == [["a", "p"]]
+    # Two people share the name: the undated record could be either, so it
+    # joins neither.
+    assert linked(
+        _officer("a", 1956), _officer("b", 1980), _officer("c", 1956), _officer("d", None)
+    ) == [["a", "c"]]
+
+
 def test_reconcile_ignores_name_match_when_strong_link_already_exists() -> None:
     """If two hits already match on Q-ID, don't double-count via name."""
     hits = [

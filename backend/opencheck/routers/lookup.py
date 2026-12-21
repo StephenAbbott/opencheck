@@ -116,6 +116,7 @@ from .hit_builders import (  # noqa: F401
     _bh_compras_gov_br,
     _bh_bg_ppa,
     _bh_seao_quebec,
+    _bh_grants_canada,
     _bh_dgcp_dominican,
     _bh_find_tender_uk,
     _EITI_IDENTIFIER_KEY_BY_COUNTRY,
@@ -1729,6 +1730,27 @@ def _dispatch(ctx: _LookupCtx, only: str | None = None) -> list[tuple[str, Any]]
                 legal_name=ctx.legal_name,
             ),
         ))
+    # Canada's federal grants and contributions, the SEAO shape: gated on a
+    # Corporations Canada (RA000072) or CRA charity (RA001121) filing, and on
+    # the index being present.
+    gc_adapter = REGISTRY.get("grants_canada")
+    if (
+        gc_adapter is not None
+        and hasattr(gc_adapter, "fetch_by_identifiers")
+        and hasattr(gc_adapter, "applies_to")
+        and gc_adapter.applies_to(ctx.registered_at, ctx.registered_as)
+        and _want("grants_canada")
+        and _offline_index_covers(gc_adapter, ctx.lei)
+    ):
+        tasks.append((
+            "grants_canada",
+            gc_adapter.fetch_by_identifiers(
+                ctx.lei,
+                ctx.registered_as,
+                ctx.registered_at,
+                legal_name=ctx.legal_name,
+            ),
+        ))
     # DGCP — Dominican public contracts and supplier-register standing, read
     # live: gated on an RNC or a Registro Mercantil number filed under a
     # Dominican authority, and on live reads. The register-number route needs
@@ -1843,6 +1865,9 @@ def _build_result_hit(source_id: str, result: Any, ctx: _LookupCtx) -> SourceHit
     if source_id == "seao_quebec":
         # No awards on SEAO is an answer with no card, not a finding.
         return _bh_seao_quebec(result, ctx) if result.get("supplier") else None
+    if source_id == "grants_canada":
+        # No federal agreements is an answer with no card, not a finding.
+        return _bh_grants_canada(result, ctx) if result.get("recipient") else None
     if source_id == "dgcp_dominican":
         # A supplier with no contracts and an active registration answered
         # and has no card (the TED / ChileCompra rule); one whose registration
@@ -3050,11 +3075,14 @@ def _register_procurement(scheme: str, local_id: str, legal_name: str) -> list[t
 
     Find a Tender for a Companies House number, MTender for a Moldovan IDNO,
     Prozorro for a Ukrainian EDRPOU, Compras.gov.br for a CNPJ, SEAO for a
-    Québec NEQ and CAIS EOP for a Bulgarian ЕИК, each when its index is
+    Québec NEQ, CAIS EOP for a Bulgarian ЕИК and the federal grants and
+    contributions for a Corporations Canada number, each when its index is
     present (a source that cannot answer is never announced).
     """
     from ..sources.bg_ppa import BgPpaAdapter
     from ..sources.compras_gov_br import ComprasGovBrAdapter
+    from ..sources.corporations_canada import CA_CORP_RA_CODE
+    from ..sources.grants_canada import GrantsCanadaAdapter
     from ..sources.seao_quebec import REQ_RA_CODE, SeaoQuebecAdapter
     from ..sources.find_tender_uk import FindTenderUkAdapter
     from ..sources.mtender_moldova import MTenderMoldovaAdapter
@@ -3115,6 +3143,16 @@ def _register_procurement(scheme: str, local_id: str, legal_name: str) -> list[t
         return [(
             "seao_quebec",
             qc.fetch_by_identifiers("", local_id, REQ_RA_CODE, legal_name=legal_name),
+        )]
+    if scheme == "CA-CC":
+        ca = REGISTRY.get("grants_canada")
+        if not isinstance(ca, GrantsCanadaAdapter) or not ca.covers_lei(""):
+            return []
+        if not ca.applies_to(CA_CORP_RA_CODE, local_id):
+            return []
+        return [(
+            "grants_canada",
+            ca.fetch_by_identifiers("", local_id, CA_CORP_RA_CODE, legal_name=legal_name),
         )]
     adapter = REGISTRY.get("find_tender_uk")
     if scheme != "GB-COH" or not isinstance(adapter, FindTenderUkAdapter):

@@ -1058,9 +1058,12 @@ PROBES: dict[str, SourceProbe] = {
     "grants_canada": _p(
         tier="index",
         subject="DUCKS UNLIMITED CANADA (corporation 407356, BN 118888957)",
-        args=("407356",),
+        # The lookup's entry point with the anchor's real pair: GLEIF files
+        # the corporation number under Corporations Canada (RA000072).
+        method="fetch_by_identifiers",
+        args=("549300BPZYXJ0IQG6K48", "407356", "RA000072"),
         kwargs={"legal_name": "DUCKS UNLIMITED CANADA"},
-        expect_fields=("bn", "agreements", "value_cad"),
+        expect_fields=("recipient", "departments", "agreements"),
         # SKIP without an index (the hatvp_lobbying shape), never allow_empty.
         requires_files=("grants_canada.sqlite",),
         expect_liveness=frozenset({"snapshot"}),
@@ -1084,8 +1087,12 @@ PROBES: dict[str, SourceProbe] = {
         # SKIP without an index (the hatvp_lobbying shape), never allow_empty.
         requires_files=("audiencias_argentina.sqlite",),
         expect_liveness=frozenset({"snapshot"}),
-        # Rebuilt monthly (the ministry publishes about once a year).
-        snapshot_max_age_days=45,
+        # The age is the ministry's own last update (CKAN last_modified),
+        # not our monthly rebuild, and the ministry publishes about once a
+        # year: 45 days flagged a fresh rebuild of an unchanged upstream as
+        # "refresh due" (21 Dec 2026: cut 427 days old, rebuilt that morning).
+        # A year plus slack flags only a missed annual file.
+        snapshot_max_age_days=450,
         anchor_lei="5493003N7447U18U5U53",
         bods_mapper="map_audiencias_argentina",
         notes=(
@@ -1702,7 +1709,10 @@ PROBES: dict[str, SourceProbe] = {
         expect_liveness=frozenset({"snapshot"}),
         expect_fields=("lei", "records", "bods_statements"),
         anchor_lei="213800F4ETX85XLF5K47",
-        snapshot_max_age_days=480,
+        # Dated by the reference date (31 Dec 2024). The 2025 edition was
+        # not out by 21 Dec 2026 (720 days), so 480 flagged a refresh nobody
+        # could run; a check for the next edition fires in March 2027.
+        snapshot_max_age_days=820,
         freshness_url=(
             "https://www.oecd.org/content/dam/oecd/en/data/dashboards/"
             "oecd-unsd-multinational-enterprise-information-platform/oecd-unsd-meip-bods.zip"
