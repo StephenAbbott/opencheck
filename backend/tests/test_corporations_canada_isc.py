@@ -300,7 +300,7 @@ async def test_the_statements_are_read_with_the_new_key_in_the_header(live) -> N
     assert bundle["isc_read"] is True and len(bundle["control_statements"]) == 3
     request = route.calls.last.request
     assert request.headers["user_key"] == "new-key"
-    assert request.url.params["include"] == "isc"
+    assert request.url.params["include"] == "isc,directors"
     assert "new-key" not in str(request.url)
     # A second fetch is served from the cache.
     await CorporationsCanadaAdapter().fetch(CORP)
@@ -343,6 +343,151 @@ async def test_a_corporation_with_no_statements_was_still_read(live) -> None:
     )
     bundle = await CorporationsCanadaAdapter().fetch(CORP)
     assert bundle["isc_read"] is True and bundle["control_statements"] == []
+
+
+# ── Directors: the older API first, the Federal Corporation API as fallback
+# (the directors ticket, 20 Dec 2026) ───────────────────────────────────────
+
+BOARD = {
+    "minimum": 1,
+    "maximum": 10,
+    "directors": [
+        {"givenName": "Jane", "familyName": "Example",
+         "address": {"line1": "1 Main Street", "city": "Ottawa", "subdivision": "ON",
+                     "postalCode": "K1A 0A1", "country": "CA"}},
+    ],
+}
+V2_DIRECTORS = {
+    "_embedded": {"directors": [
+        {"firstName": "Jane", "middleName": "Q.", "lastName": "Example",
+         "serviceAddress": {"line1": "1 Main Street", "city": "Ottawa",
+                            "subdivisionCode": "ON", "countryCode": "CA"},
+         "uuid": "11111111-2222-4333-8444-555555555555"},
+    ]}
+}
+
+
+def _record_only(mock: respx.MockRouter) -> None:
+    mock.get(f"{GATEWAY}/v1/corporations/{CORP}.json").mock(
+        return_value=httpx.Response(200, json=[RECORD, None])
+    )
+
+
+def _federal(mock: respx.MockRouter, body: dict[str, Any] | None = None, status: int = 200):
+    return mock.get(f"{FEDERAL}/corporations/{CORP}").mock(
+        return_value=httpx.Response(
+            status, json=body if body is not None else {"corporationNumber": int(CORP), "board": BOARD}
+        )
+    )
+
+
+@respx.mock
+async def test_directors_come_from_the_older_api_when_it_answers(live) -> None:
+    _record_only(respx.mock)
+    respx.get(f"{GATEWAY}/v2/corporations/{CORP}/directors").mock(
+        return_value=httpx.Response(200, json=V2_DIRECTORS)
+    )
+    _federal(respx.mock)
+    degradation.begin()
+    bundle = await CorporationsCanadaAdapter().fetch(CORP)
+    assert degradation.collect() == []
+    assert bundle["directors_via"] == "gateway" and bundle["directors_note"] is None
+    assert bundle["directors"][0]["middleName"] == "Q."
+
+
+@respx.mock
+async def test_a_failed_older_call_falls_back_to_the_federal_api(live) -> None:
+    _record_only(respx.mock)
+    respx.get(f"{GATEWAY}/v2/corporations/{CORP}/directors").mock(
+        side_effect=httpx.ReadTimeout("slow")
+    )
+    _federal(respx.mock)
+    degradation.begin()
+    bundle = await CorporationsCanadaAdapter().fetch(CORP)
+    assert degradation.collect() == [], "a director list was read, so nothing is degraded"
+    assert bundle["directors_read"] is True and bundle["directors_via"] == "federal"
+    assert bundle["directors"] == [{
+        "firstName": "Jane", "lastName": "Example",
+        "serviceAddress": {"line1": "1 Main Street", "city": "Ottawa", "subdivisionCode": "ON",
+                           "postalCode": "K1A 0A1", "countryCode": "CA"},
+    }]
+    assert "middle names" in bundle["directors_note"]
+    names = [
+        s["recordDetails"]["names"][0]["fullName"]
+        for s in map_corporations_canada(bundle) if s["recordType"] == "person"
+    ]
+    assert names == ["Jane Example"]
+
+
+@respx.mock
+async def test_without_the_older_key_the_federal_directors_are_used(
+    live, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.delenv("CORPORATIONS_CANADA_API_KEY")
+    get_settings.cache_clear()
+    respx.get(f"{cc.LEGACY_API_BASE}/corporations/{CORP}.json").mock(
+        return_value=httpx.Response(200, json=[RECORD, None])
+    )
+    v2 = respx.get(f"{GATEWAY}/v2/corporations/{CORP}/directors").mock(
+        return_value=httpx.Response(200, json=V2_DIRECTORS)
+    )
+    _federal(respx.mock)
+    degradation.begin()
+    bundle = await CorporationsCanadaAdapter().fetch(CORP)
+    assert not v2.called
+    assert degradation.collect() == []
+    assert bundle["directors_via"] == "federal" and len(bundle["directors"]) == 1
+
+
+@respx.mock
+async def test_a_definitive_none_from_the_older_api_is_not_overridden(live) -> None:
+    _older_api(respx.mock)  # v2 directors answer 404: none on file
+    _federal(respx.mock)
+    bundle = await CorporationsCanadaAdapter().fetch(CORP)
+    assert bundle["directors_read"] is True and bundle["directors"] == []
+    assert bundle["directors_via"] == "gateway"
+
+
+@respx.mock
+async def test_both_failing_is_a_degradation_never_no_directors(live) -> None:
+    _record_only(respx.mock)
+    respx.get(f"{GATEWAY}/v2/corporations/{CORP}/directors").mock(
+        return_value=httpx.Response(503)
+    )
+    _federal(respx.mock, status=500, body={})
+    degradation.begin()
+    bundle = await CorporationsCanadaAdapter().fetch(CORP)
+    notes = [str(n) for n in degradation.collect()]
+    assert bundle["directors_read"] is False and bundle["directors_via"] is None
+    assert any("directors" in n for n in notes)
+    assert any("individuals with significant control" in n for n in notes)
+
+
+@respx.mock
+async def test_a_federal_body_without_a_board_is_no_fallback(live) -> None:
+    _record_only(respx.mock)
+    respx.get(f"{GATEWAY}/v2/corporations/{CORP}/directors").mock(
+        return_value=httpx.Response(503)
+    )
+    _federal(respx.mock, body={"corporationNumber": int(CORP), "controlStatements": []})
+    degradation.begin()
+    bundle = await CorporationsCanadaAdapter().fetch(CORP)
+    notes = [str(n) for n in degradation.collect()]
+    assert bundle["directors_read"] is False
+    assert len(notes) == 1 and "directors" in notes[0]
+
+
+@respx.mock
+async def test_the_federal_directors_are_cached_with_the_statements(live) -> None:
+    _record_only(respx.mock)
+    v2 = respx.get(f"{GATEWAY}/v2/corporations/{CORP}/directors").mock(
+        return_value=httpx.Response(503)
+    )
+    federal = _federal(respx.mock)
+    await CorporationsCanadaAdapter().fetch(CORP)
+    bundle = await CorporationsCanadaAdapter().fetch(CORP)
+    assert federal.call_count == 1 and v2.call_count == 2
+    assert bundle["directors_via"] == "federal" and len(bundle["directors"]) == 1
 
 
 def test_a_long_record_keeps_the_declaration_and_drops_a_later_clause() -> None:

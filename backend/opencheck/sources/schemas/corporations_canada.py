@@ -39,6 +39,12 @@ class CorpCanadaBundle(_Base):
     directors: list[dict[str, Any]] = Field(default_factory=list)
     #: False when the directors could not be asked (no key) or the call failed.
     directors_read: bool = False
+    #: Where the directors came from: ``gateway`` (the older API's v2 call),
+    #: ``federal`` (the Federal Corporation API, only when the v2 call was not
+    #: read: no middle names), or None when they were not read.
+    directors_via: str | None = None
+    #: The sentence saying so when ``directors_via`` is ``federal``.
+    directors_note: str | None = None
     #: The Federal Corporation API's ``controlStatements`` for the corporation
     #: (BODS 0.4 statements as served), and whether they were read.
     control_statements: list[dict[str, Any]] = Field(default_factory=list)

@@ -60,8 +60,8 @@ the BODS Registry.
   its bulk metadata answers 501, `updatedSince` answers 500 and
   `page.totalElements` only repeats the page size (all 17 Dec 2026), and the
   new record has no name history or dated activities. Directors still come
-  from the older v2 call; moving them to `include=directors` (which adds
-  addresses) is a follow-up.
+  from the older v2 call; the new API's list is only the fallback (next
+  section).
 - **The served statements are read, never passed through.** They are BODS 0.4
   in structure and fail the 0.4 schema two ways: `subject` and
   `interestedParty` are `{"description": "<recordId>"}` (BODS takes the string;
@@ -103,3 +103,28 @@ the BODS Registry.
 - **The regime entry is a draft** (`bo_regimes.py`): no threshold is stated
   because the Act's wording has not been read into it.
 
+
+## Directors: the older API first, the Federal Corporation API as fallback (the directors ticket, 20 Dec 2026)
+
+`sources/corporations_canada.py::_get_directors`, `_get_isc`,
+`_federal_directors_of`; tests in `tests/test_corporations_canada_isc.py`. The
+26-corporation comparison is on the Notion ticket "Corporations Canada: read
+directors from the new Federal Corporation API"; Stephen chose this shape.
+
+- **Same people, thinner names.** On 26 corporations the two lists named the
+  same directors in 25. The Federal Corporation API (`board.directors`) has
+  `givenName` / `familyName` only: **no middle name** (15 of 66 directors had
+  one, so "W. John Decooman" reads "W. Decooman"), **no director `uuid`**, and
+  address codes without names. One corporation (12690942) had one director
+  fewer there. **Neither API serves appointment dates.**
+- **So the v2 call stays first.** The ISC call now asks
+  `include=isc,directors` (no extra request) and caches the directors with the
+  statements, in the v2 shape (`firstName` / `lastName` / `serviceAddress`).
+  They stand in only when the v2 call was **not read**: it failed, or there is
+  no older key. A v2 404 is a definitive "none on file" and is never
+  overridden. A fallback is marked `directors_via: "federal"` with
+  `directors_note` saying middle names are missing, and is **not** a
+  degradation: a list was read.
+- **A federal body with no `board`** says nothing about directors, so it is no
+  fallback; a v2 failure then stays the `source_read` degradation it always
+  was. Never "no directors".
