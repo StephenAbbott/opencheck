@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 801** — Denmark's entry in the beneficial ownership access data now describes the draft Act on the registration of beneficial owners, out for consultation until 1 February 2027.
+**Latest: Phase 802** — The Government of Canada's proactive disclosure of grants and contributions is now read by Business Number, saying how many federal agreements a federal corporation or charity has, the sum of their published values and with which departments.
 
 → [Full development history](docs/status.md)
 
