@@ -151,6 +151,15 @@ OpenCheck's own source code is MIT-licensed (see [`LICENSE`](LICENSE)).
 - **Attribution:** "Répertoire des représentants d'intérêts, Haute Autorité pour la transparence de la vie publique (HATVP), Licence Ouverte / Open Licence 2.0."
 - **Entry point:** `siren` derived from GLEIF RA codes `RA000189`, `RA000192`, `RA001129` (the key INPI's deriver builds).
 
+## Money services business registry — FINTRAC (Canada)
+
+- **Data:** FINTRAC's registry of money services businesses: for a registration that names a Canadian jurisdiction and an incorporation number, the business's legal and operating names, website, services, MSB registration number, status (registered, expired, ceased or revoked) and the dates of first approval, expiry, cessation and revocation, and the incorporation date. Business addresses are not carried, and registrations with no Canadian incorporation number (foreign MSBs, sole proprietorships, partnerships) are not indexed. A revocation is stated as context (the `REGULATORY_ACTION` context signal), never as a risk finding.
+- **Portal:** <https://open.canada.ca/data/en/dataset/8beacccf-3b54-4d12-9cf7-24e2ada90a83>
+- **Access:** FINTRAC's `reg-eng.xlsx`, built into a SQLite index by `scripts/build_fintrac_msb_index.py` weekly on GitHub Actions (`refresh-fintrac-msb-index.yml`), shipped as the `fintrac-msb-index` release asset and downloaded by the backend at boot.
+- **License:** [Open Government Licence – Canada](https://open.canada.ca/en/open-government-licence-canada).
+- **Attribution:** "Contains information licensed under the Open Government Licence – Canada: Money services business registry, Financial Transactions and Reports Analysis Centre of Canada (FINTRAC)."
+- **Entry point:** `ca_corp_id` from GLEIF RA code `RA000072`, `ca_qc_neq` from `RA000081`, or `ca_prov_reg` from the other provinces' and territories' registration authorities (`RA000073`–`RA000085`).
+
 ## Grants and Contributions — Government of Canada proactive disclosure
 
 - **Data:** the grants and contributions federal departments and agencies disclose: for a recipient that is a federal corporation or a charity, by the Business Number the department entered, each agreement's department, program, title, type, published value, start and end dates, and the names the recipient was entered under. Rows about individuals and sole proprietorships (recipient type P) are not carried. Context only: no risk signal is drawn from it.

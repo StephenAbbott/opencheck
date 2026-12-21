@@ -38,7 +38,7 @@ sources:
   resource: https://github.com/StephenAbbott/opencheck/blob/main/docs/knowability.md
   title: What is knowable per jurisdiction (docs/knowability.md)
   author: team:opencheck
-  last_modified: 2026-12-21T12:10:52Z
+  last_modified: 2026-12-21T13:34:19Z
 - id: integrated-ownership
   resource: https://github.com/StephenAbbott/opencheck/blob/main/backend/opencheck/integrated_ownership.py
   title: Integrated ownership along the path (opencheck.integrated_ownership)
@@ -58,7 +58,7 @@ sources:
   resource: https://github.com/StephenAbbott/opencheck/blob/main/docs/dates.md
   title: Dates in OpenCheck (docs/dates.md)
   author: team:opencheck
-  last_modified: 2026-12-16T22:23:32Z
+  last_modified: 2026-12-21T13:56:23Z
 - id: data-dictionary
   resource: https://github.com/StephenAbbott/opencheck/blob/main/docs/data-dictionary.md
   title: The OpenCheck output data dictionary

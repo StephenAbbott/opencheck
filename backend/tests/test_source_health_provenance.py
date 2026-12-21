@@ -262,6 +262,7 @@ def test_the_warm_up_script_writes_where_requires_files_looks() -> None:
         "hatvp_lobbying": PROBES["hatvp_lobbying"].requires_files,
         "audiencias_argentina": PROBES["audiencias_argentina"].requires_files,
         "grants_canada": PROBES["grants_canada"].requires_files,
+        "fintrac_msb": PROBES["fintrac_msb"].requires_files,
         "sunbiz_florida": PROBES["sunbiz_florida"].requires_files,
         "dart_korea": PROBES["dart_korea"].requires_files,
         "ica_israel": PROBES["ica_israel"].requires_files,

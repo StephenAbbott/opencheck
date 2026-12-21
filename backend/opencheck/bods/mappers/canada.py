@@ -633,3 +633,146 @@ def map_grants_canada(bundle: dict[str, Any]) -> Iterable[dict[str, Any]]:
         notes.append(commenting("/recordDetails", names_note))
     annotate(entity, *notes)
     yield entity
+
+
+# ----------------------------------------------------------------------
+# FINTRAC — Money Services Business registry (the FINTRAC MSB ticket)
+# ----------------------------------------------------------------------
+
+_FM_SOURCE = "fintrac_msb"
+
+FINTRAC_MSB_NOTE = (
+    "Read from FINTRAC's registry of money services businesses, which every "
+    "business offering money services in Canada must join under the Proceeds "
+    "of Crime (Money Laundering) and Terrorist Financing Act. Matched to the "
+    "company by its jurisdiction and incorporation number. A registration "
+    "says what the business is allowed to do, not who owns or controls it; a "
+    "revocation is FINTRAC's action, which the registry does not explain."
+)
+
+#: The scheme the company's incorporation number is written under, by GLEIF
+#: RA: the schemes the GLEIF mapper writes for the same registers
+#: (``gleif_registration_scheme``; ``tests/test_fintrac_msb.py`` pins that
+#: they agree), so the two statements carry the same identifier.
+_FM_SCHEMES: dict[str, tuple[str, str]] = {
+    "RA000072": ("CA-CC", "Canada Corporation Number (Corporations Canada)"),
+    "RA000081": ("CA-QC", "Registraire des entreprises du Québec"),
+    # The other provinces and territories: the GLEIF mapper's RA-code
+    # fallback (no org-id scheme; never CA-CC, never REG-CA).
+    **{
+        f"RA0000{n}": (f"RA0000{n}", f"GLEIF Registration Authorities List — RA0000{n}")
+        for n in (73, 74, 75, 76, 77, 78, 79, 80, 82, 83, 84, 85)
+    },
+}
+
+
+def _fm_registration_sentence(reg: dict[str, Any]) -> str:
+    """One registration in words: number, status, its dates, services."""
+    from ...findings import human_date
+
+    parts = [f"Registration {reg.get('registration')}: {str(reg.get('status') or '').lower()}"]
+    for field, words in (
+        ("initial", "first approved"),
+        ("expiry", "expiring" if reg.get("status") == "Registered" else "expired"),
+        ("ceased", "ceased"),
+        ("revoked", "revoked by FINTRAC"),
+    ):
+        when = human_date(reg.get(field))
+        if when:
+            parts.append(f"{words} {when}")
+    text = ", ".join(parts)
+    services = [s for s in reg.get("services") or [] if s]
+    if services:
+        text += f". Services: {', '.join(services)}"
+    if reg.get("operating_name") and reg.get("operating_name") != reg.get("legal_name"):
+        text += f". Operating as {reg['operating_name']}"
+    if reg.get("foreign_msb"):
+        text += ". Registered as a foreign money services business"
+    return text + "."
+
+
+def fintrac_msb_names_note(bundle: dict[str, Any]) -> str | None:
+    """Said when no legal name FINTRAC holds agrees with the company's: the
+    number is the link, and a renamed numbered company is the usual case."""
+    names = [n for n in bundle.get("names") or [] if n]
+    if bundle.get("names_agree") is not False or not names:
+        return None
+    return (
+        "FINTRAC holds this incorporation number under names that differ from "
+        f"the company's: {'; '.join(names)}. It may be a former name; the link "
+        "is the jurisdiction and number as FINTRAC files them."
+    )
+
+
+@content_addressed
+def map_fintrac_msb(bundle: dict[str, Any]) -> Iterable[dict[str, Any]]:
+    """Map a FintracMsbAdapter bundle to BODS v0.4: one entity statement for
+    the company, with a note per registration. A stub yields nothing.
+
+    The incorporation number and its jurisdiction are FINTRAC's own columns,
+    so both are asserted, with each MSB registration number (scheme
+    ``CA-FINTRAC-MSB``). No person, no relationship: a registration is not
+    ownership or control.
+    """
+    from ...findings import human_date
+    from ..annotations import annotate, commenting
+    from ..statements import record_date
+
+    if not bundle or bundle.get("is_stub"):
+        return
+    regs = [r for r in bundle.get("registrations") or [] if isinstance(r, dict)]
+    ra = str(bundle.get("ra") or "")
+    number = str(bundle.get("number_key") or "")
+    if not regs or not ra or not number:
+        return
+    if ra not in _FM_SCHEMES:
+        return
+    scheme, scheme_name = _FM_SCHEMES[ra]
+    filed = str(regs[0].get("incorporation_number") or "").strip()
+    # Federal and Québec numbers as their registers write them; a provincial
+    # number as FINTRAC files it (``BC0811357``).
+    company_id = (
+        number.zfill(10) if ra == "RA000081"
+        else number if ra == "RA000072"
+        else filed or number
+    )
+    identifiers = [{"id": company_id, "scheme": scheme, "schemeName": scheme_name}]
+    for reg in regs:
+        identifiers.append({
+            "id": str(reg["registration"]),
+            "scheme": "CA-FINTRAC-MSB",
+            "schemeName": "FINTRAC Money Services Business registration number",
+        })
+    from ...sources.fintrac_msb import PROVINCES
+
+    subdivision = next((sub for r, sub in PROVINCES.values() if r == ra), None)
+    jurisdiction = (
+        ("Canada", "CA") if ra == "RA000072"
+        else (f"{bundle.get('jurisdiction')}, Canada", subdivision) if subdivision
+        else None
+    )
+    name = str(bundle.get("legal_name") or "").strip() or str(bundle.get("name") or "").strip()
+    events = [
+        d for r in regs for d in (r.get("revoked"), r.get("ceased"), r.get("initial")) if d
+    ]
+    entity = make_entity_statement(
+        source_id=_FM_SOURCE,
+        local_id=f"{ra}:{number}",
+        name=name or f"Incorporation number {filed or number}",
+        identifiers=identifiers,
+        jurisdiction=jurisdiction,
+        founding_date=regs[0].get("incorporated") or None,
+        source_url=bundle.get("link") or None,
+        # The latest event the registry dates for this company.
+        statement_date=record_date(max(events) if events else None),
+    )
+    notes = [commenting("/recordDetails", FINTRAC_MSB_NOTE)]
+    notes.extend(commenting("/recordDetails", _fm_registration_sentence(r)) for r in regs)
+    names_note = fintrac_msb_names_note(bundle)
+    if names_note:
+        notes.append(commenting("/recordDetails", names_note))
+    cut = bundle.get("cut")
+    if cut:
+        notes.append(commenting("/recordDetails", f"File of {human_date(cut) or cut}."))
+    annotate(entity, *notes)
+    yield entity

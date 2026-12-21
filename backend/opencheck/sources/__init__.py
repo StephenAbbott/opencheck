@@ -63,6 +63,7 @@ from .estma import EstmaAdapter
 from .nrgi_noc import NrgiNocAdapter
 from .audiencias_argentina import AudienciasArgentinaAdapter
 from .grants_canada import GrantsCanadaAdapter
+from .fintrac_msb import FintracMsbAdapter
 from .everypolitician import EveryPoliticianAdapter
 from .firmenbuch import FirmenbuchAdapter
 from .kimdis_greece import KimdisGreeceAdapter
@@ -151,6 +152,7 @@ REGISTRY: dict[str, SourceAdapter] = {
     "nrgi_noc": NrgiNocAdapter(),
     "audiencias_argentina": AudienciasArgentinaAdapter(),
     "grants_canada": GrantsCanadaAdapter(),
+    "fintrac_msb": FintracMsbAdapter(),
     "firmenbuch": FirmenbuchAdapter(),
     "gemi_greece": GemiGreeceAdapter(),
     "kimdis_greece": KimdisGreeceAdapter(),

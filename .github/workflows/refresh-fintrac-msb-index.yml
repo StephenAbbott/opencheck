@@ -1,0 +1,66 @@
+name: Refresh FINTRAC Money Services Business registry (Canada) index
+
+# Rebuilds the fintrac_msb index from FINTRAC's registry of money services
+# businesses (reg-eng.xlsx, ~1.2 MB, listed as updated daily, Open Government
+# Licence - Canada) and replaces the `fintrac-msb-index` release asset the
+# backend downloads at boot (FINTRAC_MSB_DB_URL).
+#
+# Weekly, on Mondays: FINTRAC has been revoking registrations at pace since
+# October 2026, and the file is small.
+on:
+  schedule:
+    - cron: "23 7 * * 1" # 07:23 UTC every Monday
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: refresh-fintrac-msb-index
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write # required to create/upload the release asset
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false # uploads use GH_TOKEN; nothing pushes
+
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+
+      - name: Build the index from FINTRAC's file
+        working-directory: backend
+        run: |
+          uv sync
+          uv run python scripts/build_fintrac_msb_index.py --download \
+            --out "$RUNNER_TEMP/fintrac_msb.sqlite" --gzip
+          rm -f "$RUNNER_TEMP/reg-eng.xlsx"
+
+      - name: Sanity-check the output (guard against a broken or partial file)
+        run: |
+          python3 - <<'PY'
+          import os, sqlite3, sys
+          path = os.path.join(os.environ["RUNNER_TEMP"], "fintrac_msb.sqlite")
+          conn = sqlite3.connect(path)
+          meta = dict(conn.execute("SELECT key, value FROM meta"))
+          n = conn.execute("SELECT COUNT(*) FROM registration").fetchone()[0]
+          revoked = conn.execute("SELECT COUNT(*) FROM registration WHERE status = 'Revoked'").fetchone()[0]
+          print(f"{n} registrations ({revoked} revoked) from {meta.get('rows')} rows, file of {meta.get('cut')}")
+          if n < 6000 or revoked < 100:
+              sys.exit(f"Refusing to publish: only {n} registrations / {revoked} revoked — likely a source/format change.")
+          PY
+
+      - name: Replace the `fintrac-msb-index` release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: |
+          gh release view fintrac-msb-index >/dev/null 2>&1 || gh release create fintrac-msb-index \
+            --title "FINTRAC Money Services Business registry (Canada) index" \
+            --notes "Built by refresh-fintrac-msb-index.yml from FINTRAC's Money services business registry (open.canada.ca, Open Government Licence - Canada). Registrations that name a Canadian jurisdiction and incorporation number; no addresses, no sole proprietorships. Downloaded by the backend at boot (FINTRAC_MSB_DB_URL)."
+          bash backend/scripts/replace_release_asset.sh fintrac-msb-index \
+            "$RUNNER_TEMP/fintrac_msb.sqlite.gz" fintrac_msb.sqlite.gz

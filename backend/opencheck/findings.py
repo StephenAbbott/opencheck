@@ -3143,6 +3143,42 @@ def finding_grants_canada(bundle: dict[str, Any]) -> str | None:
     return clauses_to_sentence([lead, names, dept_clause])
 
 
+def finding_fintrac_msb(bundle: dict[str, Any]) -> str | None:
+    """What FINTRAC's money services business registry says (the FINTRAC
+    MSB ticket, 21 Dec 2026): the company's status there, the latest
+    revocation first when there is one, and how many registrations.
+
+    * A revocation leads, dated: it is the one fact a reader must not miss.
+    * When no legal name FINTRAC holds agrees with the company's, the
+      sentence says so, so the 140-character cap keeps it before the count.
+    * Context: "revoked" is FINTRAC's word, stated, never graded.
+    """
+    if not bundle or bundle.get("is_stub"):
+        return None
+    regs = [r for r in bundle.get("registrations") or [] if isinstance(r, dict)]
+    if not regs:
+        return None
+    status = str(bundle.get("status") or "")
+    revoked = sorted(
+        (r for r in regs if r.get("status") == "Revoked"),
+        key=lambda r: str(r.get("revoked") or ""), reverse=True,
+    )
+    if revoked:
+        when = human_date(revoked[0].get("revoked"))
+        lead = "FINTRAC revoked its money services business registration" + (
+            f" on {when}" if when else ""
+        )
+        if status == "Registered":
+            lead += "; it holds another, registered"
+    elif status == "Registered":
+        lead = "Registered with FINTRAC as a money services business"
+    else:
+        lead = f"Money services business registration {status.lower()} with FINTRAC"
+    names = "entered under another name" if bundle.get("names_agree") is False else None
+    count = f"{len(regs):,} registrations" if len(regs) > 1 else None
+    return clauses_to_sentence([lead, names, count])
+
+
 def finding_asic_companies(bundle: dict[str, Any]) -> str | None:
     """What ASIC's company register says: the status (dated where it ended),
     the kind of company, a banned-organisations entry and the latest former

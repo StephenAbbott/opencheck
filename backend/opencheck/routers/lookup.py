@@ -33,6 +33,7 @@ from ..sources.ccni import CCNI_RA_CODE as _CCNI_RA_CODE
 from ..sources.corporations_canada import CA_CORP_RA_CODE as _CA_CORP_RA_CODE
 from ..sources.req_quebec import FEDERAL_KEY_PREFIX as _REQ_FEDERAL_KEY_PREFIX
 from ..sources.req_quebec import federal_key as _req_quebec_federal_key
+from ..sources.fintrac_msb import provincial_key as _fintrac_provincial_key
 from .. import bods_data
 from ..config import get_settings
 from ..secret_scrub import describe_exception, scrub
@@ -1027,6 +1028,14 @@ def _build_derived(ctx: _LookupCtx, registered_at_id: str) -> None:
             key = _req_quebec_federal_key(corp)
             if key:
                 ctx.derived["ca_qc_neq"] = key
+    # A company filed under a province's or territory's own register (not
+    # Québec's, which the REQ deriver reads): FINTRAC's MSB registry files
+    # the province and number (the FINTRAC MSB ticket, 21 Dec 2026). A key,
+    # not a deriver: no OpenCheck adapter reads those registers themselves.
+    if ctx.registered_as and "ca_prov_reg" not in ctx.derived:
+        prov = _fintrac_provincial_key(ctx.registered_at, ctx.registered_as)
+        if prov:
+            ctx.derived["ca_prov_reg"] = prov
     # A charitable company files its Companies House number with GLEIF; the
     # charity register maps it back to its charity (the CCEW charities
     # wiring), so the charity's record is read as well. The GLEIF hit does

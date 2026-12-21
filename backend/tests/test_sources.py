@@ -199,6 +199,9 @@ _IDENTIFIER_KEYED = {
     # grants_canada (the Grants & Contributions wiring): read by Business
     # Number only; the file is not a directory of companies.
     "grants_canada",
+    # fintrac_msb (the FINTRAC MSB ticket): reached by jurisdiction and
+    # incorporation number only.
+    "fintrac_msb",
     # ica_israel (the Israel wiring): the same LIKE over the local index.
     "ica_israel",
     # si_prs (the Slovenia wiring): a LIKE over the local index, legal

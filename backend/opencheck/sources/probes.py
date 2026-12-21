@@ -1035,6 +1035,26 @@ PROBES: dict[str, SourceProbe] = {
             "Context only; no people are named."
         ),
     ),
+    "fintrac_msb": _p(
+        tier="index",
+        subject="QUESTRADE, INC. (Ontario corporation 1896173)",
+        args=("CA-ON:1896173",),
+        kwargs={"legal_name": "QUESTRADE, INC."},
+        expect_fields=("registrations", "status", "number_key"),
+        # SKIP without an index (the hatvp_lobbying shape), never allow_empty.
+        requires_files=("fintrac_msb.sqlite",),
+        expect_liveness=frozenset({"snapshot"}),
+        # Rebuilt weekly from a file FINTRAC lists as updated daily.
+        snapshot_max_age_days=21,
+        anchor_lei="5493006DK8U1EWMPOA81",
+        bods_mapper="map_fintrac_msb",
+        notes=(
+            "The FINTRAC MSB wiring (21 Dec 2026): an index of FINTRAC's "
+            "registry of money services businesses, by jurisdiction and "
+            "incorporation number. Context; a revocation raises the "
+            "Regulatory action context signal."
+        ),
+    ),
     "grants_canada": _p(
         tier="index",
         subject="DUCKS UNLIMITED CANADA (corporation 407356, BN 118888957)",

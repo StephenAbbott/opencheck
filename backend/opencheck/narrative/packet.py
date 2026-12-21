@@ -197,8 +197,9 @@ _RISK_LABELS = {
         "with a crime topic; the tag does not say how any case ended"
     ),
     "REGULATORY_ACTION": (
-        "A regulatory action recorded on the company's own OpenSanctions "
-        "record (matched on its LEI; context, not a finding)"
+        "A regulatory action recorded on the company's own record (an "
+        "OpenSanctions record matched on its LEI, or a FINTRAC revocation "
+        "matched on its incorporation number; context, not a finding)"
     ),
     "REGULATORY_WARNING": (
         "A regulator's warning recorded on the company's own OpenSanctions "
