@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 794** — The MCP server now offers a watchlist.changed event (MCP events, SEP-3415) that a client such as Claude Code can subscribe to with a watchlist token.
+**Latest: Phase 795** — The daily HATVP lobbying index refresh now waits out a maintenance page and keeps the published index for up to three days instead of failing at once.
 
 → [Full development history](docs/status.md)
 
