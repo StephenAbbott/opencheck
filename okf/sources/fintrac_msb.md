@@ -7,6 +7,7 @@ tags: [cdd, aggregator, OGL-Canada-2.0, commercial-yes]
 status: stable
 generated:
   by: process:generate_okf
+  at: 2026-12-21T18:58:24Z
 sources:
 - id: register
   resource: https://open.canada.ca/data/en/dataset/8beacccf-3b54-4d12-9cf7-24e2ada90a83
@@ -15,6 +16,7 @@ sources:
   resource: https://github.com/StephenAbbott/opencheck/blob/main/backend/opencheck/sources/fintrac_msb.py
   title: OpenCheck fintrac_msb adapter
   author: team:opencheck
+  last_modified: 2026-12-21T18:58:24Z
 - id: licence-matrix
   resource: /licensing/matrix.md
   title: OpenCheck licensing compatibility matrix
