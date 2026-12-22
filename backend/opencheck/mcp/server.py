@@ -647,6 +647,7 @@ async def _owners_network(
     threshold. Raises HTTPException (lookup) or ValueError (rule)."""
     from .. import integrated_ownership as _io
     from .. import owners as _owners
+    from ..cross_check import screened_statement_ids as _screened
     from ..routers.expand import _expand_one_layer
     from ..routers.lookup import _lookup_impl as _lookup
     from ..subject_profile import subject_statements
@@ -664,13 +665,18 @@ async def _owners_network(
         payload = _io.compute(bods, subject_ids, as_of, _io.lookup_canon(bods))
         payload["subject_ids"] = subject_ids
 
+    hop_degraded: list[dict[str, Any]] = []
+
     async def hop(owner_lei: str, anchor: str) -> list[dict[str, Any]]:
-        layer, _signals, _degraded = await _expand_one_layer(owner_lei, anchor)
+        layer, _signals, degraded = await _expand_one_layer(owner_lei, anchor)
+        hop_degraded.extend({**d, "lei": owner_lei} for d in degraded)
         return layer
 
     net = await _owners.grow(
         bods, subject_ids, payload, rule, depth, hop, as_of, subject_lei=resp.lei
     )
+    net.degraded = [*(getattr(resp, "degraded_sources", None) or []), *hop_degraded]
+    net.screened = _screened(bods, resp.lei)
     return resp, net, rule
 
 
@@ -715,8 +721,13 @@ async def opencheck_owners(
     is "meets", or "may_meet" when a band or unstated share leaves it open;
     ``routes`` says how, per source. ``applied`` is false under any other rule.
     Plus ``rule`` (the threshold applied, and why), ``chain_stops`` (companies
-    above the threshold whose own owners were not reached) and
-    ``listed_without_a_figure`` (voting rights only, or formerly). Calculated
+    above the threshold whose own owners were not reached),
+    ``listed_without_a_figure`` (voting rights only, or formerly),
+    ``largest_below_threshold`` (up to five named holders under it) and
+    ``unnamed_holdings`` (a share whose holders the source does not name, such
+    as small shareholders: not a shareholder, and never counted as one).
+    ``degraded_sources`` lists the checks that did not fully run, as on
+    opencheck_lookup: with any, the screening is incomplete. Calculated
     figures are arithmetic on filings, never a determination that anyone is a
     beneficial owner; nothing here is a risk signal. The one finding is
     ``sanctions_ownership_test``: the lookup's own computed sanctions 50%
@@ -728,11 +739,13 @@ async def opencheck_owners(
     that the company is sanctioned. ``status`` is meets, may_meet, not_met or
     no_designated_holder; ``not_counted`` lists name-only matches left out;
     ``subject_designated`` names the regimes the company itself is listed
-    under.
+    under; ``holders_screened`` says whether every named holder was screened
+    (``all`` true, false, or null when that cannot be said).
 
     Args:
         lei: ISO 17442 Legal Entity Identifier (20 chars).
-        threshold: Percentage (0-100). Default: the company's national rule
+        threshold: Percentage (0-100), reported as your own (``rule.basis``
+            "caller"), never as the law's. Default: the company's national rule
             (e.g. Estonia more than 25%, Ukraine 25% or more), or 25% or more
             where OpenCheck records none.
         rule: "national" (the jurisdiction's "more than" / "or more" reading)

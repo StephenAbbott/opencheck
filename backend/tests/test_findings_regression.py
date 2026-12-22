@@ -294,7 +294,7 @@ def test_structural_code_repeated_in_one_lookup() -> None:
     assert "appears 2 times (gleif, opensanctions)" in findings[0].message
 
 
-def test_degraded_reads_clean_only_when_the_verdict_states_an_absence() -> None:
+def test_degraded_reads_clean_whatever_the_verdict_states() -> None:
     exp = _exp(risk={}, verdict={"matches": [], "not_matches": []})
     degraded = [{"source_id": "wikirate", "check": "source_read"}]
     absence = _payload(
@@ -310,8 +310,10 @@ def test_degraded_reads_clean_only_when_the_verdict_states_an_absence() -> None:
     }
     assert fr.evaluate(exp, caveated, rules=RULES)[0] == []
 
-    # A sentence stating a finding carries no caveat by design (verdict.py).
+    # A sentence stating a finding needs the caveat too (verdict template 12).
     found = _payload(degraded_sources=degraded)
+    assert _checks(fr.evaluate(_exp(), found, rules=RULES)[0]) == ["degraded_reads_clean"]
+    found["verdict"] += " One source answered only in part."
     assert fr.evaluate(_exp(), found, rules=RULES)[0] == []
 
     # Structural-only risk is not a finding the caveat may be dropped for.
@@ -611,6 +613,7 @@ def test_a_failure_during_a_source_outage_is_looked_up_again() -> None:
     # The 23 Nov 2026 shape: Wikidata did not answer, a signal fell below its
     # floor; the next lookup found it again.
     bad = _payload(degraded_sources=[_OUTAGE, _CAP])
+    bad["verdict"] += " One source did not answer, so its records were not consulted."
     bad["risk_signals"][0]["confidence"] = "medium"
     report, slept, calls = _run_twice(bad, _payload())
     (subject,) = report["subjects"]
@@ -641,7 +644,9 @@ def test_a_screen_cap_alone_is_not_a_reason_to_look_up_again() -> None:
 
 
 def test_a_passing_subject_is_not_looked_up_again_whatever_was_degraded() -> None:
-    report, _, calls = _run_twice(_payload(degraded_sources=[_OUTAGE]), _payload())
+    good = _payload(degraded_sources=[_OUTAGE])
+    good["verdict"] += " One source did not answer, so its records were not consulted."
+    report, _, calls = _run_twice(good, _payload())
     assert calls == 1 and "rerun" not in report["subjects"][0]
 
 

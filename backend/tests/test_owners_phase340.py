@@ -101,7 +101,7 @@ def test_the_default_rule_is_the_national_one_else_25_or_more(jur, op, value, wo
 def test_the_caller_can_set_the_threshold_and_the_reading():
     assert O.resolve_rule("EE", rule="amlr").operator == ">="
     r = O.resolve_rule("EE", threshold=10)
-    assert (r.operator, r.threshold) == (">", 10.0) and "set by the caller" in r.text
+    assert (r.operator, r.threshold, r.basis) == (">", 10.0, "caller")
     with pytest.raises(ValueError):
         O.resolve_rule("EE", rule="strict")
     with pytest.raises(ValueError):

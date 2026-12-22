@@ -139,6 +139,22 @@ decisions on the Phase 340 ticket. Things that will be re-derived otherwise:
   `seniorManagingOfficial`, never `appointmentOfBoard`; secretary →
   `otherInfluenceOrControl`). (3) Node names wrap onto two lines of 26
   characters (`diagram.node_label_lines`), the full name kept as `<title>`.
+- **What the answer says when it names no one (the Rio Tinto tickets, 22 Dec
+  2026).** (1) A holding whose holder the source leaves unnamed
+  (`informationUnknownToPublisher`: GEM's "small shareholders", Ukraine's
+  "фізичні особи") is in `unnamed_holdings` with its share, never in a list of
+  holders, and `disclosure.py` says it in words without counting it.
+  (2) `largest_below_threshold` names up to `BELOW_MAX` holders under the
+  rule; the summary names them only when nobody is or may be above it.
+  (3) A caller's `threshold` has `basis: "caller"`, and the text gives the
+  law's own number beside it. (4) `degraded_sources` is carried over from the
+  lookup, plus each extra lookup's screening gaps (marked `lei`), and
+  `sanctions_ownership_test.holders_screened` says whether the screen read
+  every named holder. A `DegradedSource` may only count parties, so
+  `cross_check.screened_statement_ids` repeats the screen's own selection over
+  the lookup's statements to say which. A holder found at `depth` > 1 was not
+  in that screen and is listed as not screened: the extra lookup's signals are
+  not read by the test.
 - **Layers and GLEIF wording (JAGUAR LAND ROVER LIMITED, 22 Dec 2026, the two
   ownership-map tickets).** (1) A party's column is its **longest** current
   path down to the company (`owners._map_layers`), not its distance: GLEIF's

@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 816** — The MCP ownership map places each owner by its longest path to the company, so an ordinary second layer is no longer called a cross-holding, and words GLEIF Level 2 edges as accounting consolidation instead of control.
+**Latest: Phase 818** — The MCP owners answer names the largest holders below the threshold and the share held by unnamed shareholders, says whether every holder was screened, and never cites a law for a threshold the caller chose.
 
 → [Full development history](docs/status.md)
 
