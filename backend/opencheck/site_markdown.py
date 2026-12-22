@@ -94,7 +94,7 @@ OpenCheck answers one question — who owns and controls this company, and is an
 - **BackgroundCheck** — the people named on the company, screened for sanctions and political exposure. A possible name match is shown as evidence to weigh, never as an identity.
 - **Subsidiaries** — what the company consolidates, from GLEIF Level 2 and the other published lists, kept apart per source.
 - **History** — how the company's records changed, merged across the registers that keep a change log.
-- **Climate & ESG** — extractives payments, emissions and energy-asset ownership where open data covers the company.
+- **Climate & ESG** — emissions estimates, energy projects, payments to governments, national oil company finances, production locations and links to public country-by-country tax reports, where open data covers the company. Context, not an ownership or sanctions check.
 
 ## Beyond one company
 

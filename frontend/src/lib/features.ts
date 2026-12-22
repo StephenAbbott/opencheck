@@ -187,16 +187,38 @@ export const FEATURES: Feature[] = [
     accent: "#b45309", // oo.graph.same
     glyph: "#fcd34d", // oo.warn.border
     description:
-      "Merges how a company's ownership, control and identity have changed onto one axis, drawn from every register that keeps a change log — GLEIF, Companies House, New Zealand, Estonia, Denmark, New York, Connecticut and Latvia (additions only, as its open data publishes no removals) — with the routine administrative filings folded away. Each dated row names the register that recorded it, links back to that record, and says whether the date is when the change took effect or when the register noticed.",
+      "Merges how a company's ownership, control and identity have changed onto one axis, drawn from every source OpenCheck reads that keeps a change log — GLEIF, Companies House and the registers of New Zealand, Estonia, Denmark, New York, Connecticut, Japan, Israel, France and Latvia (additions only, as its open data publishes no removals) — with the routine administrative filings folded away. Each dated row names the register that recorded it, links back to that record, and says whether the date is when the change took effect or when the register noticed.",
     image: {
       src: "/features/history.png",
       alt: "The History tab for a company: a sentence counting the registers that publish a change log, then a timeline of dated changes, newest first, each carrying the register that recorded it and whether its date is the effective one or the recorded one.",
       width: 1648,
-      height: 812,
+      height: 1029,
     },
     cta: {
       label: "Open the History tab for GSK",
       href: "/?lei=5493000HZTVUYLO1D793&mode=history",
+    },
+  },
+  {
+    id: "climate-esg",
+    name: "Climate & ESG",
+    // A tab like History, and labelled like it: it answers a different
+    // question from the ownership checks rather than being a deeper one.
+    kind: "Capability",
+    icon: "esg",
+    accent: "#0d9488", // oo.node.teal — the tab's own MODE_ACCENT
+    glyph: "#99f6e4", // oo.esg.border
+    description:
+      "Shows what open data publishes about a company's climate and extractives footprint, from emissions estimates and energy projects to payments to governments, national oil company finances, production locations and links to public country-by-country tax reports. It is context rather than an ownership or sanctions check, so each figure names the source that published it, estimates are called estimates, and figures from different sources are never added together.",
+    image: {
+      src: "/features/climate-esg.png",
+      alt: "The Climate & ESG tab for Equinor: five tiles, each naming its source, for estimated emissions, payments to governments, national oil company transfers, declared subsidiaries and ESG data points, above a table of energy projects by type and two cards for production locations and a country-by-country tax report.",
+      width: 1648,
+      height: 1112,
+    },
+    cta: {
+      label: "Open the Climate & ESG tab for Equinor",
+      href: "/?lei=OW6OFBNCKXC4US5C7523&mode=esg",
     },
   },
   {

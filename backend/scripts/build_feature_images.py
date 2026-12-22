@@ -634,11 +634,89 @@ def reports():
         f'<div style="display:grid;grid-template-columns:300px 1fr 1fr;gap:24px;align-items:start">'
         f'<div>{menu}</div><div style="padding-top:16px">{pdf}</div><div style="padding-top:16px">{note}</div></div>', 30)
 
+# ------------------------------------------------------------------ 11 Climate & ESG
+def climate_esg():
+    """The Climate & ESG tab: the tiles, one per source that published
+    something, then the energy projects behind the first of them and the two
+    cards that link out.
+
+    Every figure is Equinor ASA's own answer from production on 22 Dec 2026.
+    EITI's payments and NRGI's transfers sit side by side with their years and
+    are not added: the tab says the same.
+    """
+    EBG, ETINT, EBD, EAC, ETX, EST = (
+        "#f0fdfa", "#ccfbf1", "#99f6e4", "#0d9488", "#115e59", "#134e4a")  # oo.esg.*
+
+    def eyebrow(t):
+        return (f'<div style="font-family:{BODY};font-size:10px;font-weight:700;letter-spacing:0.1em;'
+                f'text-transform:uppercase;color:{ETX};margin-bottom:7px;white-space:nowrap">{t}</div>')
+
+    def tile(org, stat, unit, sub, on=False):
+        return (f'<div style="background:{ETINT if on else EBG};border:1px solid {EAC if on else EBD};'
+                f'border-radius:10px;padding:12px 15px">{eyebrow(org)}'
+                f'<div style="display:flex;align-items:baseline;gap:8px;white-space:nowrap">'
+                f'<span style="font-family:{HEAD};font-weight:700;font-size:26px;line-height:1;color:{ETX}">{stat}</span>'
+                f'<span style="font-family:{BODY};font-size:12px;font-weight:600;color:{ETX}">{unit}</span></div>'
+                f'<div style="font-family:{BODY};font-size:11.5px;color:{ETX};margin-top:6px">{sub}</div></div>')
+
+    note = (f'<div style="background:{EBG};border:1px solid {EBD};border-radius:10px;padding:10px 14px;'
+            f'font-family:{BODY};font-size:13px;line-height:1.55;color:{ETX};margin-bottom:12px">'
+            f'<b>ESG context only.</b> Emissions are satellite-derived estimates; payments to governments are '
+            f'disclosures under the EITI Standard; NRGI\u2019s figures are its own compilation. '
+            f'Not a beneficial ownership or sanctions check.</div>')
+    tiles = ('<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px">'
+             + tile("Climate TRACE \u00b7 GEM", "29.1", "Mt CO\u2082e", "2024 estimate \u00b7 43 live projects", True)
+             + tile("EITI", "$30.0B", "to governments", "USD disclosed \u00b7 2012\u20132015")
+             + tile("NRGI \u00b7 National oil companies", "$27.9B", "to government", "2024 \u00b7 as NRGI publishes it")
+             + tile("EITI \u00b7 Company Assessment", "17", "declared subsidiaries", "Assessment 2025")
+             + tile("Wikirate", "800", "ESG data points", "community-researched metrics")
+             + '</div>')
+    top = card(label("What was published", 10) + note + tiles, 18)
+
+    # GEM's trackers for the company: live, operating, held at 50% or more.
+    trackers = [("Gas pipelines", 15, 12, 8), ("Oil &amp; NGL pipelines", 9, 9, 1),
+                ("Oil &amp; gas plants", 8, 7, 5), ("Bioenergy plants", 5, 5, 0),
+                ("Chemicals plants", 4, 1, 0), ("LNG terminals", 2, 1, 0)]
+    num = f'font-family:{MONO};font-size:12px;text-align:right;color:{EST};padding:5px 0 5px 16px'
+    th = (f'font-family:{BODY};font-size:10px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;'
+          f'color:{ETX};text-align:right;padding:0 0 4px 16px')
+    rows = "".join(
+        f'<tr><td style="width:100%;padding:5px 0"><div style="font-family:{BODY};font-size:12.5px;'
+        f'font-weight:500;color:{EST};margin-bottom:3px">{n}</div>'
+        f'<div style="height:5px;border-radius:9px;background:{ETINT}"><div style="height:5px;border-radius:9px;'
+        f'background:{EAC};width:{live / 15 * 100:.0f}%"></div></div></td>'
+        f'<td style="{num}">{live}</td><td style="{num}">{op}</td><td style="{num}">{ctl}</td></tr>'
+        for n, live, op, ctl in trackers)
+    projects = card(
+        f'{label("Energy projects \u00b7 Global Energy Monitor", 8)}'
+        f'<table style="width:100%;border-collapse:collapse"><tr><th></th><th style="{th}">Live</th>'
+        f'<th style="{th}">Operating</th><th style="{th}">\u226550%</th></tr>{rows}</table>', 18)
+
+    def link_card(title, body, link):
+        return card(f'<div style="font-family:{HEAD};font-weight:700;font-size:15px;color:{NAVY};margin-bottom:6px">{title}</div>'
+                    f'<p style="font-family:{BODY};font-size:12.5px;line-height:1.55;color:{MUTED};margin:0 0 8px">{body}</p>'
+                    f'{link}', 18)
+    a = lambda t, fam=BODY: (f'<span style="font-family:{fam};font-size:12px;color:{BLUE};text-decoration:underline;'
+                             f'text-underline-offset:3px;margin-right:12px">{t}</span>')
+    side = (link_card("Production locations",
+                      "Open Supply Hub links 3 production locations to this LEI: 1 as the location\u2019s own legal "
+                      "entity, 2 where the company is named as the parent company.",
+                      a("NO2025351DX9GP8", MONO) + a("NO2025342NC0PCJ", MONO))
+            + '<div style="height:14px"></div>'
+            + link_card("Country-by-country tax reports",
+                        "Taxplorer has a page on the public tax report of EQUINOR. The match is by name and country, "
+                        "and no figure is copied here.",
+                        chip("Medium \u00b7 name match", "#fff", RULE, MUTED)))
+    return page(f'{top}<div style="height:14px"></div>'
+                f'<div style="display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:14px;align-items:start">'
+                f'{projects}<div>{side}</div></div>')
+
 VIGS = {"quickcheck": quickcheck, "fullcheck": fullcheck, "backgroundcheck": backgroundcheck,
         "batch": batch, "history": history, "network": network,
         "subsidiaries": subsidiaries, "watchlist": watchlist,
         "institutional-shareholders": institutional,
-        "downloadable-reports": reports}
+        "downloadable-reports": reports,
+        "climate-esg": climate_esg}
 
 
 WIDTH = 1648

@@ -249,3 +249,22 @@ def test_ownership_math_gives_the_same_reasons() -> None:
         assert f'"{words}"' in src, words
     assert f"MAX_ITERATIONS = {ownership_math.MAX_ITERATIONS};" in src
     assert f"TOLERANCE = {ownership_math.TOLERANCE:g};" in src
+
+
+# ---------------------------------------------------------------------------
+# /features: the size each picture is declared at
+# ---------------------------------------------------------------------------
+
+
+def test_feature_pictures_are_declared_at_their_real_size() -> None:
+    """A wrong height moves the page as the picture loads."""
+    declared = re.findall(
+        r'src: "/features/([a-z-]+\.png)",.*?width: (\d+),\s*height: (\d+),',
+        _ts("features.ts"),
+        flags=re.S,
+    )
+    assert declared
+    for name, width, height in declared:
+        header = (_LIB.parents[1] / "public" / "features" / name).read_bytes()[:24]
+        real = (int.from_bytes(header[16:20], "big"), int.from_bytes(header[20:24], "big"))
+        assert (int(width), int(height)) == real, name
