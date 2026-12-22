@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 813** — An answer whose only OpenSanctions content is a related-party match is now labelled non-commercial everywhere, instead of "Safe for commercial use".
+**Latest: Phase 814** — The verdict sentence now says "including ended relationships" when an ended holding is part of what it counts, as the signal behind it already did.
 
 → [Full development history](docs/status.md)
 
