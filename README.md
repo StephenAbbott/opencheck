@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 824** — The regulatory crosswalk now covers the record EU rules expect on each company in an ownership chain, how long a firm keeps it, and AMLA's format for reporting suspicions.
+**Latest: Phase 825** — The PDF and Markdown reports and the MCP ownership map now list each company between the subject and its owners, with its register number, legal form, jurisdiction, shares, votes, source and date.
 
 → [Full development history](docs/status.md)
 
