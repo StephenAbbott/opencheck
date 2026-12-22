@@ -169,6 +169,46 @@ How the structural signals line up with the frameworks that look at the same fac
 
 † A *consultation draft* ([consultation paper](https://www.amla.europa.eu/policy/public-consultations/consultation-draft-guidelines-risk-factors_en), open until 19 March 2027). Paragraph numbers are those of the draft Guidelines inside the paper: Parts I and II number their paragraphs in one run, each section of Part III starts again at 1. Re-check when the final Guidelines are published.
 
+### What EU rules expect a firm to hold on the ownership chain
+
+The table above lines up signals with rules about *complexity*. Three further provisions are about the *record*: what an obliged entity obtains on each company between its customer and the beneficial owners, how long it keeps it, and how it would report it. No signal answers them; the BODS export and the saved report do, in part. The AMLR applies from 10 July 2027.
+
+**Per-entity information (Art 11(2) of the CDD RTS, final draft, 30 Sep 2026).** It applies where there is more than one legal entity or arrangement between the customer and its beneficial owners.
+
+| Art 11(2) | Where OpenCheck holds it | What is missing |
+|---|---|---|
+| (a) legal form | `entityType.details`, in the register's own words | Empty where the source gives none |
+| (b) "the existence of any nominee directors or shareholders" | `NOMINEE`, from filed nominee codes or from wording | Few registers record nominees. No signal is never evidence that there are none |
+| (c) jurisdiction of incorporation or registration | `jurisdiction` | — |
+| (d) for a trust, the jurisdiction of its governing law | Not held as a field of its own | Open registers rarely publish it |
+| (e) shares of interest, by class or type, and voting rights, as a percentage | `interests[].share` on each relationship, per source, with shareholdings and voting rights kept apart | UK figures are bands. Share class is rarely published |
+| (f) where an intermediate entity is listed: the market, and the number and percentage of shares listed | A listing is looked up for the subject only | Not looked up for its owners. The number and percentage listed are not in OpenCheck's sources |
+
+**Keeping it (Art 77 AMLR).**
+
+| Art 77 | How OpenCheck relates to it |
+|---|---|
+| (1)(a) a copy of the documents and information obtained in customer due diligence | A saved report freezes a check with its dates and a SHA-256. The JSON and BODS downloads are copies a firm can keep |
+| (2) a reference may replace the copy only if the information can be given to authorities immediately and "cannot be modified or altered" | A link to a live lookup does not do this, because the answer changes with the registers. Nor should a firm rely on a saved report's link: it expires after 90 days unless extended, and whoever holds its manage token can delete it |
+| (3) five years from the end of the relationship or the occasional transaction, then deletion of personal data | The firm's duty, not OpenCheck's. OpenCheck does not hold personal data for years on a firm's behalf |
+
+**A saved report is therefore not a firm's compliance record.** A firm that uses OpenCheck in its due diligence downloads the file and keeps it in its own system.
+
+**Reporting it (the common format for reports of suspicion, Art 69(3) AMLR, final draft ITS and interpretative note, 30 Nov 2026).** Reports of suspicion are set to use it from 10 July 2032, and transaction records from 10 July 2031.
+
+| Reporting format | BODS v0.4, as OpenCheck exports it |
+|---|---|
+| A link between two objects, with a type (ASR.11.01-C0220) | A relationship statement with an interest `type` |
+| Start and end date of the link (C0240, C0250) | `interests[].startDate`, `endDate` |
+| Level of certainty of the link (C0260): "corroborated by official information, verified by the OE, unverified claim, hypothesis" | No direct equivalent. `source.type` says whether an official register made the statement |
+| Percentage held: no field found on a link | `interests[].share`, exact or as a minimum and maximum |
+| A company as shareholder of another: no such type in the entity-to-entity list, only a free-text "other" | A `shareholding` interest with an entity as the interested party |
+| The ownership and control structure, as optional free text (ASR.03.01-C0450) | The statements themselves |
+
+AMLA says the matrix of link types may change during the transitional period (Art 8 of the ITS, set to apply from 10 July 2027). OpenCheck does not produce this format.
+
+The RTS and the ITS are final drafts that the Commission has still to adopt, and can change. Re-check both on adoption. Sources: [AMLR](https://eur-lex.europa.eu/eli/reg/2024/1624/oj), [draft RTS](https://www.amla.europa.eu/document/download/e15ab2e5-4074-4de8-bb9d-613dd8b7fdd1_en?filename=Final+Report+-+draft+RTS+28%281%29+AMLR.pdf), [draft ITS](https://www.amla.europa.eu/document/download/2fdcdea1-1a17-4668-849c-d5bc762fb391_en?filename=Final%20Report%20-%20draft%20ITS%2069%283%29%20AMLR.pdf), [interpretative note](https://www.amla.europa.eu/document/download/ec43ef87-e67b-4c40-85bf-b7639842700c_en?filename=Interpretative%20note%20-%20ITS%2069%20%283%29%20AMLR.pdf).
+
 ### AMLA's draft Guidelines on risk factors, for the other signals
 
 The draft (18 December 2026) brings seven AMLR mandates into one set of risk factors for every obliged entity: Art 20(3) risk factors, Art 42(2) politically exposed persons, Art 32(1) geographic areas outside the Union, Art 69(5) indicators of suspicion and three narrower ones. Two of its general rules match how OpenCheck already reads a result. Paragraph 13: risk factors "do not, in themselves, establish suspicion", and "a structure involving numerous subsidiaries does not in itself indicate wrongdoing". Paragraphs 18 to 20: the factors carry no weighting, one factor does not make a relationship high risk, and the absence of a lower-risk factor is not a higher-risk factor. OpenCheck's signals are risk factors or context, never a suspicion (see the glossary's reading rule), and it gives no score.
