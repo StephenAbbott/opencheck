@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 826** — A UK owner that Companies House lists under "United Kingdom (England & Wales)" now joins the LEI record of the same company instead of appearing twice.
+**Latest: Phase 827** — The API page now covers owners found through control, the companies in an ownership chain, LEIs found from a register's number, and Canada in the sanctions 50% test.
 
 → [Full development history](docs/status.md)
 
