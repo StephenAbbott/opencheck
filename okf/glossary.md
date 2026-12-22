@@ -7,13 +7,13 @@ tags: [glossary, terminology, beneficial-ownership, risk-signals]
 status: stable
 generated:
   by: process:generate_okf
-  at: 2026-12-21T12:10:52Z
+  at: 2026-12-22T15:14:57Z
 sources:
 - id: risk-signals
   resource: https://github.com/StephenAbbott/opencheck/blob/main/docs/risk-signals.md
   title: 'OpenCheck risk signals: the codes and their rules'
   author: team:opencheck
-  last_modified: 2026-12-19T07:32:33Z
+  last_modified: 2026-12-22T15:11:39Z
 - id: signal-tally
   resource: https://github.com/StephenAbbott/opencheck/blob/main/backend/opencheck/signal_tally.py
   title: How OpenCheck counts signals (opencheck.signal_tally)
@@ -33,7 +33,7 @@ sources:
   resource: https://github.com/StephenAbbott/opencheck/blob/main/docs/disclosure-status.md
   title: What each source says about owners (docs/disclosure-status.md)
   author: team:opencheck
-  last_modified: 2026-12-07T12:44:52Z
+  last_modified: 2026-12-22T15:14:57Z
 - id: knowability
   resource: https://github.com/StephenAbbott/opencheck/blob/main/docs/knowability.md
   title: What is knowable per jurisdiction (docs/knowability.md)
@@ -43,7 +43,7 @@ sources:
   resource: https://github.com/StephenAbbott/opencheck/blob/main/backend/opencheck/integrated_ownership.py
   title: Integrated ownership along the path (opencheck.integrated_ownership)
   author: team:opencheck
-  last_modified: 2026-12-10T12:01:32Z
+  last_modified: 2026-12-22T15:14:57Z
 - id: consistency
   resource: https://github.com/StephenAbbott/opencheck/blob/main/backend/opencheck/consistency.py
   title: Records compared (opencheck.consistency)
@@ -63,7 +63,7 @@ sources:
   resource: https://github.com/StephenAbbott/opencheck/blob/main/docs/data-dictionary.md
   title: The OpenCheck output data dictionary
   author: team:opencheck
-  last_modified: 2026-12-22T07:42:10Z
+  last_modified: 2026-12-22T17:21:04Z
 - id: check-modes
   resource: https://github.com/StephenAbbott/opencheck/blob/main/frontend/src/lib/checkMode.ts
   title: The check modes (frontend/src/lib/checkMode.ts)
@@ -73,7 +73,7 @@ sources:
   resource: https://github.com/StephenAbbott/opencheck/blob/main/backend/opencheck/saved_reports.py
   title: Saved reports (opencheck.saved_reports)
   author: team:opencheck
-  last_modified: 2026-12-10T21:20:43Z
+  last_modified: 2026-12-22T15:10:21Z
 - id: nominees
   resource: https://github.com/StephenAbbott/opencheck/blob/main/backend/opencheck/bods/nominees.py
   title: Nominee arrangements a register states (opencheck.bods.nominees)
