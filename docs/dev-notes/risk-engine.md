@@ -63,6 +63,11 @@ Stephen's decisions (17 Sept 2026), which are what the code implements:
   former). `_subject_entity_id` asks the whole graph for a unique sink first
   and the current graph only when that is ambiguous — current-first made a
   subject's ended owner the sink.
+- **The verdict repeats the qualifier** (the ended-owner ticket, 22 Dec 2026).
+  `verdict.py` reads `includes_ended_relationships` and never re-derives it:
+  the layer sentence takes it from the chain it counts, a risk clause only when
+  *every* signal behind it carries the flag. A new sentence built from a
+  structural signal must do the same.
 - **Related-party screens keep former parties and call them "former".**
   `cross_check._collect_targets` and `icij_check._collect_targets` set
   `target["former"]`; the summary reads "Former related party / entity"
