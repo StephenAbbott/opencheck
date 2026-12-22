@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 815** — The MCP company search now shows the LEI GLEIF files for a company found on its national register, treats ASA and A/S as legal forms, and gives a much shorter answer when limited to one country.
+**Latest: Phase 817** — Corporate owners on the UK's PSC register now carry the legal form Companies House holds for them.
 
 → [Full development history](docs/status.md)
 

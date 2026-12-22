@@ -1248,7 +1248,13 @@ def _emit_company_statements(
     else:
         # The related-company pass re-emits an entity the PSC pass already
         # produced; the roll-up must flag the statement that is in the bundle.
+        # That one was written from a PSC filing, whose legal form is the
+        # filer's own words ("Limited By Shares"): the register's company type,
+        # now that the profile is here, replaces them.
+        register_type = entity["recordDetails"]["entityType"].get("details")
         entity = next(s for s in result.statements if s["recordId"] == entity_sid)
+        if register_type:
+            entity["recordDetails"]["entityType"]["details"] = register_type
     company = _ChCompany(number=number, entity=entity, url=company_url)
 
     for psc in pscs:
@@ -1813,8 +1819,13 @@ def _map_corporate_psc(
     company is processed as a related-company root (both sides use
     ``local_id = company_number``).  Without this alignment, the dagre
     visualiser can't connect the PSC node to the full ownership subgraph.
+
+    The filed ``legal_form`` goes to ``entityType.details``, as it does for a
+    corporate officer. The filed ``legal_authority`` does not: it names a law,
+    and a "Trusts Act" there would read as the entity being a trust.
     """
     identification = psc.get("identification") or {}
+    legal_form = str(identification.get("legal_form") or "").strip()
     identifiers: list[dict[str, str]] = []
     # Publish the canonical Companies House number (``02999029``) rather than
     # the filed spelling (``2999029``): GB-COH is defined as the eight-character
@@ -1870,6 +1881,7 @@ def _map_corporate_psc(
                 else None
             ),
             identifiers=identifiers,
+            entity_details=f"Legal form: {legal_form}" if legal_form else None,
             source_url=source_url,
         ),
         item_note,
