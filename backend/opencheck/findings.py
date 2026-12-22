@@ -3167,13 +3167,21 @@ def finding_fintrac_msb(bundle: dict[str, Any]) -> str | None:
         lead = "FINTRAC revoked its money services business registration" + (
             f" on {when}" if when else ""
         )
-        if status == "Registered":
-            lead += "; it holds another, registered"
     elif status == "Registered":
         lead = "Registered with FINTRAC as a money services business"
     else:
         lead = f"Money services business registration {status.lower()} with FINTRAC"
     names = "entered under another name" if bundle.get("names_agree") is False else None
+    if revoked and status == "Registered":
+        # Two sentences: the revocation, then the registration that stands
+        # ("It holds another registration that is current (2 in all).").
+        first = clauses_to_sentence([lead, names]) or ""
+        second = "It holds another registration that is current"
+        for tail in (f" ({len(regs):,} in all).", "."):
+            sentence = f"{first} {second}{tail}"
+            if len(sentence) <= MAX_FINDING_CHARS:
+                return sentence
+        return first
     count = f"{len(regs):,} registrations" if len(regs) > 1 else None
     return clauses_to_sentence([lead, names, count])
 
