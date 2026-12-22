@@ -195,8 +195,9 @@ the PDF figure and the MCP ownership map read "Consolidates (accounting)" over
   reporting exceptions and a branch's head office do not.
 - **It is still a step in the corporate chain.** Anything that walks owners or
   subsidiaries (`expand.ts`, `knowabilityChain.ts`) asks
-  `isOwnershipChainEdge`, never `category === "control"`: FullCheck expands
-  through GLEIF parents.
+  `isOwnershipChainEdge` (`ownershipChain.ts`, apart from `bodsGraph.ts` so the
+  homepage bundle stays free of the icon data), never
+  `category === "control"`: FullCheck expands through GLEIF parents.
 - **The Neo4j export's `category` stays `control`**, its BODS reading, with
   `notOwnership` marking it, so saved queries keep working.
 - `consolidationKind` is a different, narrower question (which edges the

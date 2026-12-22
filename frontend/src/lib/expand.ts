@@ -12,7 +12,7 @@
  */
 
 import type { RiskSignal } from "./api";
-import { isOwnershipChainEdge } from "./bodsGraph";
+import { isOwnershipChainEdge } from "./ownershipChain";
 
 type Stmt = Record<string, unknown>;
 

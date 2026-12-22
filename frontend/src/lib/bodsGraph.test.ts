@@ -1,7 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
   ALSO_ULTIMATE,
-  isOwnershipChainEdge,
   bodsToGraph,
   searchNodes,
   computeLevels,
@@ -13,6 +12,7 @@ import {
   OFFICER_POSITION_KEY,
   type GraphModel,
 } from "./bodsGraph";
+import { isOwnershipChainEdge } from "./ownershipChain";
 
 // Minimal BODS v0.4 bundle: an entity (whose recordId differs from its
 // statementId, and with an identifier), a person, and a relationship whose

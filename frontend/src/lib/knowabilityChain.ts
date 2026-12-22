@@ -19,7 +19,7 @@
  */
 
 import type { KnowabilityChain, KnowabilityStatement } from "./api";
-import { isOwnershipChainEdge } from "./bodsGraph";
+import { isOwnershipChainEdge } from "./ownershipChain";
 import type { EdgeLite } from "./expand";
 import { isEntityStatement, subjectLei } from "./expand";
 

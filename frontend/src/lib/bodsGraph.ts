@@ -123,12 +123,6 @@ function asCategorised(i: Interest): Interest {
 
 export type EdgeCategory = "ownership" | "control" | "consolidation" | "role" | "unknown" | "possiblySame";
 
-/** The edges a walk up or down the corporate chain follows. Consolidation is
- *  not ownership, but it does say which company comes next. */
-export function isOwnershipChainEdge(category: string): boolean {
-  return category === "ownership" || category === "control" || category === "consolidation";
-}
-
 export interface GraphNode {
   id: string;
   label: string;
