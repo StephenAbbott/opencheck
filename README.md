@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 814** — The verdict sentence now says "including ended relationships" when an ended holding is part of what it counts, as the signal behind it already did.
+**Latest: Phase 815** — The MCP company search now shows the LEI GLEIF files for a company found on its national register, treats ASA and A/S as legal forms, and gives a much shorter answer when limited to one country.
 
 → [Full development history](docs/status.md)
 
