@@ -6,6 +6,8 @@ from __future__ import annotations
 
 from typing import Any
 
+import pytest
+
 from opencheck.verdict import build_verdict
 
 
@@ -345,3 +347,63 @@ def test_a_withheld_other_level_is_not_called_filed() -> None:
     assert v is not None
     assert "files an ultimate parent" not in v
     assert "GLEIF files no direct parent, which the LEI reporting rules permit." in v
+
+
+# ---------------------------------------------------------------------------
+# Ended relationships (the ended-owner ticket, 22 Dec 2026). Structural signals
+# keep them and say so; the verdict has to say it too.
+# ---------------------------------------------------------------------------
+
+
+def _ended(code: str, **evidence: Any) -> dict[str, Any]:
+    return _sig(
+        code,
+        includes_ended_relationships=True,
+        ended_relationship_statement_ids=["opencheck-ended"],
+        **evidence,
+    )
+
+
+def test_a_layer_count_with_an_ended_owner_says_so() -> None:
+    # JAGUAR LAND ROVER LIMITED: Tata Sons' holding ended on 22 Oct 2025 and
+    # was still counted as the third layer, in the present tense.
+    v = build_verdict([_ended("COMPLEX_OWNERSHIP_LAYERS", intermediate_layers=3)], [])
+    assert v == (
+        "Its ownership chain has 3 intermediate corporate layers, "
+        "including ended relationships."
+    )
+
+
+def test_the_qualifier_belongs_to_the_chain_that_is_counted() -> None:
+    ended_3 = _ended("COMPLEX_OWNERSHIP_LAYERS", intermediate_layers=3)
+    current_3 = _sig("COMPLEX_OWNERSHIP_LAYERS", intermediate_layers=3)
+    current_2 = _sig("COMPLEX_OWNERSHIP_LAYERS", intermediate_layers=2)
+    current_4 = _sig("COMPLEX_OWNERSHIP_LAYERS", intermediate_layers=4)
+    # A chain just as deep on current records needs no qualifier, in either order.
+    for signals in ([ended_3, current_3], [current_3, ended_3], [ended_3, current_4]):
+        assert "ended" not in (build_verdict(signals, []) or "")
+    assert (build_verdict([current_2, ended_3], []) or "").endswith(
+        "3 intermediate corporate layers, including ended relationships."
+    )
+
+
+@pytest.mark.parametrize(
+    ("code", "phrase"),
+    [
+        ("STATE_CONTROLLED", "state ownership recorded on the company"),
+        ("FATF_BLACK_LIST", "a jurisdiction on an international watch list"),
+        ("EU_TAX_NON_COOPERATIVE", "a jurisdiction on the EU's tax non-cooperation list"),
+        ("OPAQUE_OWNERSHIP", "ownership recorded in a form that obscures who benefits"),
+        ("NOMINEE", "ownership recorded in a form that obscures who benefits"),
+    ],
+)
+def test_a_risk_clause_resting_on_ended_relationships_says_so(code: str, phrase: str) -> None:
+    assert build_verdict([_ended(code)], []) == (
+        f"The records show {phrase} (including ended relationships)."
+    )
+    assert build_verdict([_sig(code)], []) == f"The records show {phrase}."
+
+
+def test_one_current_signal_behind_a_clause_drops_the_qualifier() -> None:
+    v = build_verdict([_ended("NOMINEE"), _sig("OPAQUE_OWNERSHIP")], [])
+    assert v == "The records show ownership recorded in a form that obscures who benefits."

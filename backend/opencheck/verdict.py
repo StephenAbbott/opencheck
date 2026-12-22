@@ -32,6 +32,8 @@ import re
 
 from typing import Any
 
+from .risk import INCLUDING_ENDED
+
 # Signal codes, grouped by the clause they contribute to. Kept as literal
 # strings rather than imported from ``risk`` so that adding a code there
 # without deciding how it should read here is a visible omission (the code
@@ -176,9 +178,29 @@ def _all_tentative(signals: list[dict[str, Any]], codes: tuple[str, ...]) -> boo
     )
 
 
-def _intermediate_layers(signals: list[dict[str, Any]]) -> int | None:
+def _includes_ended(signal: dict[str, Any]) -> bool:
+    """Did an ended relationship contribute to this signal? The signal says so
+    itself (``risk._ended_evidence``); nothing is re-derived here."""
+    return (signal.get("evidence") or {}).get("includes_ended_relationships") is True
+
+
+def _all_include_ended(signals: list[dict[str, Any]], codes: tuple[str, ...]) -> bool:
+    """True when every risk signal behind a clause counted an ended
+    relationship. One that rests on current records alone supports the clause
+    by itself, so the clause then needs no qualifier."""
+    behind = [
+        s for s in signals
+        if s.get("code") in codes and (s.get("kind") or "risk") == "risk"
+    ]
+    return bool(behind) and all(_includes_ended(s) for s in behind)
+
+
+def _intermediate_layers(signals: list[dict[str, Any]]) -> tuple[int, bool] | None:
     """Intermediate corporate layers above the subject, from
-    COMPLEX_OWNERSHIP_LAYERS' own evidence — the deepest if several.
+    COMPLEX_OWNERSHIP_LAYERS' own evidence — the deepest if several — and
+    whether that count includes ended relationships. Between two chains of the
+    same depth, one that is as deep on current records alone wins, as it does
+    inside the rule (``risk._layers_signal``).
 
     Read rather than recomputed: the rule already walked the graph, and a
     second implementation here would be free to disagree with the chip.
@@ -191,7 +213,7 @@ def _intermediate_layers(signals: list[dict[str, Any]]) -> int | None:
     only ``layers``, which includes the subject, so ``layers - 1`` is the
     same number.
     """
-    best: int | None = None
+    best: tuple[int, bool] | None = None
     for s in signals:
         if s.get("code") != "COMPLEX_OWNERSHIP_LAYERS":
             continue
@@ -200,8 +222,11 @@ def _intermediate_layers(signals: list[dict[str, Any]]) -> int | None:
         if not isinstance(n, int):
             layers = ev.get("layers")
             n = layers - 1 if isinstance(layers, int) else None
-        if isinstance(n, int) and n >= 1 and (best is None or n > best):
-            best = n
+        if not isinstance(n, int) or n < 1:
+            continue
+        ended = _includes_ended(s)
+        if best is None or n > best[0] or (n == best[0] and best[1] and not ended):
+            best = (n, ended)
     return best
 
 
@@ -215,10 +240,15 @@ def _structure_sentence(signals: list[dict[str, Any]]) -> str | None:
     """
     all_codes = _codes(signals)
 
-    intermediate = _intermediate_layers(signals)
-    if intermediate:
+    layers = _intermediate_layers(signals)
+    if layers:
+        intermediate, ended = layers
         noun = "layer" if intermediate == 1 else "layers"
-        return f"Its ownership chain has {intermediate} intermediate corporate {noun}."
+        qualifier = f", {INCLUDING_ENDED}" if ended else ""
+        return (
+            f"Its ownership chain has {intermediate} intermediate corporate "
+            f"{noun}{qualifier}."
+        )
 
     if "GLEIF_REPORTING_EXCEPTION" in all_codes:
         # A permitted reporting exception, not a failure to disclose.
@@ -406,8 +436,11 @@ def _lead_sentence(leads: list[dict[str, Any]]) -> str | None:
 #: the family), 9 = the "No parent is filed" ticket (23 Nov 2026: a GLEIF
 #: reporting exception for one parent level says which level, and that GLEIF
 #: files the other), 10 = the Glyn / Gwyn ticket (low name-only related-party
-#: debarment, export-control and counter-sanctions matches are leads too).
-VERDICT_TEMPLATE = 10
+#: debarment, export-control and counter-sanctions matches are leads too),
+#: 11 = the ended-owner ticket (22 Dec 2026: the layer count, and a clause
+#: whose every signal counted an ended relationship, say "including ended
+#: relationships", as the signal's own summary does).
+VERDICT_TEMPLATE = 11
 
 
 def _human_day(iso: str | None) -> str | None:
@@ -505,10 +538,10 @@ def _build_verdict(signals: list[dict[str, Any]], degraded: list[dict[str, Any]]
     clauses: list[str] = []
     for codes, phrase, possible in _RISK_CLAUSES:
         if risk_codes.intersection(codes):
-            if possible and _all_tentative(signals, codes):
-                clauses.append(possible)
-            else:
-                clauses.append(phrase)
+            clause = possible if possible and _all_tentative(signals, codes) else phrase
+            if _all_include_ended(signals, codes):
+                clause += f" ({INCLUDING_ENDED})"
+            clauses.append(clause)
         if len(clauses) == _MAX_RISK_CLAUSES:
             break
 
