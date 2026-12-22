@@ -426,6 +426,29 @@ def _production_locations(payload: Any) -> dict[str, Any] | None:
     }
 
 
+def _tax_reports(payload: Any) -> dict[str, Any] | None:
+    """``tax_reports`` (the Taxplorer ticket): links to the group's public
+    country-by-country tax reports on Taxplorer, from the frozen field, or
+    None when no match names the LEI. A name and country match made by
+    OpenCheck; no figure is carried and null says nothing about the group."""
+    from .. import tax_reports as tr
+
+    raw = getattr(payload, "tax_reports", None)
+    if not isinstance(raw, dict) or not raw.get("reports"):
+        return None
+    return {
+        "summary": raw.get("summary") or tr.summary(raw),
+        "reports": [
+            {"group": r.get("group"), "parent": r.get("parent"), "url": r.get("url")}
+            for r in raw["reports"]
+        ],
+        "match_basis": raw.get("match_basis"),
+        "matched_on": raw.get("matched_on"),
+        "note": tr.NOTE,
+        "attribution": tr.ATTRIBUTION,
+    }
+
+
 def _form13f(payload: Any) -> dict[str, Any] | None:
     """``institutional_shareholders`` (Phase 334): the positions investment
     managers reported on Form 13F in the company's securities, from the
@@ -668,6 +691,9 @@ def shape_lookup(payload: Any) -> dict[str, Any]:
         # Production locations on Open Supply Hub, from GLEIF's OS ID to LEI
         # file. Context, never ownership; null says nothing about locations.
         "production_locations": _production_locations(payload),
+        # Links to country-by-country tax reports on Taxplorer, matched by
+        # name and country. No figures; null says nothing about the group.
+        "tax_reports": _tax_reports(payload),
         "identifiers": _subject_identifiers(bods, payload.lei),
         "derived_identifiers": payload.derived_identifiers or {},
         "risk_signals": risk,

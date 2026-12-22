@@ -254,6 +254,10 @@ export interface LookupResponse {
    *  ownership. Absent when the file names no location for the LEI, and on
    *  payloads recorded before this field. */
   production_locations?: ProductionLocationsPayload | null;
+  /** Links to the group's country-by-country tax reports on Taxplorer (the
+   *  Taxplorer ticket) — see `TaxReportsPayload`. Absent when no match names
+   *  the LEI, and on payloads recorded before this field. */
+  tax_reports?: TaxReportsPayload | null;
   bods: Record<string, unknown>[];
   bods_issues: string[];
   license_notices: { source_id: string; hit_id: string; notice: string }[];
@@ -361,6 +365,25 @@ export interface ProductionLocationsPayload {
   locations: ProductionLocation[];
   file_name: string | null;
   as_of: string | null;
+  source_url: string;
+  summary: string | null;
+}
+
+/** One Taxplorer page in the `tax_reports` event: the group as Taxplorer
+ *  names it, and the parent company it names for the group. */
+export interface TaxReport {
+  group: string;
+  parent: string;
+  url: string;
+}
+
+/** The `tax_reports` event (the Taxplorer ticket): links only, matched by
+ *  OpenCheck on legal name and country. No tax figure is ever in it. */
+export interface TaxReportsPayload {
+  status: "found";
+  reports: TaxReport[];
+  match_basis: string;
+  matched_on: string | null;
   source_url: string;
   summary: string | null;
 }
@@ -2240,6 +2263,7 @@ export type LookupStreamHandlers = {
   onListing?: (e: PrimaryListing) => void;
   onForm13f?: (e: Form13fPayload) => void;
   onProductionLocations?: (e: ProductionLocationsPayload) => void;
+  onTaxReports?: (e: TaxReportsPayload) => void;
   onOnDemandSources?: (e: OnDemandSourcesEvent) => void;
   onDone?: (e: LookupStreamDoneEvent) => void;
   /** Called on both backend "error" events and EventSource network errors. */
@@ -2282,6 +2306,7 @@ export const LOOKUP_EVENT_HANDLERS = {
   listing: "onListing",
   form13f: "onForm13f",
   production_locations: "onProductionLocations",
+  tax_reports: "onTaxReports",
   on_demand_sources: "onOnDemandSources",
 } as const satisfies Record<string, keyof LookupStreamHandlers>;
 

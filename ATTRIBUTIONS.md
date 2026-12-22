@@ -832,6 +832,14 @@ OpenCheck's own source code is MIT-licensed (see [`LICENSE`](LICENSE)).
 - **Entry point:** subject LEI matched against the committed, hand-reviewed crosswalk `backend/opencheck/data/nrgi_noc_lei_crosswalk.csv` (NRGI names companies by a short name and carries no LEI)
 - **Category:** ESG — asserts no identifier; the LEI is carried as an annotation. No ownership or state share is read into inclusion in NRGI's list.
 
+## Taxplorer (links only)
+
+- **Data:** Links to group pages on <https://www.taxplorer.eu/>, which collects public country-by-country tax reports. OpenCheck copies no figure and no reporting year; `backend/opencheck/data/taxplorer_lei_crosswalk.csv` holds the group name, the parent company's name, the page address and the LEI OpenCheck matched to it.
+- **License:** Taxplorer's data is CC BY-NC-ND 4.0, and its terms (<https://www.taxplorer.eu/licence/>) ask for permission before a substantial part is republished. Nothing in an OpenCheck export comes from it.
+- **Attribution:** Taxplorer; Aliprandi, G., Borders, K., Gabriel, F., von Zedlitz, G. (2022)
+- **Entry point:** subject LEI looked up in the crosswalk, which was matched on the parent's legal name and country (Taxplorer carries no LEI)
+- **Category:** context on the Climate & ESG tab. Not a source: no identifier, no BODS, no signal.
+
 ## Wikirate
 
 - **Data:** Open, community-researched corporate ESG metric answers (environment, human rights, supply chains, governance) from metric designers such as the World Benchmarking Alliance, Net Zero Tracker, Fashion Revolution and the Business & Human Rights Resource Centre. OpenCheck shows the total number of data points plus a sample of the most recent researched answers (sorted most-recent-year-first) and links out to wikirate.org for the full record. Wikirate Company cards independently publish LEI, Wikidata QID, OpenCorporates ID, UK company number, SEC CIK, ABN/ACN and ISIN identifiers, making Wikirate a strong cross-source corroborator. Wikirate is a GODIN member.

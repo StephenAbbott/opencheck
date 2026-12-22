@@ -118,6 +118,10 @@ const ProductionLocationsCard = lazyNamedWithRetry(
   () => import("./components/cdd/ProductionLocationsCard"),
   "ProductionLocationsCard",
 );
+const TaxReportsCard = lazyNamedWithRetry(
+  () => import("./components/cdd/TaxReportsCard"),
+  "TaxReportsCard",
+);
 
 /** A page reached from the header or footer: its own chunk, inside a boundary
  *  so a chunk that fails to load says so here rather than blanking the app. */
@@ -177,6 +181,7 @@ export default function App() {
     primaryListing,
     form13f,
     productionLocations,
+    taxReports,
     registerRecord,
     knowabilityChain,
     integratedOwnership,
@@ -1561,6 +1566,13 @@ export default function App() {
                 <PanelBoundary label="production locations" kind="part" compact>
                   <Suspense fallback={<PanelLoading label="production locations" />}>
                     <ProductionLocationsCard payload={productionLocations} />
+                  </Suspense>
+                </PanelBoundary>
+              )}
+              {taxReports && (
+                <PanelBoundary label="tax reports" kind="part" compact>
+                  <Suspense fallback={<PanelLoading label="tax reports" />}>
+                    <TaxReportsCard payload={taxReports} />
                   </Suspense>
                 </PanelBoundary>
               )}
