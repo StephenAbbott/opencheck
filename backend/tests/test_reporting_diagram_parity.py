@@ -105,7 +105,7 @@ def test_edge_categories_match_bods_graph_categorise():
 
 def test_label_line_cap_matches_build_edge_label():
     body = _block(_read("bodsGraph.ts"), "export function buildEdgeLabel(")
-    m = re.search(r"labels\.slice\(0, (\d+)\)", body)
+    m = re.search(r"labels\s*\.slice\(0, (\d+)\)", body)
     assert m and int(m.group(1)) == diagram.MAX_INTEREST_LINES
 
 
@@ -121,3 +121,42 @@ def test_officer_marker_matches_bods_graph():
     assert "pooled.map(asCategorised)" in _block(src, "function categorise(")
     assert 'type: "seniorManagingOfficial"' in _block(src, "function asCategorised(")
     assert "officerLabel(position)" in _block(src, "export function interestLabel(")
+
+
+def test_consolidation_is_recognised_the_same_way():
+    """GLEIF Level 2 is read from ``details`` on both sides: the same patterns,
+    the same clause, the same withheld reasons and the same words."""
+    from opencheck.bods import consolidation as c
+
+    src = _read("bodsGraph.ts")
+    assert f"/{c.CONSOLIDATION_PATTERN}/" in src
+    assert f"/{c.EXCEPTION_PATTERN}/" in src
+    assert f'ALSO_ULTIMATE = "{c.ALSO_ULTIMATE}"' in src
+    assert f'CONSOLIDATES_LABEL = "{diagram.CONSOLIDATES_LABEL}"' in src
+    reasons = re.search(r"UNDISCLOSED_REASONS = new Set\(\[(.*?)\]\)", src, re.S)
+    assert reasons and set(re.findall(r'"(\w+)"', reasons[1])) == c.GLEIF_UNDISCLOSED_REASONS
+
+
+def test_a_gleif_parent_is_labelled_as_consolidation_in_the_pdf_figure():
+    def rel(details, direct="direct"):
+        return {"recordType": "relationship", "recordDetails": {"interests": [{
+            "type": "otherInfluenceOrControl", "directOrIndirect": direct,
+            "startDate": "2017-01-01", "details": details}]}}
+
+    assert diagram._edge_label(rel("GLEIF Level 2 ultimate-parent (accounting consolidation)")) == (
+        [["Consolidates (accounting)"], ["ultimate parent", "from 2017"]], "consolidation")
+    assert diagram._edge_label(rel("GLEIF reporting exception NO_KNOWN_PERSON: nobody")) == (
+        [["Controls"], ["from 2017"]], "control")
+
+
+def test_the_graph_database_export_keeps_consolidation_as_control():
+    """Its ``category`` is the BODS reading; ``notOwnership`` marks GLEIF."""
+    from opencheck.bods.neo4j import edge_properties
+
+    props = edge_properties({
+        "recordType": "relationship", "statementId": "r", "recordId": "r",
+        "source": {"description": "GLEIF", "opencheckSourceId": "gleif"},
+        "recordDetails": {"interests": [{
+            "type": "otherInfluenceOrControl",
+            "details": "GLEIF Level 2 direct-parent (accounting consolidation)"}]}})
+    assert props["category"] == "control" and props["notOwnership"] is True

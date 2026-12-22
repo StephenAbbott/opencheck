@@ -72,12 +72,56 @@ export function officerLabel(position: string): string {
   return text.slice(0, 1).toUpperCase() + text.slice(1);
 }
 
-/** The interest as categorise() reads it: an officer appointment is a role. */
-function asCategorised(i: Interest): Interest {
-  return officerPosition(i) ? { ...i, type: "seniorManagingOfficial" } : i;
+/** The clause `map_gleif_subsidiaries` appends to a direct-child statement
+ *  whose parent is also the child's ultimate consolidating parent (Phase 255,
+ *  replacing a second, indirect statement for the same pair). */
+export const ALSO_ULTIMATE = "also its ultimate consolidating parent";
+
+// BODS has no interest type for accounting consolidation, so a GLEIF Level 2
+// interest is typed `otherInfluenceOrControl` and says what it is in its
+// `details`. Drawn from the type alone it read "Controls", but GLEIF records
+// whose accounts include the company, not who controls it (22 Dec 2026).
+// Mirrors backend `bods/consolidation.py`; pinned by the parity test.
+const CONSOLIDATION_PATTERN =
+  /^GLEIF Level 2 (direct|ultimate)-(?:parent|child)\b|\bIS_(DIRECTLY|ULTIMATELY)_CONSOLIDATED_BY\b/;
+const EXCEPTION_PATTERN = /^GLEIF reporting exception:?\s*([A-Z_]+)/;
+/** Exceptions recording a consolidating parent that exists but is withheld. */
+const UNDISCLOSED_REASONS = new Set([
+  "NON_PUBLIC",
+  "BINDING_LEGAL_COMMITMENTS",
+  "LEGAL_OBSTACLES",
+  "DISCLOSURE_DETRIMENTAL",
+  "DETRIMENT_NOT_EXCLUDED",
+  "CONSENT_NOT_OBTAINED",
+]);
+const CONSOLIDATES_LABEL = "Consolidates (accounting)";
+
+type ParentLevel = "direct" | "ultimate";
+
+/** The parent levels a consolidation interest names; empty for any other. */
+export function consolidationLevels(i: Interest): ParentLevel[] {
+  const details = i.details ?? "";
+  const m = CONSOLIDATION_PATTERN.exec(details);
+  if (m) {
+    const first = m[1] ?? (m[2] === "DIRECTLY" ? "direct" : "ultimate");
+    if (first === "ultimate") return ["ultimate"];
+    return details.includes(ALSO_ULTIMATE) ? ["direct", "ultimate"] : ["direct"];
+  }
+  const reason = EXCEPTION_PATTERN.exec(details)?.[1];
+  if (reason && UNDISCLOSED_REASONS.has(reason)) {
+    return [i.directOrIndirect === "direct" ? "direct" : "ultimate"];
+  }
+  return [];
 }
 
-export type EdgeCategory = "ownership" | "control" | "role" | "unknown" | "possiblySame";
+/** The interest as categorise() reads it: an officer appointment is a role,
+ *  and accounting consolidation a kind of its own (not a BODS code). */
+function asCategorised(i: Interest): Interest {
+  if (officerPosition(i)) return { ...i, type: "seniorManagingOfficial" };
+  return consolidationLevels(i).length ? { ...i, type: "accountingConsolidation" } : i;
+}
+
+export type EdgeCategory = "ownership" | "control" | "consolidation" | "role" | "unknown" | "possiblySame";
 
 export interface GraphNode {
   id: string;
@@ -156,6 +200,7 @@ const INTEREST_LABELS: Record<string, string> = {
 export function interestLabel(i: Interest): string {
   const position = officerPosition(i);
   if (position) return officerLabel(position);
+  if (consolidationLevels(i).length) return CONSOLIDATES_LABEL;
   const base = INTEREST_LABELS[i.type ?? ""] ?? i.type ?? "Interest";
   const s = i.share;
   if (!s) return base;
@@ -179,7 +224,8 @@ export function buildEdgeLabel(interests: Interest[]): string {
       (b.beneficialOwnershipOrControl ? 1 : 0) - (a.beneficialOwnershipOrControl ? 1 : 0)
   );
   // De-duplicate identical labels so a merged edge that pooled, e.g., a direct
-  // and an ultimate consolidation interest (both → "Controls") shows one line.
+  // and an ultimate consolidation interest shows one label, whose second line
+  // names both levels.
   const seen = new Set<string>();
   const labels: string[] = [];
   for (const i of sorted) {
@@ -189,7 +235,12 @@ export function buildEdgeLabel(interests: Interest[]): string {
       labels.push(l);
     }
   }
-  return labels.slice(0, 2).join("\n");
+  const levels = interests.filter((i) => !officerPosition(i)).flatMap(consolidationLevels);
+  const parent = (["direct", "ultimate"] as const).filter((l) => levels.includes(l)).join(" and ");
+  return labels
+    .slice(0, 2)
+    .map((l) => (l === CONSOLIDATES_LABEL ? `${l}\n${parent} parent` : l))
+    .join("\n");
 }
 
 // ---------------------------------------------------------------------------
@@ -271,11 +322,6 @@ const DIRECT_CONSOLIDATION = "IS_DIRECTLY_CONSOLIDATED_BY";
 
 type ConsolidationKind = "direct" | "ultimate" | null;
 
-/** The clause `map_gleif_subsidiaries` appends to a direct-child statement
- *  whose parent is also the child's ultimate consolidating parent (Phase 255,
- *  replacing a second, indirect statement for the same pair). */
-export const ALSO_ULTIMATE = "also its ultimate consolidating parent";
-
 /** Classify a relationship's consolidation flavour from its interest details.
  *  Recognises both the OO-bundle form (``IS_…_CONSOLIDATED_BY``) and the live
  *  GLEIF mapper form (``…direct-child`` / ``…ultimate-child``). */
@@ -293,27 +339,8 @@ function consolidationKind(interests: Interest[]): ConsolidationKind {
   return null;
 }
 
-/** When a merged edge pooled both a direct and an ultimate consolidation
- *  statement (the same entity is a direct *and* ultimate child), annotate the
- *  single edge to reflect both — instead of drawing two edges or hiding one. */
-function consolidationFlavour(interests: Interest[]): string | null {
-  let direct = false;
-  let ultimate = false;
-  for (const i of interests) {
-    const k = consolidationKind([i]);
-    if (k === "direct") direct = true;
-    else if (k === "ultimate") ultimate = true;
-    // Phase 255: the subsidiary network publishes ONE statement for a child
-    // that is both a direct and an ultimate child, and says so in its details.
-    if (k === "direct" && (i.details ?? "").toLowerCase().includes(ALSO_ULTIMATE)) {
-      ultimate = true;
-    }
-  }
-  return direct && ultimate ? "Controls (direct + ultimate)" : null;
-}
-
 /** Edge colour-category from a (possibly pooled) interest set. Precedence:
- *  ownership → control → role → unknown. An officer appointment counts as a
+ *  ownership → control → consolidation → role → unknown. An officer appointment counts as a
  *  role whatever its type (asCategorised). */
 function categorise(pooled: Interest[]): EdgeCategory {
   const interests = pooled.map(asCategorised);
@@ -330,6 +357,9 @@ function categorise(pooled: Interest[]): EdgeCategory {
     )
   ) {
     return "control";
+  }
+  if (interests.some((i) => i.type === "accountingConsolidation")) {
+    return "consolidation";
   }
   if (
     interests.some(
@@ -528,7 +558,7 @@ export function bodsToGraph(statements: Stmt[], opts: BuildGraphOptions = {}): G
     for (const e of raw) if (e.kind === "direct") directPair.add(`${e.source} ${e.target}`);
     // Keep an ultimate edge whose pair ALSO has a direct edge — that is the same
     // entity being both a direct and ultimate child, which B merges into one
-    // edge annotated "direct + ultimate" (decision: merge visually, keep both
+    // edge annotated "direct and ultimate parent" (decision: merge visually, keep both
     // statements). Only drop ultimate edges that skip levels already covered by
     // the direct tree through *intermediates* (the redundant "star").
     kept = raw.filter(
@@ -660,7 +690,7 @@ function toGraphEdge(e: RawEdge, asOf: string): GraphEdge {
       return `${capitalise(endedPhrase(end))}: ${interestLabel(i)}`;
     });
     const details = [combineDetails(current), ...new Set(endedLines)].filter(Boolean).join(" · ");
-    const label = consolidationFlavour(current) ?? buildEdgeLabel(current);
+    const label = buildEdgeLabel(current);
     const undated = isUndatedInterests(current);
     return {
       id: e.id,
@@ -675,7 +705,7 @@ function toGraphEdge(e: RawEdge, asOf: string): GraphEdge {
   }
 
   const phrase = endedPhrase(endedOn);
-  const base = consolidationFlavour(all) ?? buildEdgeLabel(all);
+  const base = buildEdgeLabel(all);
   const details = [`${capitalise(phrase)}.`, combineDetails(all)].filter(Boolean).join(" ");
   return {
     id: e.id,

@@ -57,6 +57,7 @@ const NOUN_BELOW = "subsidiaries";
 const NOUN_ABOVE: Record<EdgeCategory, string> = {
   ownership: "owners",
   control: "controllers",
+  consolidation: "consolidating parents",
   role: "officers",
   unknown: "related parties",
   possiblySame: "related parties",

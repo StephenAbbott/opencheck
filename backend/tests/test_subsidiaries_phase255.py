@@ -188,7 +188,7 @@ def test_no_relationship_record_leaves_the_interest_undated():
 
 
 def test_the_frontend_recognises_the_single_both_statement():
-    """``bodsGraph.ts`` labels a pair "Controls (direct + ultimate)" from the
+    """``bodsGraph.ts`` labels a pair "direct and ultimate parent" from the
     details clause; the two must not drift apart."""
     ts = (_REPO / "frontend/src/lib/bodsGraph.ts").read_text(encoding="utf-8")
     m = re.search(r'export const ALSO_ULTIMATE = "([^"]+)"', ts)

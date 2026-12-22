@@ -920,7 +920,7 @@ An empty `risk_signals` beside a non-empty `degraded_sources` is **not** a clean
 | `sourceId` | The OpenCheck source that published the statement. |
 | `source` | The source's display name. |
 | `license` | The source's licence (URL, else identifier). |
-| `category` | ownership \| control \| role \| unknown, as the canvas draws it. |
+| `category` | ownership \| control \| role \| unknown, from the BODS interest types. GLEIF Level 2 consolidation is control here: see notOwnership. |
 | `interest` | The BODS interest types, joined with '; ' (kept for older queries). |
 | `interests` | The BODS interest types, as a list. |
 | `shareInterest` | The interest type the share figures below belong to. |

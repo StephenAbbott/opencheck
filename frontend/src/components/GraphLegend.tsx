@@ -14,7 +14,7 @@
 
 import { useMemo, useState } from "react";
 import type { RiskSignal } from "../lib/api";
-import { EDGE_STYLE, buildGraphLegend } from "../lib/graphStyle";
+import { EDGE_STYLE, buildGraphLegend, type EdgeStyle } from "../lib/graphStyle";
 import { RISK_PRESENTATION } from "./risk/RiskChip";
 import { IdentityTick } from "./ui/IdentityTick";
 
@@ -23,7 +23,14 @@ function signalName(code: string): string {
 }
 
 /** A short rule in the edge's own colour and dash pattern. */
-function EdgeRule({ color, dash }: { color: string; dash: "solid" | "dotted" | "dashed" }) {
+function EdgeRule({ color, dash }: { color: string; dash: EdgeStyle["dash"] }) {
+  if (dash === "longdash") {
+    return (
+      <svg aria-hidden="true" width="20" height="2" viewBox="0 0 20 2" className="flex-shrink-0">
+        <line x1="0" y1="1" x2="20" y2="1" stroke={color} strokeWidth="2" strokeDasharray="9 2" />
+      </svg>
+    );
+  }
   return (
     <span
       aria-hidden="true"

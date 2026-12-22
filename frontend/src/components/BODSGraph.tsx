@@ -33,7 +33,7 @@ import { syncOverlayWithGraph } from "../lib/overlaySync";
 // here and the per-source scoping filter must read `evidence` identically, so
 // they share one implementation rather than two that can drift.
 import { buildSignalMap } from "../lib/signalScope";
-import { CLUSTER_NODE, EDGE_STYLE, ENDED_EDGE, signalStyle } from "../lib/graphStyle";
+import { CLUSTER_NODE, EDGE_STYLE, ENDED_EDGE, signalStyle, type EdgeStyle } from "../lib/graphStyle";
 import GraphLegend from "./GraphLegend";
 import { IdentityTick } from "./ui/IdentityTick";
 import { RISK_PRESENTATION } from "./risk/RiskChip";
@@ -185,7 +185,26 @@ const DAGRE_LAYOUT = {
   rankDir: "TB", nodeSep: 60, rankSep: 100, edgeSep: 20, animate: false,
 } as const;
 
+// "Consolidates (accounting) / ultimate parent" is longer than an edge at the
+// usual rank gap: wrapped to CONSOLIDATION_LABEL_WIDTH and given a wider gap,
+// it clears both circles and the name under the upper one.
+const CONSOLIDATION_LABEL_WIDTH = 80;
+const CONSOLIDATION_RANK_SEP = 175;
+
+function dagreLayout(eles: cytoscape.CollectionReturnValue) {
+  return eles.edges("[category = 'consolidation']").length
+    ? { ...DAGRE_LAYOUT, rankSep: CONSOLIDATION_RANK_SEP }
+    : DAGRE_LAYOUT;
+}
+
 // ---------------------------------------------------------------------------
+// Cytoscape has no long-dash line style, so that one is a dash pattern.
+function lineStyle(dash: EdgeStyle["dash"]): Record<string, unknown> {
+  if (dash === "solid") return {};
+  if (dash === "longdash") return { "line-style": "dashed", "line-dash-pattern": [14, 4] };
+  return { "line-style": dash };
+}
+
 // Cytoscape stylesheet — nodes are plain white circles (icons/flags in HTML overlay)
 // ---------------------------------------------------------------------------
 
@@ -280,15 +299,19 @@ const STYLESHEET: StylesheetStyle[] = [
   // beside the canvas is generated from the same object, so a colour change
   // moves both — writing the values twice is exactly the drift the
   // design-system lint exists to stop, and this file had just acquired it.
-  ...(["ownership", "control", "role", "unknown"] as const).map((k) => ({
+  ...(["ownership", "control", "consolidation", "role", "unknown"] as const).map((k) => ({
     selector: `edge[category = '${k}']`,
     style: {
       "line-color": EDGE_STYLE[k].color,
       "target-arrow-color": EDGE_STYLE[k].color,
       color: EDGE_STYLE[k].textColor,
-      ...(EDGE_STYLE[k].dash === "solid" ? {} : { "line-style": EDGE_STYLE[k].dash }),
+      ...lineStyle(EDGE_STYLE[k].dash),
     } as cytoscape.Css.Edge,
   })),
+  {
+    selector: "edge[category = 'consolidation']",
+    style: { "text-max-width": `${CONSOLIDATION_LABEL_WIDTH}px` } as cytoscape.Css.Edge,
+  },
   // POSSIBLY_SAME_AS — dashed, undirected; a "likely same entity" suggestion
   // for review, never a merge. Its extra geometry is why it is not in the map
   // above, but its colour still comes from the one place.
@@ -307,7 +330,7 @@ const STYLESHEET: StylesheetStyle[] = [
   // arrowhead, the non-colour cue. The label (whose second line reads
   // "ended <date>") stays at full text contrast. Placed after the category
   // rules so it composes with their dash.
-  ...(["ownership", "control", "role", "unknown"] as const).map((k) => ({
+  ...(["ownership", "control", "consolidation", "role", "unknown"] as const).map((k) => ({
     selector: `edge[?ended][category = '${k}']`,
     style: {
       "line-color": EDGE_STYLE[k].endedColor,
@@ -629,7 +652,7 @@ export default function BODSGraph({
     // grown for one fit is never carried into the next (Phase 250).
     cy.nodes().removeStyle("font-size text-max-width");
     const visEles = cy.elements().filter((e) => e.style("display") !== "none");
-    visEles.layout(DAGRE_LAYOUT).run();
+    visEles.layout(dagreLayout(visEles)).run();
 
     // Fold ranks that are all leaves (or all roots) into rows, so a wide rank
     // cannot stretch the canvas back into a strip.

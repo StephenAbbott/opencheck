@@ -177,3 +177,32 @@ Follow-ups to Phase 243 found on Shell PLC's FullCheck. `lib/graphScale.ts`
   `YYYY`, never `YYYY-01-01`).
 
 ---
+
+## GLEIF consolidation is an edge kind of its own (22 Dec 2026)
+
+BODS has no interest type for accounting consolidation, so a GLEIF Level 2
+interest is coded `otherInfluenceOrControl` with
+`beneficialOwnershipOrControl: false` and says what it is in `details`. The
+coding stays (Stephen, 22 Dec 2026); the label does not follow it. The canvas,
+the PDF figure and the MCP ownership map read "Consolidates (accounting)" over
+"direct parent", "ultimate parent" or "direct and ultimate parent", in the
+`consolidation` edge kind (teal, long-dashed).
+
+- **Recognised in two files that must match:** `bods/consolidation.py` and
+  `consolidationLevels` in `bodsGraph.ts` (patterns, withheld reasons and label
+  pinned by `test_reporting_diagram_parity.py`). It is the one thing an edge
+  reads from `details`. A withheld (`NON_PUBLIC` family) parent counts; other
+  reporting exceptions and a branch's head office do not.
+- **It is still a step in the corporate chain.** Anything that walks owners or
+  subsidiaries (`expand.ts`, `knowabilityChain.ts`) asks
+  `isOwnershipChainEdge` (`ownershipChain.ts`, apart from `bodsGraph.ts` so the
+  homepage bundle stays free of the icon data), never
+  `category === "control"`: FullCheck expands through GLEIF parents.
+- **The Neo4j export's `category` stays `control`**, its BODS reading, with
+  `notOwnership` marking it, so saved queries keep working.
+- `consolidationKind` is a different, narrower question (which edges the
+  clean-up may hide: child records only) and was left as it was.
+- **The label is longer than an edge at the usual rank gap**, so the canvas
+  wraps it (`CONSOLIDATION_LABEL_WIDTH`) and a graph with a consolidation edge
+  is laid out with `CONSOLIDATION_RANK_SEP`. At the default 100 it ran under
+  both circles and over the parent's name. Other graphs keep their layout.

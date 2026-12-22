@@ -33,6 +33,7 @@ from . import liveness as _liveness
 from .unique import unique_statements
 from .source_ids import SOURCE_ID_KEY
 from .annotations import annotate, commenting, pointer, transformation
+from .consolidation import GLEIF_UNDISCLOSED_REASONS, consolidation_levels  # noqa: F401 — risk.py reads the first here
 
 # Phase 168 moved the statement factories and the two largest per-source
 # sections into their own modules; Phase 246 moved every other source's
@@ -1513,9 +1514,6 @@ _GLEIF_EXCEPTION_REASONS = {
     ),
 }
 
-#: Reasons whose bridge party is deliberately withheld (a parent exists,
-#: consolidates, and is known — but is not published). Imported by
-#: ``risk.py`` to drive the OPAQUE_OWNERSHIP classification.
 # GLEIF's entity category FUND, said in ``entityType.details`` of the GLEIF
 # entity statement (the unit-trust ticket, 7 Dec 2026). The risk engine reads
 # it: a subject GLEIF files as a fund draws no TRUST_OR_ARRANGEMENT about its
@@ -1523,17 +1521,6 @@ _GLEIF_EXCEPTION_REASONS = {
 # with no fund value, so the words go in ``details``.
 GLEIF_FUND_DETAILS = "Fund (GLEIF entity category FUND)"
 
-
-GLEIF_UNDISCLOSED_REASONS: frozenset[str] = frozenset(
-    {
-        "NON_PUBLIC",
-        "BINDING_LEGAL_COMMITMENTS",
-        "LEGAL_OBSTACLES",
-        "DISCLOSURE_DETRIMENTAL",
-        "DETRIMENT_NOT_EXCLUDED",
-        "CONSENT_NOT_OBTAINED",
-    }
-)
 
 _EXCEPTION_DETAILS = re.compile(r"^GLEIF reporting exception:?\s*([A-Z_]+)")
 
@@ -1733,21 +1720,10 @@ def gleif_head_office(rel: dict[str, Any]) -> bool:
     )
 
 
-#: How a GLEIF Level 2 edge says it is one: OpenCheck's own details sentence,
-#: or GLEIF's relationship type as Open Ownership's GLEIF files quote it.
-_GLEIF_CONSOLIDATION = re.compile(
-    r"^GLEIF Level 2 (direct|ultimate)-(?:parent|child)\b|\bIS_(DIRECTLY|ULTIMATELY)_CONSOLIDATED_BY\b"
-)
-
-
 def gleif_consolidation_levels(rel: dict[str, Any]) -> list[str]:
     """The parent levels of a GLEIF Level 2 accounting consolidation
     relationship (``["direct"]``, ``["ultimate"]`` or both), ``[]`` for any
-    other relationship — a head office or a reporting exception included.
-
-    The interest is typed ``otherInfluenceOrControl`` because BODS has no
-    consolidation type, so a reader that words an edge from the type alone
-    calls it "Controls" (the ownership-map tickets, 22 Dec 2026).
+    other relationship (``bods/consolidation.py`` has the rule and why).
     """
     if rel.get("recordType") != "relationship":
         return []
@@ -1759,13 +1735,8 @@ def gleif_consolidation_levels(rel: dict[str, Any]) -> list[str]:
         return []
     levels: set[str] = set()
     for interest in (rel.get("recordDetails") or {}).get("interests") or []:
-        details = str(interest.get("details") or "") if isinstance(interest, dict) else ""
-        m = _GLEIF_CONSOLIDATION.search(details)
-        if not m:
-            continue
-        levels.add(m.group(1) or ("direct" if m.group(2) == "DIRECTLY" else "ultimate"))
-        if "also its ultimate consolidating parent" in details:
-            levels.add("ultimate")
+        if isinstance(interest, dict):
+            levels.update(consolidation_levels(interest))
     return sorted(levels)
 
 

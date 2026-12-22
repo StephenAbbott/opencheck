@@ -11,9 +11,9 @@ Visual language (matches the on-screen BOVS styling):
 - person node  → green disc with a person glyph
 - entity node  → navy disc with a building glyph
 - unspecified  → grey disc with "?"
-- edges use the canvas's four kinds, colours and dash patterns (Phase 221):
-  ownership blue solid, control orange dotted, role purple dashed,
-  unclassified grey — ``EDGE_STYLE`` below, pinned to graphStyle.ts
+- edges use the canvas's five kinds, colours and dash patterns (Phase 221):
+  ownership blue solid, control orange dotted, GLEIF's accounting
+  consolidation teal long-dashed, role purple dashed, unclassified grey — ``EDGE_STYLE`` below, pinned to graphStyle.ts
 - each edge is labelled in the canvas's words ("Owns 75–100%", "Controls"),
   wrapped to the room the edge has, with its start year; the register's own
   wording and full dates are in the text-equivalent table
@@ -34,6 +34,7 @@ from dataclasses import dataclass, field
 from typing import Any
 from xml.sax.saxutils import escape
 
+from ..bods.consolidation import consolidation_levels, parent_words
 from ..bods.lifecycle import ended_phrase, interest_ended, statement_lifecycle
 from ..bods.undated import UNDATED_LABEL, is_undated
 from ..bods.officer_roles import officer_label, officer_position
@@ -66,29 +67,21 @@ _MUTE = "#595959"
 class EdgeStyle:
     color: str       # line colour, as drawn
     text_color: str  # label colour, darkened to reach 4.5:1 (WCAG 1.4.3)
-    dash: str        # "solid" | "dotted" | "dashed" — the non-colour cue (WCAG 1.4.1)
+    dash: str        # "solid" | "dotted" | "dashed" | "longdash" — the non-colour cue (WCAG 1.4.1)
     name: str        # legend name
     ended_color: str = ""  # an ended edge's line colour, ≥3:1 on white (Phase 243)
 
 
-#: Mirrors ``EDGE_STYLE`` in ``frontend/src/lib/graphStyle.ts`` (the four kinds a
+#: Mirrors ``EDGE_STYLE`` in ``frontend/src/lib/graphStyle.ts`` (the five kinds a
 #: relationship can be; ``possiblySame`` is a canvas-only suggestion edge).
 EDGE_STYLE: dict[str, EdgeStyle] = {
     "ownership": EdgeStyle("#3b82f6", "#1d4ed8", "solid", "Ownership", "#5391f7"),
     "control": EdgeStyle("#e65100", "#9a3412", "dotted", "Control", "#ea6d29"),
-    "role": EdgeStyle("#7c3aed", "#6d28d9", "dashed", "Role", "#a77bf3"),
-    "unknown": EdgeStyle("#888888", "#595959", "solid", "Unclassified", "#929292"),
-}
-
-#: Drawn by the MCP ownership map only (the canvas and the PDF have no such
-#: kind, so it stays out of ``EDGE_STYLE``, which is pinned to graphStyle.ts):
-#: GLEIF Level 2 is accounting consolidation, neither ownership nor control.
-CONSOLIDATION = "consolidation"
-_STYLES: dict[str, EdgeStyle] = {
-    **EDGE_STYLE,
-    CONSOLIDATION: EdgeStyle(
+    "consolidation": EdgeStyle(
         "#0f766e", "#115e59", "longdash", "Accounting consolidation (not ownership)", "#3a948d"
     ),
+    "role": EdgeStyle("#7c3aed", "#6d28d9", "dashed", "Role", "#a77bf3"),
+    "unknown": EdgeStyle("#888888", "#595959", "solid", "Unclassified", "#929292"),
 }
 
 #: The SVG for each dash pattern. A 3-unit round-capped stroke with a near-zero
@@ -100,8 +93,14 @@ _DASH_ATTRS: dict[str, str] = {
     "longdash": ' stroke-dasharray="18 5"',
 }
 
+CONSOLIDATION = "consolidation"
+#: What a GLEIF Level 2 interest is read as when it is classified. Not a BODS
+#: code: it never leaves this module (``bods/consolidation.py`` says why).
+CONSOLIDATION_TYPE = "accountingConsolidation"
+CONSOLIDATES_LABEL = "Consolidates (accounting)"
+
 #: Mirrors ``categorise()`` in ``frontend/src/lib/bodsGraph.ts``. Precedence is
-#: the tuple order: ownership → control → role → unknown.
+#: the tuple order: ownership → control → consolidation → role → unknown.
 EDGE_CATEGORY_TYPES: tuple[tuple[str, frozenset[str]], ...] = (
     ("ownership", frozenset({"shareholding", "votingRights"})),
     ("control", frozenset({
@@ -110,6 +109,7 @@ EDGE_CATEGORY_TYPES: tuple[tuple[str, frozenset[str]], ...] = (
         "controlViaCompanyRulesOrArticles",
         "controlByLegalFramework",
     })),
+    ("consolidation", frozenset({CONSOLIDATION_TYPE})),
     ("role", frozenset({"seniorManagingOfficial", "boardMember", "boardChair"})),
 )
 
@@ -207,13 +207,19 @@ def _party_label(party: Any, by_id: dict[str, dict[str, Any]]) -> str:
 def categorise(interests: list[dict[str, Any]]) -> str:
     """The edge kind for a set of interests — ``categorise()`` in bodsGraph.ts.
 
-    Read from each interest's BODS ``type`` (and the structured officer
-    marker), never from its free-text ``details``: the canvas does not read
-    details, and a PDF that did would colour the same edge differently from
-    the screen again."""
+    Read from each interest's BODS ``type``, with the two exceptions the
+    canvas makes as well: the structured officer marker, and GLEIF Level 2
+    accounting consolidation, which BODS can only say in ``details``. Nothing
+    else is read from ``details``, or the PDF would colour an edge differently
+    from the screen again."""
     # An officer appointment is a role whatever its type (``officer_roles``):
     # a company secretary is not a controller.
-    types = {"seniorManagingOfficial" if officer_position(i) else i.get("type") for i in interests}
+    types = {
+        "seniorManagingOfficial" if officer_position(i)
+        else CONSOLIDATION_TYPE if consolidation_levels(i)
+        else i.get("type")
+        for i in interests
+    }
     for category, members in EDGE_CATEGORY_TYPES:
         if types & members:
             return category
@@ -243,6 +249,8 @@ def interest_label(interest: dict[str, Any]) -> str:
     position = officer_position(interest)
     if position:
         return officer_label(position)
+    if consolidation_levels(interest):
+        return CONSOLIDATES_LABEL
     base = INTEREST_LABELS.get(interest.get("type") or "") or interest.get("type") or "Interest"
     share = interest.get("share")
     if not share or not isinstance(share, dict):
@@ -261,14 +269,19 @@ def interest_label(interest: dict[str, Any]) -> str:
 
 def edge_label_lines(interests: list[dict[str, Any]]) -> list[str]:
     """``buildEdgeLabel()``: beneficial interests first, identical labels once,
-    at most :data:`MAX_INTEREST_LINES` lines."""
+    at most :data:`MAX_INTEREST_LINES` labels. A consolidation label carries
+    its parent levels, pooled, on a line of its own."""
     ordered = sorted(interests, key=lambda i: 0 if i.get("beneficialOwnershipOrControl") else 1)
     lines: list[str] = []
     for i in ordered:
         label = interest_label(i)
         if label not in lines:
             lines.append(label)
-    return lines[:MAX_INTEREST_LINES]
+    levels = {lv for i in interests if not officer_position(i) for lv in consolidation_levels(i)}
+    return [
+        f"{label}\n{parent_words(levels)}" if label == CONSOLIDATES_LABEL else label
+        for label in lines[:MAX_INTEREST_LINES]
+    ]
 
 
 def _edge_label(stmt: dict[str, Any]) -> tuple[list[list[str]], str]:
@@ -287,7 +300,9 @@ def _edge_label(stmt: dict[str, Any]) -> tuple[list[list[str]], str]:
     if not life.ended:
         current = [i for i in interests if not interest_ended(i, False)]
         shown = current or interests
-    lines: list[list[str]] = [[text] for text in edge_label_lines(shown)] or [["Relationship"]]
+    lines: list[list[str]] = [
+        [line] for text in edge_label_lines(shown) for line in text.split("\n")
+    ] or [["Relationship"]]
     starts = sorted(str(i["startDate"])[:4] for i in shown if i.get("startDate"))
     dates: list[str] = []
     if starts:
@@ -297,9 +312,12 @@ def _edge_label(stmt: dict[str, Any]) -> tuple[list[list[str]], str]:
     elif is_undated(stmt):
         # The undated-relationships ticket: the canvas's "no date given" line.
         dates.append(UNDATED_LABEL)
-    if dates:
+    category = categorise(shown)
+    if dates and category == CONSOLIDATION:
+        lines[-1].extend(dates)  # "direct parent · from 2017"
+    elif dates:
         lines.append(dates)
-    return lines, categorise(shown)
+    return lines, category
 
 
 # --- label wrapping ------------------------------------------------------------
@@ -864,11 +882,11 @@ def _render(
     parts.append(f'<desc id="ds">{escape(summary)}</desc>')
     # Arrowheads: one per edge kind drawn, and a hollow twin in the lighter
     # ended tint for an ended edge (Phase 219 / 243).
-    cats = [c for c in _STYLES if any(e["cat"] == c for e in edges)]
+    cats = [c for c in EDGE_STYLE if any(e["cat"] == c for e in edges)]
     defs = ["<defs>"]
     for c in cats:
         for ended in (False, True):
-            st = _STYLES[c]
+            st = EDGE_STYLE[c]
             head = (
                 f'fill="#fff" stroke="{st.ended_color}" stroke-width="1.5"'
                 if ended
@@ -897,7 +915,7 @@ def _render(
     # freer choice of spot — is placed around theirs, not the other way round.
     for k, e in sorted(enumerate(edges), key=lambda ke: (is_return(ke[1]), ke[0] in routes)):
         (px, py), (sx, sy) = pos[e["from"]], pos[e["to"]]
-        style = _STYLES[e["cat"]]
+        style = EDGE_STYLE[e["cat"]]
         stroke = style.ended_color if e.get("ended") else style.color
         if px >= sx and e["from"] != e["to"]:
             # A return edge: the owner sits left of (or level with) the party
@@ -950,9 +968,9 @@ def _render(
     # and line styles, laid out left to right.
     ly = height - 6
     lx = 40.0
-    entries = [(_STYLES[c], _STYLES[c].name, False) for c in cats]
+    entries = [(EDGE_STYLE[c], EDGE_STYLE[c].name, False) for c in cats]
     if any(e.get("ended") for e in edges):
-        entries.append((_STYLES["unknown"], "Ended relationship (lighter, hollow arrowhead)", True))
+        entries.append((EDGE_STYLE["unknown"], "Ended relationship (lighter, hollow arrowhead)", True))
     for style, text, ended in entries:
         stroke = style.ended_color if ended else style.color
         parts.append(

@@ -1268,6 +1268,7 @@ def ownership_map(
     board) are left out — this is the ownership and control structure."""
     from .bods.mapper import gleif_consolidation_levels, gleif_reporting_exception
     from .integrated_ownership import _excluded, party_name, source_key  # noqa: F401
+    from .bods.consolidation import parent_words
     from .reporting.diagram import CONSOLIDATION, _edge_label, _node_kind, _node_label, _render
 
     bods = net.bods
@@ -1368,14 +1369,12 @@ def ownership_map(
         return gleif_consolidation_levels(stmt)
 
     def words(stmt: dict[str, Any], levels: list[str]) -> tuple[list[list[str]], str]:
-        """``_edge_label``, except that GLEIF Level 2 is worded as what it is:
-        accounting consolidation, never "Controls"."""
+        """``_edge_label``, with the parent levels of an accounting
+        consolidation taken from every statement the edge stands for."""
         lines, cat = _edge_label(stmt)
-        if not levels:
-            return lines, cat
-        parent = " and ".join(sorted(levels, key=["direct", "ultimate"].index)) + " parent"
-        dates = [x for line in lines[1:] for x in line]
-        return [["Consolidates (accounting)"], [parent, *dates]], CONSOLIDATION
+        if levels and cat == CONSOLIDATION:
+            lines = [*lines[:-1], [parent_words(levels), *lines[-1][1:]]]
+        return lines, cat
 
     # Breadth-first upward from the subject: nearest edges first.
     seen = set(subj)

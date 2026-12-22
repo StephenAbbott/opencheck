@@ -127,7 +127,7 @@ export function signalStyle(code: string): SignalStyle {
 // when the two differ, so change both together (Phase 221).
 // ---------------------------------------------------------------------------
 
-export type EdgeLegendKind = "ownership" | "control" | "role" | "unknown" | "possiblySame";
+export type EdgeLegendKind = "ownership" | "control" | "consolidation" | "role" | "unknown" | "possiblySame";
 
 export interface EdgeStyle {
   /** Line colour, as drawn. */
@@ -137,7 +137,7 @@ export interface EdgeStyle {
   /** Tint behind the legend chip. */
   tint: string;
   /** The non-colour cue — so the legend is not colour-only (WCAG 1.4.1). */
-  dash: "solid" | "dotted" | "dashed";
+  dash: "solid" | "dotted" | "dashed" | "longdash";
   /** The line colour of an ENDED relationship of this kind (Phase 243): the
    *  kind's colour mixed towards white, but never below 3:1 on white
    *  (WCAG 1.4.11). `graphStyle.test.ts` and the backend parity test both
@@ -158,6 +158,11 @@ export const EDGE_STYLE: Record<EdgeLegendKind, EdgeStyle> = {
     color: "#e65100", endedColor: "#ea6d29", textColor: "#9a3412", tint: "#fdf0e8", dash: "dotted",
     name: "Control",
     meaning: "influence or control reported without a shareholding",
+  },
+  consolidation: {
+    color: "#0f766e", endedColor: "#3a948d", textColor: "#115e59", tint: "#f0fdfa", dash: "longdash",
+    name: "Accounting consolidation (not ownership)",
+    meaning: "a parent whose accounts include the company, as GLEIF records it",
   },
   role: {
     color: "#7c3aed", endedColor: "#a77bf3", textColor: "#6d28d9", tint: "#f5f3ff", dash: "dashed",

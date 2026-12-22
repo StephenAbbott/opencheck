@@ -12,6 +12,7 @@
  */
 
 import type { RiskSignal } from "./api";
+import { isOwnershipChainEdge } from "./ownershipChain";
 
 type Stmt = Record<string, unknown>;
 
@@ -143,7 +144,7 @@ export function frontierAnchors(
   direction: ExpandDirection = "owners",
   hopSchemes: ReadonlySet<string> = NO_SCHEMES
 ): FrontierAnchor[] {
-  const oc = edges.filter((e) => e.category === "ownership" || e.category === "control");
+  const oc = edges.filter((e) => isOwnershipChainEdge(e.category));
   // owners: exclude the owned (targets). subsidiaries: exclude nodes that
   // already own something shown (sources) — i.e. keep only the leaves.
   const exclude = new Set(
@@ -241,7 +242,7 @@ export function rankFrontier(
   direction: ExpandDirection = "owners"
 ): FrontierAnchor[] {
   if (anchors.length < 2) return anchors;
-  const oc = edges.filter((e) => e.category === "ownership" || e.category === "control");
+  const oc = edges.filter((e) => isOwnershipChainEdge(e.category));
   // The step towards the subject: owners → the company it owns; subsidiaries
   // → the company that owns it.
   const towards = new Map<string, { next: string; ended: boolean }[]>();

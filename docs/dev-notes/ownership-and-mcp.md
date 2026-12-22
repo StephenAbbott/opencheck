@@ -167,9 +167,6 @@ decisions on the Phase 340 ticket. Things that will be re-derived otherwise:
   filing says otherwise). An edge that skips a column gets a row of its own in
   the columns it crosses (`_render`'s `routes`, map only). (2) A GLEIF Level 2
   edge reads "Consolidates (accounting) · direct parent" and is counted apart
-  in `summary`, in its own line style (`diagram.CONSOLIDATION`, outside
-  `EDGE_STYLE` because the canvas has no such kind). Read from
-  `bods/mapper.py::gleif_consolidation_levels` — BODS has no consolidation
-  type, so the interest is typed `otherInfluenceOrControl` and every other
-  labeller still says "Controls": the FullCheck canvas and the PDF figure do.
-  A withheld (`NON_PUBLIC`) parent is a consolidating parent too.
+  in `summary`, in its own line style. The FullCheck canvas and the PDF
+  figure say and draw the same (Stephen, 22 Dec 2026): see "GLEIF
+  consolidation is an edge kind of its own" in `frontend-graph.md`.
