@@ -476,6 +476,94 @@ def _fold(text: str) -> str:
 # ---------------------------------------------------------------------------
 
 
+#: Sources whose name search always answers nothing: they are reached from an
+#: LEI or a register number. A filter does not cost a caller anything they
+#: would have found, so ``opencheck_search`` counts them instead of naming
+#: them. ``test_search_filters.py`` reads every adapter and pins this set.
+NO_NAME_SEARCH: frozenset[str] = frozenset(
+    {
+        "acra_singapore",
+        "anaf_romania",
+        "asic_companies",
+        "audiencias_argentina",
+        "austender",
+        "bg_ppa",
+        "bolagsverket",
+        "cac_nigeria",
+        "chilecompra",
+        "cnpj_brazil",
+        "compras_gov_br",
+        "ct_sots",
+        "cvr_denmark",
+        "dgcp_dominican",
+        "dlcp_dc",
+        "eiti",
+        "eiti_assessment",
+        "eiti_bo",
+        "eiti_soe",
+        "eiti_zambia",
+        "estma",
+        "find_tender_uk",
+        "fintrac_msb",
+        "grants_canada",
+        "inpi",
+        "kimdis_greece",
+        "krs_poland",
+        "kvk",
+        "malta_mbr",
+        "meip",
+        "mtender_moldova",
+        "nrgi_noc",
+        "ny_dos",
+        "nz_companies",
+        "opencorporates",
+        "prozorro_ukraine",
+        "ruz_slovakia",
+        "seao_quebec",
+        "sirene",
+        "sudreg_croatia",
+        "ted_eu",
+        "wikirate",
+    }
+)
+
+
+def compact_filters(block: dict[str, Any]) -> dict[str, Any]:
+    """The ``filters`` block for an agent. ``left_out`` keeps the sources
+    that could hold a match and were not searched for it: they cannot apply the
+    filters, or are the country's own register with no name search. Registers of
+    other jurisdictions and other sources with no name search are counted in
+    ``left_out_counts``. The full list, one row a source, is ``/search``'s:
+    it grew with every source added and was most of the answer."""
+    named: list[dict[str, Any]] = []
+    counts: dict[str, int] = {}
+    for row in block.get("left_out") or []:
+        if row["reason"] == "outside_jurisdiction":
+            key = "outside_jurisdiction"
+        elif row["source_id"] in NO_NAME_SEARCH:
+            key = "no_name_search"
+        else:
+            named.append(row)
+            continue
+        counts[key] = counts.get(key, 0) + 1
+    # A register of this country that no name reaches (CVR, KvK) runs and
+    # answers nothing: not a source that looked and found no match.
+    applied = block.get("applied_by") or []
+    named += [
+        {"source_id": sid, "reason": "no_name_search", "filters": []}
+        for sid in applied
+        if sid in NO_NAME_SEARCH
+    ]
+    out = {
+        **block,
+        "applied_by": [sid for sid in applied if sid not in NO_NAME_SEARCH],
+        "left_out": named,
+    }
+    if counts:
+        out["left_out_counts"] = counts
+    return out
+
+
 @dataclass
 class FilterPlan:
     run: bool

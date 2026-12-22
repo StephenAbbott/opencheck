@@ -900,11 +900,16 @@ def shape_search(payload: Any, *, limit: int = SEARCH_DEFAULT_LIMIT) -> dict[str
     of that ladder it reached as ``match``. The list is cut at ``limit`` and
     the cut is stated — ``total``, ``truncated`` — never silent.
     """
+    from ..search_filters import compact_filters
     from ..search_rank import MATCH_TIERS, best_match, former_names_of_hit
     from ..sources import SearchKind
 
     person = getattr(payload, "kind", None) == SearchKind.PERSON
     limit = max(1, min(int(limit), SEARCH_MAX_LIMIT))
+    by_number = {
+        (row["source_id"], row["hit_id"]): row
+        for row in getattr(payload, "register_leis", None) or []
+    }
     candidates: list[dict[str, Any]] = []
     for h in payload.hits:
         if h.is_stub:
@@ -918,6 +923,19 @@ def shape_search(payload: Any, *, limit: int = SEARCH_DEFAULT_LIMIT) -> dict[str
             "source": h.source_id,
             "summary": h.summary,
         }
+        # A register does not publish the LEI, so one read from GLEIF by the
+        # register number says where it came from; a null one says whether
+        # the number was checked.
+        if not person and candidate["lei"] is None:
+            row = by_number.get((h.source_id, h.hit_id))
+            candidate["lei_checked"] = row is not None
+            if row and row["lei"]:
+                candidate["lei"] = row["lei"]
+                candidate["lei_source"] = "gleif"
+                candidate["lei_registration_status"] = row.get("lei_registration_status")
+                del candidate["lei_checked"]
+            elif row and row.get("lei_candidates"):
+                candidate["lei_candidates"] = row["lei_candidates"]
         # Phase 309: the names the source says the company had, and which
         # of them the query matched when the current name did not — so a
         # renamed company is found under its old name and the row says why.
@@ -939,6 +957,21 @@ def shape_search(payload: Any, *, limit: int = SEARCH_DEFAULT_LIMIT) -> dict[str
         "and an identifiers entry (e.g. scheme GB-COH) is looked up with "
         "opencheck_register_lookup(scheme, id)."
     )
+    if any(c.get("lei_source") for c in shown):
+        hint += (
+            " lei_source gleif means the LEI was found in GLEIF by the "
+            "candidate's register number."
+        )
+    if any(c.get("lei_candidates") for c in shown):
+        hint += (
+            " lei_candidates lists the LEIs GLEIF files under one register "
+            "number; compare them before choosing."
+        )
+    if any(c.get("lei_checked") is False for c in shown):
+        hint += (
+            " lei_checked false means GLEIF was not asked about that candidate, "
+            "so it may have an LEI: try opencheck_resolve_national_id."
+        )
     if total > len(shown):
         hint += (
             f" Showing the top {len(shown)} of {total}; call again with a "
@@ -957,13 +990,11 @@ def shape_search(payload: Any, *, limit: int = SEARCH_DEFAULT_LIMIT) -> dict[str
     if filters:
         # The advanced-search-filters ticket: which sources applied the
         # filters, and which were left out rather than shown unfiltered.
-        out["filters"] = filters
-        left_out = [row["source_id"] for row in filters.get("left_out") or []]
-        if left_out:
+        out["filters"] = compact_filters(filters)
+        if out["filters"]["left_out"]:
             out["hint"] += (
-                f" Filters applied by {', '.join(filters.get('applied_by') or []) or 'no source'}; "
-                f"left out (they cannot apply them, or cover another jurisdiction): "
-                f"{', '.join(left_out)}."
+                " The sources in filters.left_out could hold a match but were not "
+                "searched: they cannot apply these filters, or have no name search."
             )
     return out
 

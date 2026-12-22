@@ -112,6 +112,21 @@ registers alone. Things that will be re-derived otherwise:
   National ID tab's "check it on the register" sends `REG-<country>`;
   `NO_REGISTER_CHECK` (CA, NL) is pinned by `test_register_reports.py`.
 
+## `/search` finds a register row's LEI, and an agent's filter block is short (the Equinor ticket, 22 Dec 2026)
+
+- **GLEIF's name search returns ten records**, so "Equinor" in Norway gave ten
+  funds and EQUINOR ASA came from Brreg alone, with no LEI. `/search` now reads
+  `gleif_local_ids` for every hit with a register number and no LEI
+  (`register_search.register_leis`) and returns `register_leis` **beside** the
+  hits. Never write it to `SourceHit.identifiers`: the reconciler would count
+  the register as confirming the LEI. `/stream` does not carry it.
+- **ASA, A/S and the written-out Nordic forms** are legal forms in
+  `search_rank._residue` only, and only as the last word. Not in `names`:
+  `has_org_form_tokens` decides person or company screening there.
+- **`filters.left_out` is shortened for MCP only** (`compact_filters`);
+  `/search` and `/stream` keep one row a source. An adapter whose `search`
+  only returns `[]` joins `NO_NAME_SEARCH` (a test reads the adapters).
+
 ## GLEIF reverse-lookup: local ID → LEI
 
 GLEIF supports querying by local identifier, which is the **inverse** of OpenCheck's normal
