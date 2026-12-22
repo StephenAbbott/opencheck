@@ -226,6 +226,49 @@ def test_deepen_subjects_take_only_what_deepen_can_address():
     assert subjects["asp_moldova"].expect_liveness == frozenset({"snapshot"})
 
 
+def test_deepen_subjects_reach_the_procurement_sources():
+    """Their probes call ``fetch_by_identifiers``, which ``/deepen`` cannot
+    send: the sweep of 21 Dec 2026 read clean with no statement from any."""
+    from opencheck.sources.probes import PROBES
+
+    subjects = {s.source_id: s for s in bq.deepen_subjects(PROBES)}
+    expected = {
+        "austender": "64086174781",  # the ABN: fetch refuses the probe's ACN
+        "bg_ppa": "103267194",
+        "chilecompra": "76481921-7",
+        "compras_gov_br": "00.000.000/0001-91",
+        "dgcp_dominican": "1-01-00157-7",
+        "find_tender_uk": "02174990",
+        "mtender_moldova": "1016600004811",
+        "prozorro_ukraine": "32490244",
+        "seao_quebec": "8811141181",
+        "ted_eu": "OW6OFBNCKXC4US5C7523|923 609 016|923609016|no/923609016",
+    }
+    assert {sid: subjects[sid].hit_id for sid in expected} == expected
+    # The indexes that store no supplier name take it from the probe.
+    assert all(subjects[sid].legal_name for sid in expected)
+    assert subjects["austender"].expect_liveness == frozenset({"snapshot"})
+
+
+#: Sources with a BODS mapper that the sweep's deepens do not read, and why.
+#: A new source belongs here only with a reason; otherwise give its probe a
+#: ``deepen_id``.
+NOT_DEEPENED = {
+    "everypolitician": "a person search with no company; no statement is checked",
+    "mca_india": "inactive until it has an API key (Phase 328)",
+    "openaleph": "its fetch takes an entity id; the golden-set lookups read it",
+    "opensanctions": "a search probe; the golden-set lookups read it",
+}
+
+
+def test_every_mapped_source_has_a_sweep_subject_or_a_reason():
+    from opencheck.sources.probes import PROBES
+
+    read = {s.source_id for s in bq.deepen_subjects(PROBES)}
+    unread = {sid for sid, p in PROBES.items() if p.bods_mapper and sid not in read}
+    assert unread == set(NOT_DEEPENED)
+
+
 class _Resp:
     def __init__(self, status: int, payload: Any = None, headers: dict | None = None):
         self.status_code = status
