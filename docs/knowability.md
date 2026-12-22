@@ -1939,24 +1939,27 @@ Data generated 2026-12-17T14:08:21+00:00; sentences rendered as of 2026-12-17. *
 
 ### Isle of Man (IM) — verified 2026-09-18
 
-> Isle of Man Database of Beneficial Ownership (IOMDBO) is open to authorities and obliged entities only, since 31 Dec 2024. OpenCheck reads no Isle of Man register, so an owner absent from this report says nothing about what the Isle of Man holds.
+> Isle of Man Database of Beneficial Ownership (IOMDBO) is open to authorities and obliged entities only, since 31 Dec 2024. It records holders of "25% or more", through direct or indirect ownership of shares or voting rights, or control via other means with no percentage threshold (since 25 May 2026; previously "more than 25%"). Identities are verified but the holdings claimed are not. OpenCheck reads no Isle of Man register, so an owner absent from this report says nothing about what the Isle of Man holds.
 
 | Field | Value |
 |---|---|
 | Groups | UK OT/CD |
-| BO register | Isle of Man Database of Beneficial Ownership (IOMDBO) |
+| BO register | Isle of Man Database of Beneficial Ownership (IOMDBO) — https://www.gov.im/categories/business-and-industries/companies-registry/beneficial-ownership/ |
 | Access | `authorities_and_obliged_entities_only` |
 | Access since / next change | 2024-12-31 / — |
-| Threshold wording | — |
-| Fields published | — |
-| Reporting basis | — |
-| Covers | — |
-| Verification | — |
+| Threshold wording | "25% or more", through direct or indirect ownership of shares or voting rights, or control via other means with no percentage threshold (since 25 May 2026; previously "more than 25%") |
+| Fields published | names, full_date_of_birth, nationality, country_of_residence, exact_holdings, nature_of_control |
+| Reporting basis | ultimate_natural_person |
+| Covers | companies |
+| Verification | identity_verified — Legal owners must back the details they give the nominated officer with a reliable and independent source (s.9(6)), and the nominated officer must verify them before submitting. The Companies Registry checks identity and may ask for a structure chart, and may remove, correct or annotate entries it considers false, inaccurate or misleading (s.25(2)). VERA (phased, 21 October 2026 to 31 December 2027) makes the registrars responsible for verifying information on the company, partnership, LLC and foundation registers, with powers to refuse registration. In the Bill as introduced it also replaces s.25, which said the Department was not liable for the accuracy of the database, with a power to rely on verification done under those other Acts. |
 | 6AMLD LIA / BORIS | Not applicable / Not applicable |
-| 6AMLD details | Obliged entities can request IOMDBO access from 31 Dec 2024; corporate-law consultation Nov 2025. |
+| 6AMLD details | Not an EU member, so 6AMLD does not apply. The Isle of Man committed with Jersey and Guernsey in December 2023 to widen access in line with 6AMLD. Obliged-entity access opened on 31 December 2024. A consultation on legitimate-interest access ran from 5 May to 30 June 2026; the review of responses was published on 24 November 2026 and says the feedback will help the government 'consider how to proceed'. No legitimate-interest route exists. |
+| Pending changes | Verification of Entity Registration Act 2026 (VERA), Royal Assent announced at the October 2026 Tynwald sitting, amends 14 Acts, including the Beneficial Ownership Act 2017, to meet FATF R.24. In force in three phases. 21 October 2026: registration and verification arrangements, the Registrar's administrative powers and compliance measures. 1 April 2027: information that registered entities must provide, maintain and update. 31 December 2027: enhanced registration, disclosure and public register arrangements. The Bill as introduced would require beneficial ownership details to be submitted with the application to form an entity, which cannot be registered until they are recorded (new s.A9); cut the time limits for legal owners and nominated officers from 21 to 14 days; make a missed annual statement of compliance an offence (s.42); and split the company registers into a public Part A and a non-public Part B. It does not change who may access the beneficial ownership database (s.26). The government has not said which sections start in which phase; it says the updated legislation will be available from the beginning of January 2027. Separately, a consultation on legitimate-interest access ran from 5 May to 30 June 2026; the review of responses (24 November 2026) announces no decision or date. |
+| Company register | Isle of Man Companies Registry (Central Registry, Department for Enterprise) — https://services.gov.im/ded/services/companiesregistry/companysearch.iom; public: Yes; publishes: officers, shareholders, shareholdings_exact, filings_history |
 | Next FATF/FSRB assessment | MONEYVAL; onsite 2026-10-01; plenary 2027-05-01 |
 | OpenCheck reads | *no adapter for this jurisdiction* |
-| Sources | https://consult.gov.im/economic-development/updating-the-islands-corporate-laws/ |
+| Sources | https://www.gov.im/categories/business-and-industries/companies-registry/beneficial-ownership/ · https://www.gov.im/about-the-government/departments/enterprise/central-registry/verification-of-entity-registration-bill-2026 · https://www.gov.im/news/2026/dec/21/businesses-advised-of-phased-implementation-of-new-registration-requirements · https://consult.gov.im/economic-development/beneficial-ownership-legitimate-interest-access/ · https://www.iomfsa.im/media/3383/beneficial-ownership-act-guidance.pdf · https://consult.gov.im/economic-development/updating-the-islands-corporate-laws/ |
+| Notes | Obliged entities must fall within the Isle of Man AML/CFT regime. They register with form OE1 (up to five named people), request one entity at a time with form OE3 and receive an encrypted PDF of current information only. Fees: £50 a request or £30,000 a year for unlimited requests. The response includes the owner's residential address and the date the interest was acquired. Use for anything other than customer due diligence is an offence. Where no registrable beneficial owner exists, the entity must declare so and give a senior managing official, recorded as a separate role (since 25 May 2026). Exempt from the 2017 Act: entities listed on a recognised exchange and certain wholly owned subsidiaries, authorised, international and exempt collective investment schemes, and entities formed outside the Island. Foreign authorities request information through the Isle of Man FIU. |
 
 ### Israel (IL) — verified 2026-11-11
 
