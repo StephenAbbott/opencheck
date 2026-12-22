@@ -41,7 +41,8 @@ Two levels of rule interact:
 ## EU horizon (AMLR / AMLD6)
 
 - `amlr`: Regulation (EU) 2024/1624 (AMLR), Arts 22, 51-54, 63
-- `amlr_threshold`: 25 % or more (>=), multiplied through chains, summed across chains
+- `amlr_threshold`: 25 % or more (>=), multiplied through chains, summed across chains, unless Art 54 applies
+- `amlr_ownership_and_control`: Art 54: where a chain mixes ownership and control, whoever controls a holder of 25 % or more, or holds 25 % or more of a controller, whatever the multiplied share
 - `amlr_applies_from`: 2027-07-10
 - `amld6`: Directive (EU) 2024/1640 (AMLD6), register + access provisions
 - `amld6_access_phase1`: 2025-07-10
@@ -51,6 +52,12 @@ Two levels of rule interact:
 The AMLR moves the EU ownership test to **25 % or more** (`>=`), multiplied through each level of
 a chain and summed across chains, from **10 July 2027** — this changes the Estonian and Latvian
 operators below (currently `>`); Slovakia is already at `>=`. The UK is outside the package.
+
+Multiplying is not the whole test. Under **Article 54**, where a chain mixes ownership and control,
+a person who controls a holder of 25 % or more, or who holds 25 % or more of a controller, is a
+beneficial owner whatever the multiplied share comes to: 60 % of a holding company that holds 30 %
+is 18 % multiplied, and still counts. `opencheck_owners` lists these people under
+`owners_through_control` when the AMLR rule applies (`backend/opencheck/amlr_control.py`).
 
 On 25 September 2026 the European Commission sent letters of formal notice to 18 member states
 (AT, BE, BG, HR, CY, CZ, EE, FI, FR, DE, GR, LT, LU, NL, PL, PT, RO, ES) for not fully

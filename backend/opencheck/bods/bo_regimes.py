@@ -45,8 +45,11 @@ from dataclasses import dataclass, field
 # AMLR (Regulation (EU) 2024/1624) Arts 51–54: beneficial ownership through
 # ownership interest becomes "25 % or more" (>= 25, NOT the AMLD4 "more than
 # 25 %"), assessed via multiplication of holdings at each level of the chain
-# and addition across chains; control (Art 53) is assessed independently of
-# ownership; where no BO is identified, ALL senior managing officials are
+# and addition across chains "unless Article 54 applies"; control (Art 53) is
+# assessed independently of ownership.  Art 54: where a chain mixes the two,
+# a person who controls a 25 % holder, or holds 25 % of a controller, is a
+# beneficial owner whatever the product comes to (computed for
+# ``opencheck_owners`` in ``amlr_control.py``).  Where no BO is identified, ALL senior managing officials are
 # recorded (Arts 22, 63).  The AMLR applies directly from 10 July 2027 — the
 # EE/LV thresholds below (currently "more than 25 %") change on that date
 # unless amended earlier; Slovakia is already at "at least 25 %".
@@ -63,7 +66,11 @@ from dataclasses import dataclass, field
 # (presscorner inf_26_1834) — EE is in; LV and SK are NOT.
 EU_AML_PACKAGE: dict[str, str] = {
     "amlr": "Regulation (EU) 2024/1624 (AMLR), Arts 22, 51-54, 63",
-    "amlr_threshold": "25 % or more (>=), multiplied through chains, summed across chains",
+    "amlr_threshold": "25 % or more (>=), multiplied through chains, summed across chains, unless Art 54 applies",
+    "amlr_ownership_and_control": (
+        "Art 54: where a chain mixes ownership and control, whoever controls a holder of 25 % or "
+        "more, or holds 25 % or more of a controller, whatever the multiplied share"
+    ),
     "amlr_applies_from": "2027-07-10",
     "amld6": "Directive (EU) 2024/1640 (AMLD6), register + access provisions",
     "amld6_access_phase1": "2025-07-10",

@@ -32,6 +32,12 @@ hop is a lookup, at most ten per call. `chain_stops` says where and why the
 walk stopped ("no LEI to follow"). A state or state body is the top of a
 chain, not a stop.
 
+Under the EU AML Regulation's own rule, `owners_through_control.people` are
+people it reaches through control although their multiplied share is below
+25% (60% of a company that holds 30%, say). Name them beside
+`calculated_owners`, give the `routes` text, and read `may_meet` as unknown.
+`applied: false` means it was not computed, not that nobody qualifies.
+
 `listed_without_a_figure` holds voting-only and former holders. Mention them,
 without a percentage.
 

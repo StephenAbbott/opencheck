@@ -16,6 +16,10 @@ directly, from what OpenCheck already computes:
 * **In both** — the same person in both lists, matched on the same statement,
   a reconciled entity, or a shared register identifier; never on a name alone.
 
+Under the AMLR's own rule a fourth list, ``owners_through_control``, holds the
+people Articles 53 and 54 reach whatever their multiplied share comes to
+(``amlr_control``).
+
 Stephen's decisions on the Phase 340 ticket (15 Oct 2026):
 
 1. Three lists: calculated, declared, and the people in both.
@@ -45,6 +49,7 @@ from collections.abc import Awaitable, Callable, Iterable, Mapping
 from dataclasses import dataclass
 from typing import Any
 
+from . import amlr_control
 from . import integrated_ownership as io
 from .bods.lifecycle import record_closed, statement_lifecycle, today_iso
 from .bods.refs import resolver
@@ -604,6 +609,30 @@ def chain_stops(
     return out
 
 
+def _control_routes(
+    bods: list[dict[str, Any]], subject_ids: list[str], rule: Rule, as_of: str
+) -> list[dict[str, Any]]:
+    if not amlr_control.applies(rule):
+        return []
+    return amlr_control.routes(bods, subject_ids, as_of, party_canon(bods))
+
+
+def _with_control_chains(
+    owners: list[dict[str, Any]],
+    routes: list[dict[str, Any]],
+    payload: Mapping[str, Any] | None,
+) -> list[dict[str, Any]]:
+    """``owners`` plus the entities a control route reaches below the
+    threshold: whoever stands above one may be an owner under Article 54, so
+    its chain is followed, and its stop said, like any other."""
+    have = {o["party"] for o in owners}
+    figures = {h.get("party"): h.get("figures") or [] for h in io.with_figures(payload)}
+    return owners + [
+        {**r, "figures": figures.get(r["party"], [])}
+        for r in routes if r["kind"] == "entity" and r["party"] not in have
+    ]
+
+
 # ----------------------------------------------------------------------
 # Depth: follow corporate owners above the threshold
 # ----------------------------------------------------------------------
@@ -650,6 +679,9 @@ async def grow(
     hops, capped, reached = 0, False, 1
     for _layer in range(max(0, min(depth, MAX_DEPTH) - 1)):
         owners, _ = calculated_owners(payload, rule)
+        owners = _with_control_chains(
+            owners, _control_routes(bods, subject_ids, rule, as_of), payload
+        )
         canon = io.lookup_canon(bods)
         by_canon: dict[str, dict[str, Any]] = {}
         for s in bods:
@@ -712,7 +744,10 @@ def owners_answer(
     controllers = registered_controllers(net.bods, net.subject_ids, as_of)
     canon = party_canon(net.bods)
     both = in_both(calculated, declared + controllers, canon)
-    stops = chain_stops(calculated, net.bods, canon, net.expanded, net.refused, net.capped)
+    routes = _control_routes(net.bods, net.subject_ids, rule, as_of)
+    control = amlr_control.block(rule, routes, calculated, declared, net.payload, canon)
+    followed = _with_control_chains(calculated, routes, net.payload)
+    stops = chain_stops(followed, net.bods, canon, net.expanded, net.refused, net.capped)
     states = state_groups(net.bods)
     shown = fold_states(calculated, states, filed_bodies(net.bods, states, as_of))
     return {
@@ -721,6 +756,7 @@ def owners_answer(
         "jurisdiction": jurisdiction,
         "rule": rule.as_dict(),
         "calculated_owners": shown,
+        "owners_through_control": control,
         "declared_beneficial_owners": declared,
         "registered_controllers": controllers,
         "in_both": both,
@@ -749,7 +785,7 @@ def owners_answer(
         "license_notices": license_notices or [],
         "hint": HINT,
         "summary": _summary(legal_name, rule, shown, declared, both, stops, controllers, disclosure)
-        + _sanctions_sentence(risk_signals),
+        + amlr_control.sentence(control) + _sanctions_sentence(risk_signals),
         "sanctions_ownership_test": sanctions_ownership_block(risk_signals, net, as_of),
     }
 

@@ -69,6 +69,23 @@ decisions on the Phase 340 ticket. Things that will be re-derived otherwise:
   operator kept even when the caller sets `threshold`; else ">= 25" with the
   text saying no national rule is recorded. `rule="amlr"` forces ">=";
   `rule="national"` with no regime is a 400, not a silent fallback.
+- **Under the AMLR, multiplying is not the whole test (the T-Rank AMLR
+  ticket, 22 Dec 2026).** Article 52 multiplies "unless Article 54 applies":
+  60% of a company that holds 30%, or 30% of one that holds 60%, is a
+  beneficial owner at 18%. `amlr_control.py` finds these people and
+  `owners_answer` gives them in their own block, `owners_through_control`,
+  never in `calculated_owners` (an 18% figure cannot be "above").
+  Only when `amlr_control.applies(rule)`: basis `amlr` at 25%, so a national
+  rule and a caller's threshold are unchanged (each national definition has
+  its own control test, and Stephen has not asked for those). It reuses
+  `sanctions_ownership`'s graph and propagation, so a change there reaches
+  both. Bands need the exclusive bound ("more than 50%" is control, 50% is
+  not), which is why it does not read `share_bounds`. Someone already `above`
+  is not repeated; someone `may_be_above` is, when control is certain (UK
+  bands: 75–100% of a 25–50% holder). A person's board power over a company
+  a state controls is dropped: Estonia's register names the minister for
+  Eesti Energia. `grow` and `chain_stops` also follow the
+  entities on these routes.
 - **Depth** (`grow`): 1 = the lookup's reach; 2–3 run
   `routers.expand._expand_one_layer` on each corporate owner at or above the
   threshold **that has an LEI** (register-number hops are not followed — the
