@@ -43,8 +43,7 @@ The graph then merges those two statements into **one annotated edge**
 (`bodsToGraph` in `frontend/src/lib/bodsGraph.ts`): the same-pair direct +
 ultimate edges are pooled (clean-up B) rather than drawn twice or one being
 suppressed (clean-up C, which still drops the *skip-level* ultimate edges that
-the direct tree already implies). The merged edge is labelled **"Controls (direct
-+ ultimate)"**. So the BODS is faithful to GLEIF (both relationships present) and
+the direct tree already implies). The merged edge is labelled **"Consolidates (accounting), direct and ultimate parent"**. So the BODS is faithful to GLEIF (both relationships present) and
 the visual is rationalised (one edge, annotated) — the design decision was to
 **merge visually only**, never to drop a statement.
 

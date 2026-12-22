@@ -19,6 +19,7 @@
  */
 
 import type { KnowabilityChain, KnowabilityStatement } from "./api";
+import { isOwnershipChainEdge } from "./bodsGraph";
 import type { EdgeLite } from "./expand";
 import { isEntityStatement, subjectLei } from "./expand";
 
@@ -78,7 +79,7 @@ export function chainCodes(statements: Stmt[], edges: EdgeLite[], subjectLeiCode
 
   const owners = new Map<string, string[]>();
   for (const e of edges) {
-    if (e.category !== "ownership" && e.category !== "control") continue;
+    if (!isOwnershipChainEdge(e.category)) continue;
     const list = owners.get(e.target) ?? [];
     if (!list.includes(e.source)) list.push(e.source);
     owners.set(e.target, list);

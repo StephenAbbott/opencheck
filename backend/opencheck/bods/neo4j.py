@@ -67,7 +67,10 @@ EDGE_PROPERTIES: dict[str, str] = {
     "sourceId": "The OpenCheck source that published the statement.",
     "source": "The source's display name.",
     "license": "The source's licence (URL, else identifier).",
-    "category": "ownership | control | role | unknown, as the canvas draws it.",
+    "category": (
+        "ownership | control | role | unknown, from the BODS interest types. GLEIF Level 2 "
+        "consolidation is control here: see notOwnership."
+    ),
     "interest": "The BODS interest types, joined with '; ' (kept for older queries).",
     "interests": "The BODS interest types, as a list.",
     "shareInterest": "The interest type the share figures below belong to.",
@@ -200,17 +203,21 @@ def _share_props(interests: list[dict[str, Any]]) -> dict[str, Any]:
 
 def edge_properties(stmt: dict[str, Any], as_of: str | None = None) -> dict[str, Any]:
     """The properties of one relationship statement's edge (``EDGE_PROPERTIES``)."""
-    from ..reporting.diagram import categorise
+    from ..reporting.diagram import CONSOLIDATION, categorise
 
     as_of = as_of or today_iso()
     rd = stmt.get("recordDetails") or {}
     interests = [i for i in rd.get("interests") or [] if isinstance(i, dict)]
+    # The canvas draws GLEIF's accounting consolidation as a kind of its own;
+    # here it stays "control", its BODS type, and ``notOwnership`` marks it.
+    category = categorise(interests)
+    category = "control" if category == CONSOLIDATION else category
     types = [i["type"] for i in interests if isinstance(i.get("type"), str) and i["type"]]
     props: dict[str, Any] = {
         "statementId": stmt.get("statementId"),
         "recordId": stmt.get("recordId"),
         **_source_props(stmt),
-        "category": categorise(interests),
+        "category": category,
         "interest": "; ".join(types) or "interest",
         "interests": types,
         **_share_props(interests),

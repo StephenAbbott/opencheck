@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
   ALSO_ULTIMATE,
+  isOwnershipChainEdge,
   bodsToGraph,
   searchNodes,
   computeLevels,
@@ -133,8 +134,8 @@ describe("consolidation edge clean-up (B + C)", () => {
     // statements stay in the data, only the rendered edge is merged.
     const { edges } = bodsToGraph(consolidationStatements());
     const pc = edges.find((e) => e.source === "P" && e.target === "C")!;
-    expect(pc.category).toBe("control");
-    expect(pc.label).toBe("Controls (direct + ultimate)\nno date given");
+    expect(pc.category).toBe("consolidation");
+    expect(pc.label).toBe("Consolidates (accounting)\ndirect and ultimate parent\nno date given");
     expect(pc.details).toContain("IS_DIRECTLY_CONSOLIDATED_BY");
     expect(pc.details).toContain("IS_ULTIMATELY_CONSOLIDATED_BY");
   });
@@ -144,7 +145,7 @@ describe("consolidation edge clean-up (B + C)", () => {
       suppressRedundantUltimateConsolidation: false,
     });
     const pc = edges.find((e) => e.source === "P" && e.target === "C")!;
-    expect(pc.label).toBe("Controls (direct + ultimate)\nno date given");
+    expect(pc.label).toBe("Consolidates (accounting)\ndirect and ultimate parent\nno date given");
     expect(pc.details).toContain("IS_DIRECTLY_CONSOLIDATED_BY");
     expect(pc.details).toContain("IS_ULTIMATELY_CONSOLIDATED_BY");
   });
@@ -201,7 +202,7 @@ describe("consolidation edge clean-up (B + C)", () => {
       childRel("r-u", "ultimate"),
     ]);
     expect(edges).toHaveLength(1);
-    expect(edges[0].label).toBe("Controls (direct + ultimate)\nno date given");
+    expect(edges[0].label).toBe("Consolidates (accounting)\ndirect and ultimate parent\nno date given");
   });
 
   it("does not merge edges between different pairs", () => {
@@ -632,8 +633,55 @@ describe("consolidation clean-up (C) with ended relationships (Phase 219)", () =
   });
 });
 
+describe("GLEIF consolidation is not worded as control", () => {
+  const edge = (interests: Record<string, unknown>[]) =>
+    bodsToGraph([
+      { statementId: "P", recordType: "entity", recordDetails: { name: "P" } },
+      { statementId: "C", recordType: "entity", recordDetails: { name: "C" } },
+      {
+        statementId: "r",
+        recordType: "relationship",
+        recordDetails: { interestedParty: "P", subject: "C", interests },
+      },
+    ]).edges[0];
+  const gleif = (details: string, directOrIndirect = "direct") => ({
+    type: "otherInfluenceOrControl",
+    startDate: "2017-01-01",
+    directOrIndirect,
+    details,
+  });
+
+  it.each(["direct", "ultimate"])("labels a %s parent as consolidating", (level) => {
+    const e = edge([gleif(`GLEIF Level 2 ${level}-parent (accounting consolidation)`)]);
+    expect(e.label).toBe(`Consolidates (accounting)\n${level} parent`);
+    expect(e.category).toBe("consolidation");
+  });
+
+  it("reads a withheld parent as consolidating, and no other reporting exception", () => {
+    const withheld = edge([gleif("GLEIF reporting exception NON_PUBLIC: withheld", "indirect")]);
+    expect(withheld.label).toBe("Consolidates (accounting)\nultimate parent");
+    const none = edge([gleif("GLEIF reporting exception NO_KNOWN_PERSON: nobody")]);
+    expect(none.label).toBe("Controls");
+    expect(none.category).toBe("control");
+  });
+
+  it("keeps a register's own holding first when both are on one edge", () => {
+    const e = edge([
+      { type: "shareholding", share: { exact: 100 }, startDate: "2017-01-01" },
+      gleif("GLEIF Level 2 direct-parent (accounting consolidation)"),
+    ]);
+    expect(e.label).toBe("Owns 100%\nConsolidates (accounting)\ndirect parent");
+    expect(e.category).toBe("ownership");
+  });
+
+  it("is still an edge the corporate chain follows", () => {
+    expect(["ownership", "control", "consolidation", "role", "unknown"].filter(isOwnershipChainEdge))
+      .toEqual(["ownership", "control", "consolidation"]);
+  });
+});
+
 describe("Phase 255: one statement for a direct-and-ultimate child", () => {
-  it("labels the single statement as direct + ultimate", () => {
+  it("labels the single statement with both levels", () => {
     const statements = [
       { statementId: "P", recordType: "entity", recordDetails: { name: "P" } },
       { statementId: "C", recordType: "entity", recordDetails: { name: "C" } },
@@ -655,7 +703,7 @@ describe("Phase 255: one statement for a direct-and-ultimate child", () => {
     ];
     const { edges } = bodsToGraph(statements);
     expect(edges).toHaveLength(1);
-    expect(edges[0].label).toBe("Controls (direct + ultimate)\nno date given");
+    expect(edges[0].label).toBe("Consolidates (accounting)\ndirect and ultimate parent\nno date given");
   });
 });
 

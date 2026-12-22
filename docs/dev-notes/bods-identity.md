@@ -230,7 +230,7 @@ Things that will be re-derived otherwise:
   and an ultimate child gets one `direct` statement whose details end
   `; also its ultimate consolidating parent` — `ALSO_ULTIMATE` in
   `frontend/src/lib/bodsGraph.ts`, which the graph reads to label the edge
-  "Controls (direct + ultimate)"; `test_subsidiaries_phase255.py` fails if the
+  "Consolidates (accounting), direct and ultimate parent"; `test_subsidiaries_phase255.py` fails if the
   two drift. It used to be two statements (221 of 541 were that duplicate).
 - **Ultimate-only children get their path.** Their direct parent comes from
   the Golden Copy store first (`_store_direct_parents`, free), then from live
