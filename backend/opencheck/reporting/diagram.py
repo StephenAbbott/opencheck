@@ -80,12 +80,24 @@ EDGE_STYLE: dict[str, EdgeStyle] = {
     "unknown": EdgeStyle("#888888", "#595959", "solid", "Unclassified", "#929292"),
 }
 
+#: Drawn by the MCP ownership map only (the canvas and the PDF have no such
+#: kind, so it stays out of ``EDGE_STYLE``, which is pinned to graphStyle.ts):
+#: GLEIF Level 2 is accounting consolidation, neither ownership nor control.
+CONSOLIDATION = "consolidation"
+_STYLES: dict[str, EdgeStyle] = {
+    **EDGE_STYLE,
+    CONSOLIDATION: EdgeStyle(
+        "#0f766e", "#115e59", "longdash", "Accounting consolidation (not ownership)", "#3a948d"
+    ),
+}
+
 #: The SVG for each dash pattern. A 3-unit round-capped stroke with a near-zero
 #: dash reads as dots, as Cytoscape's ``line-style: dotted`` does.
 _DASH_ATTRS: dict[str, str] = {
     "solid": "",
     "dotted": ' stroke-dasharray="0.5 6" stroke-linecap="round"',
     "dashed": ' stroke-dasharray="9 6"',
+    "longdash": ' stroke-dasharray="18 5"',
 }
 
 #: Mirrors ``categorise()`` in ``frontend/src/lib/bodsGraph.ts``. Precedence is
@@ -696,6 +708,19 @@ _RETURN_LABEL_TS = (0.5, 0.4, 0.6, 0.3, 0.7, 0.2, 0.8, 0.15, 0.85)
 _RETURN_LABEL_DROPS = tuple(d for k in range(1, 17) for d in (14 * k, -14 * k))
 
 
+def _routed_path(points: list[tuple[float, float]]) -> tuple[str, list[tuple[float, float]]]:
+    """A smooth left-to-right path through ``points``, level at each one.
+    Returns ``(path d, label anchors)``: the points between the two ends,
+    then the middle of each stretch."""
+    d = f"M{points[0][0]:.0f} {points[0][1]:.0f}"
+    mids = []
+    for (xa, ya), (xb, yb) in zip(points, points[1:], strict=False):
+        mx = (xa + xb) / 2
+        d += f" C{mx:.0f} {ya:.0f} {mx:.0f} {yb:.0f} {xb:.0f} {yb:.0f}"
+        mids.append((mx, (ya + yb) / 2))
+    return d, [*points[1:-1], *mids]
+
+
 def _place_return_label(
     lines: list[list[str]],
     anchors: list[tuple[float, float]],
@@ -754,7 +779,9 @@ def _render(
     in 980 units — the MCP testing, 7 Nov 2026). An edge that runs from a
     column to one at or left of it — the company holding shares in one of its
     own owners — is drawn as a curve, so it never lies on the owner's edge
-    back into the company.
+    back into the company. On that map an edge that skips a column is given a
+    row of its own in each column it crosses and is drawn through it, so it
+    never runs behind the party in between.
 
     ``note`` is a line printed in the image, above the legend, and added to
     its description — what the picture leaves out, so an image passed on alone
@@ -770,6 +797,16 @@ def _render(
     by_layer: dict[int, list[str]] = {}
     for n, lyr in layer.items():
         by_layer.setdefault(lyr, []).append(n)
+    # The rows a column-skipping edge passes through: edge index → row keys,
+    # from the owner's side to the owned's. Placed below the column's parties.
+    routes: dict[int, list[str]] = {}
+    if max_h is None:
+        for k, e in enumerate(edges):
+            for lyr in range(layer[e["from"]] - 1, layer[e["to"]], -1):
+                key = f"\0route-{k}-{lyr}"
+                routes.setdefault(k, []).append(key)
+                by_layer.setdefault(lyr, []).append(key)
+    waypoint: dict[str, tuple[float, float]] = {}
     rows_max = max(len(v) for v in by_layer.values())
     # Cap the total height so even a full 10-node column fits within one A4 page
     # (at the figure's rendered width, ~980 units ≈ a page's usable height).
@@ -802,10 +839,11 @@ def _render(
         # The last row's drawing, then the legend row beneath it.
         height = max(top + (rows_max - 1) * row_h + reach + 34, 174)
         for lyr, ns in by_layer.items():
-            ns.sort(key=lambda n: nodes[n]["label"])
+            # Stable: the parties by name, then the routes in edge order.
+            ns.sort(key=lambda n: (n not in nodes, nodes[n]["label"] if n in nodes else ""))
             offset = (rows_max - len(ns)) * row_h / 2
             for i, n in enumerate(ns):
-                pos[n] = (col_x[lyr], top + offset + row_h * i)
+                (pos if n in nodes else waypoint)[n] = (col_x[lyr], top + offset + row_h * i)
 
     note_y: float | None = None
     note_lines: list[str] = []
@@ -826,11 +864,11 @@ def _render(
     parts.append(f'<desc id="ds">{escape(summary)}</desc>')
     # Arrowheads: one per edge kind drawn, and a hollow twin in the lighter
     # ended tint for an ended edge (Phase 219 / 243).
-    cats = [c for c in EDGE_STYLE if any(e["cat"] == c for e in edges)]
+    cats = [c for c in _STYLES if any(e["cat"] == c for e in edges)]
     defs = ["<defs>"]
     for c in cats:
         for ended in (False, True):
-            st = EDGE_STYLE[c]
+            st = _STYLES[c]
             head = (
                 f'fill="#fff" stroke="{st.ended_color}" stroke-width="1.5"'
                 if ended
@@ -855,11 +893,11 @@ def _render(
     def is_return(e: dict) -> bool:
         return pos[e["from"]][0] >= pos[e["to"]][0] and e["from"] != e["to"]
 
-    # Straight edges first, so a return edge's label — which has the freer
-    # choice of spot — is placed around theirs, not the other way round.
-    for e in sorted(edges, key=is_return):
+    # Straight edges first, so a routed or return edge's label — which has the
+    # freer choice of spot — is placed around theirs, not the other way round.
+    for k, e in sorted(enumerate(edges), key=lambda ke: (is_return(ke[1]), ke[0] in routes)):
         (px, py), (sx, sy) = pos[e["from"]], pos[e["to"]]
-        style = EDGE_STYLE[e["cat"]]
+        style = _STYLES[e["cat"]]
         stroke = style.ended_color if e.get("ended") else style.color
         if px >= sx and e["from"] != e["to"]:
             # A return edge: the owner sits left of (or level with) the party
@@ -874,6 +912,16 @@ def _render(
             labels.append(_label_svg(wrapped, style, box))
             continue
         x1, x2 = px + _R, sx - _R
+        if k in routes:
+            path, anchors = _routed_path([(x1, py), *(waypoint[w] for w in routes[k]), (x2, sy)])
+            parts.append(
+                f'<path d="{path}" fill="none" stroke="{stroke}" stroke-width="3"{_DASH_ATTRS[style.dash]} '
+                f'marker-end="url(#{_marker_id(e["cat"], bool(e.get("ended")))})"/>'
+            )
+            wrapped, box = _place_return_label(e["lines"], anchors, avoid=avoid, view=view)
+            avoid.append(box)
+            labels.append(_label_svg(wrapped, style, box))
+            continue
         parts.append(
             f'<line x1="{x1:.0f}" y1="{py:.0f}" x2="{x2:.0f}" y2="{sy:.0f}" '
             f'stroke="{stroke}" stroke-width="3"{_DASH_ATTRS[style.dash]} '
@@ -902,9 +950,9 @@ def _render(
     # and line styles, laid out left to right.
     ly = height - 6
     lx = 40.0
-    entries = [(EDGE_STYLE[c], EDGE_STYLE[c].name, False) for c in cats]
+    entries = [(_STYLES[c], _STYLES[c].name, False) for c in cats]
     if any(e.get("ended") for e in edges):
-        entries.append((EDGE_STYLE["unknown"], "Ended relationship (lighter, hollow arrowhead)", True))
+        entries.append((_STYLES["unknown"], "Ended relationship (lighter, hollow arrowhead)", True))
     for style, text, ended in entries:
         stroke = style.ended_color if ended else style.color
         parts.append(
