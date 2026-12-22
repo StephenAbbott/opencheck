@@ -641,9 +641,11 @@ _NOT_DEEPENABLE_BY_LEI: frozenset[str] = frozenset({"openaleph"})
 
 
 def deepen_subjects(probes: Mapping[str, Any]) -> list[DeepenSubject]:
-    """Every probe ``/deepen`` can address: a one-argument ``fetch``, or
-    ``fetch_by_lei`` (an LEI-keyed source's ``fetch`` takes the LEI). Probes of
-    an ``inactive`` source are skipped — nothing is configured to answer."""
+    """Every probe ``/deepen`` can address: one that names its ``deepen_id``,
+    a one-argument ``fetch``, or ``fetch_by_lei`` (an LEI-keyed source's
+    ``fetch`` takes the LEI). Probes of an ``inactive`` source are skipped —
+    nothing is configured to answer. A source left out for any other reason is
+    named, with the reason, in ``tests/test_bods_quality.py``."""
     out: list[DeepenSubject] = []
     for sid, probe in sorted(probes.items()):
         if getattr(probe, "tier", "") == "inactive":
@@ -652,10 +654,14 @@ def deepen_subjects(probes: Mapping[str, Any]) -> list[DeepenSubject]:
         method = getattr(probe, "method", "fetch")
         if method == "fetch_by_lei" and sid in _NOT_DEEPENABLE_BY_LEI:
             continue
-        if len(args) == 1 and method in ("fetch", "fetch_by_lei") and isinstance(args[0], str):
+        hit_id = getattr(probe, "deepen_id", None)
+        named = bool(hit_id)
+        if not named and len(args) == 1 and method in ("fetch", "fetch_by_lei"):
+            hit_id = args[0]
+        if hit_id and isinstance(hit_id, str):
             kwargs = getattr(probe, "kwargs", None) or {}
             out.append(DeepenSubject(
-                sid, args[0], str(getattr(probe, "subject", "") or args[0]),
+                sid, hit_id, str(getattr(probe, "subject", "") or hit_id),
                 frozenset(getattr(probe, "expect_liveness", frozenset()) or ()),
                 legal_name=str(kwargs.get("legal_name") or ""),
             ))

@@ -190,6 +190,17 @@ class SourceProbe:
     perfectly green on its own. Consumed by the Phase C check.
     """
 
+    deepen_id: str | None = None
+    """The hit id ``/deepen`` takes for this subject, for the BODS quality sweep.
+
+    Set it when ``method`` is a ``fetch_by_*`` with several arguments, which
+    ``/deepen`` cannot send: the sweep would otherwise skip the source and read
+    clean without having seen a statement of it (ten procurement sources, EITI
+    and the grants file, found 22 Dec 2026). The source-health sweep does not use it; it calls ``method``
+    with ``args``. Usually the register number in ``args``, but not always:
+    AusTender's ``fetch`` takes the ABN, never the ACN GLEIF files.
+    """
+
     bods_mapper: str | None = None
     """Function name in ``opencheck.bods.mapper``, for the statement-count diff."""
 
@@ -1070,6 +1081,7 @@ PROBES: dict[str, SourceProbe] = {
         # Rebuilt monthly from a file open.canada.ca regenerates daily.
         snapshot_max_age_days=45,
         anchor_lei="549300BPZYXJ0IQG6K48",
+        deepen_id="407356",
         bods_mapper="map_grants_canada",
         notes=(
             "The Grants & Contributions wiring (21 Dec 2026): an index of the "
@@ -1366,11 +1378,16 @@ PROBES: dict[str, SourceProbe] = {
     ),
     "ted_eu": _p(
         tier="live",
-        subject="Orange S.A. award notices",
+        subject="Equinor ASA award notices",
         allow_empty=True,
         method="fetch_by_identifiers",
-        args=("969500MCOONR8990S771", "380129866", "FR"),
-        anchor_lei="969500MCOONR8990S771",
+        # Equinor, not Orange (the subject until 22 Dec 2026): its notice
+        # 28982-2024 is dated "2024-01-16Z", the form that reached
+        # statementDate uncut while the sweep never read a TED statement.
+        args=("OW6OFBNCKXC4US5C7523", "923 609 016", "NO"),
+        kwargs={"legal_name": "EQUINOR ASA"},
+        anchor_lei="OW6OFBNCKXC4US5C7523",
+        deepen_id="OW6OFBNCKXC4US5C7523|923 609 016|923609016|no/923609016",
         bods_mapper="map_ted_eu",
         notes="A zero notice count is a legitimate answer; the probe asserts the search itself still works.",
     ),
@@ -1413,6 +1430,7 @@ PROBES: dict[str, SourceProbe] = {
         allow_empty=True,
         method="fetch_by_registration",
         args=("GB", "01285743"),
+        deepen_id="GB:01285743",
         # The organisation match is the committed index (Phase 314), so the
         # bundle resolves snapshot whatever the revenue calls did.
         expect_liveness=frozenset({"snapshot"}),
@@ -1480,6 +1498,7 @@ PROBES: dict[str, SourceProbe] = {
         # so a healthy index is 30–62 days "old"; 75 means a missed rebuild.
         snapshot_max_age_days=75,
         anchor_lei="549300TNI6TCPI0P8860",
+        deepen_id="76481921-7",
         bods_mapper="map_chilecompra",
         notes=(
             "A steady hospital-equipment supplier — about 1,400 purchase orders "
@@ -1507,6 +1526,7 @@ PROBES: dict[str, SourceProbe] = {
         # rebuilds on Sunday; three weeks means two missed rebuilds.
         snapshot_max_age_days=21,
         anchor_lei="213800N42YZLR9GLVC42",
+        deepen_id="02174990",
         bods_mapper="map_find_tender_uk",
         notes=(
             "One of the most frequent suppliers on Find a Tender — about 300 "
@@ -1532,6 +1552,7 @@ PROBES: dict[str, SourceProbe] = {
         # Rebuilt monthly from a monthly retrieval: 75 days means a missed run.
         snapshot_max_age_days=75,
         anchor_lei="894500U4L7JONMULJE04",
+        deepen_id="64086174781",
         bods_mapper="map_austender",
         notes=(
             "A long-standing Commonwealth supplier (about 1,700 contract "
@@ -1551,6 +1572,7 @@ PROBES: dict[str, SourceProbe] = {
         kwargs={"legal_name": "COMPANIA DOMINICANA DE TELEFONOS SA"},
         expect_fields=("supplier", "contracts"),
         anchor_lei="984500C7FC95CH9C6696",
+        deepen_id="1-01-00157-7",
         bods_mapper="map_dgcp_dominican",
         notes=(
             "Claro Dominicana, a supplier with about 124 contracts since 2016 "
@@ -1574,6 +1596,7 @@ PROBES: dict[str, SourceProbe] = {
         # Rebuilt weekly from a monthly retrieval: 75 days means a missed run.
         snapshot_max_age_days=75,
         anchor_lei="QE0Q0253K88YAGNPE356",
+        deepen_id="00.000.000/0001-91",
         bods_mapper="map_compras_gov_br",
         notes=(
             "A supplier to hundreds of public bodies (about 845 awards since "
@@ -1597,6 +1620,7 @@ PROBES: dict[str, SourceProbe] = {
         # Rebuilt weekly from daily files: 21 days means missed runs.
         snapshot_max_age_days=21,
         anchor_lei="549300TWQWLJIPYNG883",
+        deepen_id="103267194",
         bods_mapper="map_bg_ppa",
         notes=(
             "A pharmaceutical wholesaler supplying hospitals: 3,322 contracts "
@@ -1620,6 +1644,7 @@ PROBES: dict[str, SourceProbe] = {
         # Rebuilt monthly from a monthly retrieval: 75 days means a missed run.
         snapshot_max_age_days=75,
         anchor_lei="6THEVG93PYJH84S4D167",
+        deepen_id="8811141181",
         bods_mapper="map_seao_quebec",
         notes=(
             "A supplier to about 70 Québec public bodies, mostly "
@@ -1643,6 +1668,7 @@ PROBES: dict[str, SourceProbe] = {
         # Rebuilt weekly from a monthly retrieval: 75 days means missed runs.
         snapshot_max_age_days=75,
         anchor_lei="529900IQDQ6X3VTMWN63",
+        deepen_id="1016600004811",
         bods_mapper="map_mtender_moldova",
         notes=(
             "A supplier with a few reported low-value purchases in January "
@@ -1666,6 +1692,7 @@ PROBES: dict[str, SourceProbe] = {
         # Rebuilt daily: ten days means missed runs.
         snapshot_max_age_days=10,
         anchor_lei="254900DZQ8GYA8D33K19",
+        deepen_id="32490244",
         bods_mapper="map_prozorro_ukraine",
         notes=(
             "The LEI holder that signed most Prozorro contracts in a 3,000-"

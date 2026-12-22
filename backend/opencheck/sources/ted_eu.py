@@ -187,12 +187,23 @@ def _lang_pick(value: Any) -> str:
     return ""
 
 
+_LEADING_DAY = re.compile(r"\d{4}-\d{2}-\d{2}(?!\d)")
+
+
 def _date_only(value: Any) -> str:
-    """``2025-07-03+02:00`` → ``2025-07-03`` (TED dates carry a UTC offset)."""
+    """``2025-07-03+02:00`` → ``2025-07-03`` (TED dates carry a UTC offset).
+
+    The offset is written three ways: ``+02:00``, ``-03:00`` and ``Z``. Until
+    22 Dec 2026 only the first was cut, so Equinor's notice 28982-2024 put
+    ``2024-01-16Z`` in the card and in ``statementDate``, which BODS refuses.
+    The calendar day is kept as TED wrote it, never shifted to UTC. A value
+    that does not start with a day is returned as it came.
+    """
     if isinstance(value, list):
         value = value[0] if value else ""
-    text = str(value or "")
-    return text.split("+")[0].split("T")[0] if text else ""
+    text = str(value or "").strip()
+    match = _LEADING_DAY.match(text)
+    return match.group(0) if match else text
 
 
 # ---------------------------------------------------------------------------

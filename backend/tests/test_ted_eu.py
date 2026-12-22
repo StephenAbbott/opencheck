@@ -26,6 +26,7 @@ from opencheck.sources import REGISTRY, SearchKind
 from opencheck.sources.ted_eu import (
     TED_JURISDICTIONS,
     TedEuAdapter,
+    _date_only,
     build_identifier_set,
     parse_notice_xml,
     role_from_index,
@@ -474,6 +475,32 @@ def _won_bundle(matched: list[str]) -> dict:
         ],
         "is_stub": False,
     }
+
+
+@pytest.mark.parametrize(
+    ("value", "day"),
+    [
+        ("2024-01-16Z", "2024-01-16"),  # Equinor's notice 28982-2024
+        ("2025-07-03+02:00", "2025-07-03"),
+        ("2025-07-03-03:00", "2025-07-03"),
+        ("2025-07-03T23:30:00Z", "2025-07-03"),
+        (["2024-01-16Z"], "2024-01-16"),
+        ("2025-07-03", "2025-07-03"),
+        ("", ""),
+        (None, ""),
+    ],
+)
+def test_date_only_cuts_every_offset(value, day) -> None:
+    assert _date_only(value) == day
+
+
+def test_statement_date_is_a_plain_day_whatever_the_notice_wrote() -> None:
+    """``2024-01-16Z`` reached ``statementDate`` and failed the BODS schema.
+    The mapper cuts it too, for a bundle built before the adapter did."""
+    bundle = _won_bundle(["380129866"])
+    bundle["notices"][0]["publication_date"] = "2024-01-16Z"
+    [entity] = list(map_ted_eu(bundle))
+    assert entity["statementDate"] == "2024-01-16"
 
 
 def test_bh_ted_eu_summary_and_no_borrowed_identifiers() -> None:

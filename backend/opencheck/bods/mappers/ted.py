@@ -9,7 +9,7 @@ from __future__ import annotations
 from typing import Any, Iterable
 
 from ..statements import make_entity_statement
-from ..statements import content_addressed
+from ..statements import content_addressed, record_date
 
 
 @content_addressed
@@ -98,6 +98,6 @@ def map_ted_eu(bundle: dict[str, Any]) -> Iterable[dict[str, Any]]:
         identifiers=identifiers,
         entity_details="; ".join(details_parts),
         source_url=source_url,
-        statement_date=latest_notice,
+        statement_date=record_date(latest_notice),
     )
     yield entity

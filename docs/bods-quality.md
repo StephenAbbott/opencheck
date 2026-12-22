@@ -34,8 +34,13 @@ defects in production, fixed in the same phase (below).
   source, with `source_liveness` beside them, so the rules that depend on how
   a source was read can be applied.
 - `GET /deepen` for every source-health probe subject `/deepen` can address
-  (`probes.PROBES` entries with a one-argument `fetch` or `fetch_by_lei`, minus
-  inactive sources and OpenAleph, whose `fetch` takes an entity id). This is
+  (`probes.PROBES` entries that name a `deepen_id`, or have a one-argument
+  `fetch` or `fetch_by_lei`, minus inactive sources and OpenAleph, whose
+  `fetch` takes an entity id). A source reached by several identifiers at once,
+  as the procurement sources are, needs the `deepen_id`: without one the sweep
+  reads clean for a source it never saw. A source with a mapper and no subject
+  is named, with the reason, in `NOT_DEEPENED` in
+  `backend/tests/test_bods_quality.py`, and a new one fails the test. This is
   what exercises each register. A deepen carries no liveness, so a probe's
   single `expect_liveness` value stands in for it.
 
