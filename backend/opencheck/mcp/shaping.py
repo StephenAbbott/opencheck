@@ -15,6 +15,7 @@ from typing import Any
 from .. import lei_registration as _lei_reg
 from .. import lei_successor as _lei_succ
 from ..coverage import coverage_sentence, is_gleif_anchored, source_coverage
+from ..risk import degraded_caution
 from ..signal_tally import lead_phrase, tally
 from ..sources import REGISTRY
 from ..verdict import is_name_only_lead, lead_party_key
@@ -189,20 +190,24 @@ def _leads_note(counted: Any) -> str:
     )
 
 
-def _licensing(sources: list[dict[str, Any]]) -> dict[str, Any] | None:
-    """The composite licence verdict over the sources that contributed.
+def _licensing(
+    sources: list[dict[str, Any]], signals: list[dict[str, Any]] | None
+) -> dict[str, Any] | None:
+    """The composite licence verdict over the sources that contributed: the
+    ones that returned a record and the ones only the risk signals quote
+    (``licensing.answer_source_ids``).
 
     ``license_notices`` carries only the per-bundle notices adapters attach
     themselves, which is usually nothing — a Shell plc lookup holding
     CC-BY-NC OpenSanctions and share-alike OpenCorporates statements shipped
     ``license_notices: []`` to agents while the web Download panel said
     "NOT for commercial use". The same ``licensing.assess`` the panel calls
-    (via ``/license-matrix?sources=``) answers here, over the sources that
-    returned data, so the two surfaces cannot disagree.
+    (via ``/license-matrix?sources=``) answers here, over the same
+    sources, so the two surfaces cannot disagree.
     """
-    from ..licensing import assess
+    from ..licensing import answer_source_ids, assess
 
-    ids = [s["id"] for s in sources if s.get("found")]
+    ids = answer_source_ids((s["id"] for s in sources if s.get("found")), signals)
     if not ids:
         return None
     a = assess(ids)
@@ -559,18 +564,13 @@ def shape_lookup(payload: Any) -> dict[str, Any]:
     coverage = _coverage(payload)
     sources = _sources_summary(payload.hits, payload.errors, coverage["applicable_ids"])
     degraded = getattr(payload, "degraded_sources", None) or []
-    licensing = _licensing(sources)
+    licensing = _licensing(sources, payload.risk_signals)
 
     # An AI consumer must never read "Risk signals: none" as a clean screen
     # when a screening check didn't fully run — say so in the summary line
     # it is most likely to quote.
-    degraded_note = (
-        f" CAUTION: {len(degraded)} screening check(s) did not fully run "
-        "(see degraded_sources) — the absence of their signals is not a "
-        "clean screen."
-        if degraded
-        else ""
-    )
+    caution = degraded_caution(degraded)
+    degraded_note = f" {caution}" if caution else ""
     # Structural context is named in the same sentence, in its own clause,
     # and labelled for what it is — never folded into the risk list.
     context_note = (
@@ -786,7 +786,7 @@ def shape_batch_row(payload: Any) -> dict[str, Any]:
     degraded = getattr(payload, "degraded_sources", None) or []
     profile = getattr(payload, "subject_profile", None) or {}
     status = profile.get("register_status") or None
-    licensing = _licensing(sources)
+    licensing = _licensing(sources, payload.risk_signals)
     return {
         "lei": payload.lei,
         "legal_name": payload.legal_name,
@@ -896,11 +896,16 @@ def shape_search(payload: Any, *, limit: int = SEARCH_DEFAULT_LIMIT) -> dict[str
     of that ladder it reached as ``match``. The list is cut at ``limit`` and
     the cut is stated — ``total``, ``truncated`` — never silent.
     """
+    from ..search_filters import compact_filters
     from ..search_rank import MATCH_TIERS, best_match, former_names_of_hit
     from ..sources import SearchKind
 
     person = getattr(payload, "kind", None) == SearchKind.PERSON
     limit = max(1, min(int(limit), SEARCH_MAX_LIMIT))
+    by_number = {
+        (row["source_id"], row["hit_id"]): row
+        for row in getattr(payload, "register_leis", None) or []
+    }
     candidates: list[dict[str, Any]] = []
     for h in payload.hits:
         if h.is_stub:
@@ -914,6 +919,19 @@ def shape_search(payload: Any, *, limit: int = SEARCH_DEFAULT_LIMIT) -> dict[str
             "source": h.source_id,
             "summary": h.summary,
         }
+        # A register does not publish the LEI, so one read from GLEIF by the
+        # register number says where it came from; a null one says whether
+        # the number was checked.
+        if not person and candidate["lei"] is None:
+            row = by_number.get((h.source_id, h.hit_id))
+            candidate["lei_checked"] = row is not None
+            if row and row["lei"]:
+                candidate["lei"] = row["lei"]
+                candidate["lei_source"] = "gleif"
+                candidate["lei_registration_status"] = row.get("lei_registration_status")
+                del candidate["lei_checked"]
+            elif row and row.get("lei_candidates"):
+                candidate["lei_candidates"] = row["lei_candidates"]
         # Phase 309: the names the source says the company had, and which
         # of them the query matched when the current name did not — so a
         # renamed company is found under its old name and the row says why.
@@ -935,6 +953,21 @@ def shape_search(payload: Any, *, limit: int = SEARCH_DEFAULT_LIMIT) -> dict[str
         "and an identifiers entry (e.g. scheme GB-COH) is looked up with "
         "opencheck_register_lookup(scheme, id)."
     )
+    if any(c.get("lei_source") for c in shown):
+        hint += (
+            " lei_source gleif means the LEI was found in GLEIF by the "
+            "candidate's register number."
+        )
+    if any(c.get("lei_candidates") for c in shown):
+        hint += (
+            " lei_candidates lists the LEIs GLEIF files under one register "
+            "number; compare them before choosing."
+        )
+    if any(c.get("lei_checked") is False for c in shown):
+        hint += (
+            " lei_checked false means GLEIF was not asked about that candidate, "
+            "so it may have an LEI: try opencheck_resolve_national_id."
+        )
     if total > len(shown):
         hint += (
             f" Showing the top {len(shown)} of {total}; call again with a "
@@ -953,13 +986,11 @@ def shape_search(payload: Any, *, limit: int = SEARCH_DEFAULT_LIMIT) -> dict[str
     if filters:
         # The advanced-search-filters ticket: which sources applied the
         # filters, and which were left out rather than shown unfiltered.
-        out["filters"] = filters
-        left_out = [row["source_id"] for row in filters.get("left_out") or []]
-        if left_out:
+        out["filters"] = compact_filters(filters)
+        if out["filters"]["left_out"]:
             out["hint"] += (
-                f" Filters applied by {', '.join(filters.get('applied_by') or []) or 'no source'}; "
-                f"left out (they cannot apply them, or cover another jurisdiction): "
-                f"{', '.join(left_out)}."
+                " The sources in filters.left_out could hold a match but were not "
+                "searched: they cannot apply these filters, or have no name search."
             )
     return out
 

@@ -29,7 +29,7 @@ env/
 .uv/
 
 # ---- Node / Frontend ----
-node_modules/
+node_modules
 .pnpm-store/
 .yarn/
 npm-debug.log*

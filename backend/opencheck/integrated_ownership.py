@@ -199,6 +199,19 @@ def _edge_kind(
     return "ended", None
 
 
+def current_share(stmt: Mapping[str, Any], as_of: str) -> dict[str, Any] | None:
+    """A relationship's current shareholding as ``{minimum, maximum, text}``
+    in percent ("77.6%", "25–50%"), every value None when it states no size;
+    None when it is not a current shareholding."""
+    kind = _edge_kind(stmt, as_of)
+    if kind is None or kind[0] != "share":
+        return None
+    if kind[1] is None:
+        return {"minimum": None, "maximum": None, "text": None}
+    lo, hi = (None if v is None else round(v * 100, 6) for v in kind[1])
+    return {"minimum": lo, "maximum": hi, "text": figure_text({"minimum": lo, "maximum": hi})}
+
+
 def _upstream(edges: Iterable[tuple[str, str]], target: str) -> set[str]:
     owners: dict[str, set[str]] = {}
     for a, b in edges:

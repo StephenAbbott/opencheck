@@ -1015,9 +1015,12 @@ def _assessment(report: dict[str, Any], saved: dict[str, Any] | None) -> tuple[l
     assessment made when it was saved — a source's terms can change later, and
     the record is what applied then."""
     from ..licensing import assess as assess_licensing
+    from ..licensing import answer_source_ids
 
-    contributing = sorted({h.get("source_id") for h in (report.get("hits") or []) if not h.get("is_stub")})
-    contributing = [c for c in contributing if c]
+    contributing = answer_source_ids(
+        (h.get("source_id") for h in (report.get("hits") or []) if not h.get("is_stub")),
+        report.get("risk_signals"),
+    )
     frozen = (saved or {}).get("licensing")
     if isinstance(frozen, dict) and frozen.get("headline"):
         return contributing, str(frozen["headline"]), str(frozen.get("color", "amber"))

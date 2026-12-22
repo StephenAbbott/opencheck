@@ -22,6 +22,7 @@ import pytest
 
 from opencheck import degradation
 from opencheck.bods import map_grants_canada, validate_shape
+from opencheck.bods.mappers.canada import grants_canada_names_note
 from opencheck.config import get_settings
 from opencheck.findings import MAX_FINDING_CHARS, finding_grants_canada
 from opencheck.routers.hit_builders import _bh_grants_canada
@@ -421,6 +422,11 @@ async def test_mapper_says_when_the_names_differ(index):
     stmts = list(map_grants_canada(await _fetch(NISSAN_CORP, "Nissan Canada Inc.")))
     notes = " ".join(a["description"] for a in stmts[0]["annotations"])
     assert "AMI JUNIOR NISSAN" in notes and "former or other-language name" in notes
+
+
+def test_a_name_ending_in_a_full_stop_gets_no_second_one():
+    note = grants_canada_names_note({"names_agree": False, "recipient": {"names": ["OLD NAME INC."]}})
+    assert note and "company's: OLD NAME INC. It may be" in note
 
 
 def test_mapper_ignores_stubs():

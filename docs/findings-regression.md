@@ -104,7 +104,7 @@ Each finding names its failure class, because the class says where to look.
 | `missing_signal` | An expected code is absent, or below its confidence floor | — |
 | `unexpected_signal` | A ruled-out code is present; a `no_risk` subject has a risk finding; a retired code (`risk.RETIRED_SIGNAL_CODES`) reappears | Phase 273's subsidiary-driven chips |
 | `structural_repeated` | A code the lookup collapses to one per run (`_STRUCTURAL_SIGNAL_CODES`) appears twice | 2 Sept chip duplication; DQ-14 |
-| `degraded_reads_clean` | Sources or screens degraded, no risk finding was made, and the verdict omits the caveat | Phase 146 |
+| `degraded_reads_clean` | Sources or screens degraded and the verdict omits the caveat, whether or not it states a finding (since verdict template 12) | Phase 146 |
 | `placeholder_badge` | A source returned records but resolves `liveness: stub` ("Placeholder data") | Ariregister (PR #153), ONRC (PR #275) |
 | `card_drift` | `EXAMPLE_LEIS` differs from the live risk codes or their highest confidence | The open drift item |
 | `verdict` | The sentence misses a pattern, or matches a ruled-out one | 2 Sept verdict wording |
@@ -125,10 +125,6 @@ surface being down is the source-health sweep's business.
   directions, on every PR. Offline is the better place for that.
 - **Per-card chips in the UI.** Phase 245 took structural chips off source
   cards. The API-level form of that class is `structural_repeated`.
-- **The verdict's caveat when a finding was made.** `verdict.build_verdict`
-  omits the completeness caveat when the sentence states a finding ("we found
-  X" stays true whatever else failed), so `degraded_reads_clean` only checks
-  sentences that state an absence.
 
 ## How a run reads production
 

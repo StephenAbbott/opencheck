@@ -442,6 +442,29 @@ _KIND_PERSON = "person"
 _KIND_ENTITY = "entity"
 
 
+def screened_statement_ids(
+    bods: list[dict[str, Any]],
+    subject_lei: str | None,
+    *,
+    max_targets: int = MAX_TARGETS,
+) -> set[str] | None:
+    """The statementIds of the related parties ``assess_cross_source_names``
+    reads for this bundle, or None when it reads no one (offline, or no key).
+
+    The same selection over the same statements, so it says *which* parties
+    the limit left out where a ``DegradedSource`` may only count them. It says
+    who was chosen, not whether their probe succeeded: read it beside
+    ``degraded_sources``."""
+    settings = get_settings()
+    if not settings.allow_live or not settings.opensanctions_api_key:
+        return None
+    subject = subject_identity(subject_lei, bods).statement_ids
+    selection = related_targets.select(
+        _collect_targets(bods, exclude=subject), bods, limit=max_targets, subject_ids=subject
+    )
+    return {str(sid) for t in selection.screened for sid in t["statement_ids"]}
+
+
 def _collect_targets(
     bods: list[dict[str, Any]], *, exclude: frozenset[str] | set[str] = frozenset()
 ) -> list[dict[str, Any]]:

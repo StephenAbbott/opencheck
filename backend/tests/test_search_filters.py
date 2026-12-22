@@ -415,13 +415,83 @@ async def test_mcp_resolves_an_abbreviation_or_lists_candidates(monkeypatch: pyt
     monkeypatch.setattr(search_mod, "_search_impl", fake_impl)
     out = await server.opencheck_search("holdings", jurisdiction="DE", legal_form="GmbH")
     assert seen[-1].legal_form == ("2HBR",)
-    assert out["filters"]["applied_by"] == ["gleif"] and "kvk" in out["hint"]
+    assert out["filters"]["applied_by"] == ["gleif"]
+    assert out["filters"]["left_out_counts"] == {"no_name_search": 1}  # KvK has no name search
 
     ambiguous = await server.opencheck_search("holdings", legal_form="GmbH")
     assert "error" in ambiguous and {"AT", "DE"} <= {c["jurisdiction"] for c in ambiguous["candidates"]}
 
     bad = await server.opencheck_search("holdings", jurisdiction="QQ")
     assert "error" in bad
+
+
+def _filters_block(**values: Any) -> dict[str, Any]:
+    from opencheck.routers.search import _plan
+
+    _run, block = _plan(SearchKind.ENTITY, sf.parse_filters(**values))
+    assert block is not None
+    return block
+
+
+def _shaped(block: dict[str, Any]) -> dict[str, Any]:
+    from opencheck.mcp import shaping
+
+    return shaping.shape_search(
+        SimpleNamespace(query="Equinor", kind=SearchKind.ENTITY, hits=[], filters=block)
+    )
+
+
+def test_an_agent_is_named_only_the_sources_that_could_hold_a_match() -> None:
+    """The ticket's call: a search limited to one country gave every other
+    source twice, once in ``hint`` and once in ``filters.left_out``."""
+    block = _filters_block(jurisdiction="NO")
+    out = _shaped(block)
+    left = out["filters"]["left_out"]
+    named = {row["source_id"] for row in left}
+    assert {"opensanctions", "wikidata", "openaleph", "sec_edgar"} <= named
+    assert {row["reason"] for row in left} == {"cannot_apply"}
+    assert not named & sf.NO_NAME_SEARCH
+    counts = out["filters"]["left_out_counts"]
+    assert len(left) + sum(counts.values()) == len(block["left_out"])
+    assert out["filters"]["applied_by"] == ["brreg", "gleif"]
+    assert "companies_house" not in json.dumps(out)
+    assert not any(source_id in out["hint"] for source_id in named)
+    assert len(json.dumps(out)) < 2_500
+    # /search keeps the full list.
+    assert any(r["source_id"] == "companies_house" for r in block["left_out"])
+
+
+def test_the_countrys_own_register_is_named_when_it_cannot_apply_a_filter() -> None:
+    out = _shaped(_filters_block(jurisdiction="GB", legal_form="H0PO"))
+    left = {row["source_id"]: row for row in out["filters"]["left_out"]}
+    assert left["companies_house"] == {
+        "source_id": "companies_house", "reason": "cannot_apply", "filters": ["legal_form"],
+    }
+
+
+def test_the_countrys_register_with_no_name_search_is_not_said_to_have_looked() -> None:
+    block = _filters_block(jurisdiction="DK")
+    assert "cvr_denmark" in block["applied_by"]
+    filters = _shaped(block)["filters"]
+    assert filters["applied_by"] == ["gleif"]
+    assert {"source_id": "cvr_denmark", "reason": "no_name_search", "filters": []} in filters["left_out"]
+
+
+def test_no_name_search_is_the_adapters_whose_search_returns_nothing() -> None:
+    import ast
+    import inspect
+    import textwrap
+
+    from opencheck.sources import REGISTRY
+
+    def returns_nothing(adapter: Any) -> bool:
+        source = textwrap.dedent(inspect.getsource(inspect.unwrap(type(adapter).search)))
+        body = ast.parse(source).body[0].body  # type: ignore[attr-defined]
+        if isinstance(body[0], ast.Expr) and isinstance(body[0].value, ast.Constant):
+            body = body[1:]
+        return len(body) == 1 and ast.unparse(body[0]) == "return []"
+
+    assert {sid for sid, a in REGISTRY.items() if returns_nothing(a)} == sf.NO_NAME_SEARCH
 
 
 # --- the website mirrors the words -------------------------------------------------------------

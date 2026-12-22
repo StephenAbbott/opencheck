@@ -15,7 +15,10 @@ limited or answered only in part, with the check it was running (`check`)
 and why (`reason`). If it is not empty, the screen is **incomplete**. Say
 which sources did not answer, and never write "no sanctions found" or
 "clean" for a check that one of them would have made. The `summary` and
-`verdict` already say so, so do not drop that clause when you shorten them.
+`verdict` already say so, beside a finding too, so do not drop that clause
+when you shorten them. `opencheck_owners` carries the same list, and
+`sanctions_ownership_test.holders_screened` says whether every named holder
+was screened.
 
 `coverage` counts the applicable sources: with data, answered with no
 record, did not answer. "Answered with no record" is an answer. "Did not

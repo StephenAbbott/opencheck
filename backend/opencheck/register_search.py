@@ -210,6 +210,48 @@ def _attach_leis_sync(rows: list[dict[str, Any]]) -> bool:
     return True
 
 
+def register_leis(hits: list[SourceHit]) -> list[dict[str, Any]] | None:
+    """What GLEIF files for the register number of each hit with no LEI of
+    its own, for ``/search`` and ``opencheck_search``: one row per hit whose
+    number was looked up, with ``lei`` (one match), ``lei_candidates``
+    (several: named, never chosen) or neither (GLEIF files none). A hit no
+    register hop follows has no row. ``None`` when there is no table, so
+    nothing was checked. Blocking: run it off the event loop.
+
+    The LEI stays beside the hit, never in its ``identifiers``: the register
+    did not publish it, and the reconciler reads an identifier on two hits
+    as two sources agreeing."""
+    from . import gleif_local_ids
+
+    numbers: list[tuple[SourceHit, str, str]] = []
+    for hit in hits:
+        if hit.is_stub or hit.source_id == "gleif" or hit.identifiers.get("lei"):
+            continue
+        register = register_of(hit)
+        if register is not None:
+            numbers.append((hit, register[0].scheme, register[1]))
+    found = gleif_local_ids.leis_for([(scheme, local_id) for _h, scheme, local_id in numbers])
+    if found is None:
+        return None
+    rows: list[dict[str, Any]] = []
+    for hit, scheme, local_id in numbers:
+        matches = found.get((scheme, local_id)) or []
+        row: dict[str, Any] = {
+            "source_id": hit.source_id,
+            "hit_id": hit.hit_id,
+            "scheme": scheme,
+            "id": local_id,
+            "lei": None,
+        }
+        if len(matches) == 1:
+            row["lei"] = matches[0]["lei"]
+            row["lei_registration_status"] = matches[0]["registration_status"]
+        elif matches:
+            row["lei_candidates"] = [m["lei"] for m in matches]
+        rows.append(row)
+    return rows
+
+
 def _plan(query: str, *, allow_live: bool) -> list[tuple[str, Any, float, str]]:
     plan: list[tuple[str, Any, float, str]] = []
     for source_id in INDEX_SOURCES:

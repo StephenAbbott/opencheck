@@ -43,10 +43,9 @@ Every finding names its class, because the class says where to look:
     appears twice. The API half of the 2 Sept per-card duplication — the UI
     half went with Phase 245, which took structural chips off source cards.
 ``degraded_reads_clean``
-    ``degraded_sources`` is non-empty, no risk finding was made, and the
-    verdict says nothing about a source or screen that did not answer — an
-    absence stated without its caveat. The Phase 146 class. (A verdict that
-    states a finding carries no caveat by design, so it is not checked.)
+    ``degraded_sources`` is non-empty and the verdict says nothing about a
+    source or screen that did not answer. The Phase 146 class, widened to
+    verdicts that state a finding by the incomplete-screen ticket.
 ``placeholder_badge``
     A source shows records while its liveness resolves ``stub`` — real data
     badged "Placeholder data", the Ariregister/ONRC class, seen live.
@@ -522,13 +521,10 @@ def evaluate(
                 "it should be one signal per lookup",
             )
 
-    # degraded_reads_clean — only where the verdict claims an absence. A
-    # sentence stating a finding carries no completeness caveat by design
-    # ("we found X" stays true whatever else failed; ``verdict.build_verdict``),
-    # so the check applies when no non-structural risk finding was made.
+    # degraded_reads_clean — beside a finding too, since verdict template 12
+    # (``verdict.build_verdict`` states the gap whatever it found).
     verdict = summary["verdict"] or ""
-    findings_made = set(_finding_codes(summary)) - rules.structural_codes
-    if summary["degraded"] and not findings_made and not _INCOMPLETE_VERDICT.search(verdict):
+    if summary["degraded"] and not _INCOMPLETE_VERDICT.search(verdict):
         fail(
             "degraded_reads_clean",
             f"{len(summary['degraded'])} source(s)/screen(s) degraded "

@@ -46,7 +46,7 @@ Aggregate post-search synthesis for a single subject.
 | `risk_signals` | `list[dict[str, Any]]` | `required` | Every `RiskSignal` the run produced, after merging — see *Risk signals and degraded sources*. |
 | `bods` | `list[dict[str, Any]]` | `required` | The merged BODS v0.4 bundle: every deepened source's statements, one per id, the subject's own records folded onto one node. |
 | `bods_issues` | `list[str]` | `required` | Shape problems the BODS validator found in `bods` — empty when clean. |
-| `license_notices` | `list[dict[str, str]]` | `required` | Per-record licence notices adapters attached, each `source_id` / `hit_id` / `notice` — a non-commercial source's wording to carry with the data. |
+| `license_notices` | `list[dict[str, str]]` | `required` | Licence notices, each `source_id` / `hit_id` / `notice` — a non-commercial source's wording to carry with the data: one per record read, and one for a source only the risk signals quote. |
 | `possibly_same_entities` | `list[dict[str, Any]]` | `[]` | Name-only "likely same" entity candidates (same name + jurisdiction, no shared identifier) — human-review suggestions, never auto-merges. |
 | `degraded_sources` | `list[dict[str, Any]]` | `[]` | Derived risk checks that did not fully run for this result (issue #50) — empty when every screen completed. Each record carries source_id / check / affected_signals / detail / reason (closed vocabulary: upstream_error, timeout, not_configured, rate_limited, truncated, budget_spent, pending). An empty risk_signals list with a non-empty degraded_sources list is NOT a clean screen. Never contains related-party names. |
 | `openaleph_screening` | `list[dict[str, Any]]` | `[]` | Informational related-party matches from OpenAleph percolation (Phase 96): attributed, similarity-gated hits whose topics map to no RELATED_* code — leak/court collections, poi, corp.disqual. Each entry carries statement_id / matched_name / collection / url / surface_form. Name-derived — never identifier corroboration. |
@@ -189,6 +189,7 @@ A name search across every source that supports it, ranked.
 | `cross_source_links` | `list[dict[str, Any]]` | `required` | Confirmed bridges between candidates that share an identifier — one `CrossSourceLink` each. |
 | `risk_signals` | `list[dict[str, Any]]` | `required` | Signals the candidates' own records carry (a sanctioned hit); the cross-source screens need a lookup. |
 | `filters` | `dict[str, Any] \| None` | `None` | The advanced-search-filters ticket: present only when a filter was set — the filters, the sources that applied them and the sources left out (`reason`: `cannot_apply` \| `outside_jurisdiction`). |
+| `register_leis` | `list[dict[str, Any]] \| None` | `None` | For each hit with a register number and no LEI of its own, what GLEIF files for that number: `source_id`, `hit_id`, `scheme`, `id`, and `lei` with `lei_registration_status`, or `lei_candidates` when several LEIs carry the number. `lei` null and no candidates: GLEIF files none. Null when the numbers were not checked. Kept off the hit's `identifiers`: the register did not publish the LEI. |
 
 ### `GET /subsidiaries` and `GET /subsidiaries/declared`
 
@@ -1254,7 +1255,7 @@ Who owns this company above a threshold — calculated and declared.
 
 Arguments: `lei`, `threshold`, `rule`, `depth`, `deepen_top`.
 
-Keys: `lei`, `legal_name`, `jurisdiction`, `rule`, `calculated_owners`, `declared_beneficial_owners`, `registered_controllers`, `in_both`, `listed_without_a_figure`, `chain_stops`, `depth`, `as_of`, `method`, `note`, `undated_note`, `fullcheck_url`, `license_notices`, `hint`, `summary`, `sanctions_ownership_test`.
+Keys: `lei`, `legal_name`, `jurisdiction`, `rule`, `calculated_owners`, `declared_beneficial_owners`, `registered_controllers`, `in_both`, `listed_without_a_figure`, `largest_below_threshold`, `unnamed_holdings`, `chain_stops`, `depth`, `as_of`, `method`, `note`, `undated_note`, `fullcheck_url`, `license_notices`, `hint`, `summary`, `degraded_sources`, `sanctions_ownership_test`.
 
 On a refused call: `error`, `status`.
 

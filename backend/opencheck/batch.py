@@ -43,6 +43,7 @@ from . import identifiers, lookup_budget
 from .disclosure import csv_cell as disclosure_csv_cell
 from .config import get_settings
 from .gleif_throttle import GleifRateLimitedError
+from .licensing import signal_source_ids
 from .secret_scrub import describe_exception, scrub
 
 #: Hard cap on rows per batch. Stated on the page and in the 422 detail.
@@ -299,7 +300,8 @@ class BatchResult:
     #: rows: two companies in one group share the parent's entity statement
     #: (both derive it from the same LEI), and it must appear once.
     statements: list[dict[str, Any]] = field(default_factory=list)
-    #: Registered source ids that returned data for at least one row.
+    #: Registered source ids that returned a record, or that a risk signal
+    #: quotes, for at least one row.
     contributing_ids: list[str] = field(default_factory=list)
     #: Per-bundle licence notices adapters attached, de-duplicated.
     license_notices: list[dict[str, Any]] = field(default_factory=list)
@@ -361,6 +363,7 @@ async def collect_batch(
         for h in resp.hits or []:
             if not h.is_stub:
                 sources.add(h.source_id)
+        sources.update(signal_source_ids(resp.risk_signals))
         result.withheld_sources = sorted(
             set(result.withheld_sources) | set(getattr(resp, "withheld_sources", None) or [])
         )

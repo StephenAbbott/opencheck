@@ -42,19 +42,22 @@ from __future__ import annotations
 
 import re
 from collections.abc import Awaitable, Callable, Iterable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 from . import integrated_ownership as io
 from .bods.lifecycle import record_closed, statement_lifecycle, today_iso
-from .bods.refs import resolver
-from .bods.undated import UNDATED_LABEL
+from .bods.refs import resolver, unspecified_party
+from .bods.undated import UNDATED_LABEL, is_undated
+from .risk import DEGRADED_TRUNCATED, degraded_caution
 
 #: Most extra lookups one call may start when ``depth`` > 1.
 MAX_HOPS = 10
 MAX_DEPTH = 3
 #: Edges the map draws; every edge is in the text table regardless.
 MAP_MAX_EDGES = 16
+#: Holders below the threshold an answer names.
+BELOW_MAX = 5
 
 FULLCHECK_URL = "https://opencheck.world/?lei={lei}&mode=full"
 
@@ -134,38 +137,51 @@ def _rule_words(op: str, value: float) -> str:
     return f"more than {_pct(value)}" if op == ">" else f"{_pct(value)} or more"
 
 
+def _caller_rule(op: str, threshold: float, own: str) -> Rule:
+    """A threshold the caller chose. No law is its basis: the law's own rule is
+    named beside it, with its own number, so "more than 1%" never reads as the
+    Companies Act (22 Dec 2026)."""
+    value = float(threshold)
+    return Rule(op, value, "caller", f"{_rule_words(op, value)}, a threshold you set; {own}")
+
+
 def resolve_rule(
     jurisdiction: str | None, threshold: float | None = None, rule: str | None = None
 ) -> Rule:
     """The rule an answer applies (decision 2): the subject's national rule
     where ``bo_regimes`` records one, else 25% or more (the AMLR reading).
-    ``rule="amlr"`` forces "or more"; ``threshold`` replaces the number."""
+    ``rule="amlr"`` forces "or more"; ``threshold`` replaces the number, and
+    makes the basis ``caller``."""
     rule = (rule or "").strip().lower() or None
     if rule not in (None, "national", "amlr"):
         raise ValueError("rule must be 'national' or 'amlr'")
     if threshold is not None and not (0 <= float(threshold) <= 100):
         raise ValueError("threshold must be between 0 and 100")
-    caller = " — threshold set by the caller" if threshold is not None else ""
     if rule == "amlr":
-        value = float(threshold) if threshold is not None else 25.0
-        return Rule(">=", value, "amlr",
-                    f"{_rule_words('>=', value)} — EU AML Regulation (2024/1624) reading{caller}")
+        if threshold is not None:
+            return _caller_rule(">=", threshold, "the EU AML Regulation's own rule is "
+                                f"{_rule_words('>=', 25.0)} (2024/1624)")
+        return Rule(">=", 25.0, "amlr",
+                    f"{_rule_words('>=', 25.0)} — EU AML Regulation (2024/1624) reading")
     regime = national_regime(jurisdiction)
     if regime is not None:
-        op = regime.threshold_operator
-        value = float(threshold) if threshold is not None else float(regime.threshold_value)
-        return Rule(op, value, "national",
-                    f"{_rule_words(op, value)} — {regime.jurisdiction} "
-                    f"({regime.legal_basis[0]}){caller}")
+        op, own = regime.threshold_operator, float(regime.threshold_value)
+        if threshold is not None:
+            return _caller_rule(op, threshold, f"{regime.jurisdiction}'s own rule is "
+                                f"{_rule_words(op, own)} ({regime.legal_basis[0]})")
+        return Rule(op, own, "national",
+                    f"{_rule_words(op, own)} — {regime.jurisdiction} ({regime.legal_basis[0]})")
     if rule == "national":
         raise ValueError(
             f"no national rule is recorded for jurisdiction {jurisdiction!r}; "
             "use rule='amlr' or leave rule unset"
         )
-    value = float(threshold) if threshold is not None else 25.0
-    return Rule(">=", value, "amlr",
-                f"{_rule_words('>=', value)} — no national rule recorded for this "
-                f"jurisdiction, so the EU AML Regulation's reading{caller}")
+    if threshold is not None:
+        return _caller_rule(">=", threshold, "no national rule recorded for this jurisdiction, "
+                            f"and the EU AML Regulation's is {_rule_words('>=', 25.0)}")
+    return Rule(">=", 25.0, "amlr",
+                f"{_rule_words('>=', 25.0)} — no national rule recorded for this "
+                "jurisdiction, so the EU AML Regulation's reading")
 
 
 # ----------------------------------------------------------------------
@@ -395,6 +411,73 @@ def calculated_owners(
     return owners, unmeasured
 
 
+def below_threshold(
+    payload: Mapping[str, Any] | None, rule: Rule
+) -> list[dict[str, Any]]:
+    """Every current holder whose figures are all below the threshold, largest
+    first, in the row shape of ``calculated_owners``."""
+    rows: list[dict[str, Any]] = []
+    for h in io.with_figures(payload):
+        figs = h.get("figures") or []
+        if h.get("status") != io.STATUS_CURRENT or not figs:
+            continue
+        if any(_position(f, rule) is not None for f in figs):
+            continue
+        rows.append({
+            "party": h.get("party"),
+            "name": h.get("name"),
+            "kind": h.get("kind"),
+            "position": "below",
+            "figures": [{
+                "source": f.get("source"),
+                "source_id": f.get("source_id"),
+                "text": f.get("text"),
+                "minimum": f.get("minimum"),
+                "maximum": f.get("maximum"),
+                "position": "below",
+                "route": io.route_words(f) or None,
+                "undated": bool(f.get("undated")),
+            } for f in figs],
+        })
+    rows.sort(key=lambda o: (-max((f["minimum"] or 0.0) for f in o["figures"]),
+                             str(o["name"]).casefold()))
+    return rows
+
+
+def unnamed_holdings(
+    bods: list[dict[str, Any]], subject_ids: Iterable[str], as_of: str
+) -> list[dict[str, Any]]:
+    """Current shareholdings in the subject whose holder the source does not
+    name: a share of the company, never a shareholder. GEM's 77.6% of Rio
+    Tinto is "small shareholders" — it shows the company is widely held, and
+    no other list can carry it, having no party to list."""
+    resolve = resolver(bods)
+    subjects = {s for s in subject_ids if s}
+    out = []
+    for s in bods:
+        if s.get("recordType") != "relationship" or io._excluded(s):
+            continue
+        rd = s.get("recordDetails") or {}
+        unspec = unspecified_party(rd.get("interestedParty"))
+        if unspec is None or resolve(rd.get("subject")) not in subjects:
+            continue
+        if unspec.get("reason") != "informationUnknownToPublisher":
+            continue  # an exemption or a withheld owner is a disclosure status
+        share = io.current_share(s, as_of)
+        if share is None:
+            continue
+        sid, label = io.source_key(s)
+        out.append({
+            **share,
+            "described_as": unspec.get("description"),
+            "source": label,
+            "source_id": sid,
+            "undated": is_undated(s),
+        })
+    out.sort(key=lambda u: (-(u["minimum"] or 0.0), u["source"]))
+    return out
+
+
 def _interest_words(interest: Mapping[str, Any]) -> str:
     from .reporting.diagram import interest_label
 
@@ -620,6 +703,13 @@ class Network:
     hops: int
     capped: bool
     depth_reached: int
+    #: The lookup's ``degraded_sources``, then each extra lookup's own
+    #: screening gaps, marked with the ``lei`` it was for.
+    degraded: list[dict[str, Any]] = field(default_factory=list)
+    #: The statementIds the lookup's sanctions screen read
+    #: (``cross_check.screened_statement_ids``); None when no screen ran or
+    #: the caller did not say.
+    screened: set[str] | None = None
 
 
 def _recompute(bods: list[dict[str, Any]], subject_ids: list[str], as_of: str) -> dict[str, Any]:
@@ -714,7 +804,21 @@ def owners_answer(
     both = in_both(calculated, declared + controllers, canon)
     stops = chain_stops(calculated, net.bods, canon, net.expanded, net.refused, net.capped)
     states = state_groups(net.bods)
-    shown = fold_states(calculated, states, filed_bodies(net.bods, states, as_of))
+    filed = filed_bodies(net.bods, states, as_of)
+    shown = fold_states(calculated, states, filed)
+    below = below_threshold(net.payload, rule)
+    # A state already listed above is not listed again for a smaller figure.
+    listed = {o["party"] for o in shown}
+    below = [o for o in fold_states(below, states, filed) if o["party"] not in listed]
+    unnamed = unnamed_holdings(net.bods, net.subject_ids, as_of)
+    test = sanctions_ownership_block(risk_signals, net, as_of)
+    screening = holders_screened(net, canon, unnamed)
+    if test is not None:
+        test = {**test, "holders_screened": screening,
+                "summary": f"{test['summary']} {screening['summary']}"}
+    caution = degraded_caution(net.degraded)
+    if caution or screening["all"] is False:
+        caution = " " + " ".join(x for x in (caution, screening["summary"]) if x)
     return {
         "lei": lei,
         "legal_name": legal_name,
@@ -725,6 +829,8 @@ def owners_answer(
         "registered_controllers": controllers,
         "in_both": both,
         "listed_without_a_figure": unmeasured,
+        "largest_below_threshold": below[:BELOW_MAX],
+        "unnamed_holdings": unnamed,
         "chain_stops": stops,
         "depth": {
             "requested": depth,
@@ -742,16 +848,70 @@ def owners_answer(
         "note": DETERMINATION_NOTE,
         "undated_note": (
             io.UNDATED_NOTE
-            if any(f.get("undated") for o in shown for f in o["figures"])
+            if any(f.get("undated") for o in shown + below[:BELOW_MAX] for f in o["figures"])
+            or any(u["undated"] for u in unnamed)
             else None
         ),
         "fullcheck_url": FULLCHECK_URL.format(lei=lei) if lei else None,
         "license_notices": license_notices or [],
         "hint": HINT,
-        "summary": _summary(legal_name, rule, shown, declared, both, stops, controllers, disclosure)
-        + _sanctions_sentence(risk_signals),
-        "sanctions_ownership_test": sanctions_ownership_block(risk_signals, net, as_of),
+        "summary": _summary(legal_name, rule, shown, declared, both, stops, controllers, disclosure,
+                            below, unnamed)
+        + _sanctions_sentence(risk_signals) + caution,
+        "degraded_sources": net.degraded,
+        "sanctions_ownership_test": test,
     }
+
+
+def holders_screened(
+    net: Network, canon: Mapping[str, str], unnamed: list[dict[str, Any]]
+) -> dict[str, Any]:
+    """Whether the sanctions screen behind the ownership test read every named
+    current holder: ``all`` is True, False, or None when it cannot be said.
+
+    The screen reads a limited number of related parties per lookup, and only
+    the first lookup's: a holder found by an extra lookup was never screened
+    for this test. A holder missed either way reads like a screened, clean one
+    unless it is said."""
+    def c(x: str) -> str:
+        return canon.get(x, x)
+
+    holders = [h for h in io.with_figures(net.payload) if h.get("status") != io.STATUS_FORMERLY]
+    failed = any(
+        d.get("check") == "cross_source_names"
+        and d.get("source_id") in ("opensanctions", "opencheck")
+        and d.get("reason") != DEGRADED_TRUNCATED
+        and not d.get("lei")
+        for d in net.degraded
+    )
+    missed: list[str] = []
+    everyone: bool | None
+    if net.screened is None:
+        everyone = None
+        text = "No sanctions screen of the holders is recorded for this answer, so an owner's designation could be missed."
+    else:
+        read = {c(s) for s in net.screened}
+        missed = [str(h["name"]) for h in holders if c(str(h["party"])) not in read]
+        if missed:
+            everyone = False
+            text = (
+                f"{len(missed)} of {len(holders)} named holder(s) not screened for sanctions: "
+                + "; ".join(missed[:8]) + ("; …" if len(missed) > 8 else "")
+                + ". A designation of theirs would not show here."
+            )
+        elif failed:
+            everyone = None
+            text = "The sanctions screen failed for some related parties, so not every holder may have been screened."
+        elif holders:
+            everyone = True
+            text = f"Every named holder ({len(holders)}) was screened for sanctions."
+        else:
+            everyone = True
+            text = "The sources name no current holder to screen."
+    if unnamed:
+        text += " Holdings whose holder the source does not name cannot be screened."
+    return {"all": everyone, "named_holders": len(holders), "not_screened": missed,
+            "unnamed_holdings": bool(unnamed), "summary": text}
 
 
 def _sanctions_sentence(signals: list[Any] | None) -> str:
@@ -830,7 +990,8 @@ def sanctions_ownership_block(
     }
 
 
-def _summary(name, rule, calculated, declared, both, stops, controllers=(), disclosure=None) -> str:
+def _summary(name, rule, calculated, declared, both, stops, controllers=(), disclosure=None,
+             below=(), unnamed=()) -> str:
     above = [o for o in calculated if o["position"] == "above"]
     maybe = [o for o in calculated if o["position"] == "may_be_above"]
     current = [d for d in declared if d["current"]]
@@ -853,7 +1014,30 @@ def _summary(name, rule, calculated, declared, both, stops, controllers=(), disc
         bits.append("No party is calculated at or above the threshold.")
     if maybe:
         bits.append(f"{len(maybe)} more may be above it (a band or an unstated share).")
-    if any(f.get("undated") for o in calculated for f in o["figures"]):
+    named_below = list(below[:BELOW_MAX]) if not above and not maybe else []
+    if named_below:
+        more = len(below) - len(named_below)
+        bits.append(
+            "Largest holders below it: "
+            + "; ".join(
+                o["name"] + " (" + ", ".join(
+                    f"{f['text']} {f['source']}" + (f" as {f['as']}" if f.get("as") else "")
+                    + (f", {UNDATED_LABEL}" if f.get("undated") else "")
+                    for f in o["figures"]
+                ) + ")"
+                for o in named_below
+            )
+            + (f"; and {more} more, which a lower threshold lists" if more else "") + "."
+        )
+    for u in unnamed:
+        described = str(u["described_as"] or "").strip().rstrip(".")
+        bits.append(
+            f"{u['text'] or 'A holding of unstated size'} is held by parties {u['source']} does not name"
+            + (f": {described}" if described else "") + "."
+        )
+    if any(f.get("undated") for o in [*calculated, *named_below] for f in o["figures"]) or any(
+        u["undated"] for u in unnamed
+    ):
         bits.append(io.UNDATED_NOTE)
     bits.append(
         f"{len(current)} current declared beneficial owner(s)"
@@ -869,7 +1053,9 @@ def _summary(name, rule, calculated, declared, both, stops, controllers=(), disc
             + ("; …" if len(registered) > 8 else "") + "."
         )
     if not above and not maybe and not current and not registered:
-        said = _declared_lines(disclosure)
+        # A source whose holders are named just above is not quoted again.
+        quoted = {f["source_id"] for o in named_below for f in o["figures"]}
+        said = _declared_lines(disclosure, quoted)
         if said:
             bits.append("What the sources say about owners: " + "; ".join(said) + ".")
     if stops:
@@ -877,13 +1063,21 @@ def _summary(name, rule, calculated, declared, both, stops, controllers=(), disc
     return " ".join(bits)
 
 
-def _declared_lines(disclosure: Mapping[str, Any] | None) -> list[str]:
+def _declared_lines(
+    disclosure: Mapping[str, Any] | None, quoted: Iterable[str] = ()
+) -> list[str]:
     """The lookup's ``disclosure_status`` lines for sources that declare
     owners — said when every list above is empty, so the answer never reads
     as "no owners" beside a source that has them on record (Eli Lilly's SEC
     EDGAR shareholders, the MCP testing of 7 Nov 2026)."""
     out = []
+    quoted = set(quoted)
     for row in (disclosure or {}).get("by_source") or []:
+        if isinstance(row, Mapping) and row.get("source") in quoted and all(
+            e.get("value") == "declared" and e.get("covers") == "shareholders"
+            for e in row.get("entries") or []
+        ):
+            continue
         if isinstance(row, Mapping) and "declared" in (row.get("values") or []) and row.get("line"):
             out.append(f"{row.get('source_name') or row.get('source')} — {row['line']}")
     return out
@@ -943,9 +1137,12 @@ def _bundle_parallel(edges: list[dict[str, Any]]) -> list[dict[str, Any]]:
     out = []
     for (frm, to, ended), members in groups.items():
         # The line's style: ownership if any source says ownership, else
-        # control, else unknown (roles are never drawn here).
+        # control, else GLEIF's accounting consolidation, else unknown (roles
+        # are never drawn here).
         cats = [m["cat"] for m in members]
-        cat = next((c for c in ("ownership", "control", "unknown") if c in cats), cats[0])
+        cat = next(
+            (c for c in ("ownership", "control", "consolidation", "unknown") if c in cats), cats[0]
+        )
         def who(e: dict[str, Any]) -> str:
             return short_source(e["source"]) + (f" (as {'; '.join(e['bodies'])})" if e["bodies"] else "")
 
@@ -961,6 +1158,67 @@ def _bundle_parallel(edges: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return out
 
 
+def _map_layers(
+    edges: Iterable[tuple[str, str]],
+    subjects: set[str],
+    level: Mapping[str, int],
+    above: Iterable[tuple[str, str]] = (),
+) -> tuple[dict[str, int], set[tuple[str, str]]]:
+    """(each node's column, the cross-holdings) for the drawn (owner, owned)
+    pairs, nearest the company first.
+
+    A party's column is its **longest** current path down to the company, so a
+    direct parent that is also the second layer up sits above the company in
+    between. A cross-holding is a pair whose owned company already sits above
+    its holder: every other pair points down at least one column. Until 22 Dec
+    2026 the column was the shortest path, and a holding between two owners on
+    one row — Jaguar Land Rover Automotive over Jaguar Land Rover Holdings —
+    was called a cross-holding by the company itself.
+
+    ``above`` are layout-only pairs (upper, lower) — GLEIF's ultimate parent
+    over its direct one. One that would contradict a drawn edge is ignored.
+    ``level`` (distance from the company) places a party whose way down is
+    only through an ended relationship, which is not drawn.
+    """
+    owned_by: dict[str, set[str]] = {}  # holder → what it holds
+
+    def reaches(top: str, bottom: str) -> bool:
+        stack, seen = [top], {top}
+        while stack:
+            for n in owned_by.get(stack.pop(), ()):
+                if n == bottom:
+                    return True
+                if n not in seen:
+                    seen.add(n)
+                    stack.append(n)
+        return False
+
+    cross: set[tuple[str, str]] = set()
+    for holder, owned in edges:
+        if holder == owned:
+            continue
+        if reaches(owned, holder):
+            cross.add((holder, owned))
+        elif holder not in subjects:  # the company is always the first column
+            owned_by.setdefault(holder, set()).add(owned)
+    for upper, lower in above:
+        if upper != lower and upper not in subjects and not reaches(lower, upper):
+            owned_by.setdefault(upper, set()).add(lower)
+
+    layer: dict[str, int] = {}
+
+    def place(n: str) -> int:
+        if n not in layer:
+            layer[n] = 0 if n in subjects else max(
+                (1 + place(m) for m in owned_by.get(n, ())), default=level.get(n, 1)
+            )
+        return layer[n]
+
+    for n in level:
+        place(n)
+    return layer, cross
+
+
 def ownership_map(
     *,
     lei: str | None,
@@ -972,9 +1230,9 @@ def ownership_map(
     """(the JSON answer, the SVG). One map of the subject and every party above
     it, every source's edges labelled with the source; role edges (officers,
     board) are left out — this is the ownership and control structure."""
-    from .bods.mapper import gleif_reporting_exception
+    from .bods.mapper import gleif_consolidation_levels, gleif_reporting_exception
     from .integrated_ownership import _excluded, party_name, source_key  # noqa: F401
-    from .reporting.diagram import _edge_label, _node_kind, _node_label, _render
+    from .reporting.diagram import CONSOLIDATION, _edge_label, _node_kind, _node_label, _render
 
     bods = net.bods
     canon = party_canon(bods)
@@ -1064,8 +1322,26 @@ def ownership_map(
             continue
         owners_of.setdefault(c(sub), []).append((c(party), s, label))
 
-    # Breadth-first upward from the subject: nearest edges first. The layer is
-    # the node's distance from the subject — the map's columns.
+    def consolidation_levels(stmt: dict[str, Any]) -> list[str]:
+        """The parent levels when GLEIF says who consolidates the company; a
+        withheld parent's are every level GLEIF files it at."""
+        exc = gleif_reporting_exception(stmt)
+        if exc:
+            held = withheld.get((c(resolve((stmt.get("recordDetails") or {}).get("subject"))), exc["reason"]))
+            return list(held["levels"]) if held else []
+        return gleif_consolidation_levels(stmt)
+
+    def words(stmt: dict[str, Any], levels: list[str]) -> tuple[list[list[str]], str]:
+        """``_edge_label``, except that GLEIF Level 2 is worded as what it is:
+        accounting consolidation, never "Controls"."""
+        lines, cat = _edge_label(stmt)
+        if not levels:
+            return lines, cat
+        parent = " and ".join(sorted(levels, key=["direct", "ultimate"].index)) + " parent"
+        dates = [x for line in lines[1:] for x in line]
+        return [["Consolidates (accounting)"], [parent, *dates]], CONSOLIDATION
+
+    # Breadth-first upward from the subject: nearest edges first.
     seen = set(subj)
     frontier = list(subj)
     level: dict[str, int] = {n: 0 for n in subj}
@@ -1099,7 +1375,7 @@ def ownership_map(
     rows = []
     for party, owned, stmt, label in ordered:
         life = statement_lifecycle(stmt, as_of)
-        lines, _cat = _edge_label(stmt)
+        lines, _cat = words(stmt, consolidation_levels(stmt))
         body = filed_as(stmt, party)
         rows.append({
             "owner": party_name(by_canon.get(party)) or party,
@@ -1119,12 +1395,21 @@ def ownership_map(
 
     # The image draws current edges only (an ended one is in the table, marked
     # "ended"), one per owner–owned–source–wording, nearest layers first.
-    drawable: list[tuple[str, str, dict[str, Any], str]] = []
+    # GLEIF naming one parent as both the direct and the ultimate one is one
+    # drawn edge that says both (two rows in the table).
+    current_levels: dict[tuple[str, str, str], list[str]] = {}
+    for party, owned, stmt, label in ordered:
+        if not statement_lifecycle(stmt, as_of).ended:
+            held_levels = current_levels.setdefault((party, owned, label), [])
+            held_levels.extend(x for x in consolidation_levels(stmt) if x not in held_levels)
+    drawable: list[tuple[str, str, dict[str, Any], str, list[list[str]], str]] = []
     seen_edges: dict[tuple[str, str, str, str], list[str]] = {}
     for party, owned, stmt, label in ordered:
         if statement_lifecycle(stmt, as_of).ended:
             continue
-        lines, _cat = _edge_label(stmt)
+        lines, cat = words(
+            stmt, current_levels[(party, owned, label)] if consolidation_levels(stmt) else []
+        )
         edge_key = (party, owned, label, repr(lines))
         body = body_of(stmt, party)
         if edge_key in seen_edges:
@@ -1134,11 +1419,11 @@ def ownership_map(
                 seen_edges[edge_key].append(body)
             continue
         seen_edges[edge_key] = [body] if body else []
-        drawable.append((party, owned, stmt, label))
+        drawable.append((party, owned, stmt, label, lines, cat))
     shown = drawable[:MAP_MAX_EDGES]
     nodes: dict[str, dict[str, Any]] = {}
     edges: list[dict[str, Any]] = []
-    for party, owned, stmt, label in shown:
+    for party, owned, stmt, label, interest, cat in shown:
         for n in (party, owned):
             if n not in nodes:
                 st = by_canon.get(n)
@@ -1147,7 +1432,6 @@ def ownership_map(
                 sub = "\n".join(_clip(f, 56) for f in drawn_figures.get(n, [])[:3])
                 nodes[n] = {"kind": _node_kind(st), "label": _node_label(st) if st else n,
                             "sublabel": sub}
-        interest, cat = _edge_label(stmt)
         bodies = seen_edges.get((party, owned, label, repr(interest))) or []
         edges.append({
             "from": party, "to": owned, "interest": interest, "source": label,
@@ -1155,21 +1439,32 @@ def ownership_map(
         })
     edges = _bundle_parallel(edges)
 
+    # GLEIF's ultimate parent is above its direct parent by definition, so it
+    # is placed so — for the layout only, no edge is drawn between them.
+    parents: dict[str, dict[str, set[str]]] = {}
+    for party, owned, stmt, _label, _interest, cat in shown:
+        if cat == CONSOLIDATION:
+            for lv in consolidation_levels(stmt):
+                parents.setdefault(owned, {"direct": set(), "ultimate": set()})[lv].add(party)
+    placed, cross = _map_layers(
+        [(e["from"], e["to"]) for e in edges], subj, level,
+        [(u, d) for p in parents.values() for u in p["ultimate"] - p["direct"] for d in p["direct"]],
+    )
+
     svg: str | None = None
     if edges:
         title = f"{legal_name or lei or 'Company'} — who owns it"
-        layer = {n: level.get(n, 0) for n in nodes}
-        # Subjects named by two sources are one node already (canon); any
-        # remaining layer-0 node that points at another is pushed left.
+        layer = {n: placed.get(n, 0) for n in nodes}
         depth_max = max(layer.values())
+        # Past one column, room for an edge's label beside a party's name.
+        column = 310 if depth_max > 1 else 250
         svg, _summ = _render(
-            nodes, edges, title, layer=layer, view_w=max(760, 270 + 250 * depth_max),
+            nodes, edges, title, layer=layer, view_w=max(760, 270 + column * depth_max),
             max_h=None,
             note=map_cut_note(len(shown), len(drawable), ended_rows=sum(1 for r in rows if r["status"] == "ended")),
         )
-    returns = sum(
-        1 for e in edges if level.get(e["from"], 0) <= level.get(e["to"], 0) and e["from"] != e["to"]
-    )
+    returns = len(cross)
+    consolidations = sum(1 for d in drawable if d[5] == CONSOLIDATION)
     reporting_exceptions = []
     for entry in exceptions.values():
         levels = sorted(entry["levels"], key=["direct", "ultimate"].index)
@@ -1193,9 +1488,10 @@ def ownership_map(
         "legal_name": legal_name,
         "source_filter": source,
         "summary": _map_summary(
-            legal_name or lei, len(drawable), reporting_exceptions, undisclosed_parents
+            legal_name or lei, len(drawable) - consolidations, reporting_exceptions,
+            undisclosed_parents, consolidations=consolidations,
         ) + (
-            f" {returns} edge{'s' if returns != 1 else ''} where the company holds part of one"
+            f" {returns} edge{'s' if returns != 1 else ''} where a company holds part of one"
             " of its own owners (a cross-holding) "
             f"{'are' if returns != 1 else 'is'} drawn as a curved arrow back to that owner."
             if svg and returns else ""
@@ -1217,7 +1513,10 @@ def ownership_map(
         "as_of": as_of,
         "note": (
             "Each edge is one source's relationship, labelled with that source; a "
-            "party two sources name appears once with both edges. The image draws "
+            "party two sources name appears once with both edges. 'Consolidates "
+            "(accounting)' is GLEIF Level 2: the direct or ultimate parent that "
+            "consolidates the company's accounts — say 'consolidated by', never "
+            "'owned by' or 'controlled by'. The image draws "
             "current edges only (at most 16, nearest the company first) and says "
             "under the picture what it left out; every edge, ended ones included, "
             "is in 'edges'. Officers and board roles "
@@ -1260,6 +1559,8 @@ def _map_summary(
     current_edges: int,
     exceptions: list[dict[str, Any]],
     withheld: list[dict[str, Any]] | None = None,
+    *,
+    consolidations: int = 0,
 ) -> str:
     """One plain sentence on what the map shows — so an empty picture is never
     the whole answer."""
@@ -1272,6 +1573,12 @@ def _map_summary(
     else:
         head = f"No source names a current owner or controller of {subject}."
     parts = [head]
+    if consolidations:
+        parts.append(
+            f"{consolidations} current GLEIF accounting consolidation "
+            f"{'edge' if consolidations == 1 else 'edges'}: a parent that consolidates a "
+            "company's accounts, which is not a statement of ownership or control."
+        )
     for e in withheld or []:
         levels = " and ".join(e["parent_levels"])
         parts.append(

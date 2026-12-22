@@ -555,6 +555,8 @@ from .mappers.canada import (  # noqa: F401  (re-exported, Phase 246)
     _FM_SCHEMES,
     _FM_SOURCE,
     _fm_registration_sentence,
+    _FM_EXPIRY_WORDS,
+    _stop,
     fintrac_msb_names_note,
     map_fintrac_msb,
     CA_ACT_ELF,
@@ -1729,6 +1731,42 @@ def gleif_head_office(rel: dict[str, Any]) -> bool:
         for i in (rel.get("recordDetails") or {}).get("interests") or []
         if isinstance(i, dict)
     )
+
+
+#: How a GLEIF Level 2 edge says it is one: OpenCheck's own details sentence,
+#: or GLEIF's relationship type as Open Ownership's GLEIF files quote it.
+_GLEIF_CONSOLIDATION = re.compile(
+    r"^GLEIF Level 2 (direct|ultimate)-(?:parent|child)\b|\bIS_(DIRECTLY|ULTIMATELY)_CONSOLIDATED_BY\b"
+)
+
+
+def gleif_consolidation_levels(rel: dict[str, Any]) -> list[str]:
+    """The parent levels of a GLEIF Level 2 accounting consolidation
+    relationship (``["direct"]``, ``["ultimate"]`` or both), ``[]`` for any
+    other relationship — a head office or a reporting exception included.
+
+    The interest is typed ``otherInfluenceOrControl`` because BODS has no
+    consolidation type, so a reader that words an edge from the type alone
+    calls it "Controls" (the ownership-map tickets, 22 Dec 2026).
+    """
+    if rel.get("recordType") != "relationship":
+        return []
+    src = rel.get("source") or {}
+    if (
+        src.get("opencheckSourceId") not in ("gleif", "bods_gleif")
+        and src.get("description") not in (SOURCE_NAMES.get("gleif"), SOURCE_NAMES.get("bods_gleif"))
+    ):
+        return []
+    levels: set[str] = set()
+    for interest in (rel.get("recordDetails") or {}).get("interests") or []:
+        details = str(interest.get("details") or "") if isinstance(interest, dict) else ""
+        m = _GLEIF_CONSOLIDATION.search(details)
+        if not m:
+            continue
+        levels.add(m.group(1) or ("direct" if m.group(2) == "DIRECTLY" else "ultimate"))
+        if "also its ultimate consolidating parent" in details:
+            levels.add("ultimate")
+    return sorted(levels)
 
 
 def _gleif_head_office_statements(

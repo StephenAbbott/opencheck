@@ -41,7 +41,7 @@ from ..bods.source_ids import contributing_source_ids, record_unresolved
 from ..dispositions import load_dispositions
 from ..licensing import LicenseAssessment
 from ..licensing import assess as assess_licensing
-from ..licensing import full_matrix
+from ..licensing import answer_source_ids, full_matrix
 from ..ratelimit import default_tier, heavy_tier, limiter, lookup_tier
 from ..reporting import PdfUnavailable, build_report_markdown, build_report_pdf
 from ..sources import REGISTRY, SearchKind
@@ -126,6 +126,14 @@ HELD_RUN_GONE = (
     "That export link named a run OpenCheck no longer holds (runs are held for "
     "15 minutes). Run the check again for a new link."
 )
+
+
+def _contributing_ids(payload: Any) -> list[str]:
+    """The sources a download's licence notes cover: those that returned a
+    record, and those the risk signals quote."""
+    return answer_source_ids(
+        (h.source_id for h in payload.hits if not h.is_stub), payload.risk_signals
+    )
 
 
 def _payload_subject(payload: Any) -> str:
@@ -453,7 +461,7 @@ async def export(
         )
 
     if format == "csv":
-        contributing_ids = sorted({h.source_id for h in payload.hits if not h.is_stub})
+        contributing_ids = _contributing_ids(payload)
         licenses_md = _build_licenses_md(
             contributing_ids=contributing_ids,
             withheld_sources=payload.withheld_sources,
@@ -475,7 +483,7 @@ async def export(
         )
 
     if format == "xlsx":
-        contributing_ids = sorted({h.source_id for h in payload.hits if not h.is_stub})
+        contributing_ids = _contributing_ids(payload)
         licenses_md = _build_licenses_md(
             contributing_ids=contributing_ids,
             withheld_sources=payload.withheld_sources,
@@ -505,7 +513,7 @@ async def export(
         )
 
     if format == "gql":
-        contributing_ids = sorted({h.source_id for h in payload.hits if not h.is_stub})
+        contributing_ids = _contributing_ids(payload)
         licenses_md = _build_licenses_md(
             contributing_ids=contributing_ids,
             withheld_sources=payload.withheld_sources,
@@ -527,7 +535,7 @@ async def export(
         )
 
     if format == "amlai":
-        contributing_ids = sorted({h.source_id for h in payload.hits if not h.is_stub})
+        contributing_ids = _contributing_ids(payload)
         licenses_md = _build_licenses_md(
             contributing_ids=contributing_ids,
             withheld_sources=payload.withheld_sources,
@@ -1170,7 +1178,7 @@ def _build_export_zip(
     ``sources_consulted`` is the run's own ``sources_applicable``, the zip
     entries are dated to the save, and ``saved_report`` names the record and
     its SHA-256."""
-    contributing_ids = sorted({h.source_id for h in payload.hits if not h.is_stub})
+    contributing_ids = _contributing_ids(payload)
     if saved is not None:
         sources_consulted: list[Any] = list(payload.sources_applicable)
         frozen = saved.saved.get("licensing")

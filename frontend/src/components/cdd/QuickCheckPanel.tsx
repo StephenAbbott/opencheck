@@ -19,7 +19,7 @@ import { identityBandContents } from "../../lib/identifierBadge";
 import { coverageCopy, type SettledCount } from "../../lib/lookupProgress";
 import { scrollBehavior } from "../../lib/motion";
 import type { PanelError, PanelId } from "../../lib/panelErrors";
-import { evidenceForCode } from "../../lib/signalEvidence";
+import { contributingSourceIds, evidenceForCode } from "../../lib/signalEvidence";
 import { leadsEligible } from "../../lib/leads";
 import { ageAndSectorRows, profileRows } from "../../lib/subjectProfile";
 import { sourceLabel } from "../../lib/vocab";
@@ -693,9 +693,12 @@ export default function QuickCheckPanel({
         <ExportPanel
           lei={lei}
           legalName={legalName}
-          contributingSourceIds={[...cddBuckets, ...esgBuckets]
-            .filter((b) => b.hits.some((h) => !h.is_stub))
-            .map((b) => b.sourceId)}
+          contributingSourceIds={contributingSourceIds(
+            [...cddBuckets, ...esgBuckets]
+              .filter((b) => b.hits.some((h) => !h.is_stub))
+              .map((b) => b.sourceId),
+            riskSignals
+          )}
           saved={
             savedReport
               ? { reportId: savedReport.report_id, licensing: savedReport.payload.licensing }

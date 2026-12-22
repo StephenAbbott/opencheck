@@ -18,12 +18,13 @@ Two rules constrain every clause below, and they are the whole point:
 1. **It says what the records contain, never what to conclude.** "Sanctions
    findings on the company itself" is a fact about the data. "High risk" is
    a judgement, and the judgement is the analyst's.
-2. **It never implies completeness.** The sentence describes what was
-   found; whether the check actually ran is the Coverage column's job, fed
-   by ``degraded_sources``. A verdict that quietly read as "all clear"
-   because three screens timed out would be the exact failure the degraded
-   notice exists to prevent, so ``build_verdict`` takes the degraded list
-   and refuses to say "nothing found" when anything failed to run.
+2. **It never implies completeness.** A verdict that quietly read as "all
+   clear" because three screens timed out would be the exact failure the
+   degraded notice exists to prevent, so ``build_verdict`` takes the degraded
+   list and says so whenever anything failed to run, beside a finding too:
+   "The records show X" is true whatever else failed, but a reader who is
+   given only the sentence (an agent, a share card) takes X for all there is
+   (Rio Tinto, 22 Dec 2026).
 """
 
 from __future__ import annotations
@@ -31,6 +32,8 @@ from __future__ import annotations
 import re
 
 from typing import Any
+
+from .risk import INCLUDING_ENDED
 
 # Signal codes, grouped by the clause they contribute to. Kept as literal
 # strings rather than imported from ``risk`` so that adding a code there
@@ -176,9 +179,29 @@ def _all_tentative(signals: list[dict[str, Any]], codes: tuple[str, ...]) -> boo
     )
 
 
-def _intermediate_layers(signals: list[dict[str, Any]]) -> int | None:
+def _includes_ended(signal: dict[str, Any]) -> bool:
+    """Did an ended relationship contribute to this signal? The signal says so
+    itself (``risk._ended_evidence``); nothing is re-derived here."""
+    return (signal.get("evidence") or {}).get("includes_ended_relationships") is True
+
+
+def _all_include_ended(signals: list[dict[str, Any]], codes: tuple[str, ...]) -> bool:
+    """True when every risk signal behind a clause counted an ended
+    relationship. One that rests on current records alone supports the clause
+    by itself, so the clause then needs no qualifier."""
+    behind = [
+        s for s in signals
+        if s.get("code") in codes and (s.get("kind") or "risk") == "risk"
+    ]
+    return bool(behind) and all(_includes_ended(s) for s in behind)
+
+
+def _intermediate_layers(signals: list[dict[str, Any]]) -> tuple[int, bool] | None:
     """Intermediate corporate layers above the subject, from
-    COMPLEX_OWNERSHIP_LAYERS' own evidence — the deepest if several.
+    COMPLEX_OWNERSHIP_LAYERS' own evidence — the deepest if several — and
+    whether that count includes ended relationships. Between two chains of the
+    same depth, one that is as deep on current records alone wins, as it does
+    inside the rule (``risk._layers_signal``).
 
     Read rather than recomputed: the rule already walked the graph, and a
     second implementation here would be free to disagree with the chip.
@@ -191,7 +214,7 @@ def _intermediate_layers(signals: list[dict[str, Any]]) -> int | None:
     only ``layers``, which includes the subject, so ``layers - 1`` is the
     same number.
     """
-    best: int | None = None
+    best: tuple[int, bool] | None = None
     for s in signals:
         if s.get("code") != "COMPLEX_OWNERSHIP_LAYERS":
             continue
@@ -200,8 +223,11 @@ def _intermediate_layers(signals: list[dict[str, Any]]) -> int | None:
         if not isinstance(n, int):
             layers = ev.get("layers")
             n = layers - 1 if isinstance(layers, int) else None
-        if isinstance(n, int) and n >= 1 and (best is None or n > best):
-            best = n
+        if not isinstance(n, int) or n < 1:
+            continue
+        ended = _includes_ended(s)
+        if best is None or n > best[0] or (n == best[0] and best[1] and not ended):
+            best = (n, ended)
     return best
 
 
@@ -215,10 +241,15 @@ def _structure_sentence(signals: list[dict[str, Any]]) -> str | None:
     """
     all_codes = _codes(signals)
 
-    intermediate = _intermediate_layers(signals)
-    if intermediate:
+    layers = _intermediate_layers(signals)
+    if layers:
+        intermediate, ended = layers
         noun = "layer" if intermediate == 1 else "layers"
-        return f"Its ownership chain has {intermediate} intermediate corporate {noun}."
+        qualifier = f", {INCLUDING_ENDED}" if ended else ""
+        return (
+            f"Its ownership chain has {intermediate} intermediate corporate "
+            f"{noun}{qualifier}."
+        )
 
     if "GLEIF_REPORTING_EXCEPTION" in all_codes:
         # A permitted reporting exception, not a failure to disclose.
@@ -406,8 +437,13 @@ def _lead_sentence(leads: list[dict[str, Any]]) -> str | None:
 #: the family), 9 = the "No parent is filed" ticket (23 Nov 2026: a GLEIF
 #: reporting exception for one parent level says which level, and that GLEIF
 #: files the other), 10 = the Glyn / Gwyn ticket (low name-only related-party
-#: debarment, export-control and counter-sanctions matches are leads too).
-VERDICT_TEMPLATE = 10
+#: debarment, export-control and counter-sanctions matches are leads too),
+#: 11 = the ended-owner ticket (22 Dec 2026: the layer count, and a clause
+#: whose every signal counted an ended relationship, say "including ended
+#: relationships", as the signal's own summary does),
+#: 12 = the incomplete-screen ticket (22 Dec 2026: a verdict that states a
+#: finding also says when a check did not run or answered only in part).
+VERDICT_TEMPLATE = 12
 
 
 def _human_day(iso: str | None) -> str | None:
@@ -457,7 +493,8 @@ def build_verdict(
     legal_name: str | None = None,
     register_status: dict[str, Any] | None = None,
 ) -> str | None:
-    """At most two short sentences: what was found, then the company's shape.
+    """What was found, then the company's shape, in two short sentences, then
+    one more when a check did not fully run.
 
     Phase 293: where the first sentence would say nothing surfaced but a low
     name-only offshore-leaks person match is on the card, one more short
@@ -472,7 +509,8 @@ def build_verdict(
     Risk first, structure second (Phase 245). The first sentence says what
     the records show — or that nothing surfaced, qualified by any check that
     did not run; the second, when there is one, says how the company is put
-    together. Neither pivots on a preposition: "X, over Y, under Z" read as
+    together. A verdict that states a finding carries the same qualification
+    as a last sentence of its own. Neither pivots on a preposition: "X, over Y, under Z" read as
     one clause qualifying the next, which is not what it meant.
 
     The subject is deliberately unnamed in most sentences ("the company
@@ -505,10 +543,10 @@ def _build_verdict(signals: list[dict[str, Any]], degraded: list[dict[str, Any]]
     clauses: list[str] = []
     for codes, phrase, possible in _RISK_CLAUSES:
         if risk_codes.intersection(codes):
-            if possible and _all_tentative(signals, codes):
-                clauses.append(possible)
-            else:
-                clauses.append(phrase)
+            clause = possible if possible and _all_tentative(signals, codes) else phrase
+            if _all_include_ended(signals, codes):
+                clause += f" ({INCLUDING_ENDED})"
+            clauses.append(clause)
         if len(clauses) == _MAX_RISK_CLAUSES:
             break
 
@@ -516,10 +554,9 @@ def _build_verdict(signals: list[dict[str, Any]], degraded: list[dict[str, Any]]
 
     if clauses:
         head = clauses[0] if len(clauses) == 1 else f"{clauses[0]} and {clauses[1]}"
-        # No completeness caveat here on purpose. "We found X" stays true
-        # whatever else failed to run; only an *absence* needs qualifying,
-        # and the Coverage column carries the detail either way.
-        return _join(f"The records show {head}.", structure)
+        # The gap is said beside a finding too: an incomplete screen may have
+        # missed a second one.
+        return _join(f"The records show {head}.", structure, _gap_sentence(degraded))
 
     matched = {c for codes, _, _ in _RISK_CLAUSES for c in codes}
     unhandled = risk_codes - matched - _STRUCTURE_CODES
@@ -527,8 +564,8 @@ def _build_verdict(signals: list[dict[str, Any]], degraded: list[dict[str, Any]]
     if unhandled and not structure:
         # A code was added to risk.py without deciding how it should read
         # here. Saying "no risk signals surfaced" would be false, so the
-        # sentence says nothing at all; the chips below still carry it.
-        return None
+        # sentence says nothing of the finding; the chips below still carry it.
+        return _gap_sentence(degraded)
 
     if structure and risk_codes:
         # The only risk-kind signals are structural (a deep chain): they are
@@ -541,12 +578,16 @@ def _build_verdict(signals: list[dict[str, Any]], degraded: list[dict[str, Any]]
         first = "No risk signals surfaced across the sources that answered."
 
     if first is None:
-        tail = None
-        if degraded:
-            gap = _incomplete_phrase(degraded)
-            tail = f"{gap[0].upper()}{gap[1:]}."
-        return _join(structure, lead, tail)
+        return _join(structure, lead, _gap_sentence(degraded))
     return _join(first, lead, structure)
+
+
+def _gap_sentence(degraded: list[dict[str, Any]]) -> str | None:
+    """``_incomplete_phrase`` as a sentence of its own, or None."""
+    if not degraded:
+        return None
+    gap = _incomplete_phrase(degraded)
+    return f"{gap[0].upper()}{gap[1:]}."
 
 
 def _join(*sentences: str | None) -> str | None:
