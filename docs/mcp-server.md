@@ -396,11 +396,14 @@ all fifteen come to about 6,700 tokens, so progressive tool loading or a
   Energy Monitor counts only for live coal mine or iron ore mine projects.
   Null when no such source holds it, which is never "no public contracts".
 - **`licensing`** — the composite licence verdict over the sources that
-  returned data (`commercial_use`, `attribution_required`, `share_alike`,
+  returned a record of the company, and those only the risk signals quote (a
+  related party matched on OpenSanctions makes the answer non-commercial even
+  when OpenSanctions holds nothing on the company itself) (`commercial_use`, `attribution_required`, `share_alike`,
   `headline`, `warnings`), computed by the same `licensing.assess` the web
-  Download panel calls. `license_notices` remains the per-bundle notices
-  adapters attach themselves — usually empty, which is why `licensing` exists:
-  a bundle holding CC-BY-NC OpenSanctions statements shipped
+  Download panel calls. `license_notices` carries the wording
+  of each non-commercial source, one per record read or, for a source only the
+  signals quote, one for the source. It is empty for share-alike and bespoke
+  terms, which is why `licensing` exists: a bundle holding CC-BY-NC OpenSanctions statements shipped
   `license_notices: []` to agents while the panel said "NOT for commercial
   use". The `summary` line ends with the licensing headline.
 - **Coverage** (Phase 241) — the `summary` line counts against every

@@ -281,8 +281,14 @@ def deserialise_events(events: Iterable[dict[str, Any]]) -> list[tuple[str, Any]
 
 
 def _contributing_ids(response: Any) -> list[str]:
-    """Same rule as ``/export``: the sources that actually returned data."""
-    return sorted({h.source_id for h in response.hits if not getattr(h, "is_stub", False)})
+    """Same rule as ``/export``: the sources that returned a record, and the
+    ones the risk signals quote."""
+    from .licensing import answer_source_ids
+
+    return answer_source_ids(
+        (h.source_id for h in response.hits if not getattr(h, "is_stub", False)),
+        response.risk_signals,
+    )
 
 
 def _generator() -> dict[str, Any]:
