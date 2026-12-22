@@ -51,6 +51,7 @@ from ..findings import (
 )
 from ..ftm import subject_to_ftm_entity
 from ..gleif_throttle import GleifRateLimitedError
+from ..licensing import signal_source_ids
 from .. import bot_gate
 from ..icij_check import assess_icij_names
 from ..names import normalise_name
@@ -525,9 +526,9 @@ class ReportResponse(BaseModel):
     bods: list[dict[str, Any]]
     #: Shape problems the BODS validator found in ``bods`` — empty when clean.
     bods_issues: list[str]
-    #: Per-record licence notices adapters attached, each ``source_id`` /
-    #: ``hit_id`` / ``notice`` — a non-commercial source's wording to carry
-    #: with the data.
+    #: Licence notices, each ``source_id`` / ``hit_id`` / ``notice`` — a
+    #: non-commercial source's wording to carry with the data: one per record
+    #: read, and one for a source only the risk signals quote.
     license_notices: list[dict[str, str]]
     #: Name-only "likely same" entity candidates (same name + jurisdiction, no
     #: shared identifier) — human-review suggestions, never auto-merges.
@@ -918,7 +919,7 @@ async def _build_report(
         risk_signals=all_signals,
         bods=bods_all,
         bods_issues=bods_issues,
-        license_notices=license_notices,
+        license_notices=_with_signal_notices(license_notices, all_signals),
         possibly_same_entities=[p.to_dict() for p in possibly_same_entities(bods_all)],
         degraded_sources=[d.to_dict() for d in degraded],
         openaleph_screening=oa_screening,
@@ -2986,7 +2987,7 @@ async def _lookup_pipeline(
     yield ("done", {
         "lei": lei,
         "bods_issues": bods_issues,
-        "license_notices": license_notices,
+        "license_notices": _with_signal_notices(license_notices, merged),
     })
 
 
@@ -3569,7 +3570,7 @@ async def _register_lookup_pipeline(
         "scheme": hop.scheme,
         "id": local_id,
         "bods_issues": bods_issues,
-        "license_notices": license_notices,
+        "license_notices": _with_signal_notices(license_notices, merged),
     })
 
 
@@ -4360,6 +4361,25 @@ async def _safe_deepen(
         # back is the only place that fact exists.
         "provenance": prov,
     }
+
+
+def _with_signal_notices(
+    notices: list[dict[str, str]], signals: list[dict[str, Any]]
+) -> list[dict[str, str]]:
+    """``license_notices`` with one more for each non-commercial source that
+    only the signals quote: a related-party match puts OpenSanctions' record
+    in the answer without an OpenSanctions bundle ever being deepened, and
+    the deepen is where the other notices come from."""
+    have = {n.get("source_id") for n in notices}
+    out = list(notices)
+    for sid in signal_source_ids(signals):
+        notice = None if sid in have else _license_notice_for(REGISTRY[sid].info, {})
+        if notice:
+            hit_id = next(
+                (str(s.get("hit_id") or "") for s in signals if s.get("source_id") == sid), ""
+            )
+            out.append({"source_id": sid, "hit_id": hit_id, "notice": notice})
+    return out
 
 
 def _license_notice_for(

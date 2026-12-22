@@ -461,8 +461,9 @@ async def test_collect_batch_merges_and_dedupes_statements(monkeypatch) -> None:
     assert sorted(ids) == sorted([f"e-{a}", f"r-{a}", f"e-{b}", f"r-{b}", "e-parent"])
     assert result.duplicate_statement_count == 1
     # The failed row contributes nothing — and the sources are the union of
-    # the rows that did answer.
-    assert result.contributing_ids == ["companies_house", "gleif"]
+    # the rows that did answer: those with a record, and OpenSanctions, which
+    # returned none here but is quoted by the SANCTIONED signal.
+    assert result.contributing_ids == ["companies_house", "gleif", "opensanctions"]
     assert result.totals == {"requested": 3, "done": 2, "failed": 1, "degraded": 3}
 
 

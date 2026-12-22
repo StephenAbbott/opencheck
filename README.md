@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 810** — The Climate & ESG tab now links large multinationals to their public country-by-country tax reports on Taxplorer, matched by the parent company's legal name and country.
+**Latest: Phase 815** — The MCP company search now shows the LEI GLEIF files for a company found on its national register, treats ASA and A/S as legal forms, and gives a much shorter answer when limited to one country.
 
 → [Full development history](docs/status.md)
 

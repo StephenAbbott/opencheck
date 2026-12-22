@@ -328,6 +328,14 @@ def test_a_verdict_worded_by_an_older_template_is_not_a_change() -> None:
         verdict="Dissolved, according to Corporations Canada — ISED federal register.",
     )
     assert wl.diff_snapshots(phase_6, after) == []
+    # The ended-owner ticket (the layer count says "including ended
+    # relationships"): a baseline without the qualifier is not a change.
+    template_10 = dict(
+        before,
+        verdict_template=10,
+        verdict="Its ownership chain has 3 intermediate corporate layers.",
+    )
+    assert wl.diff_snapshots(template_10, after) == []
     # Between two snapshots of the same template a wording change still shows.
     changed = dict(after, verdict="Something else.")
     assert [c["kind"] for c in wl.diff_snapshots(before, changed)] == ["verdict"]

@@ -31,6 +31,16 @@ matches — and the response says so:
 }
 ```
 
+`opencheck_search` gives an agent a shorter block. `left_out` names only the
+sources that could hold a match and cannot apply the filters (OpenSanctions,
+Wikidata, or the country's own register when a legal form is asked for), and
+the country's own register when it has no name search (CVR, KvK; reason
+`no_name_search`), which is then not in `applied_by`. The
+rest are numbers in `left_out_counts`: `outside_jurisdiction`, registers of
+other countries, and `no_name_search`, sources reached only by an LEI or a
+register number (`search_filters.NO_NAME_SEARCH`), which a search without
+filters would not have found anything in either.
+
 A national register asked only for its own jurisdiction runs as before: every
 Companies House record is `GB`. Person filters are applied to each source's own
 data — a record with no birth date or no country is not a match. Wikidata's

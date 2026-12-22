@@ -79,9 +79,12 @@ def summary(payload: dict[str, Any] | None) -> str | None:
     if not reports:
         return None
     if len(reports) == 1:
+        # Name the group: Taxplorer's can be one part of the company's own
+        # (TRATON, whose parent is Volkswagen AG), never "this group".
         return (
-            "Taxplorer has a page on this group's public country-by-country tax "
-            f"report and names {reports[0]['parent']} as the group's parent company."
+            "Taxplorer has a page on the public country-by-country tax report of "
+            f"{reports[0]['group']} and names {reports[0]['parent']} as that "
+            "group's parent company."
         )
     return (
         f"Taxplorer has pages on the public country-by-country tax reports of "

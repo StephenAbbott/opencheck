@@ -51,4 +51,8 @@ and decisions are written there.
   under the scheme the GLEIF mapper writes for that register (`CA-CC`,
   `CA-QC`, else the RA code itself), each MSB registration number
   (`CA-FINTRAC-MSB`), the jurisdiction, the incorporation date, a note per
-  registration. No person, no relationship, no name search.
+  registration. No person, no relationship, no name search. A
+  registration keeps the expiry date it was given when it ceases or is
+  revoked early (183 such dates were still ahead on 22 Dec 2026), so the note
+  says "expired" for the status `Expired` only and "due to expire" for those
+  two.

@@ -35,7 +35,9 @@ that will be re-derived otherwise:
 - **The parent is Taxplorer's.** The LEI is the company Taxplorer names as
   the group's parent, which can be above the group's own name (Traton leads
   to Volkswagen AG) or below GLEIF's ultimate parent (a family holding). The
-  card names it and says it is not a statement of ownership.
+  card names it and says it is not a statement of ownership. The sentence
+  names Taxplorer's group too, never "this group": Volkswagen AG's one page
+  is Traton's.
 - **A register identifier may come later.** Regulation (EU) 2024/2952,
   Annex III lets a filer identify itself by EUID, LEI or tax number in the
   report's iXBRL, for financial years from 1 January 2025. If Taxplorer
