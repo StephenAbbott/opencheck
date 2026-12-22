@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 817** — Corporate owners on the UK's PSC register now carry the legal form Companies House holds for them.
+**Latest: Phase 818** — The MCP owners answer names the largest holders below the threshold and the share held by unnamed shareholders, says whether every holder was screened, and never cites a law for a threshold the caller chose.
 
 → [Full development history](docs/status.md)
 
