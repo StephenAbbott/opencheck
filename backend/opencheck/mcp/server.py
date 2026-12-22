@@ -715,6 +715,11 @@ async def opencheck_owners(
       persons, so never in the beneficial-owner list.
     - ``in_both``: the parties in a calculated list and a register list
       (same record or register identifier, never a name alone).
+    Under the EU AML Regulation's own 25% rule, ``owners_through_control``
+    adds the people it reaches through control although their multiplied share
+    is lower (Articles 53 and 54: 60% of a company that holds 30%). ``result``
+    is "meets", or "may_meet" when a band or unstated share leaves it open;
+    ``routes`` says how, per source. ``applied`` is false under any other rule.
     Plus ``rule`` (the threshold applied, and why), ``chain_stops`` (companies
     above the threshold whose own owners were not reached),
     ``listed_without_a_figure`` (voting rights only, or formerly),
