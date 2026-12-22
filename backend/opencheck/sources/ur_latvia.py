@@ -57,6 +57,7 @@ UR website: https://www.ur.gov.lv/en/
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import json
 import logging
@@ -99,7 +100,13 @@ _NAME_HISTORY_CACHE_DAYS = 1.0
 #: 21 Dec 2026 the host stopped answering while CKAN still did, and the old
 #: 60 s wait equalled the whole source-health probe, so every Latvian lookup
 #: timed out instead of loading the card without the former names.
-_NAME_HISTORY_TIMEOUT_S = 15.0
+#:
+#: This is the limit on the **whole read**, retries and download included, not
+#: an httpx ``timeout``: that applies per connection attempt, and the shared
+#: client makes three (``retries=2`` in ``http.build_client``), so a 15 s
+#: ``timeout`` waited about 47 s on 21-22 Dec 2026 and still lost the card.
+#: The CKAN tables need several seconds of the 30 s ``lookup_timeout_s`` too.
+_NAME_HISTORY_TIMEOUT_S = 10.0
 
 _CACHE_NS = "ur_latvia"
 
@@ -653,7 +660,10 @@ class UrLatviaAdapter(SourceAdapter):
         text: str | None = cached[0] if cached is not None else None
         if text is None:
             try:
-                resp = await client.get(_NAME_HISTORY_URL, timeout=_NAME_HISTORY_TIMEOUT_S)
+                resp = await asyncio.wait_for(
+                    client.get(_NAME_HISTORY_URL, timeout=_NAME_HISTORY_TIMEOUT_S),
+                    timeout=_NAME_HISTORY_TIMEOUT_S,
+                )
             except Exception as exc:  # noqa: BLE001
                 _log.warning("UR Latvia name-history file failed: %s", type(exc).__name__)
                 return None
