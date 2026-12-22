@@ -750,7 +750,7 @@ def daily_changes():
                 f'<p style="font-family:{MONO};font-size:11.5px;color:{MUTED};margin:10px 0 0">15,011 statements</p>'
                 f'<p style="font-family:{BODY};font-size:12px;line-height:1.55;color:{MUTED};margin:14px 0 0">GLEIF data is CC0 and free to reuse. '
                 f'OpenSanctions is not in the BODS file.</p>', 18)
-    head = (f'<h2 style="font-family:{HEAD};font-weight:700;font-size:22px;color:{NAVY};margin:0 0 6px">What changed on 21 December 2026</h2>'
+    head = (f'<h2 style="font-family:{HEAD};font-weight:700;font-size:22px;color:{NAVY};margin:0 0 6px">What changed on 21 Dec 2026</h2>'
             f'<p style="font-family:{BODY};font-size:13.5px;line-height:1.55;color:{MUTED};margin:0 0 16px">Each row says what the source changed. '
             f'OpenCheck has not run a check on any of them.</p>')
     return page(head + f'<div style="display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:16px;align-items:start">'

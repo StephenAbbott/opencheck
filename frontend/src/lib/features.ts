@@ -186,7 +186,7 @@ export const FEATURES: Feature[] = [
       "Lists what GLEIF and OpenSanctions changed each day about companies with a Legal Entity Identifier, with ownership and sanctions changes first. No check is run on any of them, so you choose which to open, and GLEIF's changes can be downloaded each day as a BODS file.",
     image: {
       src: "/features/daily-changes.png",
-      alt: "The Daily changes page for 21 December 2026: a list of ownership and sanctions changes, with a German company whose direct parent changed and a Swiss company that merged, each with a button to run a check, beside a box to download the day as a BODS file, CSV or JSON.",
+      alt: "The Daily changes page for 21 Dec 2026: a list of ownership and sanctions changes, with a German company whose direct parent changed and a Swiss company that merged, each with a button to run a check, beside a box to download the day as a BODS file, CSV or JSON.",
       width: 1648,
       height: 954,
     },
