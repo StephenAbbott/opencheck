@@ -39,7 +39,9 @@ without a percentage.
 
 You get one JSON part and one SVG image. The image draws at most 16 current
 ownership and control edges, with officers and board roles left out, and
-labels each edge with its source. The JSON carries every edge as a row,
+labels each edge with its source. An edge reading "Consolidates (accounting)"
+is GLEIF Level 2: say "consolidated by", never "owned by" or "controlled by".
+The JSON carries every edge as a row,
 including ended ones. Show the image if the client can and summarise the
 rows. Do not describe edges the image does not draw as "shown".
 `reporting_exceptions` are GLEIF filings that name no parent: a filing, not

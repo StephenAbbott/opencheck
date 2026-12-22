@@ -80,7 +80,7 @@ def test_a_cross_holding_is_a_curve_and_is_said():
     ans, svg = the_map(bods)
     curves = re.findall(r'<path d="M[\d.]+ [\d.]+ Q', svg)
     assert len(curves) == 1
-    assert "1 edge where the company holds part of one of its own owners" in ans["summary"]
+    assert "1 edge where a company holds part of one of its own owners" in ans["summary"]
     assert "is drawn as a curved arrow" in ans["summary"]
 
 
