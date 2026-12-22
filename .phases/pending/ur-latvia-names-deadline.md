@@ -1,6 +1,0 @@
----
-title: Latvian lookups load while the register's file server is down, because the wait for the names file is now limited as a whole.
-readme: Latvian lookups no longer time out while the register's file server is down; the wait for its optional names file now has one overall limit.
-tests: backend +2
----
-The source-health check of 22 Dec 2026 found `ur_latvia` green in the sweep (53,673 ms of a 60 s probe) and failing in production: fresh lookups of Latvenergo and a second Latvian entity listed it as a `timeout` degradation. `dati.ur.gov.lv` was still down, and the 15 s httpx `timeout` set the day before applies to each connection attempt, of which the shared client makes three (`retries=2` in `http.build_client`), so the real wait for the optional `register_name_history.csv` was about 47 s against a 30 s lookup budget. `_NAME_HISTORY_TIMEOUT_S` is now 10 s and bounds the whole read with `asyncio.wait_for`, retries and download included. The CKAN fallback is unchanged and a failure is still never cached. The new test measures the elapsed time through the real client against a local server that never completes TLS; the old ones checked only the argument passed. To check in production: a fresh Latvenergo lookup (`213800DJRB539Q1EMW75`) shows the `ur_latvia` card while `dati.ur.gov.lv` is down.
