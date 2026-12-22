@@ -15,6 +15,7 @@ from typing import Any
 from .. import lei_registration as _lei_reg
 from .. import lei_successor as _lei_succ
 from ..coverage import coverage_sentence, is_gleif_anchored, source_coverage
+from ..risk import degraded_caution
 from ..signal_tally import lead_phrase, tally
 from ..sources import REGISTRY
 from ..verdict import is_name_only_lead, lead_party_key
@@ -564,13 +565,8 @@ def shape_lookup(payload: Any) -> dict[str, Any]:
     # An AI consumer must never read "Risk signals: none" as a clean screen
     # when a screening check didn't fully run — say so in the summary line
     # it is most likely to quote.
-    degraded_note = (
-        f" CAUTION: {len(degraded)} screening check(s) did not fully run "
-        "(see degraded_sources) — the absence of their signals is not a "
-        "clean screen."
-        if degraded
-        else ""
-    )
+    caution = degraded_caution(degraded)
+    degraded_note = f" {caution}" if caution else ""
     # Structural context is named in the same sentence, in its own clause,
     # and labelled for what it is — never folded into the risk list.
     context_note = (

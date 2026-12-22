@@ -345,3 +345,22 @@ def test_a_withheld_other_level_is_not_called_filed() -> None:
     assert v is not None
     assert "files an ultimate parent" not in v
     assert "GLEIF files no direct parent, which the LEI reporting rules permit." in v
+
+
+def test_a_finding_says_when_a_check_did_not_fully_run() -> None:
+    """RIO TINTO PLC, 22 Dec 2026: 4 of 29 related parties were not screened
+    and the verdict, which stated two findings, did not say so."""
+    capped = {"source_id": "opencheck", "check": "cross_source_names", "reason": "truncated"}
+    exc = _sig("GLEIF_REPORTING_EXCEPTION", kind="context")
+    v = build_verdict([_sig("PEP"), exc], [capped])
+    assert v == (
+        "The records show a politically exposed person among the parties named. "
+        "No parent is filed with GLEIF, which the LEI reporting rules permit. "
+        "One check answered only in part — not every related party was screened."
+    )
+    assert "screened" not in (build_verdict([_sig("PEP"), exc], []) or "")
+
+
+def test_a_code_with_no_wording_still_states_the_gap() -> None:
+    v = build_verdict([_sig("SOMETHING_NEW")], [_degraded()])
+    assert v is not None and "did not run" in v and "No risk signals" not in v

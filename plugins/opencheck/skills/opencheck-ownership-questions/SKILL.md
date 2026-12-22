@@ -26,14 +26,18 @@ It answers with separate lists. Keep them apart:
 
 The threshold is the jurisdiction's own rule (for example more than 25% in
 the UK) unless you pass `threshold`; `rule="amlr"` uses the EU AML
-Regulation's 25% or more. Say which rule applied. `depth=2` or `3` also looks
+Regulation's 25% or more. Say which rule applied. When `rule.basis` is
+`caller`, the threshold is yours: never present it as the law's. `depth=2` or `3` also looks
 up each corporate owner with an LEI at or above the threshold. Each extra
 hop is a lookup, at most ten per call. `chain_stops` says where and why the
 walk stopped ("no LEI to follow"). A state or state body is the top of a
 chain, not a stop.
 
 `listed_without_a_figure` holds voting-only and former holders. Mention them,
-without a percentage.
+without a percentage. `largest_below_threshold` names up to five holders under
+the threshold: when nobody meets it, give these. `unnamed_holdings` is a share
+whose holders the source does not name, such as "small shareholders". It shows
+a company is widely held. It is not a shareholder: never count it as one.
 
 ## "What does the structure look like?" → `opencheck_ownership_map(lei)`
 
