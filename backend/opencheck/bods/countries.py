@@ -20,7 +20,11 @@ The reading, in a fixed order, and never a guess:
    names, misspellings measured in OpenCheck's Companies House cache);
 2. an ISO 3166-2 subdivision code ("GB-ENG", "US-DE") → its country;
 3. pycountry: alpha-2, alpha-3, then numeric / name / official name / common
-   name (``countries.lookup``, an exact case-insensitive match).
+   name (``countries.lookup``, an exact case-insensitive match);
+4. a country filed with its part, or twice over ("United Kingdom (England &
+   Wales)", "England, United Kingdom"): the string is split at brackets,
+   commas, semicolons and slashes, and read only when **every** part, by
+   steps 1 to 3, names the same country.
 
 A string none of these resolves — "Channel Islands" (two jurisdictions),
 "Korea" (two countries), "Kosovo" (no ISO 3166-1 code), "New York" (a state)
@@ -133,6 +137,7 @@ UNRESOLVABLE_EXAMPLES: tuple[str, ...] = (
 )
 
 _SUBDIVISION = re.compile(r"^[a-z]{2}-[a-z0-9]{1,3}$")
+_PART_SEPARATOR = re.compile(r"[(),;/]")
 
 
 def normalise(text: str) -> str:
@@ -147,6 +152,21 @@ def country_code(text: str | None) -> str:
     filed = re.sub(r"\s+", " ", str(text or "")).strip()
     if not filed:
         return ""
+    code = _whole_string_code(filed)
+    if code:
+        return code
+    # "United Kingdom (England & Wales)": the parts must all agree, so
+    # "Delaware, USA" (a state), "Georgia, United States" (two readings) and
+    # "Korea (Seoul)" still name none.
+    parts = [part.strip() for part in _PART_SEPARATOR.split(filed) if part.strip()]
+    if len(parts) < 2:
+        return ""
+    codes = {_whole_string_code(part) for part in parts}
+    return codes.pop() if len(codes) == 1 else ""
+
+
+def _whole_string_code(filed: str) -> str:
+    """The code *filed* names read as one name (steps 1 to 3), or ``""``."""
     key = normalise(filed)
     code = ALIASES.get(key)
     if code:

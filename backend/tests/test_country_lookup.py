@@ -58,10 +58,21 @@ NAMED = {
     "Cayman Islands": "KY",
     "BVI": "VG",
     "GB-ENG": "GB",
+    # A country filed with its part, or twice over: every part agrees.
+    "United Kingdom (England & Wales)": "GB",
+    "United Kingdom (England And Wales)": "GB",
+    "United Kingdom (Scotland)": "GB",
+    "England, United Kingdom": "GB",
+    "England/Wales": "GB",
+    # A country whose own ISO name has brackets or a comma is read whole.
+    "Bolivia, Plurinational State of": "BO",
 }
 
 #: Places that are not one ISO 3166-1 country: never a code, never a guess.
-AMBIGUOUS = ("Korea", "Channel Islands", "Kosovo", "New York", "XK", "ZZ", "Atlantis")
+AMBIGUOUS = ("Korea", "Channel Islands", "Kosovo", "New York", "XK", "ZZ", "Atlantis",
+             # A part that is no country, or two parts that disagree.
+             "Delaware, USA", "Korea (Seoul)", "Georgia, United States",
+             "Jersey, United Kingdom", "New South Wales", "()", "England & France")
 
 
 @pytest.mark.parametrize("filed,code", sorted(NAMED.items()))
