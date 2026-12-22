@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 825** — The PDF and Markdown reports and the MCP ownership map now list each company between the subject and its owners, with its register number, legal form, jurisdiction, shares, votes, source and date.
+**Latest: Phase 826** — A UK owner that Companies House lists under "United Kingdom (England & Wales)" now joins the LEI record of the same company instead of appearing twice.
 
 → [Full development history](docs/status.md)
 
