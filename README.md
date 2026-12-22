@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 807** — The weekly findings check now expects dates in the same month style the site writes, and a test catches a mismatch before it merges.
+**Latest: Phase 808** — A person check with a birth year no longer rates a Companies House officer born in another year as a strong match.
 
 → [Full development history](docs/status.md)
 
