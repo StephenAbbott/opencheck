@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 811** — Latvian lookups no longer time out while the register's file server is down; the wait for its optional names file now has one overall limit.
+**Latest: Phase 812** — The notes on a FINTRAC registration no longer say it expired on a date still to come, and the Taxplorer card names the group whose tax report it links to.
 
 → [Full development history](docs/status.md)
 
