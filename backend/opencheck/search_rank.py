@@ -38,8 +38,9 @@ would pass against "Metastar Invest" because {invest} ⊆ {metastar, invest}.
 
 Ties within a tier are broken, in order, by register status as the source's
 own summary line states it (live or unstated → in a terminal process →
-dissolved), by whether the hit carries an LEI, by whole-name similarity, and
-finally by the original order (registry order, then the source's own order),
+dissolved), by whether the hit has an LEI (its own, or the one GLEIF files for
+its register number), by whole-name similarity, by whether that LEI is the
+hit's own, and finally by the original order (registry order, then the source's own order),
 so the sort is stable and deterministic.
 
 Status is read from the hit's ``summary`` segments only, against a short
@@ -52,6 +53,8 @@ finding, and an unclassified status must not be guessed either way.
 
 from __future__ import annotations
 
+import re
+from collections.abc import Container
 from dataclasses import dataclass
 from typing import Any, Iterable
 
@@ -135,11 +138,29 @@ def status_segment(summary: str | None) -> str | None:
     return terminal or pending
 
 
+#: Nordic public- and private-company forms ``rigour``'s table does not know
+#: ("AS" and "ApS" it does), so "EQUINOR ASA" was not the same name as
+#: "Equinor" and ranked with the funds named after it. Read only as the last
+#: word of a longer name: "Asa Foods Ltd" keeps its "Asa". Kept here rather
+#: than in ``names``, whose legal-form test also decides whether a party is
+#: screened as a person ("Kim Asa").
+_NORDIC_FORM_TAIL = re.compile(
+    r"(?<=\S)\s+(?:asa|a/s|aksjeselskap|allmennaksjeselskap|aktieselskab)\.?\s*$",
+    re.IGNORECASE,
+)
+
+
+def _residue(name: str) -> str:
+    """:func:`names.org_name_residue`, with a trailing Nordic form removed
+    as well (:data:`_NORDIC_FORM_TAIL`)."""
+    return names.org_name_residue(_NORDIC_FORM_TAIL.sub("", name or ""))
+
+
 def _query_tokens(query: str) -> list[str]:
     """The query's own tokens with legal forms removed — the query "BP plc"
     asks for BP, and must not require "plc" in the candidate. Falls back to
     the plain normalised tokens when the query is all legal form."""
-    residue = names.org_name_residue(query)
+    residue = _residue(query)
     return (residue or names.normalise_name(query)).split()
 
 
@@ -161,7 +182,7 @@ def match_tier(query: str, name: str, *, person: bool = False) -> int:
     if qc == nc or names.despace(qc) == names.despace(nc):
         return 0
 
-    qr, nr = names.org_name_residue(query), names.org_name_residue(name)
+    qr, nr = _residue(query), _residue(name)
     if qr and nr and (qr == nr or names.despace(qr) == names.despace(nr)):
         return 1
 
@@ -191,6 +212,7 @@ class RankKey:
     status: int
     no_lei: int
     neg_similarity: float
+    lei_not_own: int
     position: int
 
 
@@ -282,7 +304,15 @@ def best_match(query: str, hit: Any, *, person: bool = False) -> tuple[int, str 
     return tier, matched
 
 
-def rank_key(query: str, hit: Any, position: int, *, person: bool = False) -> RankKey:
+def rank_key(
+    query: str,
+    hit: Any,
+    position: int,
+    *,
+    person: bool = False,
+    bridged: Container[tuple[str, str]] = (),
+) -> RankKey:
+    own_lei = _has_lei(hit)
     tier, matched = best_match(query, hit, person=person)
     if matched:
         similarity = names.name_similarity(query, matched)
@@ -295,18 +325,29 @@ def rank_key(query: str, hit: Any, position: int, *, person: bool = False) -> Ra
         stub=1 if getattr(hit, "is_stub", False) else 0,
         tier=tier,
         status=status_rank(hit.summary),
-        no_lei=0 if _has_lei(hit) else 1,
+        no_lei=0 if own_lei or (hit.source_id, hit.hit_id) in bridged else 1,
         neg_similarity=-round(similarity, 4),
+        lei_not_own=0 if own_lei else 1,
         position=position,
     )
 
 
-def rank_hits(query: str, hits: Iterable[Any], *, person: bool = False) -> list[Any]:
+def rank_hits(
+    query: str,
+    hits: Iterable[Any],
+    *,
+    person: bool = False,
+    bridged: Container[tuple[str, str]] = (),
+) -> list[Any]:
     """Return ``hits`` ordered best-first across sources. Stubs (placeholder
-    rows from an adapter without live access) always sink to the bottom."""
+    rows from an adapter without live access) always sink to the bottom.
+
+    ``bridged`` names the hits, as ``(source_id, hit_id)``, whose register
+    number GLEIF files under one LEI (``register_search.register_leis``):
+    they tie with hits that carry an LEI themselves."""
     indexed = list(enumerate(hits))
     keyed = [
-        (rank_key(query, h, i, person=person), h) for i, h in indexed
+        (rank_key(query, h, i, person=person, bridged=bridged), h) for i, h in indexed
     ]
     keyed.sort(
         key=lambda kh: (
@@ -315,6 +356,7 @@ def rank_hits(query: str, hits: Iterable[Any], *, person: bool = False) -> list[
             kh[0].status,
             kh[0].no_lei,
             kh[0].neg_similarity,
+            kh[0].lei_not_own,
             kh[0].position,
         )
     )

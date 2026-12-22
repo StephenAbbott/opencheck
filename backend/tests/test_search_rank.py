@@ -199,3 +199,94 @@ def test_shape_search_limit_is_clamped() -> None:
     payload = SimpleNamespace(query="x", kind=SearchKind.ENTITY, hits=_metastar_fixture())
     assert shaping.shape_search(payload, limit=0)["count"] == 1
     assert shaping.shape_search(payload, limit=10_000)["count"] == 10
+
+
+# --- Equinor in Norway: the ASA form and the LEI behind a register number -------
+
+
+def _equinor_fixture() -> list[SourceHit]:
+    funds = [
+        _hit("gleif", f"5967007LIEEXZXCU08{i:02d}", f"VERDIPAPIRFONDET EQUINOR AKSJER {place}",
+             "NO · active", lei=f"5967007LIEEXZXCU08{i:02d}")
+        for i, place in enumerate(["USA", "NORGE", "NORDEN", "EUROPA"])
+    ]
+    return [
+        _hit("brreg", "923609016", "EQUINOR ASA", "NO-ORGNR 923609016 · ASA · STAVANGER",
+             no_orgnr="923609016"),
+        _hit("brreg", "935950082", "TEKNA EQUINOR", "NO-ORGNR 935950082 · FLI · STAVANGER",
+             no_orgnr="935950082"),
+        *funds,
+    ]
+
+
+@pytest.mark.parametrize(
+    ("query", "name", "tier"),
+    [
+        ("Equinor", "EQUINOR ASA", "same_name"),
+        ("Equinor ASA", "EQUINOR ASA", "exact"),
+        ("Orsted", "Ørsted A/S", "same_name"),
+        ("Equinor", "Equinor Allmennaksjeselskap", "same_name"),
+        # Only the last word of a longer name is a form.
+        ("Foods", "Asa Foods AS", "all_tokens"),
+        ("Asa", "ASA", "exact"),
+    ],
+)
+def test_a_nordic_form_is_a_legal_form(query: str, name: str, tier: str) -> None:
+    assert search_rank.match_label(query, name) == tier
+
+
+async def _search(monkeypatch: pytest.MonkeyPatch, table: dict | None, query: str = "Equinor"):
+    from opencheck import gleif_local_ids
+
+    async def adapters(q: str, kind: SearchKind):
+        return {"all": _equinor_fixture()}, {}
+
+    def leis_for(pairs):
+        return None if table is None else {p: table.get(p, []) for p in pairs}
+
+    monkeypatch.setattr(search_router, "_run_adapters", adapters)
+    monkeypatch.setattr(gleif_local_ids, "leis_for", leis_for)
+    return await search_router._search_impl(query, SearchKind.ENTITY)
+
+
+_ASA_LEI = "OW6OFBNCKXC4US5C7523"
+
+
+async def test_equinor_asa_is_first_and_carries_its_lei(monkeypatch: pytest.MonkeyPatch) -> None:
+    resp = await _search(
+        monkeypatch, {("NO-BRC", "923609016"): [{"lei": _ASA_LEI, "registration_status": "ISSUED"}]}
+    )
+    out = shaping.shape_search(resp)
+    first = out["candidates"][0]
+    assert (first["name"], first["match"], first["lei"]) == ("EQUINOR ASA", "same_name", _ASA_LEI)
+    assert first["lei_source"] == "gleif" and first["lei_registration_status"] == "ISSUED"
+    assert "lei_checked" not in first
+    # Brreg did not publish the LEI: it never reads as the register's own.
+    assert {i["scheme"] for i in first["identifiers"]} == {"NO-BRC"}
+    assert resp.hits[0].identifiers == {"no_orgnr": "923609016"}
+    tekna = next(c for c in out["candidates"] if c["name"] == "TEKNA EQUINOR")
+    assert tekna["lei"] is None and tekna["lei_checked"] is True
+
+
+async def test_an_unchecked_number_is_said_never_read_as_no_lei(monkeypatch: pytest.MonkeyPatch) -> None:
+    out = shaping.shape_search(await _search(monkeypatch, None))
+    first = out["candidates"][0]
+    assert first["name"] == "EQUINOR ASA"
+    assert first["lei"] is None and first["lei_checked"] is False
+    assert "lei_checked false" in out["hint"]
+
+
+async def test_several_leis_on_one_number_are_listed_never_chosen(monkeypatch: pytest.MonkeyPatch) -> None:
+    rows = [{"lei": "A" * 20, "registration_status": "ISSUED"}, {"lei": "B" * 20, "registration_status": "ISSUED"}]
+    out = shaping.shape_search(await _search(monkeypatch, {("NO-BRC", "923609016"): rows}))
+    first = out["candidates"][0]
+    assert first["lei"] is None and first["lei_candidates"] == ["A" * 20, "B" * 20]
+
+
+def test_a_record_with_its_own_lei_goes_before_one_found_by_number() -> None:
+    own = _hit("gleif", _ASA_LEI, "EQUINOR ASA", "NO · active", lei=_ASA_LEI)
+    register = _equinor_fixture()[0]
+    ranked = search_rank.rank_hits(
+        "Equinor", [register, own], bridged={("brreg", "923609016")}
+    )
+    assert [h.source_id for h in ranked] == ["gleif", "brreg"]

@@ -235,10 +235,13 @@ async def opencheck_search(
     ``truncated`` saying whether more were found. Feed a candidate's ``lei`` to
     ``opencheck_lookup``. A candidate with ``lei: null`` and an entry in
     ``identifiers`` (a register scheme and number, e.g. GB-COH OC346224) is
-    looked up with ``opencheck_register_lookup`` instead. With a filter set,
-    only sources that can apply it are searched: ``filters.applied_by`` names
-    them and ``filters.left_out`` names the rest — read it before concluding
-    a company does not exist.
+    looked up with ``opencheck_register_lookup`` instead; ``lei_checked:
+    false`` on it means GLEIF was not asked, not that it has no LEI. With a
+    filter set, only sources that can apply it are searched:
+    ``filters.applied_by`` names them and ``filters.left_out`` those that
+    could hold a match but were not searched — read it before concluding a
+    company does not exist. Registers of other jurisdictions and sources with
+    no name search are only counted, in ``filters.left_out_counts``.
     """
     from .. import search_filters as sf
     from ..sources import SearchKind

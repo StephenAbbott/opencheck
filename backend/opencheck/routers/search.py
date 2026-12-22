@@ -15,6 +15,7 @@ from .. import searchstats
 from ..ra_codes import ch_ra_code
 from ..ratelimit import default_tier, limiter, lookup_tier
 from ..reconcile import reconcile
+from ..register_search import register_leis
 from ..risk import assess_hits
 from ..search_rank import rank_hits
 from ..secret_scrub import describe_exception, scrub
@@ -47,6 +48,13 @@ class SearchResponse(BaseModel):
     # set — the filters, the sources that applied them and the sources left
     # out (``reason``: ``cannot_apply`` | ``outside_jurisdiction``).
     filters: dict[str, Any] | None = None
+    #: For each hit with a register number and no LEI of its own, what GLEIF
+    #: files for that number: ``source_id``, ``hit_id``, ``scheme``, ``id``,
+    #: and ``lei`` with ``lei_registration_status``, or ``lei_candidates``
+    #: when several LEIs carry the number. ``lei`` null and no candidates:
+    #: GLEIF files none. Null when the numbers were not checked. Kept off the
+    #: hit's ``identifiers``: the register did not publish the LEI.
+    register_leis: list[dict[str, Any]] | None = None
 
 
 def _fmt_source_error(exc: Exception) -> str:
@@ -229,10 +237,18 @@ async def _search_impl(
     # picker does not read /search (it queries GLEIF directly), so this
     # orders the REST response and the MCP tool, which is where the
     # grouped order buried exact matches. See ``opencheck.search_rank``.
+    found = [hit for adapter_hits in results.values() for hit in adapter_hits]
+    # GLEIF's own name search returns ten records, so a company it does hold
+    # can reach the list from its register alone (EQUINOR ASA, behind ten
+    # funds named after it). Its number says whether it has an LEI.
+    bridge = (
+        await asyncio.to_thread(register_leis, found) if kind == SearchKind.ENTITY else None
+    )
     hits = rank_hits(
         q,
-        [hit for adapter_hits in results.values() for hit in adapter_hits],
+        found,
         person=kind == SearchKind.PERSON,
+        bridged={(r["source_id"], r["hit_id"]) for r in bridge or [] if r["lei"]},
     )
     links = [link.to_dict() for link in reconcile(hits)]
     signals = [s.to_dict() for s in assess_hits(hits)]
@@ -244,6 +260,7 @@ async def _search_impl(
         cross_source_links=links,
         risk_signals=signals,
         filters=block,
+        register_leis=bridge,
     )
 
 

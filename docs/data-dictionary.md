@@ -189,6 +189,7 @@ A name search across every source that supports it, ranked.
 | `cross_source_links` | `list[dict[str, Any]]` | `required` | Confirmed bridges between candidates that share an identifier — one `CrossSourceLink` each. |
 | `risk_signals` | `list[dict[str, Any]]` | `required` | Signals the candidates' own records carry (a sanctioned hit); the cross-source screens need a lookup. |
 | `filters` | `dict[str, Any] \| None` | `None` | The advanced-search-filters ticket: present only when a filter was set — the filters, the sources that applied them and the sources left out (`reason`: `cannot_apply` \| `outside_jurisdiction`). |
+| `register_leis` | `list[dict[str, Any]] \| None` | `None` | For each hit with a register number and no LEI of its own, what GLEIF files for that number: `source_id`, `hit_id`, `scheme`, `id`, and `lei` with `lei_registration_status`, or `lei_candidates` when several LEIs carry the number. `lei` null and no candidates: GLEIF files none. Null when the numbers were not checked. Kept off the hit's `identifiers`: the register did not publish the LEI. |
 
 ### `GET /subsidiaries` and `GET /subsidiaries/declared`
 
