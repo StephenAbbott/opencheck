@@ -47,7 +47,7 @@ export const MCP_STEPS: McpStep[] = [
         name: "opencheck_search",
         args: "query",
         summary:
-          "Candidates for a name, each with its LEI, jurisdiction and register identifiers[]. Filters narrow by jurisdiction, legal form or status.",
+          "Candidates for a name, each with its LEI, jurisdiction and register identifiers[]. When a register publishes no LEI, the one GLEIF files for its number is given, marked lei_source. Filters narrow by jurisdiction, legal form or status.",
         spendsBudget: false,
       },
       {
@@ -99,16 +99,16 @@ export const MCP_STEPS: McpStep[] = [
       },
       {
         name: "opencheck_owners",
-        args: "lei, threshold?",
+        args: "lei, threshold?, rule?",
         summary:
-          "Who holds above a threshold (the national rule by default): owners calculated from shareholdings per source, the beneficial owners registers declare, the legal entities a register names as controlling it (a UK relevant legal entity, say), and who is in both. Adds the sanctions 50% test for OFAC, the EU and the UK, ownership only.",
+          "Who holds above a threshold (the national rule by default): owners calculated from shareholdings per source, the beneficial owners registers declare, the legal entities a register names as controlling it (a UK relevant legal entity, say), and who is in both. Under the EU AML Regulation's 25% rule (rule=\"amlr\"), owners_through_control adds people who qualify through control although their multiplied share is lower. Adds the sanctions 50% test for OFAC, the EU, the UK and Canada: ownership only, except that Canada's also reads voting rights and board power.",
         spendsBudget: true,
       },
       {
         name: "opencheck_ownership_map",
         args: "lei",
         summary:
-          "The ownership structure as an SVG image, every edge as a text row, and a link to the interactive FullCheck view.",
+          "The ownership structure as an SVG image, every edge as a text row, and a link to the interactive FullCheck view. chain_entities describes each company above this one: register numbers, legal form, jurisdiction and holdings. GLEIF links read as accounting consolidation, never as control.",
         spendsBudget: true,
       },
       {

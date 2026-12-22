@@ -280,7 +280,9 @@ export function ApiPage() {
           <ApiEndpoint path="/search?q=<query>&kind=<entity|person>">
             Free-text fan-out search across every source, ranked best-first across
             sources: exact name matches first, then same name with another legal form,
-            then partial matches; ties go to live companies and to rows with an LEI.
+            then partial matches; ties go to live companies and to rows with an LEI.{" "}
+            <code className={mono}>register_leis</code> gives the LEI GLEIF files for a
+            register&apos;s number when the register publishes none.
             Power-user / debugging path; the LEI-anchored{" "}
             <code className={mono}>/lookup</code> is the precise one.
           </ApiEndpoint>
