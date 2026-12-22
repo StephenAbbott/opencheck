@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 809** — The FINTRAC card now says plainly when a company whose registration was revoked holds another that is current.
+**Latest: Phase 810** — The Climate & ESG tab now links large multinationals to their public country-by-country tax reports on Taxplorer, matched by the parent company's legal name and country.
 
 → [Full development history](docs/status.md)
 
