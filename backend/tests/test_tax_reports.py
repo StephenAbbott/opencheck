@@ -26,6 +26,7 @@ PACKAGE = Path(__file__).resolve().parents[1] / "opencheck"
 FRONTEND_LIB = Path(__file__).resolve().parents[2] / "frontend" / "src" / "lib"
 
 IBERDROLA = "5QK37QC7NWOJ8D7WVQ45"
+VOLKSWAGEN = "529900NNUPAGGOMPXZ31"  # its one Taxplorer page is TRATON's
 TWO_GROUPS = "959800M1H5YG8KUFPT85"  # FCC and INMOCEMENTO
 HELD_BACK = "213800D1EI4B9WTWWD28"  # London Stock Exchange plc
 
@@ -80,9 +81,22 @@ def test_the_payload_is_links_only() -> None:
         "status", "reports", "match_basis", "matched_on", "source_url", "summary",
     }
     assert payload["summary"] == (
-        "Taxplorer has a page on this group's public country-by-country tax "
-        "report and names Iberdrola, S.A. as the group's parent company."
+        "Taxplorer has a page on the public country-by-country tax report of "
+        "IBERDROLA and names Iberdrola, S.A. as that group's parent company."
     )
+
+
+def test_a_group_that_is_not_the_companys_own_is_named() -> None:
+    """Taxplorer's TRATON page leads to Volkswagen AG: "this group's" would
+    pass one part's report off as the whole group's."""
+    payload = tr.build_payload(VOLKSWAGEN)
+    assert payload is not None
+    assert payload["summary"] == (
+        "Taxplorer has a page on the public country-by-country tax report of "
+        "TRATON and names Volkswagen AG as that group's parent company."
+    )
+    block = shaping._tax_reports(SimpleNamespace(tax_reports=payload))
+    assert block is not None and block["summary"] == payload["summary"]
 
 
 def test_one_parent_can_have_two_groups() -> None:

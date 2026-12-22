@@ -555,6 +555,8 @@ from .mappers.canada import (  # noqa: F401  (re-exported, Phase 246)
     _FM_SCHEMES,
     _FM_SOURCE,
     _fm_registration_sentence,
+    _FM_EXPIRY_WORDS,
+    _stop,
     fintrac_msb_names_note,
     map_fintrac_msb,
     CA_ACT_ELF,
