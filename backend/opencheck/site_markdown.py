@@ -95,6 +95,8 @@ OpenCheck answers one question — who owns and controls this company, and is an
 - **Subsidiaries** — what the company consolidates, from GLEIF Level 2 and the other published lists, kept apart per source.
 - **History** — how the company's records changed, merged across the registers that keep a change log.
 - **Climate & ESG** — emissions estimates, energy projects, payments to governments, national oil company finances, production locations and links to public country-by-country tax reports, where open data covers the company. Context, not an ownership or sanctions check.
+- **Public contracts and grants** — contracts won, from procurement registers such as TED, Find a Tender and those of Québec, Australia, Chile and Ukraine, and Canadian federal grants and contributions. Totals from different registers are never added together.
+- **Sanctions 50% test** — whether sanctioned owners' stated shareholdings meet the OFAC, EU, UK or Canadian ownership test, each by its own rule. Arithmetic on public records, not a legal determination.
 
 ## Beyond one company
 

@@ -176,6 +176,40 @@ export const FEATURES: Feature[] = [
     cta: { label: "Open your watchlist", href: "/watchlist" },
   },
   {
+    id: "daily-changes",
+    name: "Daily changes",
+    kind: "Workflow",
+    icon: "changes",
+    accent: "#fcd34d", // oo.warn.border
+    glyph: "#fffbeb", // oo.warn.bg
+    description:
+      "Lists what GLEIF and OpenSanctions changed each day about companies with a Legal Entity Identifier, with ownership and sanctions changes first. No check is run on any of them, so you choose which to open, and GLEIF's changes can be downloaded each day as a BODS file.",
+    image: {
+      src: "/features/daily-changes.png",
+      alt: "The Daily changes page for 21 December 2026: a list of ownership and sanctions changes, with a German company whose direct parent changed and a Swiss company that merged, each with a button to run a check, beside a box to download the day as a BODS file, CSV or JSON.",
+      width: 1648,
+      height: 954,
+    },
+    cta: { label: "See the latest changes", href: "/changes" },
+  },
+  {
+    id: "ai-assistants",
+    name: "Ask from your AI assistant",
+    kind: "Workflow",
+    icon: "assistant",
+    accent: "#cfd6f5", // oo.softBorder
+    glyph: "#ffffff", // white
+    description:
+      "Connect Claude, or another assistant that supports the Model Context Protocol (MCP), and ask who owns a company, whether anyone around it is sanctioned or what a country's registers publish. Answers come from the same checks as this site, with each source named, and the ownership structure can come back as a drawn map with the table behind it.",
+    image: {
+      src: "/features/ai-assistants.png",
+      alt: "A question to an AI assistant, who owns Jaguar Land Rover Limited, answered with a map drawn by OpenCheck: Jaguar Land Rover Holdings Limited owns 75 to 100 per cent according to UK Companies House, while GLEIF's two parents are marked as consolidating its accounts.",
+      width: 1648,
+      height: 907,
+    },
+    cta: { label: "Connect your assistant", href: "/api#mcp" },
+  },
+  {
     // The anchor stays `time-machine` though the feature is now called
     // History: `/features#time-machine` is in talks and links, and
     // `docs/time-machine.md` still holds the design. Renaming the address to
@@ -220,6 +254,41 @@ export const FEATURES: Feature[] = [
       label: "Open the Climate & ESG tab for Equinor",
       href: "/?lei=OW6OFBNCKXC4US5C7523&mode=esg",
     },
+  },
+  {
+    id: "public-contracts",
+    name: "Public contracts and grants",
+    kind: "Capability",
+    icon: "contracts",
+    accent: "#a7f3d0", // oo.ok.border
+    glyph: "#ecfdf5", // oo.ok.bg
+    description:
+      "Lists the public contracts a company has won, from procurement registers such as the EU's TED, the UK's Find a Tender and those of Québec, Australia, Chile and Ukraine, and the federal grants and contributions it has received in Canada. Each entry gives the public body, the date and the published value where there is one, with a link to the notice where the register has one, and totals from different registers are never added together.",
+    image: {
+      src: "/features/public-contracts.png",
+      alt: "Two cards for CAE Inc.: Québec public contracts, with thirteen awards from nine public bodies and two of them listed with buyer, value and date, and Canadian federal grants and contributions, with five agreements and two of them listed.",
+      width: 1648,
+      height: 771,
+    },
+    cta: { label: "See public contracts and grants for CAE", href: "/?lei=549300FFM2BEH2GF1E44" },
+  },
+  {
+    id: "sanctions-ownership-test",
+    name: "Sanctions 50% test",
+    kind: "Capability",
+    icon: "scales",
+    // The one feature that reports a finding, so it wears the risk tier.
+    accent: "#fb7185", // oo.risk.border
+    glyph: "#ffe4e6", // oo.risk.bg
+    description:
+      "Works out from the shareholdings each source states, layer by layer, whether sanctioned owners hold enough of a company to meet the OFAC, EU, UK or Canadian ownership test, each by its own rule. It is arithmetic on public records rather than a legal determination, so every result shows the holders, the source and what was not computed.",
+    image: {
+      src: "/features/sanctions-ownership-test.png",
+      alt: "The sanctions ownership test for Persia International Bank PLC: a table with one row each for OFAC, the EU, the UK and Canada, giving each regime's own test, the holding of more than 50% up to 75% stated by UK Companies House, and the result that the test is met.",
+      width: 1648,
+      height: 686,
+    },
+    cta: { label: "See a worked example", href: "/?lei=213800HTIY6D1KMBG757" },
   },
   {
     id: "network-visualisations",

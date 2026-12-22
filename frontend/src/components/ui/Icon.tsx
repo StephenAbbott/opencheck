@@ -69,6 +69,14 @@ export const ICON_PATHS = {
   // Downloadable reports (the /features entry): a page with a folded corner
   // and a download arrow on it — a document you take away, not `download`
   // alone, which is the bare arrow used on buttons.
+  // Four more /features glyphs. `changes` is a day in a calendar, not the
+  // clock (`history`) or the bell (`watchlist`); `assistant` a speech bubble
+  // with a question in it; `contracts` a page with lines and a seal; `scales`
+  // a balance, for a test that weighs holdings.
+  changes: ["M4 6.5h16V20H4z", "M4 10.5h16", "M8 3.5v4", "M16 3.5v4", "m9 15 2 2 4-4"],
+  assistant: ["M4 5h16v11h-8l-4.5 4v-4H4z", "M10 9a2 2 0 1 1 2.6 1.9c-.4.2-.6.5-.6.9", "M12 13.6h.01"],
+  contracts: ["M12 20H5V4h12v6", "M8 8h6M8 12h3", "m14.7 18-.7 3.5 2-1 2 1-.7-3.5"],
+  scales: ["M12 4v16M8 20h8M5 7h14", "M5 7l-2.5 6h5z", "M19 7l-2.5 6h5z"],
   report: [
     "M14 3H6.5A1.5 1.5 0 0 0 5 4.5v15A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5V8z",
     "M14 3v5h5",
@@ -91,6 +99,7 @@ const ICON_SHAPES: Partial<Record<IconName, { cx: number; cy: number; r: number 
     { cx: 12, cy: 18, r: 2.3 },
     { cx: 19, cy: 18, r: 2.3 },
   ],
+  contracts: [{ cx: 16, cy: 15.5, r: 2.8 }],
   search: [{ cx: 11, cy: 11, r: 7 }],
   network: [
     { cx: 12, cy: 4, r: 2.5 },

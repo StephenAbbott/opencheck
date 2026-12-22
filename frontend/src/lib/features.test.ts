@@ -42,7 +42,7 @@ function token(group: string, name: string): string {
 }
 
 describe("FEATURES", () => {
-  it("lists the eleven features: the six the /features ticket names, Subsidiaries, the Watchlist, Climate & ESG, institutional shareholders and downloadable reports", () => {
+  it("lists the features in page order: check modes, workflows, then capabilities and reports", () => {
     expect(FEATURES.map((f) => f.id)).toEqual([
       "quickcheck",
       "fullcheck",
@@ -50,8 +50,12 @@ describe("FEATURES", () => {
       "subsidiaries",
       "batch-screening",
       "watchlist",
+      "daily-changes",
+      "ai-assistants",
       "time-machine",
       "climate-esg",
+      "public-contracts",
+      "sanctions-ownership-test",
       "network-visualisations",
       "institutional-shareholders",
       "downloadable-reports",
@@ -85,7 +89,7 @@ describe("FEATURES", () => {
   it("gives every feature exactly one call to action, as a real path", () => {
     for (const f of FEATURES) {
       expect(f.cta.label.length, f.id).toBeGreaterThan(0);
-      expect(f.cta.href, f.id).toMatch(/^\/(\?|batch|watchlist|features|sources|about|api)/);
+      expect(f.cta.href, f.id).toMatch(/^\/(\?|batch|watchlist|changes|features|sources|about|api)/);
     }
   });
 
@@ -112,6 +116,8 @@ describe("FEATURES", () => {
     // Phase 336: Form 13F is never in the graph, so it wears the graph's
     // neutral grey, never an ownership colour.
     expect(featureById("institutional-shareholders")?.accent).toBe(token("graph", "unknown"));
+    // The one feature that reports a finding wears the risk tier.
+    expect(featureById("sanctions-ownership-test")?.accent).toBe(token("risk", "border"));
     // The logo's "Check" wordmark blue, for the check written down.
     expect(featureById("downloadable-reports")?.accent).toBe(token("mark", "checkBlue"));
   });

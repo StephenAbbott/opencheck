@@ -125,7 +125,7 @@ export function FeaturesPage({
         */}
         <nav
           aria-label="Features on this page"
-          className="mb-7 lg:mb-0 lg:sticky lg:top-6 lg:w-[248px] lg:flex-shrink-0"
+          className="mb-7 lg:mb-0 lg:sticky lg:top-6 lg:w-[248px] lg:flex-shrink-0 lg:max-h-[calc(100vh-3rem)] lg:overflow-y-auto"
         >
           <SectionLabel as="h3" className="mb-3 lg:ml-2.5">
             On this page
