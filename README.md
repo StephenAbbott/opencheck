@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 812** — The notes on a FINTRAC registration no longer say it expired on a date still to come, and the Taxplorer card names the group whose tax report it links to.
+**Latest: Phase 813** — An answer whose only OpenSanctions content is a related-party match is now labelled non-commercial everywhere, instead of "Safe for commercial use".
 
 → [Full development history](docs/status.md)
 
