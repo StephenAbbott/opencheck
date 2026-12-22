@@ -110,7 +110,9 @@ def test_the_direct_and_ultimate_undisclosed_parent_is_one_node_and_one_edge():
         "meaning": a["undisclosed_parents"][0]["meaning"],
     }]
     assert a["summary"] == (
-        "2 current ownership or control edges above 288 WHITESANDS UK LIMITED. "
+        "1 current ownership or control edge above 288 WHITESANDS UK LIMITED. "
+        "1 current GLEIF accounting consolidation edge: a parent that consolidates a company's "
+        "accounts, which is not a statement of ownership or control. "
         "GLEIF records the direct and ultimate parent of 288 WHITESANDS UK LIMITED "
         "as withheld (NON_PUBLIC): a parent exists but is not disclosed. "
         "It is drawn once, as an undisclosed parent."
