@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 816** — The MCP ownership map places each owner by its longest path to the company, so an ordinary second layer is no longer called a cross-holding, and words GLEIF Level 2 edges as accounting consolidation instead of control.
+**Latest: Phase 817** — Corporate owners on the UK's PSC register now carry the legal form Companies House holds for them.
 
 → [Full development history](docs/status.md)
 
