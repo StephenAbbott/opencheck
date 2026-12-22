@@ -71,3 +71,23 @@ def test_a_filed_trust_is_read_as_one_and_a_trust_law_is_not():
     law = _psc(**SWEDISH, legal_form="Limited company", legal_authority="Trusts Act 1984")
     assert _trust_matches(_statements(law)) == []
     assert len(_trust_matches(_statements(_psc(**SWEDISH, legal_form="Discretionary trust")))) == 1
+
+
+@pytest.mark.parametrize("filed", ["United Kingdom (England & Wales)", "United Kingdom (Scotland)"])
+def test_a_uk_owner_filed_with_its_nation_joins_gleifs_record(filed):
+    """Santander UK Group Holdings (filed "United Kingdom (England & Wales)")
+    got a bare ``REG`` number, shared no key with GLEIF's record of the same
+    company, and stood twice in the ownership chain."""
+    from opencheck.bods import make_entity_statement
+    from opencheck.reconcile import _identifier_keys
+
+    owner = _holdco(_statements(_psc(**{**UK, "country_registered": filed})))
+    details = owner["recordDetails"]
+    assert [(i["scheme"], i["id"]) for i in details["identifiers"]] == [("GB-COH", "02999029")]
+    assert details["jurisdiction"] == {"name": filed, "code": "GB"}
+    gleif = make_entity_statement(
+        source_id="gleif", local_id="x", name="HOLDCO LIMITED",
+        jurisdiction=("United Kingdom", "GB"),
+        identifiers=[{"id": "02999029", "scheme": "GB-COH", "schemeName": "Companies House"}],
+    )
+    assert _identifier_keys(owner) & _identifier_keys(gleif)
