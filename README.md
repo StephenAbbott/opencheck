@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 819** — TED statements now carry a valid date whatever offset the notice was written with, and the weekly BODS quality sweep checks ten procurement sources, EITI and Canada's grants file with a fixed company each.
+**Latest: Phase 820** — Under the EU AML Regulation's rule, `opencheck_owners` now also names people who control an owner, or part-own a controller, whatever their multiplied share.
 
 → [Full development history](docs/status.md)
 
