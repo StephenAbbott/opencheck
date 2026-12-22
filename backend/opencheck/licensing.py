@@ -14,7 +14,7 @@ advice**. Always verify against each source's actual licence before relying on i
 from __future__ import annotations
 
 import re
-from typing import Iterable, Literal
+from typing import Any, Iterable, Literal, Mapping
 
 from pydantic import BaseModel
 
@@ -489,6 +489,44 @@ def source_licensing(source_id: str) -> SourceLicensing | None:
     )
 
 
+def signal_source_ids(signals: Iterable[Mapping[str, Any]] | None) -> list[str]:
+    """Every source whose record a risk or context signal quotes.
+
+    The signal's own ``source_id``, the sources a collapsed code lists in
+    ``evidence.reported_by``, and the ones a merged PEP signal lists in
+    ``evidence.also_reported_by`` (``pep_merge``). OpenCheck's own computed
+    signals (``opencheck``) are not a source; ``assess`` skips any id the
+    registry does not hold.
+    """
+    ids: set[str] = set()
+    for sig in signals or ():
+        evidence = sig.get("evidence") or {}
+        named: list[Any] = [sig.get("source_id"), *(evidence.get("reported_by") or ())]
+        named += [
+            o.get("source_id")
+            for o in evidence.get("also_reported_by") or ()
+            if isinstance(o, Mapping)
+        ]
+        ids |= {sid for sid in named if isinstance(sid, str) and sid}
+    return sorted(ids & set(_registry()))
+
+
+def answer_source_ids(
+    record_sources: Iterable[str | None], signals: Iterable[Mapping[str, Any]] | None
+) -> list[str]:
+    """The sources whose data is in a check's answer: the ones that returned
+    a record, and the ones only its signals quote.
+
+    A related-party screen puts OpenSanctions' words in the answer when
+    OpenSanctions holds no record of the company itself, so counting records
+    alone called a CC BY-NC answer "Safe for commercial use". Every licence
+    verdict over a check (the MCP answer, a batch row, the exports, the
+    reports, a saved report) takes its ids from here; the Download panel's
+    copy is ``contributingSourceIds`` in ``lib/signalEvidence.ts``.
+    """
+    return sorted({s for s in record_sources if s} | set(signal_source_ids(signals)))
+
+
 def assess(source_ids: Iterable[str]) -> LicenseAssessment:
     """Assess the combined licensing of the given contributing sources.
 
@@ -523,7 +561,8 @@ def assess(source_ids: Iterable[str]) -> LicenseAssessment:
         names = ", ".join(f"{s.name} ({s.license})" for s in nc)
         warnings.append(
             "Not for commercial use — this bundle includes non-commercial source(s): "
-            f"{names}. Remove their statements before any commercial use."
+            f"{names}. Remove their statements, and the risk signals that quote them, "
+            "before any commercial use."
         )
     sa = [s for s in per_source if s.terms.share_alike]
     if sa:

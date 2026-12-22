@@ -87,6 +87,31 @@ export function signalSourceIds(signal: RiskSignal): string[] {
   return signal.source_id ? [signal.source_id] : [];
 }
 
+/**
+ * The sources whose data is on the page, for the licence verdict: those that
+ * returned a record, and those only the signals quote. A related-party match
+ * shows OpenSanctions' words when OpenSanctions holds nothing on the company
+ * itself. Mirrors `licensing.answer_source_ids` in the backend, which
+ * answers the same question for the exports and the MCP server; the two must
+ * agree, or the panel and the file it downloads state different terms.
+ */
+export function contributingSourceIds(recordSources: string[], signals: RiskSignal[]): string[] {
+  const ids = new Set(recordSources);
+  for (const s of signals) {
+    if (s.source_id) ids.add(s.source_id);
+    for (const id of signalSourceIds(s)) ids.add(id);
+    const also = (s.evidence as Record<string, unknown> | undefined)?.also_reported_by;
+    if (Array.isArray(also)) {
+      for (const o of also) {
+        const id = (o as { source_id?: unknown } | null)?.source_id;
+        if (typeof id === "string" && id) ids.add(id);
+      }
+    }
+  }
+  ids.delete("opencheck"); // OpenCheck's own computed signals are not a source
+  return [...ids].sort();
+}
+
 const CONFIDENCE_RANK: Record<string, number> = { high: 2, medium: 1, low: 0 };
 
 /**

@@ -33,7 +33,7 @@ Payload, schema `opencheck.saved_report/1`:
 | `events` | `[{"event", "data"}]`, verbatim, including the internal `deepen_result` events the stream skips (the exports need their BODS) |
 | `narrative` | The narrative, or `null` |
 | `dispositions` | The disposition sheet as it stood at save time, or `null` |
-| `licensing` | `licensing.assess` over the sources that returned data, at save time |
+| `licensing` | `licensing.assess` over the sources that returned a record or are quoted by a risk signal, at save time |
 | `scope` | What a v1 saved report holds and what it does not (below) |
 | `generator` | OpenCheck version and, on Render, the deployed commit |
 

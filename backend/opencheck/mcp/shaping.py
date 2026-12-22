@@ -189,20 +189,24 @@ def _leads_note(counted: Any) -> str:
     )
 
 
-def _licensing(sources: list[dict[str, Any]]) -> dict[str, Any] | None:
-    """The composite licence verdict over the sources that contributed.
+def _licensing(
+    sources: list[dict[str, Any]], signals: list[dict[str, Any]] | None
+) -> dict[str, Any] | None:
+    """The composite licence verdict over the sources that contributed: the
+    ones that returned a record and the ones only the risk signals quote
+    (``licensing.answer_source_ids``).
 
     ``license_notices`` carries only the per-bundle notices adapters attach
     themselves, which is usually nothing — a Shell plc lookup holding
     CC-BY-NC OpenSanctions and share-alike OpenCorporates statements shipped
     ``license_notices: []`` to agents while the web Download panel said
     "NOT for commercial use". The same ``licensing.assess`` the panel calls
-    (via ``/license-matrix?sources=``) answers here, over the sources that
-    returned data, so the two surfaces cannot disagree.
+    (via ``/license-matrix?sources=``) answers here, over the same
+    sources, so the two surfaces cannot disagree.
     """
-    from ..licensing import assess
+    from ..licensing import answer_source_ids, assess
 
-    ids = [s["id"] for s in sources if s.get("found")]
+    ids = answer_source_ids((s["id"] for s in sources if s.get("found")), signals)
     if not ids:
         return None
     a = assess(ids)
@@ -559,7 +563,7 @@ def shape_lookup(payload: Any) -> dict[str, Any]:
     coverage = _coverage(payload)
     sources = _sources_summary(payload.hits, payload.errors, coverage["applicable_ids"])
     degraded = getattr(payload, "degraded_sources", None) or []
-    licensing = _licensing(sources)
+    licensing = _licensing(sources, payload.risk_signals)
 
     # An AI consumer must never read "Risk signals: none" as a clean screen
     # when a screening check didn't fully run — say so in the summary line
@@ -786,7 +790,7 @@ def shape_batch_row(payload: Any) -> dict[str, Any]:
     degraded = getattr(payload, "degraded_sources", None) or []
     profile = getattr(payload, "subject_profile", None) or {}
     status = profile.get("register_status") or None
-    licensing = _licensing(sources)
+    licensing = _licensing(sources, payload.risk_signals)
     return {
         "lei": payload.lei,
         "legal_name": payload.legal_name,

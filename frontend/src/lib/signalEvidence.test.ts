@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   attributionSentence,
+  contributingSourceIds,
   checkedClause,
   corroborationClause,
   evidenceFooter,
@@ -301,5 +302,31 @@ describe("signalSourceIds (Phase 259)", () => {
     expect(signalSourceIds(sig({ evidence: { reported_by: [] } }))).toEqual(["opensanctions"]);
     expect(signalSourceIds(sig({ evidence: { reported_by: [3, ""] } }))).toEqual(["opensanctions"]);
     expect(signalSourceIds(sig({ source_id: "" }))).toEqual([]);
+  });
+});
+
+describe("contributingSourceIds", () => {
+  it("counts a source that only a signal quotes", () => {
+    // OpenSanctions holds nothing on the company; a related party matched it.
+    // The licence panel read "Safe for commercial use" over that answer.
+    expect(contributingSourceIds(["gleif"], [sig({ code: "RELATED_SANCTIONED" })])).toEqual([
+      "gleif",
+      "opensanctions",
+    ]);
+  });
+
+  it("counts merged and collapsed reporters, never OpenCheck itself", () => {
+    const signals = [
+      sig({ source_id: "wikidata", evidence: { reported_by: ["wikidata", "sec_edgar"] } }),
+      sig({ source_id: "openaleph", evidence: { also_reported_by: [{ source_id: "opensanctions" }, null] } }),
+      sig({ source_id: "opencheck" }),
+    ];
+    expect(contributingSourceIds(["gleif", "wikidata"], signals)).toEqual([
+      "gleif",
+      "openaleph",
+      "opensanctions",
+      "sec_edgar",
+      "wikidata",
+    ]);
   });
 });
