@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 818** — The MCP owners answer names the largest holders below the threshold and the share held by unnamed shareholders, says whether every holder was screened, and never cites a law for a threshold the caller chose.
+**Latest: Phase 819** — TED statements now carry a valid date whatever offset the notice was written with, and the weekly BODS quality sweep checks ten procurement sources, EITI and Canada's grants file with a fixed company each.
 
 → [Full development history](docs/status.md)
 
