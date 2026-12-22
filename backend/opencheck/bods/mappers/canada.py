@@ -579,6 +579,11 @@ def grants_canada_note(bundle: dict[str, Any]) -> str:
     return text
 
 
+def _stop(text: str) -> str:
+    """``text`` closed by one full stop: a company name often ends in its own."""
+    return text if text.endswith(".") else text + "."
+
+
 def grants_canada_names_note(bundle: dict[str, Any]) -> str | None:
     """Said when no name the departments entered agrees with the company's:
     the Business Number is the link, and the names are the departments'."""
@@ -587,7 +592,7 @@ def grants_canada_names_note(bundle: dict[str, Any]) -> str | None:
         return None
     return (
         "The departments entered this Business Number under names that differ "
-        f"from the company's: {'; '.join(names)}. It may be a former or "
+        f"from the company's: {_stop('; '.join(names))} It may be a former or "
         "other-language name, or a department may have entered the wrong "
         "number; the link is the Business Number as entered."
     )
@@ -670,6 +675,11 @@ _FM_SCHEMES: dict[str, tuple[str, str]] = {
 }
 
 
+#: The registry keeps the expiry date a registration was given even when it
+#: ended sooner, so only an Expired one is said to have expired on it.
+_FM_EXPIRY_WORDS = {"Registered": "expiring", "Expired": "expired"}
+
+
 def _fm_registration_sentence(reg: dict[str, Any]) -> str:
     """One registration in words: number, status, its dates, services."""
     from ...findings import human_date
@@ -677,7 +687,7 @@ def _fm_registration_sentence(reg: dict[str, Any]) -> str:
     parts = [f"Registration {reg.get('registration')}: {str(reg.get('status') or '').lower()}"]
     for field, words in (
         ("initial", "first approved"),
-        ("expiry", "expiring" if reg.get("status") == "Registered" else "expired"),
+        ("expiry", _FM_EXPIRY_WORDS.get(str(reg.get("status")), "due to expire")),
         ("ceased", "ceased"),
         ("revoked", "revoked by FINTRAC"),
     ):
@@ -687,12 +697,12 @@ def _fm_registration_sentence(reg: dict[str, Any]) -> str:
     text = ", ".join(parts)
     services = [s for s in reg.get("services") or [] if s]
     if services:
-        text += f". Services: {', '.join(services)}"
+        text = f"{_stop(text)} Services: {', '.join(services)}"
     if reg.get("operating_name") and reg.get("operating_name") != reg.get("legal_name"):
-        text += f". Operating as {reg['operating_name']}"
+        text = f"{_stop(text)} Operating as {reg['operating_name']}"
     if reg.get("foreign_msb"):
-        text += ". Registered as a foreign money services business"
-    return text + "."
+        text = f"{_stop(text)} Registered as a foreign money services business"
+    return _stop(text)
 
 
 def fintrac_msb_names_note(bundle: dict[str, Any]) -> str | None:
@@ -703,7 +713,7 @@ def fintrac_msb_names_note(bundle: dict[str, Any]) -> str | None:
         return None
     return (
         "FINTRAC holds this incorporation number under names that differ from "
-        f"the company's: {'; '.join(names)}. It may be a former name; the link "
+        f"the company's: {_stop('; '.join(names))} It may be a former name; the link "
         "is the jurisdiction and number as FINTRAC files them."
     )
 

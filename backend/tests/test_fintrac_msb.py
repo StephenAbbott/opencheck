@@ -24,6 +24,7 @@ import pytest
 
 from opencheck import degradation
 from opencheck.bods import map_fintrac_msb, validate_shape
+from opencheck.bods.mappers.canada import _fm_registration_sentence
 from opencheck.config import get_settings
 from opencheck.findings import MAX_FINDING_CHARS, finding_fintrac_msb
 from opencheck.risk import REGULATORY_ACTION, assess_bundle
@@ -400,6 +401,35 @@ async def test_mapper_says_when_the_names_differ(index):
     stmts = list(map_fintrac_msb(await _fetch("CA-ON:2164732", "Olympic Holdings Corporation")))
     notes = " ".join(a["description"] for a in stmts[0]["annotations"])
     assert "names that differ" in notes
+    assert "company's: SALAMA EXPRESS INC. It may be a former name" in notes
+    assert ".." not in notes
+
+
+@pytest.mark.parametrize(("status", "ended", "words"), [
+    ("Registered", {}, "expiring 28 Nov 2027"),
+    ("Expired", {}, "expired 28 Nov 2027"),
+    # XTM Inc.: the date it was given is later than the day it ended.
+    ("Ceased", {"ceased": "2026-11-17"}, "due to expire 28 Nov 2027, ceased 17 Nov 2026"),
+    ("Revoked", {"revoked": "2026-11-17"},
+     "due to expire 28 Nov 2027, revoked by FINTRAC 17 Nov 2026"),
+])
+def test_only_an_expired_registration_says_it_expired(status, ended, words):
+    text = _fm_registration_sentence({
+        "registration": "C10001480", "status": status, "initial": "2025-11-27",
+        "expiry": "2027-11-28", "services": ["Money Transferring"], **ended,
+    })
+    assert text == (
+        f"Registration C10001480: {status.lower()}, first approved 27 Nov 2025, "
+        f"{words}. Services: Money Transferring."
+    )
+
+
+def test_a_name_ending_in_a_full_stop_gets_no_second_one():
+    text = _fm_registration_sentence({
+        "registration": "M1", "status": "Registered", "legal_name": "A LTD.",
+        "operating_name": "B INC.", "foreign_msb": True,
+    })
+    assert text.endswith("Operating as B INC. Registered as a foreign money services business.")
 
 
 def test_mapper_ignores_stubs():
