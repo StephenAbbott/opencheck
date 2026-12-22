@@ -131,7 +131,8 @@ HEAD_OFFICE_DETAIL = "head office reported: a branch reports its head office, no
 
 #: ``unspecifiedReason`` → value. ``informationUnknownToPublisher`` is a party
 #: that exists unnamed (Ukraine's "ФІЗИЧНІ ОСОБИ" founders, GEM's
-#: placeholders) — an owner declared, so ``declared``. Anything else
+#: placeholders) — an owner declared, so ``declared``, but never counted
+#: among the named ones (``unnamed_words``). Anything else
 #: (``unknown``, a blank absence) is ``none_filed``.
 REASON_VALUES: dict[str, str] = {
     "noBeneficialOwners": "none_exist",
@@ -405,6 +406,22 @@ def _subjects_of(
     return declared if len(declared) == 1 else set()
 
 
+def unnamed_words(rel: Mapping[str, Any], unspec: Mapping[str, str], as_of: str) -> str:
+    """"77.6% held by parties the source does not name: Small shareholders,
+    not individually identified by Global Energy Monitor" — a holding whose
+    holder the source leaves unnamed, with what it says of them."""
+    from .integrated_ownership import current_share  # local: a sibling reader
+
+    share = (current_share(rel, as_of) or {}).get("text")
+    head = (
+        f"{share} held by parties the source does not name"
+        if share
+        else "includes parties the source does not name"
+    )
+    said = (unspec.get("description") or "").strip().rstrip(".")
+    return f"{head}: {said}" if said else head
+
+
 def entries_from_statements(
     source_id: str,
     statements: list[dict[str, Any]],
@@ -459,7 +476,10 @@ def entries_from_statements(
             value = REASON_VALUES.get(reason, "none_filed")
             covers = _covers_of(interests, offered)
             if value == "declared":
-                declared.setdefault(covers, set()).add(rel.get("statementId") or "")
+                # Declared, but not a named party: said in words, never
+                # counted (Rio Tinto's 77.6% of small shareholders read as a
+                # third shareholder, 22 Dec 2026).
+                entries.append(_entry(value, covers, detail=unnamed_words(rel, unspec, as_of)))
                 continue
             entries.append(_entry(value, covers, detail=unspec.get("description"),
                                   reason=reason or None))

@@ -1170,6 +1170,18 @@ DEGRADED_CHECK_LABELS: dict[str, str] = {
 }
 
 
+def degraded_caution(degraded: list[Any] | None) -> str:
+    """The sentence an MCP ``summary`` carries when a check did not fully run,
+    or "". One wording for ``opencheck_lookup`` and ``opencheck_owners``."""
+    if not degraded:
+        return ""
+    return (
+        f"CAUTION: {len(degraded)} screening check(s) did not fully run "
+        "(see degraded_sources) — the absence of their signals is not a "
+        "clean screen."
+    )
+
+
 def degraded_source_name(d: dict[str, Any]) -> str:
     """The name a reader sees for the source a degradation record names.
 

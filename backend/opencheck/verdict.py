@@ -18,12 +18,13 @@ Two rules constrain every clause below, and they are the whole point:
 1. **It says what the records contain, never what to conclude.** "Sanctions
    findings on the company itself" is a fact about the data. "High risk" is
    a judgement, and the judgement is the analyst's.
-2. **It never implies completeness.** The sentence describes what was
-   found; whether the check actually ran is the Coverage column's job, fed
-   by ``degraded_sources``. A verdict that quietly read as "all clear"
-   because three screens timed out would be the exact failure the degraded
-   notice exists to prevent, so ``build_verdict`` takes the degraded list
-   and refuses to say "nothing found" when anything failed to run.
+2. **It never implies completeness.** A verdict that quietly read as "all
+   clear" because three screens timed out would be the exact failure the
+   degraded notice exists to prevent, so ``build_verdict`` takes the degraded
+   list and says so whenever anything failed to run, beside a finding too:
+   "The records show X" is true whatever else failed, but a reader who is
+   given only the sentence (an agent, a share card) takes X for all there is
+   (Rio Tinto, 22 Dec 2026).
 """
 
 from __future__ import annotations
@@ -439,8 +440,10 @@ def _lead_sentence(leads: list[dict[str, Any]]) -> str | None:
 #: debarment, export-control and counter-sanctions matches are leads too),
 #: 11 = the ended-owner ticket (22 Dec 2026: the layer count, and a clause
 #: whose every signal counted an ended relationship, say "including ended
-#: relationships", as the signal's own summary does).
-VERDICT_TEMPLATE = 11
+#: relationships", as the signal's own summary does),
+#: 12 = the incomplete-screen ticket (22 Dec 2026: a verdict that states a
+#: finding also says when a check did not run or answered only in part).
+VERDICT_TEMPLATE = 12
 
 
 def _human_day(iso: str | None) -> str | None:
@@ -490,7 +493,8 @@ def build_verdict(
     legal_name: str | None = None,
     register_status: dict[str, Any] | None = None,
 ) -> str | None:
-    """At most two short sentences: what was found, then the company's shape.
+    """What was found, then the company's shape, in two short sentences, then
+    one more when a check did not fully run.
 
     Phase 293: where the first sentence would say nothing surfaced but a low
     name-only offshore-leaks person match is on the card, one more short
@@ -505,7 +509,8 @@ def build_verdict(
     Risk first, structure second (Phase 245). The first sentence says what
     the records show — or that nothing surfaced, qualified by any check that
     did not run; the second, when there is one, says how the company is put
-    together. Neither pivots on a preposition: "X, over Y, under Z" read as
+    together. A verdict that states a finding carries the same qualification
+    as a last sentence of its own. Neither pivots on a preposition: "X, over Y, under Z" read as
     one clause qualifying the next, which is not what it meant.
 
     The subject is deliberately unnamed in most sentences ("the company
@@ -549,10 +554,9 @@ def _build_verdict(signals: list[dict[str, Any]], degraded: list[dict[str, Any]]
 
     if clauses:
         head = clauses[0] if len(clauses) == 1 else f"{clauses[0]} and {clauses[1]}"
-        # No completeness caveat here on purpose. "We found X" stays true
-        # whatever else failed to run; only an *absence* needs qualifying,
-        # and the Coverage column carries the detail either way.
-        return _join(f"The records show {head}.", structure)
+        # The gap is said beside a finding too: an incomplete screen may have
+        # missed a second one.
+        return _join(f"The records show {head}.", structure, _gap_sentence(degraded))
 
     matched = {c for codes, _, _ in _RISK_CLAUSES for c in codes}
     unhandled = risk_codes - matched - _STRUCTURE_CODES
@@ -560,8 +564,8 @@ def _build_verdict(signals: list[dict[str, Any]], degraded: list[dict[str, Any]]
     if unhandled and not structure:
         # A code was added to risk.py without deciding how it should read
         # here. Saying "no risk signals surfaced" would be false, so the
-        # sentence says nothing at all; the chips below still carry it.
-        return None
+        # sentence says nothing of the finding; the chips below still carry it.
+        return _gap_sentence(degraded)
 
     if structure and risk_codes:
         # The only risk-kind signals are structural (a deep chain): they are
@@ -574,12 +578,16 @@ def _build_verdict(signals: list[dict[str, Any]], degraded: list[dict[str, Any]]
         first = "No risk signals surfaced across the sources that answered."
 
     if first is None:
-        tail = None
-        if degraded:
-            gap = _incomplete_phrase(degraded)
-            tail = f"{gap[0].upper()}{gap[1:]}."
-        return _join(structure, lead, tail)
+        return _join(structure, lead, _gap_sentence(degraded))
     return _join(first, lead, structure)
+
+
+def _gap_sentence(degraded: list[dict[str, Any]]) -> str | None:
+    """``_incomplete_phrase`` as a sentence of its own, or None."""
+    if not degraded:
+        return None
+    gap = _incomplete_phrase(degraded)
+    return f"{gap[0].upper()}{gap[1:]}."
 
 
 def _join(*sentences: str | None) -> str | None:

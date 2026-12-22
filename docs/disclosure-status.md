@@ -82,6 +82,12 @@ is not counted: an Estonian sole trader's proprietor (`FIE`), a state agency's
 superior authority, a Bulgarian branch's foreign trader. A source that offers
 shareholders only reads every named party as a holder.
 
+Only named parties are counted. A holding whose holder the source leaves
+unnamed (`informationUnknownToPublisher`) is still `declared`, but it is said
+in words: "Shareholders: Declared (2) — 77.6% held by parties the source does
+not name: Small shareholders, not individually identified by Global Energy
+Monitor". Rio Tinto PLC read "Declared (3)" until 22 December 2026.
+
 Riho Hint FIE (7 December 2026) read "Beneficial owners: Declared (1)" beside
 the register's own "need not file beneficial owners", from its proprietor row.
 
@@ -96,7 +102,7 @@ the register's own "need not file beneficial owners", from its proprietor row.
 | `interestedPartyExemptFromDisclosure` | `exempt` |
 | `subjectUnableToConfirmOrIdentifyBeneficialOwner` | `not_provided` |
 | `interestedPartyHasNotProvidedInformation` | `not_provided` |
-| `informationUnknownToPublisher` | `declared` (an owner exists, unnamed) |
+| `informationUnknownToPublisher` | `declared`, with no count (an owner exists, unnamed) |
 | `unknown`, or anything else | `none_filed` |
 
 ### Companies House PSC statements

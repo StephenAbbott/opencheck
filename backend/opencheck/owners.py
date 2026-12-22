@@ -42,19 +42,22 @@ from __future__ import annotations
 
 import re
 from collections.abc import Awaitable, Callable, Iterable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 from . import integrated_ownership as io
 from .bods.lifecycle import record_closed, statement_lifecycle, today_iso
-from .bods.refs import resolver
-from .bods.undated import UNDATED_LABEL
+from .bods.refs import resolver, unspecified_party
+from .bods.undated import UNDATED_LABEL, is_undated
+from .risk import DEGRADED_TRUNCATED, degraded_caution
 
 #: Most extra lookups one call may start when ``depth`` > 1.
 MAX_HOPS = 10
 MAX_DEPTH = 3
 #: Edges the map draws; every edge is in the text table regardless.
 MAP_MAX_EDGES = 16
+#: Holders below the threshold an answer names.
+BELOW_MAX = 5
 
 FULLCHECK_URL = "https://opencheck.world/?lei={lei}&mode=full"
 
@@ -134,38 +137,51 @@ def _rule_words(op: str, value: float) -> str:
     return f"more than {_pct(value)}" if op == ">" else f"{_pct(value)} or more"
 
 
+def _caller_rule(op: str, threshold: float, own: str) -> Rule:
+    """A threshold the caller chose. No law is its basis: the law's own rule is
+    named beside it, with its own number, so "more than 1%" never reads as the
+    Companies Act (22 Dec 2026)."""
+    value = float(threshold)
+    return Rule(op, value, "caller", f"{_rule_words(op, value)}, a threshold you set; {own}")
+
+
 def resolve_rule(
     jurisdiction: str | None, threshold: float | None = None, rule: str | None = None
 ) -> Rule:
     """The rule an answer applies (decision 2): the subject's national rule
     where ``bo_regimes`` records one, else 25% or more (the AMLR reading).
-    ``rule="amlr"`` forces "or more"; ``threshold`` replaces the number."""
+    ``rule="amlr"`` forces "or more"; ``threshold`` replaces the number, and
+    makes the basis ``caller``."""
     rule = (rule or "").strip().lower() or None
     if rule not in (None, "national", "amlr"):
         raise ValueError("rule must be 'national' or 'amlr'")
     if threshold is not None and not (0 <= float(threshold) <= 100):
         raise ValueError("threshold must be between 0 and 100")
-    caller = " — threshold set by the caller" if threshold is not None else ""
     if rule == "amlr":
-        value = float(threshold) if threshold is not None else 25.0
-        return Rule(">=", value, "amlr",
-                    f"{_rule_words('>=', value)} — EU AML Regulation (2024/1624) reading{caller}")
+        if threshold is not None:
+            return _caller_rule(">=", threshold, "the EU AML Regulation's own rule is "
+                                f"{_rule_words('>=', 25.0)} (2024/1624)")
+        return Rule(">=", 25.0, "amlr",
+                    f"{_rule_words('>=', 25.0)} — EU AML Regulation (2024/1624) reading")
     regime = national_regime(jurisdiction)
     if regime is not None:
-        op = regime.threshold_operator
-        value = float(threshold) if threshold is not None else float(regime.threshold_value)
-        return Rule(op, value, "national",
-                    f"{_rule_words(op, value)} — {regime.jurisdiction} "
-                    f"({regime.legal_basis[0]}){caller}")
+        op, own = regime.threshold_operator, float(regime.threshold_value)
+        if threshold is not None:
+            return _caller_rule(op, threshold, f"{regime.jurisdiction}'s own rule is "
+                                f"{_rule_words(op, own)} ({regime.legal_basis[0]})")
+        return Rule(op, own, "national",
+                    f"{_rule_words(op, own)} — {regime.jurisdiction} ({regime.legal_basis[0]})")
     if rule == "national":
         raise ValueError(
             f"no national rule is recorded for jurisdiction {jurisdiction!r}; "
             "use rule='amlr' or leave rule unset"
         )
-    value = float(threshold) if threshold is not None else 25.0
-    return Rule(">=", value, "amlr",
-                f"{_rule_words('>=', value)} — no national rule recorded for this "
-                f"jurisdiction, so the EU AML Regulation's reading{caller}")
+    if threshold is not None:
+        return _caller_rule(">=", threshold, "no national rule recorded for this jurisdiction, "
+                            f"and the EU AML Regulation's is {_rule_words('>=', 25.0)}")
+    return Rule(">=", 25.0, "amlr",
+                f"{_rule_words('>=', 25.0)} — no national rule recorded for this "
+                "jurisdiction, so the EU AML Regulation's reading")
 
 
 # ----------------------------------------------------------------------
@@ -395,6 +411,73 @@ def calculated_owners(
     return owners, unmeasured
 
 
+def below_threshold(
+    payload: Mapping[str, Any] | None, rule: Rule
+) -> list[dict[str, Any]]:
+    """Every current holder whose figures are all below the threshold, largest
+    first, in the row shape of ``calculated_owners``."""
+    rows: list[dict[str, Any]] = []
+    for h in io.with_figures(payload):
+        figs = h.get("figures") or []
+        if h.get("status") != io.STATUS_CURRENT or not figs:
+            continue
+        if any(_position(f, rule) is not None for f in figs):
+            continue
+        rows.append({
+            "party": h.get("party"),
+            "name": h.get("name"),
+            "kind": h.get("kind"),
+            "position": "below",
+            "figures": [{
+                "source": f.get("source"),
+                "source_id": f.get("source_id"),
+                "text": f.get("text"),
+                "minimum": f.get("minimum"),
+                "maximum": f.get("maximum"),
+                "position": "below",
+                "route": io.route_words(f) or None,
+                "undated": bool(f.get("undated")),
+            } for f in figs],
+        })
+    rows.sort(key=lambda o: (-max((f["minimum"] or 0.0) for f in o["figures"]),
+                             str(o["name"]).casefold()))
+    return rows
+
+
+def unnamed_holdings(
+    bods: list[dict[str, Any]], subject_ids: Iterable[str], as_of: str
+) -> list[dict[str, Any]]:
+    """Current shareholdings in the subject whose holder the source does not
+    name: a share of the company, never a shareholder. GEM's 77.6% of Rio
+    Tinto is "small shareholders" — it shows the company is widely held, and
+    no other list can carry it, having no party to list."""
+    resolve = resolver(bods)
+    subjects = {s for s in subject_ids if s}
+    out = []
+    for s in bods:
+        if s.get("recordType") != "relationship" or io._excluded(s):
+            continue
+        rd = s.get("recordDetails") or {}
+        unspec = unspecified_party(rd.get("interestedParty"))
+        if unspec is None or resolve(rd.get("subject")) not in subjects:
+            continue
+        if unspec.get("reason") != "informationUnknownToPublisher":
+            continue  # an exemption or a withheld owner is a disclosure status
+        share = io.current_share(s, as_of)
+        if share is None:
+            continue
+        sid, label = io.source_key(s)
+        out.append({
+            **share,
+            "described_as": unspec.get("description"),
+            "source": label,
+            "source_id": sid,
+            "undated": is_undated(s),
+        })
+    out.sort(key=lambda u: (-(u["minimum"] or 0.0), u["source"]))
+    return out
+
+
 def _interest_words(interest: Mapping[str, Any]) -> str:
     from .reporting.diagram import interest_label
 
@@ -620,6 +703,13 @@ class Network:
     hops: int
     capped: bool
     depth_reached: int
+    #: The lookup's ``degraded_sources``, then each extra lookup's own
+    #: screening gaps, marked with the ``lei`` it was for.
+    degraded: list[dict[str, Any]] = field(default_factory=list)
+    #: The statementIds the lookup's sanctions screen read
+    #: (``cross_check.screened_statement_ids``); None when no screen ran or
+    #: the caller did not say.
+    screened: set[str] | None = None
 
 
 def _recompute(bods: list[dict[str, Any]], subject_ids: list[str], as_of: str) -> dict[str, Any]:
@@ -714,7 +804,21 @@ def owners_answer(
     both = in_both(calculated, declared + controllers, canon)
     stops = chain_stops(calculated, net.bods, canon, net.expanded, net.refused, net.capped)
     states = state_groups(net.bods)
-    shown = fold_states(calculated, states, filed_bodies(net.bods, states, as_of))
+    filed = filed_bodies(net.bods, states, as_of)
+    shown = fold_states(calculated, states, filed)
+    below = below_threshold(net.payload, rule)
+    # A state already listed above is not listed again for a smaller figure.
+    listed = {o["party"] for o in shown}
+    below = [o for o in fold_states(below, states, filed) if o["party"] not in listed]
+    unnamed = unnamed_holdings(net.bods, net.subject_ids, as_of)
+    test = sanctions_ownership_block(risk_signals, net, as_of)
+    screening = holders_screened(net, canon, unnamed)
+    if test is not None:
+        test = {**test, "holders_screened": screening,
+                "summary": f"{test['summary']} {screening['summary']}"}
+    caution = degraded_caution(net.degraded)
+    if caution or screening["all"] is False:
+        caution = " " + " ".join(x for x in (caution, screening["summary"]) if x)
     return {
         "lei": lei,
         "legal_name": legal_name,
@@ -725,6 +829,8 @@ def owners_answer(
         "registered_controllers": controllers,
         "in_both": both,
         "listed_without_a_figure": unmeasured,
+        "largest_below_threshold": below[:BELOW_MAX],
+        "unnamed_holdings": unnamed,
         "chain_stops": stops,
         "depth": {
             "requested": depth,
@@ -742,16 +848,70 @@ def owners_answer(
         "note": DETERMINATION_NOTE,
         "undated_note": (
             io.UNDATED_NOTE
-            if any(f.get("undated") for o in shown for f in o["figures"])
+            if any(f.get("undated") for o in shown + below[:BELOW_MAX] for f in o["figures"])
+            or any(u["undated"] for u in unnamed)
             else None
         ),
         "fullcheck_url": FULLCHECK_URL.format(lei=lei) if lei else None,
         "license_notices": license_notices or [],
         "hint": HINT,
-        "summary": _summary(legal_name, rule, shown, declared, both, stops, controllers, disclosure)
-        + _sanctions_sentence(risk_signals),
-        "sanctions_ownership_test": sanctions_ownership_block(risk_signals, net, as_of),
+        "summary": _summary(legal_name, rule, shown, declared, both, stops, controllers, disclosure,
+                            below, unnamed)
+        + _sanctions_sentence(risk_signals) + caution,
+        "degraded_sources": net.degraded,
+        "sanctions_ownership_test": test,
     }
+
+
+def holders_screened(
+    net: Network, canon: Mapping[str, str], unnamed: list[dict[str, Any]]
+) -> dict[str, Any]:
+    """Whether the sanctions screen behind the ownership test read every named
+    current holder: ``all`` is True, False, or None when it cannot be said.
+
+    The screen reads a limited number of related parties per lookup, and only
+    the first lookup's: a holder found by an extra lookup was never screened
+    for this test. A holder missed either way reads like a screened, clean one
+    unless it is said."""
+    def c(x: str) -> str:
+        return canon.get(x, x)
+
+    holders = [h for h in io.with_figures(net.payload) if h.get("status") != io.STATUS_FORMERLY]
+    failed = any(
+        d.get("check") == "cross_source_names"
+        and d.get("source_id") in ("opensanctions", "opencheck")
+        and d.get("reason") != DEGRADED_TRUNCATED
+        and not d.get("lei")
+        for d in net.degraded
+    )
+    missed: list[str] = []
+    everyone: bool | None
+    if net.screened is None:
+        everyone = None
+        text = "No sanctions screen of the holders is recorded for this answer, so an owner's designation could be missed."
+    else:
+        read = {c(s) for s in net.screened}
+        missed = [str(h["name"]) for h in holders if c(str(h["party"])) not in read]
+        if missed:
+            everyone = False
+            text = (
+                f"{len(missed)} of {len(holders)} named holder(s) not screened for sanctions: "
+                + "; ".join(missed[:8]) + ("; …" if len(missed) > 8 else "")
+                + ". A designation of theirs would not show here."
+            )
+        elif failed:
+            everyone = None
+            text = "The sanctions screen failed for some related parties, so not every holder may have been screened."
+        elif holders:
+            everyone = True
+            text = f"Every named holder ({len(holders)}) was screened for sanctions."
+        else:
+            everyone = True
+            text = "The sources name no current holder to screen."
+    if unnamed:
+        text += " Holdings whose holder the source does not name cannot be screened."
+    return {"all": everyone, "named_holders": len(holders), "not_screened": missed,
+            "unnamed_holdings": bool(unnamed), "summary": text}
 
 
 def _sanctions_sentence(signals: list[Any] | None) -> str:
@@ -830,7 +990,8 @@ def sanctions_ownership_block(
     }
 
 
-def _summary(name, rule, calculated, declared, both, stops, controllers=(), disclosure=None) -> str:
+def _summary(name, rule, calculated, declared, both, stops, controllers=(), disclosure=None,
+             below=(), unnamed=()) -> str:
     above = [o for o in calculated if o["position"] == "above"]
     maybe = [o for o in calculated if o["position"] == "may_be_above"]
     current = [d for d in declared if d["current"]]
@@ -853,7 +1014,30 @@ def _summary(name, rule, calculated, declared, both, stops, controllers=(), disc
         bits.append("No party is calculated at or above the threshold.")
     if maybe:
         bits.append(f"{len(maybe)} more may be above it (a band or an unstated share).")
-    if any(f.get("undated") for o in calculated for f in o["figures"]):
+    named_below = list(below[:BELOW_MAX]) if not above and not maybe else []
+    if named_below:
+        more = len(below) - len(named_below)
+        bits.append(
+            "Largest holders below it: "
+            + "; ".join(
+                o["name"] + " (" + ", ".join(
+                    f"{f['text']} {f['source']}" + (f" as {f['as']}" if f.get("as") else "")
+                    + (f", {UNDATED_LABEL}" if f.get("undated") else "")
+                    for f in o["figures"]
+                ) + ")"
+                for o in named_below
+            )
+            + (f"; and {more} more, which a lower threshold lists" if more else "") + "."
+        )
+    for u in unnamed:
+        described = str(u["described_as"] or "").strip().rstrip(".")
+        bits.append(
+            f"{u['text'] or 'A holding of unstated size'} is held by parties {u['source']} does not name"
+            + (f": {described}" if described else "") + "."
+        )
+    if any(f.get("undated") for o in [*calculated, *named_below] for f in o["figures"]) or any(
+        u["undated"] for u in unnamed
+    ):
         bits.append(io.UNDATED_NOTE)
     bits.append(
         f"{len(current)} current declared beneficial owner(s)"
@@ -869,7 +1053,9 @@ def _summary(name, rule, calculated, declared, both, stops, controllers=(), disc
             + ("; …" if len(registered) > 8 else "") + "."
         )
     if not above and not maybe and not current and not registered:
-        said = _declared_lines(disclosure)
+        # A source whose holders are named just above is not quoted again.
+        quoted = {f["source_id"] for o in named_below for f in o["figures"]}
+        said = _declared_lines(disclosure, quoted)
         if said:
             bits.append("What the sources say about owners: " + "; ".join(said) + ".")
     if stops:
@@ -877,13 +1063,21 @@ def _summary(name, rule, calculated, declared, both, stops, controllers=(), disc
     return " ".join(bits)
 
 
-def _declared_lines(disclosure: Mapping[str, Any] | None) -> list[str]:
+def _declared_lines(
+    disclosure: Mapping[str, Any] | None, quoted: Iterable[str] = ()
+) -> list[str]:
     """The lookup's ``disclosure_status`` lines for sources that declare
     owners — said when every list above is empty, so the answer never reads
     as "no owners" beside a source that has them on record (Eli Lilly's SEC
     EDGAR shareholders, the MCP testing of 7 Nov 2026)."""
     out = []
+    quoted = set(quoted)
     for row in (disclosure or {}).get("by_source") or []:
+        if isinstance(row, Mapping) and row.get("source") in quoted and all(
+            e.get("value") == "declared" and e.get("covers") == "shareholders"
+            for e in row.get("entries") or []
+        ):
+            continue
         if isinstance(row, Mapping) and "declared" in (row.get("values") or []) and row.get("line"):
             out.append(f"{row.get('source_name') or row.get('source')} — {row['line']}")
     return out
