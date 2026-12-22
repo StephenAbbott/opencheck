@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 821** — The Isle of Man's entry in the beneficial ownership access data now describes the Verification of Entity Registration Act 2026, its three phases to 31 December 2027, and how obliged entities get access today.
+**Latest: Phase 822** — GLEIF Level 2 edges read "Consolidates (accounting)" with the parent level in the FullCheck graph and the exported figure as well as the MCP ownership map, in an edge style of their own.
 
 → [Full development history](docs/status.md)
 
