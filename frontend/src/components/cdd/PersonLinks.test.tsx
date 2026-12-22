@@ -5,7 +5,7 @@
  * ids, one source named twice, and a name presented as an identity.
  */
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 
 import type { CrossSourceLink, PersonCheckResponse } from "../../lib/api";
 import { setSourceNames } from "../../lib/vocab";
@@ -85,6 +85,32 @@ describe("records that may be one person", () => {
     expect(itemsUnder("Same person across sources")[0]).toMatch(
       /^OpenSanctions \(2 records\) and Wikidata describe the same person/,
     );
+  });
+
+  it("says a same-name record with another birth year is a weaker match", async () => {
+    show(
+      [],
+      [
+        {
+          hit: {
+            ...hit("companies_house", "a"),
+            kind: "person",
+            summary: "2 appointment(s) · born 1956",
+            identifiers: {},
+            raw: {},
+            is_stub: false,
+          },
+          name_score: 1,
+          birth_year_compatible: false,
+          strong: false,
+        },
+      ],
+    );
+    expect(screen.queryByText("Strong matches")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /1 weaker match .*different birth year/ }));
+    const pill = screen.getByText(/birth year differs/);
+    expect(pill.textContent).toMatch(/^weaker match · 100%/);
+    expect(pill.textContent).not.toMatch(/threshold/);
   });
 
   it("does not call one record the same person, and keeps its QID on the match", () => {

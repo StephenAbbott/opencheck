@@ -57,7 +57,7 @@ from typing import Any
 from . import names, opensanctions_prefilter
 from .config import get_settings
 from .matching import is_matchable_name
-from .reconcile import gives_no_merge_key
+from .reconcile import birth_years, gives_no_merge_key
 from .risk import (
     _DEBARMENT_TOPICS,
     _PEP_TOPICS,
@@ -1235,8 +1235,8 @@ def _prop_values(raw: dict[str, Any], *keys: str) -> list[str]:
     """Collect string values for ``keys`` from an FtM-shaped payload.
 
     Properties may sit at the top level or under ``properties``, and each
-    may be a bare string or a list. Shared by the birth-year and
-    nationality readers so the two cannot drift.
+    may be a bare string or a list. Birth years have their own reader,
+    ``reconcile.birth_years``.
     """
     out: list[str] = []
     props = raw.get("properties") if isinstance(raw.get("properties"), dict) else {}
@@ -1250,16 +1250,6 @@ def _prop_values(raw: dict[str, Any], *keys: str) -> list[str]:
             elif isinstance(v, str) and v:
                 out.append(v)
     return out
-
-
-def _hit_birth_years(raw: dict[str, Any]) -> set[int]:
-    """Every four-digit year the hit's record offers as a birth date."""
-    years: set[int] = set()
-    for cand in _prop_values(raw, "birthDate", "birthDates"):
-        m = re.match(r"(\d{4})", cand)
-        if m:
-            years.add(int(m.group(1)))
-    return years
 
 
 def _hit_countries(raw: dict[str, Any]) -> set[str]:
@@ -1294,7 +1284,7 @@ def corroborating_attributes(
     found: list[str] = []
     year = target.get("birth_year")
     if year is not None:
-        hit_years = _hit_birth_years(raw)
+        hit_years = birth_years(raw)
         if hit_years and any(abs(y - year) <= 1 for y in hit_years):
             found.append("birth_year")
     ours = {c.lower() for c in (target.get("nationalities") or ()) if c}
@@ -1360,7 +1350,7 @@ def _given_names_compatible(target: dict[str, Any], hit: SourceHit) -> bool:
     raw = hit.raw or {}
     year = target.get("birth_year")
     if year is not None:
-        hit_years = _hit_birth_years(raw)
+        hit_years = birth_years(raw)
         if hit_years and any(abs(y - year) <= 1 for y in hit_years):
             return True
     their_names = [hit.name, *_prop_values(raw, *_HIT_NAME_PROPS)]
@@ -1378,7 +1368,7 @@ def _birth_year_compatible(year: int | None, hit: SourceHit) -> bool:
     """
     if year is None:
         return True
-    hit_years = _hit_birth_years(hit.raw or {})
+    hit_years = birth_years(hit.raw or {})
     if not hit_years:
         return True  # hit has no DOB — keep, but uncorroborated
     return any(abs(y - year) <= 1 for y in hit_years)

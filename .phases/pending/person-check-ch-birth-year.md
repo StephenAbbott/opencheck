@@ -1,0 +1,6 @@
+---
+title: The person check reads the birth year of a Companies House officer.
+readme: A person check with a birth year no longer rates a Companies House officer born in another year as a strong match.
+tests: backend +1, vitest +1
+---
+`/person-check` compares the birth year it is given with the one on each record, but the reader knew only FollowTheMoney's `birthDate`. Companies House states `date_of_birth: {year, month}`, so every officer passed as if the register gave no year: Andrew Stewart Mackenzie checked with 1980 rated two officers born in 1956 as strong matches, and a year that agreed was not counted as corroboration. There is now one reader, `reconcile.birth_years`, used by the name link, the birth-year filter, the different-given-name filter and the corroboration. Years one apart still agree, and an officer with no stated year is still kept. The related-party screen reads OpenSanctions and EveryPolitician records, whose reading does not change. On BackgroundCheck an officer refused for the year falls under the weaker matches, which said "below similarity threshold" even at 100% similarity; they now say "a less similar name or a different birth year". To check in production: `/person-check?name=ANDREW STEWART MACKENZIE&birth_year=1980` has no strong Companies House match, and with `birth_year=1956` it has two.
