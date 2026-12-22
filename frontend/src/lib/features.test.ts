@@ -23,6 +23,9 @@ import TAILWIND from "../../tailwind.config.js?raw";
 
 import { FEATURES, featureById, featureIdFromHash, ledeSentence, sentenceCount } from "./features";
 import { ICON_NAMES } from "../components/ui/Icon";
+import { MODE_ACCENT } from "./checkMode";
+import type { HistorySourceId } from "./historyMode";
+import API_PAGE from "../components/ApiPage.tsx?raw";
 
 /** Every colour literal the Tailwind theme defines. */
 const TOKEN_VALUES = new Set(
@@ -39,7 +42,7 @@ function token(group: string, name: string): string {
 }
 
 describe("FEATURES", () => {
-  it("lists the ten features: the six the /features ticket names, Subsidiaries, the Watchlist, institutional shareholders and downloadable reports", () => {
+  it("lists the features in page order: check modes, workflows, then capabilities and reports", () => {
     expect(FEATURES.map((f) => f.id)).toEqual([
       "quickcheck",
       "fullcheck",
@@ -47,7 +50,12 @@ describe("FEATURES", () => {
       "subsidiaries",
       "batch-screening",
       "watchlist",
+      "daily-changes",
+      "ai-assistants",
       "time-machine",
+      "climate-esg",
+      "public-contracts",
+      "sanctions-ownership-test",
       "network-visualisations",
       "institutional-shareholders",
       "downloadable-reports",
@@ -81,7 +89,7 @@ describe("FEATURES", () => {
   it("gives every feature exactly one call to action, as a real path", () => {
     for (const f of FEATURES) {
       expect(f.cta.label.length, f.id).toBeGreaterThan(0);
-      expect(f.cta.href, f.id).toMatch(/^\/(\?|batch|watchlist|features|sources|about|api)/);
+      expect(f.cta.href, f.id).toMatch(/^\/(\?|batch|watchlist|changes|features|sources|about|api)/);
     }
   });
 
@@ -108,8 +116,43 @@ describe("FEATURES", () => {
     // Phase 336: Form 13F is never in the graph, so it wears the graph's
     // neutral grey, never an ownership colour.
     expect(featureById("institutional-shareholders")?.accent).toBe(token("graph", "unknown"));
+    // The one feature that reports a finding wears the risk tier.
+    expect(featureById("sanctions-ownership-test")?.accent).toBe(token("risk", "border"));
     // The logo's "Check" wordmark blue, for the check written down.
     expect(featureById("downloadable-reports")?.accent).toBe(token("mark", "checkBlue"));
+  });
+
+  it("gives Climate & ESG the accent and the address of its own tab", () => {
+    const esg = featureById("climate-esg");
+    expect(esg?.accent).toBe(MODE_ACCENT.esg);
+    expect(esg?.cta.href).toMatch(/&mode=esg$/);
+  });
+
+  it("names every source the History tab reads, here and on the API page", () => {
+    // The list is prose, so nothing derived it, and it fell behind twice. The
+    // Record's keys are HISTORY_SOURCES: a new one fails the type-check until
+    // it is named here, and then this test until both pages name it.
+    const names: Record<HistorySourceId, string> = {
+      gleif: "GLEIF",
+      companies_house: "Companies House",
+      nz_companies: "New Zealand",
+      ariregister: "Estonia",
+      cvr_denmark: "Denmark",
+      ny_dos: "New York",
+      ct_sots: "Connecticut",
+      nta_japan: "Japan",
+      ur_latvia: "Latvia",
+      ica_israel: "Israel",
+      sirene: "France",
+      bodacc: "France",
+      joafe: "France",
+    };
+    const api = API_PAGE.slice(API_PAGE.indexOf('path="/history?'));
+    const history = api.slice(0, api.indexOf("</ApiEndpoint>"));
+    for (const name of Object.values(names)) {
+      expect(featureById("time-machine")?.description).toContain(name);
+      expect(history).toContain(name);
+    }
   });
 
   it("knows the two invented accents: batch screening and the watchlist", () => {

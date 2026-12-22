@@ -58,7 +58,7 @@ export const NEW_FEATURES: readonly NewFeature[] = [
     id: "sanctions-50-test",
     title: "Sanctions 50% test",
     description:
-      "Adds up what sanctioned owners hold, layer by layer, and says whether the OFAC, EU or UK 50% ownership test is met.",
+      "Adds up what sanctioned owners hold, layer by layer, and says whether the OFAC, EU, UK or Canadian 50% ownership test is met.",
     eyebrow: "Risk",
     href: "/?lei=213800HTIY6D1KMBG757",
     cta: "See a worked example",

@@ -634,11 +634,253 @@ def reports():
         f'<div style="display:grid;grid-template-columns:300px 1fr 1fr;gap:24px;align-items:start">'
         f'<div>{menu}</div><div style="padding-top:16px">{pdf}</div><div style="padding-top:16px">{note}</div></div>', 30)
 
+# ------------------------------------------------------------------ 11 Climate & ESG
+def climate_esg():
+    """The Climate & ESG tab: the tiles, one per source that published
+    something, then the energy projects behind the first of them and the two
+    cards that link out.
+
+    Every figure is Equinor ASA's own answer from production on 22 Dec 2026.
+    EITI's payments and NRGI's transfers sit side by side with their years and
+    are not added: the tab says the same.
+    """
+    EBG, ETINT, EBD, EAC, ETX, EST = (
+        "#f0fdfa", "#ccfbf1", "#99f6e4", "#0d9488", "#115e59", "#134e4a")  # oo.esg.*
+
+    def eyebrow(t):
+        return (f'<div style="font-family:{BODY};font-size:10px;font-weight:700;letter-spacing:0.1em;'
+                f'text-transform:uppercase;color:{ETX};margin-bottom:7px;white-space:nowrap">{t}</div>')
+
+    def tile(org, stat, unit, sub, on=False):
+        return (f'<div style="background:{ETINT if on else EBG};border:1px solid {EAC if on else EBD};'
+                f'border-radius:10px;padding:12px 15px">{eyebrow(org)}'
+                f'<div style="display:flex;align-items:baseline;gap:8px;white-space:nowrap">'
+                f'<span style="font-family:{HEAD};font-weight:700;font-size:26px;line-height:1;color:{ETX}">{stat}</span>'
+                f'<span style="font-family:{BODY};font-size:12px;font-weight:600;color:{ETX}">{unit}</span></div>'
+                f'<div style="font-family:{BODY};font-size:11.5px;color:{ETX};margin-top:6px">{sub}</div></div>')
+
+    note = (f'<div style="background:{EBG};border:1px solid {EBD};border-radius:10px;padding:10px 14px;'
+            f'font-family:{BODY};font-size:13px;line-height:1.55;color:{ETX};margin-bottom:12px">'
+            f'<b>ESG context only.</b> Emissions are satellite-derived estimates; payments to governments are '
+            f'disclosures under the EITI Standard; NRGI\u2019s figures are its own compilation. '
+            f'Not a beneficial ownership or sanctions check.</div>')
+    tiles = ('<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px">'
+             + tile("Climate TRACE \u00b7 GEM", "29.1", "Mt CO\u2082e", "2024 estimate \u00b7 43 live projects", True)
+             + tile("EITI", "$30.0B", "to governments", "USD disclosed \u00b7 2012\u20132015")
+             + tile("NRGI \u00b7 National oil companies", "$27.9B", "to government", "2024 \u00b7 as NRGI publishes it")
+             + tile("EITI \u00b7 Company Assessment", "17", "declared subsidiaries", "Assessment 2025")
+             + tile("Wikirate", "800", "ESG data points", "community-researched metrics")
+             + '</div>')
+    top = card(label("What was published", 10) + note + tiles, 18)
+
+    # GEM's trackers for the company: live, operating, held at 50% or more.
+    trackers = [("Gas pipelines", 15, 12, 8), ("Oil &amp; NGL pipelines", 9, 9, 1),
+                ("Oil &amp; gas plants", 8, 7, 5), ("Bioenergy plants", 5, 5, 0),
+                ("Chemicals plants", 4, 1, 0), ("LNG terminals", 2, 1, 0)]
+    num = f'font-family:{MONO};font-size:12px;text-align:right;color:{EST};padding:5px 0 5px 16px'
+    th = (f'font-family:{BODY};font-size:10px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;'
+          f'color:{ETX};text-align:right;padding:0 0 4px 16px')
+    rows = "".join(
+        f'<tr><td style="width:100%;padding:5px 0"><div style="font-family:{BODY};font-size:12.5px;'
+        f'font-weight:500;color:{EST};margin-bottom:3px">{n}</div>'
+        f'<div style="height:5px;border-radius:9px;background:{ETINT}"><div style="height:5px;border-radius:9px;'
+        f'background:{EAC};width:{live / 15 * 100:.0f}%"></div></div></td>'
+        f'<td style="{num}">{live}</td><td style="{num}">{op}</td><td style="{num}">{ctl}</td></tr>'
+        for n, live, op, ctl in trackers)
+    projects = card(
+        f'{label("Energy projects \u00b7 Global Energy Monitor", 8)}'
+        f'<table style="width:100%;border-collapse:collapse"><tr><th></th><th style="{th}">Live</th>'
+        f'<th style="{th}">Operating</th><th style="{th}">\u226550%</th></tr>{rows}</table>', 18)
+
+    def link_card(title, body, link):
+        return card(f'<div style="font-family:{HEAD};font-weight:700;font-size:15px;color:{NAVY};margin-bottom:6px">{title}</div>'
+                    f'<p style="font-family:{BODY};font-size:12.5px;line-height:1.55;color:{MUTED};margin:0 0 8px">{body}</p>'
+                    f'{link}', 18)
+    a = lambda t, fam=BODY: (f'<span style="font-family:{fam};font-size:12px;color:{BLUE};text-decoration:underline;'
+                             f'text-underline-offset:3px;margin-right:12px">{t}</span>')
+    side = (link_card("Production locations",
+                      "Open Supply Hub links 3 production locations to this LEI: 1 as the location\u2019s own legal "
+                      "entity, 2 where the company is named as the parent company.",
+                      a("NO2025351DX9GP8", MONO) + a("NO2025342NC0PCJ", MONO))
+            + '<div style="height:14px"></div>'
+            + link_card("Country-by-country tax reports",
+                        "Taxplorer has a page on the public tax report of EQUINOR. The match is by name and country, "
+                        "and no figure is copied here.",
+                        chip("Medium \u00b7 name match", "#fff", RULE, MUTED)))
+    return page(f'{top}<div style="height:14px"></div>'
+                f'<div style="display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:14px;align-items:start">'
+                f'{projects}<div>{side}</div></div>')
+
+# ------------------------------------------------------------------ 12 Daily changes
+def daily_changes():
+    """The /changes page for 21 Dec 2026: two of the day's rows and the
+    download box. Both rows are GLEIF's (CC0) and the counts are the day's own.
+    An OpenSanctions row is not pictured: its data is CC BY-NC 4.0.
+    """
+    def row(tag, name, what, before, now, where, lei, first=False):
+        change = f'<span style="color:{MUTED}">Before</span> {before} &nbsp;\u00b7&nbsp; <span style="color:{MUTED}">Now</span> {now}'
+        return (f'<div style="padding:14px 0;border-top:{"0" if first else "1px solid " + RULE}">'
+                f'<div style="display:flex;align-items:center;gap:10px;margin-bottom:6px">'
+                f'{chip(tag, INFOBG, INFOBD, INFOTX)}'
+                f'<span style="font-family:{MONO};font-size:11.5px;color:{MUTED}">GLEIF</span></div>'
+                f'<div style="font-family:{HEAD};font-weight:700;font-size:15.5px;color:{NAVY};margin-bottom:4px">{name}</div>'
+                f'<div style="font-family:{BODY};font-size:13px;font-weight:600;color:{NAVY}">{what}</div>'
+                f'<div style="font-family:{MONO};font-size:12px;color:{NAVY};margin:2px 0 8px">{change}</div>'
+                f'<div style="display:flex;align-items:center;gap:12px;font-family:{MONO};font-size:11.5px;color:{MUTED}">'
+                f'{where} \u00b7 LEI {lei}{button("Run a check")}</div></div>')
+
+    def button(t, solid=False):
+        return (f'<span style="display:inline-block;text-align:center;font-family:{BODY};font-size:12.5px;font-weight:500;'
+                f'border-radius:8px;padding:6px 12px;border:1px solid {BLUE if solid else SOFTB};'
+                f'background:{BLUE if solid else "#fff"};color:{"#fff" if solid else BLUE}">{t}</span>')
+
+    def band(t, n):
+        return card(f'<div style="font-family:{HEAD};font-weight:700;font-size:14px;color:{NAVY}">'
+                    f'\u25b8&nbsp; {t} \u00b7 {n}</div>', 12, "margin-top:10px")
+    main = (card(f'<div style="font-family:{HEAD};font-weight:700;font-size:16px;color:{NAVY};margin-bottom:2px">'
+                 f'Ownership and sanctions \u00b7 84</div>'
+                 + row("Parent changed", "EP CTA GmbH", "Direct parent", "31570057DWBI3XH9SZ23",
+                       "31570010000000090208", "DE", "315700S4G35LJ3B2JV11", True)
+                 + row("Merger recorded", "RESILIENCE AG", "Entity status", "ACTIVE", "INACTIVE", "CH",
+                       "2549005T0HBU2YCKBR08"), 18)
+            + band("Ceased", "33") + band("Record changes", "208"))
+    side = card(f'<div style="font-family:{HEAD};font-weight:700;font-size:15px;color:{NAVY};margin-bottom:4px">Download this day</div>'
+                f'<p style="font-family:{BODY};font-size:12.5px;line-height:1.5;color:{MUTED};margin:0 0 12px">One file per day, kept for thirty days.</p>'
+                f'<div style="display:grid;gap:8px">{button("BODS v0.4, JSON Lines", True)}{button("List as CSV")}{button("List as JSON")}</div>'
+                f'<p style="font-family:{MONO};font-size:11.5px;color:{MUTED};margin:10px 0 0">15,011 statements</p>'
+                f'<p style="font-family:{BODY};font-size:12px;line-height:1.55;color:{MUTED};margin:14px 0 0">GLEIF data is CC0 and free to reuse. '
+                f'OpenSanctions is not in the BODS file.</p>', 18)
+    head = (f'<h2 style="font-family:{HEAD};font-weight:700;font-size:22px;color:{NAVY};margin:0 0 6px">What changed on 21 Dec 2026</h2>'
+            f'<p style="font-family:{BODY};font-size:13.5px;line-height:1.55;color:{MUTED};margin:0 0 16px">Each row says what the source changed. '
+            f'OpenCheck has not run a check on any of them.</p>')
+    return page(head + f'<div style="display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:16px;align-items:start">'
+                       f'<div>{main}</div>{side}</div>')
+
+# ------------------------------------------------------------------ 13 AI assistants
+def ai_assistants():
+    """A question to an AI assistant and the map the MCP server drew for it.
+
+    The four links are `opencheck_ownership_map`'s own answer for Jaguar Land
+    Rover Limited on 22 Dec 2026, with each source's words kept: GLEIF
+    consolidates accounts, Companies House states ownership and control.
+    """
+    TEAL = "#0f766e"
+
+    def lines(x, y, parts, col):
+        w = max(len(p) for p in parts) * 6 + 14
+        h = 15 * len(parts) + 6
+        return (f'<rect x="{x - w / 2}" y="{y - h / 2}" width="{w}" height="{h}" rx="4" fill="#fff"/>'
+                + "".join(txt(x, y - h / 2 + 15 + 15 * i, p, 11, col) for i, p in enumerate(parts)))
+
+    def path(d, col, dash):
+        return (f'<path d="{d}" fill="none" stroke="{col}" stroke-width="2.2" stroke-dasharray="{dash}" '
+                f'marker-end="url(#ar3)"/>')
+
+    def name(x, y, parts):
+        return "".join(txt(x, y + 14 * i, p, 11.5, NAVY, weight="700") for i, p in enumerate(parts))
+    svg = (f'<svg width="100%" viewBox="0 0 1000 330"><defs><marker id="ar3" viewBox="0 0 10 10" refX="9" refY="5" '
+           f'markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto">'
+           f'<path d="M 0 0 L 10 5 L 0 10 z" fill="#666"/></marker></defs>'
+           + path("M 104 170 C 230 170 250 292 420 292 S 740 292 815 176", TEAL, "9 5")
+           + path("M 344 130 C 470 130 480 196 600 196 S 740 170 800 158", TEAL, "9 5")
+           + path("M 344 112 L 564 62", GC, "2 5") + path("M 614 66 L 803 134", GO, "0")
+           + lines(300, 262, ["Consolidates (accounting)", "ultimate parent \u00b7 GLEIF"], TEAL)
+           + lines(560, 196, ["Consolidates (accounting)", "direct parent \u00b7 GLEIF"], TEAL)
+           + lines(452, 88, ["Controls", "UK Companies House"], GCT)
+           + lines(724, 98, ["Owns 75\u2013100%", "UK Companies House"], GOT)
+           + node(80, 170, 24, "#fff", MARKNAVY, ORG, "IN") + node(320, 120, 24, "#fff", MARKNAVY, ORG, "GB")
+           + node(590, 56, 24, "#fff", MARKNAVY, ORG, "GB") + node(828, 148, 26, GOTINT, BLUE, ORG, "GB")
+           + name(80, 212, ["TATA MOTORS", "PASSENGER VEHICLES", "LIMITED"])
+           + name(290, 166, ["JAGUAR LAND ROVER", "AUTOMOTIVE PLC"])
+           + name(590, 100, ["Jaguar Land Rover", "Holdings Limited"])
+           + txt(864, 146, "JAGUAR LAND ROVER", 11.5, NAVY, "start", "700")
+           + txt(864, 160, "LIMITED", 11.5, NAVY, "start", "700") + '</svg>')
+    ask = (f'<div style="display:flex;justify-content:flex-end"><div style="background:{SOFT};border:1px solid {SOFTB};'
+           f'border-radius:14px 14px 3px 14px;padding:11px 16px;font-family:{BODY};font-size:14.5px;color:{NAVY}">'
+           f'Who owns Jaguar Land Rover Limited?</div></div>')
+    call = (f'<div style="display:flex;align-items:center;gap:8px;font-family:{MONO};font-size:12px;color:{MUTED};margin:14px 0 10px">'
+            f'{TICK} opencheck_ownership_map</div>')
+    answer = (f'<p style="font-family:{BODY};font-size:14px;line-height:1.6;color:{NAVY};margin:12px 0 0">'
+              f'Companies House names Jaguar Land Rover Holdings Limited, with 75\u2013100% of the shares. GLEIF says who '
+              f'consolidates its accounts, up to Tata Motors Passenger Vehicles Limited, which is not a statement of ownership.</p>')
+    return page(card(ask + call
+                     + f'<div style="border:1px solid {RULE};border-radius:10px;padding:12px 16px">{svg}</div>' + answer, 22))
+
+# ------------------------------------------------------------------ 14 Public contracts and grants
+def public_contracts():
+    """CAE Inc.'s two funding cards from production on 22 Dec 2026: contracts
+    in Qu\u00e9bec's SEAO and federal grants and contributions, each with its own
+    total. The two are never added. Titles are as published, shortened at the
+    dash.
+    """
+    def item(title, meta, tag):
+        return (f'<div style="padding:11px 0;border-top:1px solid {RULE}">'
+                f'<div style="font-family:{BODY};font-size:13px;line-height:1.45;color:{BLUE};margin-bottom:4px">{title}</div>'
+                f'<div style="font-family:{BODY};font-size:12px;line-height:1.5;color:{MUTED};margin-bottom:6px">{meta}</div>'
+                f'{chip(tag, OKBG, OKBD, OKTX)}</div>')
+
+    def source(name, finding, items, more, foot):
+        return card(f'<div style="font-family:{HEAD};font-weight:700;font-size:15.5px;color:{NAVY};margin-bottom:6px">{name}</div>'
+                    f'<p style="font-family:{BODY};font-size:13px;line-height:1.55;color:{NAVY};margin:0 0 12px">{finding}</p>'
+                    f'{items}<div style="font-family:{BODY};font-size:12.5px;font-weight:500;color:{BLUE};padding:10px 0 8px;'
+                    f'border-top:1px solid {RULE}">{more}</div>'
+                    f'<p style="font-family:{BODY};font-size:11.5px;line-height:1.5;color:{MUTED};margin:0">{foot}</p>', 18)
+    mtq = "Minist\u00e8re des Transports et de la Mobilit\u00e9 durable"
+    ised = "Innovation, Science and Economic Development Canada"
+    left = source("Qu\u00e9bec public contracts (SEAO)",
+                  "13 awards from 9 public bodies, 2014\u20132026. Published values total CAD 6,846,827.",
+                  item("Formation pour la maintenance des Challenger", f"{mtq} \u00b7 CAD 872,648 \u00b7 awarded 29 May 2026", "award")
+                  + item("Service de formation sur simulateur pour avions Challenger CL-650",
+                         f"{mtq} \u00b7 CAD 4,977,218 \u00b7 awarded 30 July 2025", "award"),
+                  "Show more awards", "These are award values, not money paid.")
+    right = source("Federal grants and contributions",
+                   "5 agreements with 1 department, 2005\u20132021. Published values total CAD 1,012,013,000.",
+                   item("Project Resilience", f"{ised} \u00b7 CAD 173,013,000 \u00b7 from 17 Sept 2021", "other transfer payment")
+                   + item("SIF Stream 1- R&amp;D", f"{ised} \u00b7 CAD 150,000,000 \u00b7 from 16 July 2018", "other transfer payment"),
+                   "Show more agreements", "Matched on the company\u2019s Business Number.")
+    head = (f'<div style="display:flex;align-items:baseline;gap:12px;margin-bottom:14px">'
+            f'<span style="font-family:{HEAD};font-weight:700;font-size:20px;color:{NAVY}">CAE INC.</span>'
+            f'<span style="font-family:{MONO};font-size:12px;color:{MUTED}">549300FFM2BEH2GF1E44</span></div>')
+    return page(head + '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:stretch">'
+                f'{left}{right}</div>')
+
+# ------------------------------------------------------------------ 15 Sanctions 50% test
+def sanctions_50():
+    """SANCTIONS_OWNERSHIP_TEST for Persia International Bank PLC from
+    production on 22 Dec 2026: one row per regime, on Companies House's figure,
+    with the caveat the signal itself carries.
+    """
+    RBG, RBD, RTX = "#ffe4e6", "#fb7185", "#9f1239"  # oo.risk.*
+    rules = [("OFAC (US)", "50% or more, blocked persons\u2019 holdings added together"),
+             ("EU", "50% or more, designated persons\u2019 holdings added together"),
+             ("UK", "More than 50%, held by one designated person"),
+             ("Canada", "50% or more of the shares or of the voting rights, listed persons together")]
+    th = (f'font-family:{BODY};font-size:10.5px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;'
+          f'color:{MUTED};text-align:left;padding:0 14px 8px 0')
+    td = f'font-family:{BODY};font-size:13px;line-height:1.45;color:{NAVY};padding:11px 14px 11px 0;border-top:1px solid {RULE}'
+    rows = "".join(f'<tr><td style="{td};font-weight:700;white-space:nowrap">{r}</td><td style="{td}">{t}</td>'
+                   f'<td style="{td};white-space:nowrap">more than 50% up to 75%</td>'
+                   f'<td style="{td};padding-right:0">{chip("Meets the test", RBG, RBD, RTX)}</td></tr>' for r, t in rules)
+    return page(card(
+        f'<div style="display:flex;align-items:center;gap:12px;margin-bottom:8px">'
+        f'<span style="font-family:{HEAD};font-weight:700;font-size:20px;color:{NAVY}">Persia International Bank PLC</span>'
+        f'{chip("Sanctions ownership test \u25cf", RBG, RBD, RTX)}</div>'
+        f'<p style="font-family:{BODY};font-size:13.5px;line-height:1.6;color:{NAVY};margin:0 0 16px">Bank Mellat, designated under all '
+        f'four regimes, holds more than 50% and up to 75% of the shares, according to UK Companies House.</p>'
+        f'<table style="width:100%;border-collapse:collapse"><tr><th style="{th}">Regime</th><th style="{th}">Its ownership test</th>'
+        f'<th style="{th}">Stated holding</th><th style="{th}">Result</th></tr>{rows}</table>'
+        f'<p style="font-family:{BODY};font-size:12px;line-height:1.55;color:{MUTED};margin:14px 0 0;padding-top:12px;border-top:1px solid {RULE}">'
+        f'Computed by OpenCheck from stated holdings, one source at a time. Not a determination that the company is '
+        f'sanctioned or blocked.</p>', 22))
+
 VIGS = {"quickcheck": quickcheck, "fullcheck": fullcheck, "backgroundcheck": backgroundcheck,
         "batch": batch, "history": history, "network": network,
         "subsidiaries": subsidiaries, "watchlist": watchlist,
         "institutional-shareholders": institutional,
-        "downloadable-reports": reports}
+        "downloadable-reports": reports,
+        "climate-esg": climate_esg, "daily-changes": daily_changes,
+        "ai-assistants": ai_assistants, "public-contracts": public_contracts,
+        "sanctions-ownership-test": sanctions_50}
 
 
 WIDTH = 1648

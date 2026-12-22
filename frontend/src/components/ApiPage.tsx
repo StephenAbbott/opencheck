@@ -421,8 +421,8 @@ export function ApiPage() {
           <ApiEndpoint path="/history?lei=<LEI>&include_noise=<bool>">
             The <strong className="text-oo-ink font-semibold">change history</strong>{" "}
             behind the History tab: every register that keeps a change log — GLEIF,
-            Companies House, New Zealand, Estonia, Denmark, New York, Connecticut, Latvia — merged onto one shared
-            model, with <code className={mono}>registry_numbers</code> saying how each
+            Companies House, New Zealand, Estonia, Denmark, New York, Connecticut, Japan,
+            Latvia, Israel, France — merged onto one shared model, with <code className={mono}>registry_numbers</code> saying how each
             addresses the company; <code className={mono}>include_noise</code> folds in
             administrative changes.
           </ApiEndpoint>
