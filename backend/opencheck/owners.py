@@ -49,7 +49,7 @@ from collections.abc import Awaitable, Callable, Iterable, Mapping
 from dataclasses import dataclass, field
 from typing import Any
 
-from . import amlr_control
+from . import amlr_control, chain_entities
 from . import integrated_ownership as io
 from .bods.lifecycle import record_closed, statement_lifecycle, today_iso
 from .bods.refs import resolver, unspecified_party
@@ -1533,6 +1533,9 @@ def ownership_map(
         ),
         "edges": rows,
         "edges_total": len(rows),
+        "chain_entities": chain_entities.block(
+            chain_entities.compute(bods, net.subject_ids, as_of, source)
+        ),
         "edges_drawn": len(shown),
         "current_edges": len(drawable),
         "omitted_from_image": max(0, len(drawable) - len(shown)),
@@ -1554,7 +1557,8 @@ def ownership_map(
             "'owned by' or 'controlled by'. The image draws "
             "current edges only (at most 16, nearest the company first) and says "
             "under the picture what it left out; every edge, ended ones included, "
-            "is in 'edges'. Officers and board roles "
+            "is in 'edges'. 'chain_entities' describes each company above this one: "
+            "register number, legal form, jurisdiction and its current holdings. Officers and board roles "
             "— company secretaries included — are left out. A GLEIF reporting "
             "exception names no party, so it is listed under "
             "'reporting_exceptions' rather than drawn; an undisclosed parent "

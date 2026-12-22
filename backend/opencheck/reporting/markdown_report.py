@@ -493,6 +493,28 @@ def _integrated_ownership(report: dict[str, Any]) -> list[str]:
     return lines
 
 
+def _chain_entities(report: dict[str, Any]) -> list[str]:
+    """The text twin of ``html_report._chain_entities``: one row per holding,
+    the entity's own cells repeated, since a Markdown table has no spans."""
+    from .. import chain_entities as ce
+
+    rows = ce.for_report(report)
+    if not rows:
+        return []
+    table = [
+        [entity.replace("\n", "; "), *facts, *cells]
+        for (entity, *facts), holdings in ce.report_groups(rows)
+        for cells in holdings
+    ]
+    lines = [f"## {ce.REPORT_HEADING}", "", *_table(list(ce.REPORT_COLUMNS), table)]
+    if lines[-1]:
+        lines.append("")
+    as_of = (report.get("integrated_ownership") or {}).get("as_of")
+    for t in ce.report_footer(rows, as_of):
+        lines += [f"_{t}_", ""]
+    return lines
+
+
 def _disclosure(report: dict[str, Any]) -> list[str]:
     """The text twin of ``html_report._disclosure``."""
     from .. import disclosure as ds
@@ -657,6 +679,7 @@ def build_report_markdown(
     sections += _sources_found(report)
     sections += _disclosure(report)
     sections += _knowability(report)
+    sections += _chain_entities(report)
     sections += _integrated_ownership(report)
     sections += _sanctions_ownership(report)
     sections += _form13f(report)

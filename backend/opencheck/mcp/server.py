@@ -808,6 +808,12 @@ async def opencheck_ownership_map(
     links to the interactive FullCheck view; the
     image draws at most 16 edges.
 
+    ``chain_entities`` describes each company above this one, nearest first:
+    LEI, register numbers, legal form, jurisdiction, and its current holdings
+    (shares, votes, other interests, since when, by which source). A null is a
+    field the source did not publish: say so, never "none". Use it when the
+    question is what the companies between this one and its owners are.
+
     Args:
         lei: ISO 17442 Legal Entity Identifier (20 chars).
         source: Optional — draw one source only (its id, e.g. "companies_house",
