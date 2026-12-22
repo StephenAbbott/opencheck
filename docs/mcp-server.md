@@ -430,6 +430,11 @@ all fifteen come to about 6,700 tokens, so progressive tool loading or a
   open to authorities and obliged entities only, or that OpenCheck reads no
   register of. Describes and dates; never a finding. Null for payloads recorded
   before the fields existed.
+- **`tax_reports`** — links to the group's public country-by-country tax
+  reports on Taxplorer: `reports[]` with `group`, `parent` and `url`, plus
+  `match_basis` and `note`. OpenCheck matched the parent's legal name and
+  country, because Taxplorer publishes no LEI. No tax figure is included, and
+  null says nothing about the company.
 - **`institutional_shareholders`** (Phase 334) — the positions institutional
   investment managers reported on SEC Form 13F in the company's securities,
   from the frozen `form13f` payload: `period` (the quarter end), `line`, and

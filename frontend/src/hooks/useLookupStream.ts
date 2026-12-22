@@ -15,6 +15,7 @@ import type {
   PossiblySameEntity,
   PrimaryListing,
   ProductionLocationsPayload,
+  TaxReportsPayload,
   RiskSignal,
   SourceHit,
   SourceLiveness,
@@ -76,6 +77,7 @@ export function useLookupStream() {
   // The Open Supply Hub ticket: production locations from GLEIF's OS ID file,
   // frozen with the run like `form13f`.
   const [productionLocations, setProductionLocations] = useState<ProductionLocationsPayload | null>(null);
+  const [taxReports, setTaxReports] = useState<TaxReportsPayload | null>(null);
   const [registerRecord, setRegisterRecord] = useState<RegisterRecord | null>(null);
   const [knowabilityChain, setKnowabilityChain] = useState<KnowabilityChain | null>(null);
   // Phase 339: integrated ownership along the path, frozen with the run.
@@ -196,6 +198,7 @@ export function useLookupStream() {
     setPrimaryListing(null);
     setForm13f(null);
     setProductionLocations(null);
+    setTaxReports(null);
     setRegisterRecord(null);
     setRiskSignals([]);
     setDegradedSources([]);
@@ -295,6 +298,7 @@ export function useLookupStream() {
       onListing: (e) => setPrimaryListing(e),
       onForm13f: (e) => setForm13f(e),
       onProductionLocations: (e) => setProductionLocations(e),
+      onTaxReports: (e) => setTaxReports(e),
       onRiskSignals: (e) => {
         setRiskSignals(e.signals);
         setDegradedSources(e.degraded_sources ?? []);
@@ -350,6 +354,7 @@ export function useLookupStream() {
     primaryListing,
     form13f,
     productionLocations,
+    taxReports,
     registerRecord,
     knowabilityChain,
     integratedOwnership,

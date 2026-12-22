@@ -68,6 +68,7 @@ from ..bods.lifecycle import today_iso as _today_iso
 from .. import listing as _listing
 from .. import form13f as _form13f
 from .. import production_locations as _production_locations
+from .. import tax_reports as _tax_reports
 from .. import ra_codes as _ra_codes
 from .. import register_links as _register_links
 from .. import debarment as _debarment
@@ -630,6 +631,14 @@ class ReportResponse(BaseModel):
     #: as its parent company) — **never ownership**: not in ``bods``, never
     #: read by a signal or the verdict. None when the file names no location.
     production_locations: dict[str, Any] | None = None
+    #: Links to the group's pages on Taxplorer, which collects public
+    #: country-by-country tax reports (the Taxplorer ticket), as the
+    #: ``tax_reports`` stream event carried them, frozen at run time
+    #: (``opencheck.tax_reports``). ``reports[]`` holds ``group``, ``parent``
+    #: and ``url``; no tax figure is copied. OpenCheck matched the parent's
+    #: legal name and country, Taxplorer publishes no LEI. Never in ``bods``,
+    #: never read by a signal or the verdict. None when no match names the LEI.
+    tax_reports: dict[str, Any] | None = None
     #: The subject's own page on its home register (Phase 296): ``source_id``,
     #: ``register``, ``identifier``, ``url`` and, on an LEI run, ``ra_code`` —
     #: as the anchor event carried it, built from the LEI record's
@@ -2746,6 +2755,17 @@ async def _lookup_pipeline(
         locations_payload = None
     if locations_payload is not None:
         yield ("production_locations", locations_payload)
+
+    # Links to public country-by-country tax reports on Taxplorer (the
+    # Taxplorer ticket): a committed crosswalk, its own event, read by the
+    # Climate & ESG tab and never by the profile, screens or verdict.
+    try:
+        tax_reports_payload = await asyncio.to_thread(_tax_reports.build_payload, ctx.lei)
+    except Exception as exc:  # noqa: BLE001 — never fails a lookup
+        _LOG.warning("tax_reports: payload failed for %s: %s", ctx.lei, exc)
+        tax_reports_payload = None
+    if tax_reports_payload is not None:
+        yield ("tax_reports", tax_reports_payload)
 
     # The subject's profile, from its own statements across the deepened
     # sources. Its own event rather than a rider on `risk_signals`: it is

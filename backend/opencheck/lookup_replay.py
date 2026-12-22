@@ -545,6 +545,7 @@ def fold_lookup_events(lei: str, events: Iterable[LookupEvent]) -> LookupRespons
     listing: dict[str, Any] | None = None
     form13f: dict[str, Any] | None = None
     production_locations: dict[str, Any] | None = None
+    tax_reports: dict[str, Any] | None = None
     oa_screening: list[dict[str, Any]] = []
     bods_all: list[dict[str, Any]] = []
     same_pairs: list[dict[str, Any]] = []
@@ -616,6 +617,8 @@ def fold_lookup_events(lei: str, events: Iterable[LookupEvent]) -> LookupRespons
             form13f = payload
         elif event == "production_locations":
             production_locations = payload
+        elif event == "tax_reports":
+            tax_reports = payload
         elif event == "risk_signals":
             signals = payload["signals"]
             degraded_sources = payload.get("degraded_sources") or []
@@ -687,6 +690,7 @@ def fold_lookup_events(lei: str, events: Iterable[LookupEvent]) -> LookupRespons
         listing=listing,
         form13f=form13f,
         production_locations=production_locations,
+        tax_reports=tax_reports,
         register_record=register_record,
         lei=norm_lei,
         legal_name=legal_name,
