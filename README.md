@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 827** — The API page now covers owners found through control, the companies in an ownership chain, LEIs found from a register's number, and Canada in the sanctions 50% test.
+**Latest: Phase 828** — The Features page gains Climate & ESG, daily changes, AI assistants, public contracts and grants, and the sanctions 50% test.
 
 → [Full development history](docs/status.md)
 
