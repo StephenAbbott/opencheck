@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 823** — Sweden's entry in the beneficial ownership access data now describes the proposed Act on beneficial owners, due to apply from 10 July 2027, and what SOU 2026:73 would add for partnerships.
+**Latest: Phase 824** — The regulatory crosswalk now covers the record EU rules expect on each company in an ownership chain, how long a firm keeps it, and AMLA's format for reporting suspicions.
 
 → [Full development history](docs/status.md)
 
