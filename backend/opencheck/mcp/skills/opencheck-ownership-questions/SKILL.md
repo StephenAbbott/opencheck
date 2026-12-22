@@ -57,6 +57,12 @@ rows. Do not describe edges the image does not draw as "shown".
 `reporting_exceptions` are GLEIF filings that name no parent: a filing, not
 a party. `undisclosed_parents` are parents GLEIF records as withheld.
 
+For what each company in the chain *is*, read `chain_entities`: register
+number, legal form, jurisdiction and current holdings, one entry per company,
+nearest first. A null means the source did not publish it. Say that, never
+"none" or "no legal form". It does not cover nominees, a trust's governing law
+or a listing, so do not present it as a complete customer due diligence record.
+
 ## "What does it own?" → `opencheck_subsidiaries(lei)`
 
 GLEIF Level 2 is **accounting consolidation**: a consolidating parent need

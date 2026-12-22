@@ -73,6 +73,10 @@ caption { text-align:left; font-size:8.5pt; color:#595959; margin-bottom:1mm; br
 th, td { text-align:left; vertical-align:top; padding:2mm 3mm; border-bottom:0.5px solid #d9d9de; }
 th[scope="row"] { width:38%; font-weight:normal; color:#595959; }
 thead th { background:#f5f5f7; color:#191d23; border-bottom:1px solid #d9d9de; }
+.chain { font-size:8pt; }
+.chain tr { break-inside:avoid; }
+.chain th, .chain td { padding:1.5mm; }
+.chain th[scope="row"] { width:auto; color:#191d23; }
 .mono { font-family:"DejaVu Sans Mono", monospace; font-size:8.5pt; }
 .live { display:flex; gap:6mm; align-items:center; border:1px solid #3d30d4; background:#f3f1fb; border-radius:6px; padding:4mm 5mm; margin:3mm 0; }
 .live .qr { width:26mm; height:26mm; flex:none; }
@@ -861,6 +865,42 @@ def _integrated_ownership(report: dict[str, Any]) -> str:
     )
 
 
+def _chain_entities(report: dict[str, Any]) -> str:
+    """The T-Rank AMLR ticket: each entity above the subject, with what the
+    sources publish about it and what it holds. Read from the frozen BODS;
+    empty when the run carried no subject ids or nothing is above it."""
+    from .. import chain_entities as ce
+
+    rows = ce.for_report(report)
+    if not rows:
+        return ""
+    head = "".join(f'<th scope="col">{escape(c)}</th>' for c in ce.REPORT_COLUMNS)
+    # Percent of the page, in ``REPORT_COLUMNS`` order.
+    cols = "".join(f'<col style="width:{w}%">' for w in (22, 13, 12, 23, 8, 8, 14))
+    body = []
+    for (entity, *facts), holdings in ce.report_groups(rows):
+        span = f' rowspan="{len(holdings)}"' if len(holdings) > 1 else ""
+        name, *lines = entity.split("\n")
+        first = f'<th scope="row"{span}><strong>{escape(name)}</strong>' + "".join(
+            f"<br>{escape(line)}" for line in lines
+        ) + "</th>" + "".join(f"<td{span}>{escape(f)}</td>" for f in facts)
+        for i, cells in enumerate(holdings):
+            body.append(
+                "<tr>" + (first if i == 0 else "")
+                + "".join(f"<td>{escape(c)}</td>" for c in cells) + "</tr>"
+            )
+    as_of = (report.get("integrated_ownership") or {}).get("as_of")
+    notes = "".join(
+        f'<p style="font-size:8pt;color:#595959">{escape(t)}</p>'
+        for t in ce.report_footer(rows, as_of)
+    )
+    return (
+        f'<section aria-labelledby="chain"><h2 id="chain">{escape(ce.REPORT_HEADING)}</h2>'
+        f'<table class="chain"><colgroup>{cols}</colgroup><thead><tr>{head}</tr></thead>'
+        f'<tbody>{"".join(body)}</tbody></table>{notes}</section>'
+    )
+
+
 def _disclosure(report: dict[str, Any]) -> str:
     """What each source says about the subject's owners, from the frozen
     ``disclosure_status`` payload. Describes; empty for an older run."""
@@ -1106,6 +1146,7 @@ def build_report_html(
         + _sources_found(report)
         + _disclosure(report)
         + _knowability(report)
+        + _chain_entities(report)
         + _integrated_ownership(report)
         + _sanctions_ownership(report)
         + _form13f(report)

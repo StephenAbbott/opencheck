@@ -170,3 +170,31 @@ decisions on the Phase 340 ticket. Things that will be re-derived otherwise:
   in `summary`, in its own line style. The FullCheck canvas and the PDF
   figure say and draw the same (Stephen, 22 Dec 2026): see "GLEIF
   consolidation is an edge kind of its own" in `frontend-graph.md`.
+
+## The entities in the chain are described once, for the reports and the map (the T-Rank AMLR ticket, 22 Dec 2026)
+
+`opencheck/chain_entities.py`: one record per named entity above the subject,
+printed in the PDF / HTML / Markdown reports ("Entities in the ownership
+chain", before "Integrated ownership") and returned by
+`opencheck_ownership_map` as `chain_entities`. Things that will be re-derived
+otherwise:
+
+- **No new event.** The reports compute it from the run's frozen BODS, with
+  `subject_ids` and `as_of` read from the `integrated_ownership` payload, so a
+  saved report prints it without a schema change and without reading a clock.
+  A run from before Phase 339 has no payload and so no table.
+- **Legal form comes from `subject_profile._legal_form`**, never from
+  `entityType.details` direct: that field also holds procurement counts,
+  "Governed by …" and category words. National register first, then GLEIF;
+  what a corporate PSC filed of itself ("Legal form: Corporate") ranks last.
+- **A PSC's date is the record's.** Companies House's `notified_on` is the
+  relationship's `statementDate`, not an interest `startDate`, so the cell says
+  "record dated …", not "since …".
+- **Left out:** states and state bodies (owners, not intermediates), people,
+  unnamed or withheld holders, officers and board seats, ended links.
+- **An empty field is said** ("Not published by this source"; null in JSON).
+  It is not a claim that there is none, and the table is not described as
+  meeting Article 11(2): nominees, governing law, share class and an
+  intermediate's listing are not in it.
+- **Isolation:** `risk.py`, `verdict.py`, `signalstats.py` and `narrative/`
+  must not import it (the Phase 340 guard names it).
