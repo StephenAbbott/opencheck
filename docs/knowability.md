@@ -3815,26 +3815,27 @@ Data generated 2026-12-17T14:08:21+00:00; sentences rendered as of 2026-12-17. *
 
 ### Sweden (SE) — verified 2026-12-09
 
-> Register of Real Principals is accessible to authorities and obliged entities, and to others on legitimate interest, since 3 Dec 2026. OpenCheck reads Bolagsverket — Swedish Companies Registration Office for the register record only, not officers or owners.
+> Register of Real Principals is accessible to authorities and obliged entities, and to others on legitimate interest, since 3 Dec 2026. It records holders of currently more than 25% of the votes, or the right to appoint or remove more than half of the board (1 kap. 4 § lagen (2017:631)), including through agreements and chains of control. From 10 July 2027 (AMLR Art 52) 25% or more of the shares, votes or other ownership interest, held directly or indirectly; control by other means still makes a person a beneficial owner. OpenCheck reads Bolagsverket — Swedish Companies Registration Office for the register record only, not officers or owners.
 
 | Field | Value |
 |---|---|
 | Groups | EU, OpenCheck source |
 | BO register | Register of Real Principals — https://www.bolagsverket.se/sjalvservice/etjanster/verklighuvudman/sokverklighuvudman.3084.html |
 | Access | `legitimate_interest` |
-| Access since / next change | 2026-12-03 / — |
-| Threshold wording | — |
+| Access since / next change | 2026-12-03 / 2027-07-10 |
+| Threshold wording | Currently more than 25% of the votes, or the right to appoint or remove more than half of the board (1 kap. 4 § lagen (2017:631)), including through agreements and chains of control. From 10 July 2027 (AMLR Art 52) 25% or more of the shares, votes or other ownership interest, held directly or indirectly; control by other means still makes a person a beneficial owner. |
 | Fields published | — |
 | Reporting basis | — |
 | Covers | — |
 | Verification | — |
 | 6AMLD LIA / BORIS | Yes / Yes |
 | 6AMLD details | LIA in force 1 Jul 2026 (3 kap. 9 e § lagen (2017:631) om registrering av verkliga huvudmän). From 3 Dec 2026 users need authorisation (behörighet) to use Bolagsverket's e-service Sök verklig huvudman; Bolagsverket assesses each application, normally within 24 hours on working days. Applying costs SEK 100; using the e-service costs nothing. Access is not general: a granted application gives access to the beneficial ownership information covered by that application ('enligt din ansökan'), and Bolagsverket's guidance page (updated 1 Dec 2026) describes Group 3 access as limited, fee-based and tied to individual cases or companies; there is no open search of the register. Bolagsverket's examples of legitimate interest: checking a company or other organisation before a deal or contract; journalism or research linked to money laundering and terrorist financing; civil society organisations working to prevent or combat them. Private individuals may apply only for journalism or media, or to check a company before a deal or contract; other purposes need an application on behalf of a company, one application per company represented. Staff of obliged entities apply under 3 kap. 9 d § or get authorisation through their organisation's own authorisation register; authorities get access through their own authorisation register only. |
+| Pending changes | Finance Ministry memo EU:s penningtvättspaket (Fi2026/01654, July 2026; consultation held, no bill yet) proposes a new Act on beneficial owners (lag om verkliga huvudmän) to replace lagen (2017:631) from 10 July 2027, implementing parts of 6AMLD and supplementing AMLR. Access stays legitimate interest, carried over from the rules in force since 1 July 2026. Bolagsverket must check information on filing and regularly afterwards, screen for targeted financial sanctions and correct errors within 30 working days unless the case is too complex; it may order personal attendance and inspect premises. Authorities and obliged entities report discrepancies, and the register shows a note where information is reported as wrong. More data, including the date an interest has been held from, nominees and the ownership and control structure. Compulsory liquidation of limited companies and economic associations that ignore an order; no sanction fees or criminal penalties. SOU 2026:73 (18 December 2026; consultation to come) proposes extending compulsory liquidation to partnerships (handelsbolag and kommanditbolag) from 1 July 2028. |
 | Company register | — — https://foretagsinfo.bolagsverket.se/sok-foretagsinformation-web/; public: —; publishes: — |
 | Next FATF/FSRB assessment | FATF; onsite 2027-11-01; plenary 2028-06-01 |
 | OpenCheck reads | `bolagsverket` (API key) |
 | OpenCheck source (note) | bolagsverket |
-| Sources | https://www.riksdagen.se/sv/dokument-och-lagar/dokument/betankande/utlamnande-av-uppgifter-ur-registret-over-verkliga_hd01fiu35/ · https://bolagsverket.se/apierochoppnadata/hamtaforetagsinformation/hamtainformationomverklighuvudman.6009.html · https://bolagsverket.se/sjalvservice/etjanster/verklighuvudman/ansokomtillgangtilluppgifteromverkligahuvudman.6098.html |
+| Sources | https://www.riksdagen.se/sv/dokument-och-lagar/dokument/betankande/utlamnande-av-uppgifter-ur-registret-over-verkliga_hd01fiu35/ · https://bolagsverket.se/apierochoppnadata/hamtaforetagsinformation/hamtainformationomverklighuvudman.6009.html · https://bolagsverket.se/sjalvservice/etjanster/verklighuvudman/ansokomtillgangtilluppgifteromverkligahuvudman.6098.html · https://regeringen.se/rattsliga-dokument/departementsserien-och-promemorior/2026/07/eus-penningtvattspaket/ · https://www.regeringen.se/rattsliga-dokument/statens-offentliga-utredningar/2026/12/sou-202673/ |
 
 ### Switzerland (CH) — verified 2026-10-08
 
