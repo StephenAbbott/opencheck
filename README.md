@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 808** — A person check with a birth year no longer rates a Companies House officer born in another year as a strong match.
+**Latest: Phase 809** — The FINTRAC card now says plainly when a company whose registration was revoked holds another that is current.
 
 → [Full development history](docs/status.md)
 
