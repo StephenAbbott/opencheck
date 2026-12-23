@@ -1,0 +1,10 @@
+---
+title: A UK chain's summary relationship no longer blurs its ownership figures.
+readme: Ownership figures for UK chains read the filings alone, so votes and board rights at the top of a chain are no longer shown as shares of unknown size held directly.
+tests: backend +12, vitest +5
+---
+For a UK chain `map_companies_house` adds one relationship from the person at the top to the company, listing in `componentRecords` the filings it is assembled from. It states no share, and the arithmetic read it as a second holding. The indirect-stake rule of the same day already fixed chains where every filing states a share band (18.75–50% through HoldCo A, not "at least 18.75%, directly and through HoldCo A"). It could not help where the top of the chain is votes or a right to appoint the board, because there is then no share to compare with: the person was listed as holding shares "directly" with no figure. John Lewis PLC and Waitrose Limited showed the chair of the trust company this way.
+
+`bods/components.py::without_summaries`, mirrored by `lib/bodsComponents.ts`, now leaves such a summary out of integrated ownership, the AMLR control test and `STATE_CONTROLLED`'s figure when every record it lists is present. An interest on it that states a share of its own is still read, less what the chain gives. The summary stays in the BODS, the exports and the list of declared beneficial owners. A person whose only link is votes now reads "Voting rights, not shares, on this path"; one whose only link is a right to appoint the board has no row in the integrated ownership table, which lists shares and votes only. The sanctions 50% test still reads the summary on purpose: a designated person who holds most of the votes, or appoints the board, is in control under the UK's regulation 7 and the EU's best practices, those control tests are not computed, and without the summary the "may meet" note would disappear.
+
+Check in production: John Lewis PLC (213800JSUFNZLZLCVJ25), where Mr Jason Mark Tarry is listed under voting rights.

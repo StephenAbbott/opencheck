@@ -16,6 +16,7 @@
  * threshold — context, never a signal.
  */
 
+import { withoutSummaries } from "./bodsComponents";
 import { refIndex, resolveRef } from "./bodsRefs";
 import { interestEnded, recordClosed } from "./relationshipStatus";
 import { REASON_WORDS, figureText, integratedOwnership, pyRound, resolveIndirect, shareBounds, type Edge } from "./ownershipMath";
@@ -378,7 +379,7 @@ export function computeIntegratedOwnership(
   const labels = new Map<string, string>();
   const undated = new Map<string, [string, string][]>();
   const push = <T,>(m: Map<string, T[]>, k: string, v: T) => (m.get(k) ?? m.set(k, []).get(k)!).push(v);
-  for (const s of statements) {
+  for (const s of withoutSummaries(statements)) {
     if (s.recordType !== "relationship" || excluded(s)) continue;
     const d = rd(s);
     const owned = node(d.subject);

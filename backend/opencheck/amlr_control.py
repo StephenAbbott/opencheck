@@ -36,6 +36,7 @@ from typing import Any
 
 from . import integrated_ownership as io
 from . import sanctions_ownership as so
+from .bods.components import without_summaries
 from .bods.refs import resolver
 from .bods.undated import is_undated
 
@@ -235,7 +236,7 @@ def routes(
             if etype.get("type") in ("state", "stateBody"):
                 states.add(c)
 
-    graphs, labels = so._source_graphs(statements, subject_ids, canon, as_of)
+    graphs, labels = so._source_graphs(without_summaries(statements), subject_ids, canon, as_of)
     graphs = _without_office_holders(graphs, states, kinds)
     undated = _undated_pairs(statements, subjects, canon)
     #: controller → (source, party) → that source's multiplied figure in it.

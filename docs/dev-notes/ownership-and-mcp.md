@@ -64,6 +64,19 @@ decisions on the Phase 339 ticket. Things that will be re-derived otherwise:
     total is the larger reading. It is **not** simply skipped: a stated 60%
     beside a chain that explains 10% stays 60%, or a real majority would read
     as "not met". `unknown` is not `indirect` (every PSC is `unknown`).
+- **A summary relationship is not a holding (the UK chains ticket, 23 Dec
+  2026).** One that lists `componentRecords` repeats the filings it is built
+  from. `bods/components.py::without_summaries` (mirror
+  `lib/bodsComponents.ts`) leaves it out here, in
+  the AMLR control test and in `STATE_CONTROLLED`'s figure, when every record
+  it lists is present. `resolve_indirect` cannot do this alone: a UK summary
+  carries the *first* filing's interest type, so a chain topped by votes or
+  board rights (John Lewis) read as shares of unknown size held "directly".
+  An interest on it that states its own share is kept. **The sanctions 50%
+  rule still reads it**: votes and board rights are control under the UK's
+  regulation 7 and the EU's best practices, neither is computed, and without
+  the summary a designated controller's "may meet" would vanish. Leave the summary in
+  the BODS: `declared_owners` and the report top read it.
 
 ## Question-shaped MCP tools: opencheck_owners and opencheck_ownership_map (Phase 340)
 

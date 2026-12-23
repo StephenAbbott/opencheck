@@ -693,6 +693,10 @@ def _source_graphs(
     # source key → limb → its readings, direct (False) and indirect (True)
     read: dict[str, dict[str, dict[bool, Edges]]] = {}
     labels: dict[str, str] = {}
+    # A UK chain's summary relationship is read here, unlike in the other
+    # figures: where votes or board rights top the chain it is the only sign
+    # of a designated controller, and the UK and EU control tests, which would
+    # catch one, are not computed.
     for s in statements:
         if s.get("recordType") != "relationship":
             continue

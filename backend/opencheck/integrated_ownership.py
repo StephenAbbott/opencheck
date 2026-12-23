@@ -30,7 +30,9 @@ and a 2% holder are stated the same way. Stephen's decisions on the ticket
 * **One holding filed twice counts once.** A person a source names twice for
   one company, as beneficial owner and as founder or shareholder, is one
   holder (``same_holder_canon``), and an *indirect* stake beside the chain it
-  is held through is not added to that chain (``resolve_indirect``).
+  is held through is not added to that chain (``resolve_indirect``). A
+  relationship that only sums up the filings it lists is not read beside
+  them (``bods.components``).
 * **No stand-ins.** An unstated share adds nothing to the lower bound and
   leaves the upper bound open ("at least X%"), as in Phase 338.
 
@@ -51,6 +53,7 @@ import unicodedata
 from collections.abc import Callable, Iterable, Mapping
 from typing import Any
 
+from .bods.components import without_summaries
 from .bods.lifecycle import interest_ended, record_closed
 from .ui_dates import ui_date
 from .bods.refs import resolver
@@ -490,7 +493,7 @@ def compute(
     ended: dict[str, list[tuple[str, str]]] = {}
     labels: dict[str, str] = {}
     undated: dict[str, set[tuple[str, str]]] = {}
-    for s in statements:
+    for s in without_summaries(statements):
         if s.get("recordType") != "relationship" or _excluded(s):
             continue
         rd = _rd(s)

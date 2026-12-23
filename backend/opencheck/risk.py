@@ -157,6 +157,7 @@ from . import trade_risk as _trade_risk
 from . import identity_overdue as _identity_overdue
 from . import ownership_math as _ownership_math
 from .bods import jurisdiction as _bods_jurisdiction
+from .bods.components import without_summaries
 from .bods.lifecycle import statement_lifecycle
 from .bods.mapper import GLEIF_FUND_DETAILS, GLEIF_UNDISCLOSED_REASONS, SOURCE_NAMES
 from .bods.mapper import _stable_id as _bods_stable_id
@@ -2704,7 +2705,7 @@ def _state_accumulated(
     if not subject:
         return []
     edges: list[_ownership_math.Edge] = []
-    for stmt in bods:
+    for stmt in without_summaries(bods):
         if _stmt_kind(stmt) != "relationship" or _statement_id(stmt) in ended:
             continue
         subj, ip, _ = _relationship_endpoints(stmt, resolve)
