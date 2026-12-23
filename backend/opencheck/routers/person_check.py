@@ -52,8 +52,8 @@ from ..cross_check import (
     _birth_year_compatible,
     _given_names_compatible,
     _patronymic_compatible,
-    corroborating_attributes,
     match_confidence,
+    person_match_basis,
 )
 from ..ratelimit import limiter, lookup_tier
 from ..reconcile import reconcile
@@ -221,9 +221,13 @@ async def _person_check_impl(
         match = score_by_key.get((signal.source_id, signal.hit_id))
         if match is not None:
             # Every person-level claim must carry its matching evidence.
-            corroboration = corroborating_attributes(
-                {"kind": "person", "birth_year": birth_year}, match.hit.raw or {}
+            basis = person_match_basis(
+                {"kind": "person", "name": name, "birth_year": birth_year},
+                match.hit.raw or {},
+                caption=match.hit.name,
+                matched_name=match.matched_name,
             )
+            corroboration = basis.corroboration
             payload["evidence"] = dict(payload.get("evidence") or {})
             payload["evidence"]["match"] = {
                 "query_name": name,
@@ -233,6 +237,7 @@ async def _person_check_impl(
                 "birth_year_compatible": match.birth_year_compatible,
                 "corroboration": list(corroboration),
                 "name_match_only": not corroboration,
+                **basis.evidence(),
             }
             # Phase 247: one confidence rule for a person matched by name,
             # here and on the entity report. The rule that fired rates the
@@ -244,9 +249,25 @@ async def _person_check_impl(
             # match medium.
             payload["confidence"] = _capped(
                 payload.get("confidence"),
-                match_confidence({"kind": "person"}, match.name_score, corroboration),
+                match_confidence(
+                    {"kind": "person"},
+                    match.name_score,
+                    corroboration,
+                    name_differs=basis.name_differs,
+                ),
             )
-            if not corroboration:
+            if basis.name_differs:
+                payload["summary"] = (
+                    f"Possible name match only — the record's name is "
+                    f"'{match.matched_name}', which differs from '{name}'"
+                    + (
+                        ", so the shared birth year does not confirm the same person"
+                        if basis.agrees_on
+                        else ""
+                    )
+                    + f": {payload.get('summary') or ''}"
+                )
+            elif not corroboration:
                 payload["summary"] = (
                     "Possible name match only — no birth date or nationality "
                     f"in common to confirm the same person: {payload.get('summary') or ''}"
