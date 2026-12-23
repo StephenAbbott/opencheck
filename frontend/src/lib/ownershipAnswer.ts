@@ -10,6 +10,7 @@
  */
 
 import type { RiskSignal } from "./api";
+import type { OwnershipPaths } from "./ownershipPaths";
 import { isNameOnlyLead } from "./signalTally";
 
 export interface AnswerSource {
@@ -84,6 +85,9 @@ export interface OwnershipAnswer {
   people: string | null;
   reach: { complete: boolean; text: string | null } | null;
   notes: { source_id: string | null; text: string }[];
+  /** One route up to each last known owner, drawn beside FullCheck's graph.
+   *  Null when it could not be worked out; absent on older saved reports. */
+  paths?: OwnershipPaths | null;
 }
 
 let regionNames: Intl.DisplayNames | null = null;

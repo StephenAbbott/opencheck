@@ -1256,6 +1256,23 @@ def _map_layers(
     return layer, cross
 
 
+def _paths_as_text(net: Network, as_of: str) -> dict[str, Any]:
+    """The path to the top (``ownership_paths``) as lines an agent can quote."""
+    from . import ownership_paths
+
+    looked_up = [str(s["statementId"]) for s in net.bods
+                 if s.get("recordType") == "entity" and s.get("statementId") and lei_of(s) in net.expanded]
+    found = ownership_paths.compute(net.bods, net.subject_ids, looked_up=looked_up, as_of=as_of)
+    section = ownership_paths.report_section(found)
+    if section is None:
+        return {"summary": found["heading"], "why": (found.get("end") or {}).get("text"), "paths": []}
+    return {
+        "summary": section["heading"],
+        "paths": [{"top": p["top"], "lines": p["lines"], "notes": p["notes"]} for p in section["paths"]],
+        "notes": section["notes"],
+    }
+
+
 def ownership_map(
     *,
     lei: str | None,
@@ -1329,6 +1346,10 @@ def ownership_map(
         rd = s.get("recordDetails") or {}
         sub, party = resolve(rd.get("subject")), resolve(rd.get("interestedParty"))
         if not sub or not party:
+            continue
+        if c(sub) == c(party):
+            # A state's record of itself (the Emirate of Abu Dhabi and the
+            # country are one folded state): no link to draw.
             continue
         sid, label = source_key(s)
         if want and want not in (sid.casefold(), label.casefold()):
@@ -1538,6 +1559,9 @@ def ownership_map(
         "chain_entities": chain_entities.block(
             chain_entities.compute(bods, net.subject_ids, as_of, source)
         ),
+        # The same map as text: one route per last known owner, that owner
+        # first. Every source is read, so a one-source map does not carry it.
+        **({} if source else {"paths_to_the_top": _paths_as_text(net, as_of)}),
         "edges_drawn": len(shown),
         "current_edges": len(drawable),
         "omitted_from_image": max(0, len(drawable) - len(shown)),
@@ -1560,7 +1584,10 @@ def ownership_map(
             "current edges only (at most 16, nearest the company first) and says "
             "under the picture what it left out; every edge, ended ones included, "
             "is in 'edges'. 'chain_entities' describes each company above this one: "
-            "register number, legal form, jurisdiction and its current holdings. Officers and board roles "
+            "register number, legal form, jurisdiction and its current holdings. "
+            "'paths_to_the_top' is one route per last known owner in fixed words, that owner "
+            "first and the company last, opening with why the path ends there: quote it when "
+            "asked who is at the top. Officers and board roles "
             "— company secretaries included — are left out. A GLEIF reporting "
             "exception names no party, so it is listed under "
             "'reporting_exceptions' rather than drawn; an undisclosed parent "

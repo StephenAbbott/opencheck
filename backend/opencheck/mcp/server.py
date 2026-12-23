@@ -811,6 +811,9 @@ async def opencheck_ownership_map(
     links to the interactive FullCheck view; the
     image draws at most 16 edges.
 
+    ``paths_to_the_top`` is the same map as text: one route per last known
+    owner, that owner first and this company last, with why each path ends.
+
     ``chain_entities`` describes each company above this one, nearest first:
     LEI, register numbers, legal form, jurisdiction, and its current holdings
     (shares, votes, other interests, since when, by which source). A null is a

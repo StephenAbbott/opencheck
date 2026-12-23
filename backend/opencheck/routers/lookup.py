@@ -611,7 +611,11 @@ class ReportResponse(BaseModel):
     #: holders, the bar, a small diagram, how far the chain goes and what
     #: another source says (``opencheck.ownership_answer``) — the
     #: ``ownership_answer`` event as recorded. Never a model call; raises
-    #: nothing. Absent from runs recorded before 23 Dec 2026.
+    #: nothing. ``paths`` is the path to the top: one route per last known
+    #: owner, that owner first and the company last, with what each step holds
+    #: in the next, who says so and why the path ends there
+    #: (``opencheck.ownership_paths``). Absent from runs recorded before
+    #: 23 Dec 2026.
     ownership_answer: dict[str, Any] | None = None
     #: The subject's primary stock-exchange listing (Phase 236), from LSEG
     #: PermID: ``status`` ("listed" / "not_listed" / "unavailable"),

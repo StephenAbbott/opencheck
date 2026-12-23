@@ -54,6 +54,7 @@ const proxyRoutes: Record<string, { target: string; changeOrigin: boolean }> = {
   "/elf-forms":       { target: backendTarget, changeOrigin: true },
   "/deepen":          { target: backendTarget, changeOrigin: true },
   "/expand":          { target: backendTarget, changeOrigin: true },
+  "/ownership-paths": { target: backendTarget, changeOrigin: true },
   "/export":          { target: backendTarget, changeOrigin: true },
   "/health":          { target: backendTarget, changeOrigin: true },
   "/stream":          { target: backendTarget, changeOrigin: true },

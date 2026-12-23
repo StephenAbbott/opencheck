@@ -1515,6 +1515,7 @@ export default function App() {
                     savedStatements={savedNetwork}
                     knowabilityChain={knowabilityChain}
                     integratedOwnership={integratedOwnership}
+                    ownershipPaths={ownershipAnswer?.paths}
                     onOpenSubsidiaries={registerSubject ? undefined : () => selectMode("subsidiaries")}
                     onPanelError={(e) => setPanelErrors((prev) => mergePanelError(prev, e))}
                     onPanelRecovered={(panel) =>

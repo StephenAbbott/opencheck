@@ -487,6 +487,25 @@ def _ownership_answer(report: dict[str, Any]) -> list[str]:
     return out
 
 
+def _ownership_paths(report: dict[str, Any]) -> list[str]:
+    """The text twin of ``html_report._ownership_paths``."""
+    from .. import ownership_paths as op
+
+    section = op.report_section((report.get("ownership_answer") or {}).get("paths"))
+    if section is None:
+        return []
+    out = [f"## {op.HEADING}", "", _cell(section["heading"]) + ".", ""]
+    for path in section["paths"]:
+        out += [f"### {_cell(path['top'])}", ""]
+        out += [f"{n}. {_cell(line)}" for n, line in enumerate(path["lines"], start=1)]
+        out.append("")
+        for text in path["notes"]:
+            out += [_cell(text), ""]
+    for text in section["notes"]:
+        out += [_cell(text), ""]
+    return out
+
+
 def _integrated_ownership(report: dict[str, Any]) -> list[str]:
     """Phase 339 — the text twin of ``html_report._integrated_ownership``."""
     from .. import integrated_ownership as io
@@ -692,6 +711,7 @@ def build_report_markdown(
     sections += _cover(report, subject, saved=bool(saved))
     sections += _saved_block(saved)
     sections += _ownership_answer(report)
+    sections += _ownership_paths(report)
     sections += _identifiers(report, subject)
     sections += _live_check(live_query(report), saved)
     sections += _summary(narrative, dispositions)

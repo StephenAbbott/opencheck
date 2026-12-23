@@ -8,6 +8,7 @@
 
 export { Button, buttonClasses } from "./Button";
 export type { ButtonVariant, ButtonSize } from "./Button";
+export { BoxButton } from "./BoxButton";
 
 export {
   Chip,

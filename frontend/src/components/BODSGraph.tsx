@@ -63,6 +63,7 @@ import {
   type SiblingCluster,
 } from "../lib/graphScale";
 import { animationMs } from "../lib/motion";
+import { pairKey, type PathHighlight } from "../lib/ownershipPaths";
 
 cytoscape.use(dagre);
 
@@ -269,6 +270,9 @@ const STYLESHEET: StylesheetStyle[] = [
   { selector: "node.src-match", style: { "border-color": "#3d30d4", "border-width": 5 } as cytoscape.Css.Node },
   { selector: "node.src-dim", style: { opacity: 0.2 } as cytoscape.Css.Node },
   { selector: "edge.src-dim", style: { opacity: 0.07 } as cytoscape.Css.Edge },
+  // The path to the top (FullCheck): everything off it fades
+  { selector: "node.path-dim", style: { opacity: 0.25 } as cytoscape.Css.Node },
+  { selector: "edge.path-dim", style: { opacity: 0.12 } as cytoscape.Css.Edge },
   // ── Edges ────────────────────────────────────────────────────────────────
   {
     selector: "edge",
@@ -389,6 +393,7 @@ export default function BODSGraph({
   selectedId = null,
   onSelect,
   highlightSource = null,
+  highlightPath = null,
   sameAs = [],
   layer,
   onAddLayer,
@@ -407,6 +412,10 @@ export default function BODSGraph({
   /** FullCheck provenance: when set, nodes/edges asserted by this source are
    *  highlighted and the rest dimmed (highlight, don't hide). */
   highlightSource?: string | null;
+  /** FullCheck: the path to the top that is open beside the graph. It keeps
+   *  its strength and the rest fades. A search or a chosen source is the more
+   *  recent question, so either one takes over while it is on. */
+  highlightPath?: PathHighlight | null;
   /** FullCheck: name-only "likely same" candidates → dashed review edges. */
   sameAs?: SameAsCandidate[];
   /** FullCheck progressive discovery: what the single-layer control says, from
@@ -763,6 +772,29 @@ export default function BODSGraph({
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [highlightSource, model, clusters]);
 
+  // ── The path to the top: keep it, fade the rest ────────────────────────────
+  const path = highlightSource || query.trim() ? null : highlightPath;
+  // A box that stands for several parties is on the path when one of them is.
+  const onPath = useMemo(() => {
+    if (!path) return null;
+    const boxes = clusters.filter((c) => c.members.some((m) => path.nodes.has(m))).map((c) => c.id);
+    return new Set([...path.nodes, ...boxes]);
+  }, [path, clusters]);
+  useEffect(() => {
+    const cy = cyRef.current;
+    if (!cy) return;
+    cy.batch(() => {
+      cy.nodes().forEach((n) => { n.toggleClass("path-dim", onPath !== null && !onPath.has(n.id())); });
+      cy.edges().forEach((e) => {
+        const [a, b] = [e.source().id(), e.target().id()];
+        const box = e.source().data("recordType") === "cluster" || e.target().data("recordType") === "cluster";
+        const kept = !path || path.pairs.has(pairKey(a, b)) || (box && onPath!.has(a) && onPath!.has(b));
+        e.toggleClass("path-dim", !kept);
+      });
+    });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [onPath, path, model, signalMap, sameAs, clusters]);
+
   // ── Reflect the shared selection into the graph (highlight + centre) ───────
   useEffect(() => {
     const cy = cyRef.current;
@@ -1001,7 +1033,7 @@ export default function BODSGraph({
             const flagCy = item.cy - item.r * Math.sin(OVERLAY_ANGLE);
             const sigCx = item.cx - item.r * Math.cos(OVERLAY_ANGLE);
             const sigCy = item.cy - item.r * Math.sin(OVERLAY_ANGLE);
-            const dim = matchSet != null && !matchSet.has(item.id);
+            const dim = matchSet != null ? !matchSet.has(item.id) : onPath != null && !onPath.has(item.id);
             const tickPx = Math.max(12, item.r * 0.45);
             const isCluster = item.clusterId !== undefined;
 

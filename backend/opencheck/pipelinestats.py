@@ -74,6 +74,7 @@ _PATH_KINDS = (
     ("/expand-layer", "expand"),
     ("/expand", "expand"),
     ("/export-network", "export"),
+    ("/ownership-paths", "expand"),
     ("/export", "export"),
     ("/narrative", "narrative"),
     ("/watch", "watch"),

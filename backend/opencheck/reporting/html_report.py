@@ -870,6 +870,28 @@ def _ownership_answer(report: dict[str, Any]) -> str:
     )
 
 
+def _ownership_paths(report: dict[str, Any]) -> str:
+    """The path to the top, as FullCheck lists it: one route per last known
+    owner, that owner first. Empty for a report saved before it existed."""
+    from .. import ownership_paths as op
+
+    section = op.report_section((report.get("ownership_answer") or {}).get("paths"))
+    if section is None:
+        return ""
+    small = '<p style="font-size:8pt;color:#595959">'
+    paths = "".join(
+        f'<h3>{escape(p["top"])}</h3><ol style="list-style:none;padding-left:0">'
+        + "".join(f"<li>{escape(line)}</li>" for line in p["lines"]) + "</ol>"
+        + "".join(f"{small}{escape(n)}</p>" for n in p["notes"])
+        for p in section["paths"]
+    )
+    return (
+        f'<section aria-labelledby="topath"><h2 id="topath">{escape(op.HEADING)}</h2>'
+        f"<p>{escape(section['heading'])}.</p>{paths}"
+        + "".join(f"{small}{escape(n)}</p>" for n in section["notes"]) + "</section>"
+    )
+
+
 def _integrated_ownership(report: dict[str, Any]) -> str:
     """Phase 339: integrated ownership of each party above the subject, per
     source, from the frozen ``integrated_ownership`` payload — context, never
@@ -1168,6 +1190,7 @@ def build_report_html(
         + _cover(report, subject)
         + _saved_band(saved)
         + _ownership_answer(report)
+        + _ownership_paths(report)
         + _identifiers(report, subject)
         + _live_check(live_query(report), saved)
         + _summary(narrative, dispositions)

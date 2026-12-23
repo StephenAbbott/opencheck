@@ -45,6 +45,9 @@ import { KnowabilityChainList } from "./KnowabilityChainList";
 import PanelSection from "../ui/PanelSection";
 import type { PanelError, PanelId } from "../../lib/panelErrors";
 import { networkIntro } from "../../lib/fullCheckHeader";
+import type { OwnershipPaths } from "../../lib/ownershipPaths";
+import { useOwnershipPaths } from "../../hooks/useOwnershipPaths";
+import { useIsPhone } from "../../lib/viewport";
 
 type Stmt = Record<string, unknown>;
 
@@ -57,6 +60,7 @@ export default function FullCheckPanel({
   savedStatements = null,
   knowabilityChain = null,
   integratedOwnership = null,
+  ownershipPaths = null,
 }: {
   lei: string;
   legalName: string | null;
@@ -86,31 +90,49 @@ export default function FullCheckPanel({
    *  saved report shows it as saved; live, the band recomputes from the
    *  network as it is expanded. */
   integratedOwnership?: IntegratedOwnershipPayload | null;
+  /** The path to the top as the run's `ownership_answer` carries it. Live, it
+   *  is worked out again once FullCheck has grown the network; a saved report
+   *  shows it as saved, and one saved before it existed has the graph alone. */
+  ownershipPaths?: OwnershipPaths | null;
 }) {
   const [statements, setStatements] = useState<Stmt[] | null>(null);
   // Phase 226: the jurisdictions on the upward path of the network as drawn.
   const [graphCodes, setGraphCodes] = useState<string[]>([]);
   const [expanding, setExpanding] = useState(false);
   // Phase 339: the network as drawn, for the integrated-ownership band.
-  const [network, setNetwork] = useState<{ all: Stmt[]; remap: Record<string, string> } | null>(null);
+  const [network, setNetwork] = useState<{
+    all: Stmt[];
+    remap: Record<string, string>;
+    expanded: string[];
+    busy: boolean;
+  } | null>(null);
   const onNetworkChange = useCallback(
-    (all: Stmt[], edges: EdgeLite[], busy: boolean, remap?: Record<string, string>) => {
+    (all: Stmt[], edges: EdgeLite[], busy: boolean, remap?: Record<string, string>, expanded?: string[]) => {
       setGraphCodes(chainCodes(all, edges, lei));
       setExpanding(busy);
-      setNetwork({ all, remap: remap ?? {} });
+      setNetwork({ all, remap: remap ?? {}, expanded: expanded ?? [], busy });
     },
     [lei],
   );
   // A saved report reads no clock: it shows the payload frozen with the run.
   // Live, the figure follows the network as FullCheck expands it.
+  const subjectIds = useMemo(() => {
+    const byLei = network ? subjectIdsFor(network.all, lei, subjectLei) : [];
+    return byLei.length ? byLei : (integratedOwnership?.subject_ids ?? []);
+  }, [network, lei, integratedOwnership]);
   const ownership = useMemo<IntegratedOwnershipPayload | null>(() => {
-    if (savedStatements) return integratedOwnership;
-    if (!network) return integratedOwnership;
-    const byLei = subjectIdsFor(network.all, lei, subjectLei);
-    const ids = byLei.length ? byLei : (integratedOwnership?.subject_ids ?? []);
-    if (!ids.length) return integratedOwnership;
-    return computeIntegratedOwnership(network.all, ids, todayIso(), network.remap);
-  }, [savedStatements, integratedOwnership, network, lei]);
+    if (savedStatements || !network || !subjectIds.length) return integratedOwnership;
+    return computeIntegratedOwnership(network.all, subjectIds, todayIso(), network.remap);
+  }, [savedStatements, integratedOwnership, network, subjectIds]);
+  const [fetchedPaths, setFetchedPaths] = useState<OwnershipPaths | null>(null);
+  const firstPaths = ownershipPaths ?? fetchedPaths;
+  const pathState = useOwnershipPaths({
+    answer: firstPaths,
+    network,
+    subjectIds,
+    frozen: Boolean(savedStatements),
+  });
+  const phone = useIsPhone();
   const ownershipRows = useMemo(() => ownershipByNode(ownership), [ownership]);
   const [error, setError] = useState<string | null>(null);
 
@@ -124,7 +146,9 @@ export default function FullCheckPanel({
     setStatements(null);
     lookup(lei)
       .then((r) => {
-        if (!cancelled) setStatements(r.bods as Stmt[]);
+        if (cancelled) return;
+        setFetchedPaths(r.ownership_answer?.paths ?? null);
+        setStatements(r.bods as Stmt[]);
       })
       .catch((e) => {
         if (!cancelled) setError((e as Error).message);
@@ -142,7 +166,7 @@ export default function FullCheckPanel({
         // printed beside "Couldn't load the network" describes something that
         // is not on the page.
         aside={
-          statements
+          statements && !phone
             ? "Drag to move, scroll to zoom — everything here is in the table too"
             : undefined
         }
@@ -183,6 +207,7 @@ export default function FullCheckPanel({
               focusStatementId={focusStatementId}
               onNetworkChange={onNetworkChange}
               ownershipByNode={ownershipRows}
+              pathState={savedStatements && !firstPaths ? null : pathState}
             />
           </>
         )}
