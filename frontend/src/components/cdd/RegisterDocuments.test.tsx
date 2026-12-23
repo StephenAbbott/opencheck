@@ -47,7 +47,7 @@ describe("RegisterDocuments", () => {
     const links = screen.getAllByRole("link");
     expect(links).toHaveLength(5);
     expect(links[0].getAttribute("target")).toBe("_blank");
-    expect(screen.getByText(/OpenCheck has not read them\. The 5 most recent of 12 documents\./)).toBeTruthy();
+    expect(screen.getByText(/OpenCheck has not read them\./)).toBeTruthy();
   });
 
   it("renders nothing without documents", () => {

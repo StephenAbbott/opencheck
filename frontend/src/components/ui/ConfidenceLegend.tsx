@@ -8,8 +8,11 @@
  * level, not a count of sources (the words said "two or more sources" until
  * 30 Nov 2026, which was false for every single-source high signal).
  *
- * It renders beside the chips it explains rather than in a page-level key,
- * because a legend the reader has to go and find is a legend they will not read.
+ * It opens in the Risk signals section's own note ("How to read these"), beside
+ * the chips it explains, since the notes moved behind a click (23 Dec 2026).
+ * Never a page-level key: a legend the reader has to go and find is a legend
+ * they will not read. Each chip still carries its level in words for a screen
+ * reader, and an opened signal says it in full.
  */
 
 import { CONFIDENCE_GLYPH, CONFIDENCE_LABEL } from "./Chip";

@@ -25,7 +25,9 @@ export { Icon, ICON_NAMES, ICON_PATHS } from "./Icon";
 export type { IconName } from "./Icon";
 export { FeatureMark } from "./FeatureMark";
 export { IdentityTick } from "./IdentityTick";
-export { ActionChip, DataTile } from "./ActionChip";
+export { ActionChip, ActionLink, DataTile } from "./ActionChip";
+// The notes are not here: this file is in the first load and they are not. Import
+// them from "../ui/Note" (`npm run check:bundle` measures it).
 export { RowList } from "./RowList";
 export type { RowListItem } from "./RowList";
 export { FilterChip } from "./FilterChip";

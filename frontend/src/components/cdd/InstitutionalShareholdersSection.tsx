@@ -18,7 +18,8 @@ import {
   valueText,
 } from "../../lib/form13f";
 import { ActionChip, Chip } from "../ui";
-import PanelSection from "../ui/PanelSection";
+import { NoteRow } from "../ui/Note";
+import NotedSection from "../ui/NotedSection";
 
 /**
  * "Institutional shareholders" — the managers that reported a position in the
@@ -40,7 +41,30 @@ export function InstitutionalShareholdersSection({ payload }: { payload: Form13f
   const rows = open ? OPEN_ROWS : COLLAPSED_ROWS;
 
   return (
-    <PanelSection title={FORM13F_HEADING} aside={FORM13F_ASIDE}>
+    <NotedSection
+      title={FORM13F_HEADING}
+      aside={FORM13F_ASIDE}
+      note={{
+        label: "How to read these",
+        title: "How to read institutional shareholders",
+        rows: (
+          <>
+            <NoteRow heading="What it leaves out">{view.caveat}</NoteRow>
+            <NoteRow heading="Source">
+              <a
+                href={view.sourceUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-oo-blue underline underline-offset-2 hover:text-oo-ink"
+              >
+                {view.attribution}
+                <span className="sr-only"> (opens in new tab)</span>
+              </a>
+            </NoteRow>
+          </>
+        ),
+      }}
+    >
       <div id={bodyId}>
         <p className="text-oo-small text-oo-ink">{view.disclaimer}</p>
         {view.period && <p className="mt-1 text-oo-meta text-oo-muted">{view.period}</p>}
@@ -69,20 +93,8 @@ export function InstitutionalShareholdersSection({ payload }: { payload: Form13f
             ))}
           </div>
         )}
-
-        <p className="mt-3 text-oo-meta text-oo-muted">
-          {view.caveat}{" "}
-          <a
-            href={view.sourceUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-oo-blue underline underline-offset-2 hover:text-oo-ink"
-          >
-            {view.attribution}
-          </a>
-        </p>
       </div>
-    </PanelSection>
+    </NotedSection>
   );
 }
 

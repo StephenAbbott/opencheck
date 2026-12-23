@@ -33,6 +33,7 @@ export default function PanelSection({
    *  answered" and for the confidence legend. */
   aside,
   id,
+  head,
   open,
   onToggle,
   last = false,
@@ -42,6 +43,10 @@ export default function PanelSection({
   title?: React.ReactNode;
   aside?: React.ReactNode;
   id?: string;
+  /** A title row of the caller's own, in place of `title` and `aside`. Used by
+   *  `NotedSection`, which this file must not import: the homepage loads this
+   *  file, and the notes belong to the report's lazy chunks. */
+  head?: React.ReactNode;
   /** Makes the band a disclosure: the title row becomes the control and the
    *  children render only when open. Omit for the usual always-open band.
    *
@@ -71,7 +76,8 @@ export default function PanelSection({
         last ? "" : "border-b border-oo-rule"
       } ${className}`.trim()}
     >
-      {(title || aside) && !collapsible && (
+      {!collapsible && head}
+      {(title || aside) && !head && !collapsible && (
         <div className="mb-3 flex flex-col items-start gap-1 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4">
           {title ? <SectionHeading>{title}</SectionHeading> : <span />}
           {aside ? <div className="text-oo-small text-oo-muted">{aside}</div> : null}

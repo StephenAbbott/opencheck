@@ -22,7 +22,12 @@ export const ANTHROPIC_RETENTION_URL =
   "https://privacy.claude.com/en/articles/7996866-how-long-do-you-store-my-organization-s-data";
 export const ANTHROPIC_TERMS_URL = "https://www.anthropic.com/legal/commercial-terms";
 
-/** Beside "Generate summary": what is sent, to whom, before it is sent. */
+/** Beside "Generate summary", in view: the one line a reader needs before the
+ *  button is pressed. The full sentence is in the note next to it. */
+export const AI_DATA_NOTE_SHORT =
+  "Sends this check’s evidence, names included, to Anthropic’s API.";
+
+/** In the note beside "Generate summary": what is sent, to whom, before it is sent. */
 export const AI_DATA_NOTE_BEFORE =
   "Generating a summary sends this check’s evidence, including the names of any officers and owners, to Anthropic’s API.";
 

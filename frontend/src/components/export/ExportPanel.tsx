@@ -10,7 +10,8 @@ import {
   type LicenseAssessment,
 } from "../../lib/api";
 import { LIVE_DOWNLOADS, SAVED_DOWNLOADS } from "../../lib/savedReport";
-import { Chip, SectionHeading, type ChipTone } from "../ui";
+import { ActionChip, Chip, SectionHeading, type ChipTone } from "../ui";
+import { NoteBox, NoteButton, NoteRow, useNote } from "../ui/Note";
 import { DATA_SECTION_ID } from "./ExportMenu";
 import { analyseHref, cardForFormat } from "../../lib/analyse";
 
@@ -112,7 +113,7 @@ function Ext({ href, children }: { href: string; children: ReactNode }) {
   );
 }
 
-/** One explanation per format, always rendered — a picker whose description
+/** One explanation per format, in the section's note: a picker whose description
  *  appears for five of eleven options teaches the reader that the other six
  *  are the unremarkable ones, which is not true of Cypher or RDF. */
 const BLURB: Record<Format, ReactNode> = {
@@ -272,6 +273,8 @@ export function ExportPanel({
   const [format, setFormat] = useState<Format>("json");
   const chipRefs = useRef<Partial<Record<Format, HTMLButtonElement | null>>>({});
   const [subsidiaries, setSubsidiaries] = useState(false);
+  const note = useNote();
+  const licences = useNote();
 
   const sorted = [...contributingSourceIds].sort();
   const licensing = useQuery({
@@ -316,17 +319,34 @@ export function ExportPanel({
       id={DATA_SECTION_ID}
       className="px-4 py-[18px] sm:px-6 sm:py-[22px] scroll-mt-4"
     >
-      <div className="mb-3 flex flex-col items-start gap-1 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4">
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-x-4">
         {/* tabIndex + data-export-target: the Export menu's "Download data"
             item scrolls here and moves focus to this heading, so keyboard
             and screen-reader users land where sighted users scrolled. */}
         <SectionHeading tabIndex={-1} data-export-target className="focus:outline-none">
           Download data
         </SectionHeading>
-        <p className="text-oo-small text-oo-muted">
-          Everything on this page, in the format you work in
-        </p>
+        <NoteButton note={note}>About this download</NoteButton>
       </div>
+      <NoteBox note={note} title="About this download" className="mb-4">
+        <NoteRow heading={FORMAT_LABEL[format]}>{BLURB[format]}</NoteRow>
+        {saved ? (
+          <NoteRow heading="What it holds">{SAVED_DOWNLOADS}</NoteRow>
+        ) : (
+          <>
+            <NoteRow heading="When it runs">
+              {LIVE_DOWNLOADS} It is made for {legalName ? `${legalName} (` : ""}
+              <span className="font-mono">{noLei ? registerSubjectLabel(noLei) : lei}</span>
+              {legalName ? ")" : ""}.
+            </NoteRow>
+            <NoteRow heading="Subsidiary network">
+              {noLei
+                ? "The GLEIF subsidiary network needs an LEI, so it cannot be added."
+                : "Off by default: a large corporate group can add hundreds of statements."}
+            </NoteRow>
+          </>
+        )}
+      </NoteBox>
 
       <div className="flex flex-col gap-5">
         <div className="flex flex-col gap-3">
@@ -368,10 +388,6 @@ export function ExportPanel({
             })}
           </div>
 
-          <p className="text-oo-small text-oo-muted leading-[1.6] max-w-[70ch]">
-            {BLURB[format]}
-          </p>
-
           {/* Which tool reads this file: /analyse, landing on the format's
               card (lib/analyse.ts). A plain link — the page is its own view. */}
           <p className="text-oo-small text-oo-ink leading-[1.6] max-w-[70ch] bg-oo-soft border border-oo-softBorder rounded-oo px-3.5 py-2.5">
@@ -408,19 +424,6 @@ export function ExportPanel({
               </label>
             )}
           </div>
-          {saved ? (
-            <p className="text-oo-meta text-oo-muted leading-[1.6] max-w-[70ch]">{SAVED_DOWNLOADS}</p>
-          ) : (
-            <p className="text-oo-meta text-oo-muted leading-[1.6] max-w-[70ch]">
-              Exports for{" "}
-              {legalName ? <span>{legalName} (</span> : null}
-              <span className="font-mono">{noLei ? registerSubjectLabel(noLei) : lei}</span>
-              {legalName ? <span>)</span> : null}. {LIVE_DOWNLOADS}{" "}
-              {noLei
-                ? "The GLEIF subsidiary network needs an LEI, so it cannot be added."
-                : "The subsidiary network is off by default — a large corporate group can add hundreds of statements."}
-            </p>
-          )}
         </div>
 
         {a && (
@@ -452,6 +455,17 @@ export function ExportPanel({
             <p className="text-oo-small text-oo-muted mt-0.5 leading-[1.5]" role="status">
               {a.headline}
             </p>
+            <div className="mt-2.5">
+              <ActionChip
+                onClick={licences.toggle}
+                expanded={licences.open}
+                controls={licences.id}
+              >
+                Licence for each source
+              </ActionChip>
+            </div>
+            {licences.open && (
+            <div id={licences.id}>
             {a.warnings.map((w, i) => (
               <p
                 key={i}
@@ -489,6 +503,8 @@ export function ExportPanel({
               ))}
             </dl>
             <p className="text-oo-meta text-oo-muted mt-3 leading-[1.5]">{a.disclaimer}</p>
+            </div>
+            )}
           </aside>
         )}
       </div>

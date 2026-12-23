@@ -16,11 +16,14 @@ import {
 export function DisclosureChips({
   disclosure,
   cardFailed = false,
+  words: showWords = true,
   className = "px-5 pt-3",
 }: {
   disclosure?: SourceDisclosure;
   /** The card already says "Did not answer": no "Not read" chip on top. */
   cardFailed?: boolean;
+  /** False where the source's own words are in the card's note. */
+  words?: boolean;
   className?: string;
 }) {
   const chips = chipEntries(disclosure, { cardFailed });
@@ -35,7 +38,7 @@ export function DisclosureChips({
           </li>
         ))}
       </ul>
-      {words.length > 0 && (
+      {showWords && words.length > 0 && (
         <p className="mt-1.5 text-oo-meta text-oo-muted">
           As the source puts it: {words.join("; ")}
         </p>

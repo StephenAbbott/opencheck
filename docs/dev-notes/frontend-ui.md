@@ -245,6 +245,38 @@ their meaning visibly beside the chips.
 
 ---
 
+## Notes open inside the card (the QuickCheck notes work, 23 Dec 2026)
+
+About 46% of the words on five live QuickCheck reports were explanation.
+Stephen chose "Note opens inside the card" from three designs: explanatory
+text waits behind one button with words on it ("About this source", "How to
+read these") and opens as one box, styled like an opened risk signal.
+
+- **What stays in view:** a limit without which the finding would read stronger
+  than it is, in a few words. They are in `lib/sourceNotes.ts` (`rowLimits`):
+  "Awards before Feb 2025 are under-counted.", "Award values, not money paid.",
+  a period a source did not answer for, a different name filed under the
+  number. "What can be known" stays in the report top.
+- **What goes in the note:** a `NoteRow` with a heading, written where the data
+  is. Inside a source card it renders into the card's one box; elsewhere it is
+  a plain paragraph, so a list component can be tested on its own. Use the
+  headings already there: What it is, The record, Matched on, What is listed,
+  What it leaves out, Values, How to read it, Date, Reuse.
+- **A new source needs nothing.** Its description, licence, attribution and date
+  come from `/sources` and the run. `RowList` has no `footnote`, and
+  `SourceBucketCardNotes.test.tsx` fails on a long loose paragraph in a source
+  card.
+- A section's note is `NotedSection`'s `note` prop. Import the notes from `ui/Note`
+  and `ui/NotedSection`, never through `ui/index`: the homepage loads that file, and
+  the first-load budget (`npm run check:bundle`) failed when they were in it. `NotesProvider` keeps one
+  open at a time and holds "Show all notes". Closing gives focus back to the
+  button.
+- A one-row card leaves out the company's name when it is the report's own,
+  and the link to the record is the "Open at …" chip in the action row. A
+  procurement card has no such chip: its rows link their own notices.
+- The PDF, Markdown and other reports are built by the backend and keep their
+  notes in full.
+
 ## Honest progress and honest failure (Phase 124)
 
 **`SearchLoadingGrid` renders SSE events and nothing else.** The logic is in

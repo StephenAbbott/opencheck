@@ -510,7 +510,7 @@ def test_bh_ted_eu_summary_and_no_borrowed_identifiers() -> None:
     assert hit.source_id == "ted_eu"
     assert "5 EU award notices" in hit.summary
     assert "3 confirmed wins" in hit.summary
-    assert "latest 2025-02-04" in hit.summary
+    assert "latest 4 Feb 2025" in hit.summary
     assert "eForms era" in hit.summary
     # Corroboration rule: national ids are not echoed back; no LEI matched → {}.
     assert hit.identifiers == {}

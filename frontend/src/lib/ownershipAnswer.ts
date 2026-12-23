@@ -279,9 +279,11 @@ export function layoutDiagram(diagram: AnswerDiagram): { nodes: PlacedNode[]; ed
  *  the drawing. */
 export function diagramSentences(diagram: AnswerDiagram): string[] {
   const names = new Map(diagram.nodes.map((n) => [n.id, n.name]));
+  // A name can end in a full stop of its own ("NESTLE UK LTD.").
+  const end = (name = "") => (name.endsWith(".") ? name : `${name}.`);
   return diagram.edges.map((e) =>
     e.text
-      ? `${names.get(e.owner)} holds ${e.text} of ${names.get(e.owned)}.`
+      ? `${names.get(e.owner)} holds ${e.text} of ${end(names.get(e.owned))}`
       : `${names.get(e.owner)} owns part or all of ${names.get(e.owned)}; the source gives no share.`,
   );
 }

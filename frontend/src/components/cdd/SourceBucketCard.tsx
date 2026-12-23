@@ -8,13 +8,13 @@ import { CCEW_DIRECTORS_NOTE, ccewDirectorsNoteApplies } from "../../lib/charity
 import { EstonianPersonCompanies } from "./EstonianPersonCompanies";
 import { EstonianLegalPersonRelations } from "./EstonianLegalPersonRelations";
 import { estonianRegistryCodeOf } from "../../lib/legalPersonRelations";
-import type { SourceDisclosure } from "../../lib/disclosureStatus";
+import { chipEntries, entryDetails, type SourceDisclosure } from "../../lib/disclosureStatus";
 import { DisclosureChips } from "./DisclosureChips";
 import { groupHitsForDisplay, siblingNote } from "../../lib/hitGroups";
 import { rowFinding } from "../../lib/sourceFinding";
 import { readableDate, readableDatesIn } from "../../lib/readableDate";
 import {
-  coverageNote as findTenderCoverageNote,
+  coverageNotes as findTenderNotes,
   dateLabel as findTenderDate,
   lotsLabel as findTenderLots,
   statusLabel as findTenderStatus,
@@ -30,10 +30,19 @@ import {
 } from "../../lib/brregAccounts";
 import { readRegisterStatus, registerStatusLabel } from "../../lib/liveness";
 import { chainSourceCaption, graphPartiesLabel } from "../../lib/vocab";
-import { ActionChip, Chip, DataTile, RowList } from "../ui";
-import type { BodsBreakdown, BoAccessNotice, DeepenResponse, RiskSignal, SourceHit } from "../../lib/api";
+import { ActionChip, ActionLink, Chip, DataTile, RowList } from "../ui";
+import { NoteBox, NoteButton, NoteRow, NoteSlot, useNote } from "../ui/Note";
+import type {
+  BodsBreakdown,
+  BoAccessNotice,
+  DeepenResponse,
+  RiskSignal,
+  SourceHit,
+  SourceInfo,
+} from "../../lib/api";
+import { LISTS_OWN_LINKS, SOURCE_NOTES, rowLimits, sameName, shortSourceName } from "../../lib/sourceNotes";
 import { RiskChip } from "../risk/RiskChip";
-import { LivenessBadge, type SourceLiveness } from "./LivenessBadge";
+import { LivenessBadge, livenessTitle, type SourceLiveness } from "./LivenessBadge";
 import {
   annotatedFieldCount,
   annotationsAt,
@@ -55,7 +64,6 @@ import {
   DOCUMENTS_SHOWN,
   documentLabel,
   documentMeta,
-  documentsCutNote,
   documentsOf,
 } from "../../lib/registerDocuments";
 import { actionWords, dop, type DgcpAction } from "../../lib/dgcp";
@@ -76,65 +84,44 @@ export interface SourceBucket {
 }
 
 // ---------------------------------------------------------------------
-// BoAccessFootnote — quiet, informational note that a national register's
-// beneficial ownership data is (or will soon be) restricted to legitimate-
-// interest access. Deliberately low-key (no fill, muted text, info icon —
-// never amber/red, which OpenCheck reserves for licence + risk): the company
-// registration and GLEIF ownership data shown above are unaffected.
+// BoAccessNote: the card's note says when a national register's beneficial
+// ownership data is (or will soon be) open to certain groups only. The
+// register it describes can be a different one (Ireland's RBO beside the CRO
+// card), so the row names it. "What can be known", at the top of the report,
+// says the same thing in view.
 // ---------------------------------------------------------------------
 
-function BoAccessFootnote({ notice }: { notice: BoAccessNotice }) {
-  const { access_url, register_name, register_url } = notice;
-  const sentence = boAccessSentence(notice);
-  const linkText = boAccessLinkText(notice);
-  // Set apart from the source's own rows by a rule and a heading: the
-  // register it describes can be a different one (Ireland's RBO beside the
-  // CRO card).
+function NoteLink({ href, children }: { href: string; children: React.ReactNode }) {
   return (
-    <div className="mx-5 mb-4 pt-3 border-t border-oo-rule flex gap-2 items-start">
-      <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"
-        className="text-oo-muted mt-0.5 shrink-0">
-        <circle cx="8" cy="8" r="6.5" stroke="currentColor" strokeWidth="1.2" />
-        <path d="M8 7.2V11" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
-        <circle cx="8" cy="5" r="0.7" fill="currentColor" />
-      </svg>
-      <div className="text-oo-meta leading-[1.6] text-oo-muted">
-        <p className="font-semibold text-oo-ink">
-          {BO_ACCESS_HEADING}
-          {register_name && register_url && (
-            <>
-              {": "}
-              <a
-                href={register_url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="font-normal text-oo-blue underline hover:text-oo-burst"
-              >
-                {register_name}
-                <span className="sr-only"> (opens in new tab)</span>
-              </a>
-            </>
-          )}
-        </p>
-        <p>
-          {sentence}
-          {access_url && (
-            <>
-              {" "}
-              <a
-                href={access_url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-oo-blue underline hover:text-oo-burst"
-              >
-                {linkText}
-                <span className="sr-only"> (opens in new tab)</span>
-              </a>
-            </>
-          )}
-        </p>
-      </div>
-    </div>
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="text-oo-blue underline hover:text-oo-burst"
+    >
+      {children}
+      <span className="sr-only"> (opens in new tab)</span>
+    </a>
+  );
+}
+
+function BoAccessNote({ notice }: { notice: BoAccessNotice }) {
+  const { access_url, register_name, register_url } = notice;
+  return (
+    <NoteRow heading={BO_ACCESS_HEADING}>
+      {register_name && register_url && (
+        <>
+          <NoteLink href={register_url}>{register_name}</NoteLink>.{" "}
+        </>
+      )}
+      {boAccessSentence(notice)}
+      {access_url && (
+        <>
+          {" "}
+          <NoteLink href={access_url}>{boAccessLinkText(notice)}</NoteLink>
+        </>
+      )}
+    </NoteRow>
   );
 }
 
@@ -962,7 +949,6 @@ function MentionsBreakdown({ hit }: { hit: SourceHit }) {
           </>
         ),
       }))}
-      footnote="Documents mentioning this name — informational only, not a match on identifiers."
     />
   );
 }
@@ -1012,56 +998,56 @@ function TedAwardsList({ hit }: { hit: SourceHit }) {
     );
 
   return (
-    <RowList
-      controls={listId}
-      total={notices.length}
-      expanded={expanded}
-      onToggle={() => setExpanded((v) => !v)}
-      moreLabel="notice"
-      items={shown.map((n) => ({
-        key: n.publication_number,
-        title: (
-          <a
-            href={n.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-oo-blue hover:underline underline-offset-2"
-          >
-            {n.title || `Notice ${n.publication_number}`}
-            <span className="sr-only"> (opens in new tab)</span>
-          </a>
-        ),
-        meta: (
-          // Wrapping, and gap-y so a wrapped status chip does not collide
-          // with the line above it. Buyer + value + date + chip is a long
-          // string; on a phone it has to be allowed to take two lines.
-          <span className="inline-flex flex-wrap items-baseline gap-x-2 gap-y-1">
-            {[
-              n.buyer_name &&
-                `${n.buyer_name}${n.buyer_country ? ` (${n.buyer_country})` : ""}`,
-              n.total_value &&
-                `${Number(n.total_value).toLocaleString()} ${n.currency || ""}`.trim(),
-              readableDate(n.publication_date),
-            ]
-              .filter(Boolean)
-              .join(" · ")}
-            {roleBadge(n.role)}
-          </span>
-        ),
-      }))}
-      footnote={
-        <>
-          {total > notices.length && (
-            <>
-              {total} notices in total — showing the latest {notices.length}.{" "}
-            </>
-          )}
-          eForms-era notices only (≈2024 onwards) — earlier awards are not
-          searchable by identifier. Awards won via subsidiaries appear under
-          the subsidiary&apos;s identifier.
-        </>
-      }
-    />
+    <>
+      <RowList
+        controls={listId}
+        total={notices.length}
+        expanded={expanded}
+        onToggle={() => setExpanded((v) => !v)}
+        moreLabel="notice"
+        items={shown.map((n) => ({
+          key: n.publication_number,
+          title: (
+            <a
+              href={n.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-oo-blue hover:underline underline-offset-2"
+            >
+              {n.title || `Notice ${n.publication_number}`}
+              <span className="sr-only"> (opens in new tab)</span>
+            </a>
+          ),
+          meta: (
+            // Wrapping, and gap-y so a wrapped status chip does not collide
+            // with the line above it. Buyer + value + date + chip is a long
+            // string; on a phone it has to be allowed to take two lines.
+            <span className="inline-flex flex-wrap items-baseline gap-x-2 gap-y-1">
+              {[
+                n.buyer_name &&
+                  `${n.buyer_name}${n.buyer_country ? ` (${n.buyer_country})` : ""}`,
+                n.total_value &&
+                  `${Number(n.total_value).toLocaleString()} ${n.currency || ""}`.trim(),
+                readableDate(n.publication_date),
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+              {roleBadge(n.role)}
+            </span>
+          ),
+        }))}
+      />
+      <NoteRow heading="What it leaves out">
+        {total > notices.length && (
+          <>
+            {total} notices in total; the latest {notices.length} are here.{" "}
+          </>
+        )}
+        Notices from about 2024 onwards only: earlier awards are not searchable
+        by identifier. Awards won through a subsidiary appear under the
+        subsidiary&apos;s identifier.
+      </NoteRow>
+    </>
   );
 }
 
@@ -1117,55 +1103,58 @@ export function ChileCompraRecordsList({ hit }: { hit: SourceHit }) {
     value ? `${Number(value).toLocaleString()} ${currency || ""}`.trim() : "";
 
   return (
-    <RowList
-      controls={listId}
-      total={records.length}
-      expanded={expanded}
-      onToggle={() => setExpanded((v) => !v)}
-      moreLabel="record"
-      items={shown.map((r) => ({
-        key: `${r.kind}-${r.code}`,
-        title: (
-          <a
-            href={r.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-oo-blue hover:underline underline-offset-2"
-          >
-            {r.title || (r.kind === "order" ? `Purchase order ${r.code}` : `Tender ${r.code}`)}
-            <span className="sr-only"> (opens in new tab)</span>
-          </a>
-        ),
-        meta: (
-          <span className="inline-flex flex-wrap items-baseline gap-x-2 gap-y-1">
-            {[
-              r.buyer,
-              money(r.value, r.currency),
-              readableDate(r.date),
-              r.procedure,
-              r.kind === "tender" && r.role !== "won" && r.status ? r.status : "",
-            ]
-              .filter(Boolean)
-              .join(" · ")}
-            {roleChip(r.role)}
-          </span>
-        ),
-      }))}
-      footnote={
-        <>
-          The latest tenders and purchase orders on Mercado Público, {window}
-          {supplier.orders || supplier.tenders_bid ? (
-            <>
-              {" "}— of {(supplier.orders ?? 0).toLocaleString()} purchase
-              orders and {(supplier.tenders_bid ?? 0).toLocaleString()} tenders
-              bid in that window
-            </>
-          ) : null}
-          . Contracts won through a subsidiary sit under the subsidiary&apos;s
-          RUT; public companies such as Codelco buy outside Mercado Público.
-        </>
-      }
-    />
+    <>
+      <RowList
+        controls={listId}
+        total={records.length}
+        expanded={expanded}
+        onToggle={() => setExpanded((v) => !v)}
+        moreLabel="record"
+        items={shown.map((r) => ({
+          key: `${r.kind}-${r.code}`,
+          title: (
+            <a
+              href={r.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-oo-blue hover:underline underline-offset-2"
+            >
+              {r.title || (r.kind === "order" ? `Purchase order ${r.code}` : `Tender ${r.code}`)}
+              <span className="sr-only"> (opens in new tab)</span>
+            </a>
+          ),
+          meta: (
+            <span className="inline-flex flex-wrap items-baseline gap-x-2 gap-y-1">
+              {[
+                r.buyer,
+                money(r.value, r.currency),
+                readableDate(r.date),
+                r.procedure,
+                r.kind === "tender" && r.role !== "won" && r.status ? r.status : "",
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+              {roleChip(r.role)}
+            </span>
+          ),
+        }))}
+      />
+      <NoteRow heading="What is listed">
+        The latest tenders and purchase orders on Mercado Público, {window}
+        {supplier.orders || supplier.tenders_bid ? (
+          <>
+            , of {(supplier.orders ?? 0).toLocaleString()} purchase orders and{" "}
+            {(supplier.tenders_bid ?? 0).toLocaleString()} tenders bid in that
+            window
+          </>
+        ) : null}
+        .
+      </NoteRow>
+      <NoteRow heading="What it leaves out">
+        Contracts won through a subsidiary sit under the subsidiary&apos;s RUT;
+        public companies such as Codelco buy outside Mercado Público.
+      </NoteRow>
+    </>
   );
 }
 
@@ -1188,57 +1177,59 @@ export function FindTenderAwardsList({ hit }: { hit: SourceHit }) {
   const supplier = (raw?.supplier ?? {}) as { awards?: number };
   const shown = expanded ? records : records.slice(0, 5);
   return (
-    <RowList
-      controls={listId}
-      total={records.length}
-      expanded={expanded}
-      onToggle={() => setExpanded((v) => !v)}
-      moreLabel="award"
-      items={shown.map((r) => {
-        const title = r.title || `Award ${r.award_id}`;
-        const status = findTenderStatus(r);
-        return {
-          key: `${r.ocid}-${r.award_id}-${r.kept_as}`,
-          title: r.url ? (
-            <a
-              href={r.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-oo-blue hover:underline underline-offset-2"
-            >
-              {title}
-              <span className="sr-only"> (opens in new tab)</span>
-            </a>
-          ) : (
-            title
-          ),
-          meta: (
-            <span className="inline-flex flex-wrap items-baseline gap-x-2 gap-y-1">
-              {[r.buyer, findTenderValue(r), findTenderLots(r), findTenderDate(r)]
-                .filter(Boolean)
-                .join(" · ")}
-              {r.kept_as === "largest" && (
-                <Chip tone="neutral" size="sm">largest</Chip>
-              )}
-              {status && (
-                <Chip tone="context" size="sm">{status}</Chip>
-              )}
-            </span>
-          ),
-        };
-      })}
-      footnote={
-        <>
-          {supplier.awards ? (
-            <>
-              {(supplier.awards ?? 0).toLocaleString()} award
-              {supplier.awards === 1 ? "" : "s"} in all.{" "}
-            </>
-          ) : null}
-          {findTenderCoverageNote(Number(raw?.via_ppon ?? 0))}
-        </>
-      }
-    />
+    <>
+      <RowList
+        controls={listId}
+        total={records.length}
+        expanded={expanded}
+        onToggle={() => setExpanded((v) => !v)}
+        moreLabel="award"
+        items={shown.map((r) => {
+          const title = r.title || `Award ${r.award_id}`;
+          const status = findTenderStatus(r);
+          return {
+            key: `${r.ocid}-${r.award_id}-${r.kept_as}`,
+            title: r.url ? (
+              <a
+                href={r.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-oo-blue hover:underline underline-offset-2"
+              >
+                {title}
+                <span className="sr-only"> (opens in new tab)</span>
+              </a>
+            ) : (
+              title
+            ),
+            meta: (
+              <span className="inline-flex flex-wrap items-baseline gap-x-2 gap-y-1">
+                {[r.buyer, findTenderValue(r), findTenderLots(r), findTenderDate(r)]
+                  .filter(Boolean)
+                  .join(" · ")}
+                {r.kept_as === "largest" && (
+                  <Chip tone="neutral" size="sm">largest</Chip>
+                )}
+                {status && (
+                  <Chip tone="context" size="sm">{status}</Chip>
+                )}
+              </span>
+            ),
+          };
+        })}
+      />
+      {supplier.awards ? (
+        <NoteRow heading="What is listed">
+          {(supplier.awards ?? 0).toLocaleString()} award
+          {supplier.awards === 1 ? "" : "s"} in all, the latest and largest here.
+        </NoteRow>
+      ) : null}
+      {findTenderNotes(Number(raw?.via_ppon ?? 0)).map((n) => (
+        <NoteRow key={n.heading} heading={n.heading}>
+          {n.text}
+        </NoteRow>
+      ))}
+    </>
   );
 }
 
@@ -1290,71 +1281,78 @@ export function AusTenderContractsList({ hit }: { hit: SourceHit }) {
       : readableDate(start || end || "");
 
   return (
-    <RowList
-      controls={listId}
-      total={contracts.length}
-      expanded={expanded}
-      onToggle={() => setExpanded((v) => !v)}
-      moreLabel="contract"
-      items={shown.map((c) => ({
-        key: c.cn,
-        title: (
-          <a
-            href={c.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-oo-blue hover:underline underline-offset-2"
-          >
-            {c.title || `Contract notice ${c.cn}`}
-            <span className="sr-only"> (opens in new tab)</span>
-          </a>
-        ),
-        meta: (
-          <span className="inline-flex flex-wrap items-baseline gap-x-2 gap-y-1">
-            {[
-              c.buyer,
-              c.value_aud ? `AUD ${Number(c.value_aud).toLocaleString()}` : "",
-              c.published ? `published ${readableDate(c.published)}` : "",
-              period(c.start_date, c.end_date),
-              c.limited_tender_reason
-                ? `${c.procedure}: ${c.limited_tender_reason}`
-                : c.procedure,
-              c.amendments
-                ? `amended ${c.amendments} time${c.amendments === 1 ? "" : "s"}`
-                : "",
-              c.other_suppliers ? "names another supplier ABN too" : "",
-              c.cn,
-            ]
-              .filter(Boolean)
-              .join(" · ")}
-            <Chip tone="ok" size="sm">contract</Chip>
-            {c.marked_cancelled && (
-              <Chip tone="neutral" size="sm">
-                marked cancelled in the data
-              </Chip>
-            )}
-          </span>
-        ),
-      }))}
-      footnote={
-        <>
-          The latest and largest contract notices on AusTender
-          {supplier.contracts ? (
-            <>
-              {" "}— of {supplier.contracts.toLocaleString()} notices since{" "}
-              {(supplier.first_date || "").slice(0, 4) || "2013"}, with published
-              values totalling AUD {(supplier.value_aud ?? 0).toLocaleString()}{" "}
-              (OpenCheck&apos;s sum)
-            </>
-          ) : null}
-          .{viaAcn ? " Matched on the ABN that the company's ACN implies." : ""}{" "}
-          A contract marked cancelled may only have had an amendment
-          cancelled: the published data overwrites a contract&apos;s status,
-          value and period with a cancelled amendment&apos;s. Contracts won
-          through a subsidiary sit under the subsidiary&apos;s ABN.
-        </>
-      }
-    />
+    <>
+      <RowList
+        controls={listId}
+        total={contracts.length}
+        expanded={expanded}
+        onToggle={() => setExpanded((v) => !v)}
+        moreLabel="contract"
+        items={shown.map((c) => ({
+          key: c.cn,
+          title: (
+            <a
+              href={c.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-oo-blue hover:underline underline-offset-2"
+            >
+              {c.title || `Contract notice ${c.cn}`}
+              <span className="sr-only"> (opens in new tab)</span>
+            </a>
+          ),
+          meta: (
+            <span className="inline-flex flex-wrap items-baseline gap-x-2 gap-y-1">
+              {[
+                c.buyer,
+                c.value_aud ? `AUD ${Number(c.value_aud).toLocaleString()}` : "",
+                c.published ? `published ${readableDate(c.published)}` : "",
+                period(c.start_date, c.end_date),
+                c.limited_tender_reason
+                  ? `${c.procedure}: ${c.limited_tender_reason}`
+                  : c.procedure,
+                c.amendments
+                  ? `amended ${c.amendments} time${c.amendments === 1 ? "" : "s"}`
+                  : "",
+                c.other_suppliers ? "names another supplier ABN too" : "",
+                c.cn,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+              <Chip tone="ok" size="sm">contract</Chip>
+              {c.marked_cancelled && (
+                <Chip tone="neutral" size="sm">
+                  marked cancelled in the data
+                </Chip>
+              )}
+            </span>
+          ),
+        }))}
+      />
+      <NoteRow heading="What is listed">
+        The latest and largest contract notices on AusTender
+        {supplier.contracts ? (
+          <>
+            , of {supplier.contracts.toLocaleString()} notices since{" "}
+            {(supplier.first_date || "").slice(0, 4) || "2013"}, with published
+            values totalling AUD {(supplier.value_aud ?? 0).toLocaleString()}{" "}
+            (OpenCheck&apos;s sum)
+          </>
+        ) : null}
+        .
+      </NoteRow>
+      {viaAcn && (
+        <NoteRow heading="Matched on">The ABN that the company&apos;s ACN implies.</NoteRow>
+      )}
+      <NoteRow heading="How to read it">
+        A contract marked cancelled may only have had an amendment cancelled:
+        the published data overwrites a contract&apos;s status, value and period
+        with a cancelled amendment&apos;s.
+      </NoteRow>
+      <NoteRow heading="What it leaves out">
+        Contracts won through a subsidiary sit under the subsidiary&apos;s ABN.
+      </NoteRow>
+    </>
   );
 }
 
@@ -1397,7 +1395,6 @@ export function KimdisContractsList({ hit }: { hit: SourceHit }) {
   };
   const readFrom = readableDate(raw?.read_from as string | null | undefined);
   const truncated = Boolean(raw?.truncated);
-  const gaps = (raw?.gaps ?? []) as { from: string; to: string }[];
   const shown = expanded ? contracts : contracts.slice(0, 5);
   const period = (start?: string | null, end?: string | null) =>
     start && end
@@ -1407,74 +1404,77 @@ export function KimdisContractsList({ hit }: { hit: SourceHit }) {
       : readableDate(start || end || "");
 
   return (
-    <RowList
-      controls={listId}
-      total={contracts.length}
-      expanded={expanded}
-      onToggle={() => setExpanded((v) => !v)}
-      moreLabel="contract"
-      items={shown.map((c) => ({
-        key: c.adam,
-        title: (
-          <a
-            href={c.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-oo-blue hover:underline underline-offset-2"
-          >
-            {c.title || `Contract ${c.adam}`}
-            <span className="sr-only"> (contract document, opens in new tab)</span>
-          </a>
-        ),
-        meta: (
-          <span className="inline-flex flex-wrap items-baseline gap-x-2 gap-y-1">
-            {[
-              c.buyer,
-              c.value_eur ? `EUR ${Number(c.value_eur).toLocaleString()} without VAT` : "",
-              c.published ? `posted ${readableDate(c.published)}` : "",
-              period(c.start_date, c.end_date),
-              c.procedure,
-              c.bids ? `${c.bids} bid${c.bids === 1 ? "" : "s"}` : "",
-              c.amends_earlier ? "amends an earlier version" : "",
-              c.other_contractors ? "names another contractor too" : "",
-              c.adam,
-            ]
-              .filter(Boolean)
-              .join(" · ")}
-            <Chip tone="ok" size="sm">contract</Chip>
-            {c.marked_cancelled && (
-              <Chip tone="neutral" size="sm">
-                marked cancelled in the data
-              </Chip>
-            )}
-          </span>
-        ),
-      }))}
-      footnote={
-        <>
-          The latest and largest contracts on ΚΗΜΔΗΣ
-          {supplier.contracts ? (
-            <>
-              {" "}— of {supplier.contracts.toLocaleString()} contracts posted
-              since {(truncated && readFrom) || "2017"}, with values without VAT
-              totalling EUR {(supplier.value_eur ?? 0).toLocaleString()}{" "}
-              (OpenCheck&apos;s sum, each contract at its latest version)
-            </>
-          ) : null}
-          .{truncated && readFrom
-            ? ` OpenCheck reads at most 60 pages a lookup, so contracts posted before ${readFrom} were not read.`
-            : ""}
-          {gaps.length
-            ? ` ΚΗΜΔΗΣ did not answer for ${gaps
-                .map((g) => `${readableDate(g.from)} to ${readableDate(g.to)}`)
-                .join(", ")}; contracts posted then are not counted.`
-            : ""}{" "}
-          Values are as the authorities posted them, so one entered wrongly is
-          summed as posted. Matched on the tax number (ΑΦΜ) the company&apos;s
-          ΓΕΜΗ record publishes. Shown beside TED, never added to it.
-        </>
-      }
-    />
+    <>
+      <RowList
+        controls={listId}
+        total={contracts.length}
+        expanded={expanded}
+        onToggle={() => setExpanded((v) => !v)}
+        moreLabel="contract"
+        items={shown.map((c) => ({
+          key: c.adam,
+          title: (
+            <a
+              href={c.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-oo-blue hover:underline underline-offset-2"
+            >
+              {c.title || `Contract ${c.adam}`}
+              <span className="sr-only"> (contract document, opens in new tab)</span>
+            </a>
+          ),
+          meta: (
+            <span className="inline-flex flex-wrap items-baseline gap-x-2 gap-y-1">
+              {[
+                c.buyer,
+                c.value_eur ? `EUR ${Number(c.value_eur).toLocaleString()} without VAT` : "",
+                c.published ? `posted ${readableDate(c.published)}` : "",
+                period(c.start_date, c.end_date),
+                c.procedure,
+                c.bids ? `${c.bids} bid${c.bids === 1 ? "" : "s"}` : "",
+                c.amends_earlier ? "amends an earlier version" : "",
+                c.other_contractors ? "names another contractor too" : "",
+                c.adam,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+              <Chip tone="ok" size="sm">contract</Chip>
+              {c.marked_cancelled && (
+                <Chip tone="neutral" size="sm">
+                  marked cancelled in the data
+                </Chip>
+              )}
+            </span>
+          ),
+        }))}
+      />
+      <NoteRow heading="What is listed">
+        The latest and largest contracts on ΚΗΜΔΗΣ
+        {supplier.contracts ? (
+          <>
+            , of {supplier.contracts.toLocaleString()} contracts posted since{" "}
+            {(truncated && readFrom) || "2017"}, with values without VAT
+            totalling EUR {(supplier.value_eur ?? 0).toLocaleString()}{" "}
+            (OpenCheck&apos;s sum, each contract at its latest version)
+          </>
+        ) : null}
+        . Shown beside TED, never added to it.
+      </NoteRow>
+      <NoteRow heading="Matched on">
+        The tax number (ΑΦΜ) the company&apos;s ΓΕΜΗ record publishes.
+      </NoteRow>
+      {truncated && readFrom && (
+        <NoteRow heading="What it leaves out">
+          OpenCheck reads at most 60 pages a lookup, so contracts posted before{" "}
+          {readFrom} were not read.
+        </NoteRow>
+      )}
+      <NoteRow heading="Values">
+        As the authorities posted them, so one entered wrongly is summed as
+        posted.
+      </NoteRow>
+    </>
   );
 }
 
@@ -1569,32 +1569,42 @@ export function DgcpContractsList({ hit }: { hit: SourceHit }) {
               </span>
             ),
           }))}
-          footnote={
-            <>
-              The latest and largest contracts on the DGCP&apos;s open data
-              {totals?.contracts ? (
-                <>
-                  {" "}— of {totals.contracts.toLocaleString("en-GB")} contracts
-                  {totals.first_date && totals.last_date
-                    ? ` awarded ${readableDate(totals.first_date)} to ${readableDate(totals.last_date)}`
-                    : ""}
-                  , with values in Dominican pesos totalling{" "}
-                  {dop(totals.value_dop)} (OpenCheck&apos;s sum
-                  {totals.cancelled ? `, leaving out ${totals.cancelled} cancelled` : ""}
-                  {totals.other_currency
-                    ? `; ${totals.other_currency} in another currency counted, not converted`
-                    : ""}
-                  )
-                </>
-              ) : null}
-              .{truncated ? " OpenCheck reads a capped number of pages a lookup, so older contracts may not be counted." : ""}{" "}
-              Values are as the buying units published them.{" "}
-              {matchedVia === "rnc"
-                ? `Matched on the RNC${rnc ? ` ${rnc}` : ""} GLEIF files, with the name checked.`
-                : "Matched on the register number GLEIF files, through the DGCP supplier file, with the name checked."}
-            </>
-          }
         />
+      )}
+      {contracts.length > 0 && (
+        <>
+          <NoteRow heading="What is listed">
+            The latest and largest contracts on the DGCP&apos;s open data
+            {totals?.contracts ? (
+              <>
+                , of {totals.contracts.toLocaleString("en-GB")} contracts
+                {totals.first_date && totals.last_date
+                  ? ` awarded ${readableDate(totals.first_date)} to ${readableDate(totals.last_date)}`
+                  : ""}
+                , with values in Dominican pesos totalling{" "}
+                {dop(totals.value_dop)} (OpenCheck&apos;s sum
+                {totals.cancelled ? `, leaving out ${totals.cancelled} cancelled` : ""}
+                {totals.other_currency
+                  ? `; ${totals.other_currency} in another currency counted, not converted`
+                  : ""}
+                )
+              </>
+            ) : null}
+            .
+          </NoteRow>
+          <NoteRow heading="Matched on">
+            {matchedVia === "rnc"
+              ? `Matched on the RNC${rnc ? ` ${rnc}` : ""} GLEIF files, with the name checked.`
+              : "Matched on the register number GLEIF files, through the DGCP supplier file, with the name checked."}
+          </NoteRow>
+          {truncated && (
+            <NoteRow heading="What it leaves out">
+              OpenCheck reads a capped number of pages a lookup, so older
+              contracts may not be counted.
+            </NoteRow>
+          )}
+          <NoteRow heading="Values">As the buying units published them.</NoteRow>
+        </>
       )}
       {(actions.length > 0 || !actionsRead) && (
         <div className="mt-3">
@@ -1616,8 +1626,7 @@ export function DgcpContractsList({ hit }: { hit: SourceHit }) {
             </ul>
           ) : (
             <p className="mt-1 text-oo-small text-oo-muted">
-              The DGCP supplier index was not available, so the register&apos;s
-              suspensions and debarments were not read.
+              The supplier suspensions and debarments were not read this time.
             </p>
           )}
         </div>
@@ -1664,63 +1673,65 @@ export function MTenderAwardsList({ hit }: { hit: SourceHit }) {
   const shown = expanded ? awards : awards.slice(0, 5);
 
   return (
-    <RowList
-      controls={listId}
-      total={awards.length}
-      expanded={expanded}
-      onToggle={() => setExpanded((v) => !v)}
-      moreLabel="award"
-      items={shown.map((a) => ({
-        key: a.ocid,
-        title: (
-          <a
-            href={a.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-oo-blue hover:underline underline-offset-2"
-          >
-            {a.title || `Procurement ${a.ocid}`}
-            <span className="sr-only"> (opens in new tab)</span>
-          </a>
-        ),
-        meta: (
-          <span className="inline-flex flex-wrap items-baseline gap-x-2 gap-y-1">
-            {[
-              a.buyer,
-              a.value ? `${a.currency || "MDL"} ${Number(a.value).toLocaleString()}` : "",
-              a.awarded ? `awarded ${readableDate(a.awarded)}` : "",
-              a.procedure,
-              a.lots && a.lots > 1 ? `${a.lots} lots` : "",
-            ]
-              .filter(Boolean)
-              .join(" · ")}
-            <Chip tone="ok" size="sm">awarded</Chip>
-          </span>
-        ),
-      }))}
-      footnote={
-        <>
-          The latest and largest awards on MTender
-          {supplier.awards ? (
-            <>
-              {" "}— of {supplier.awards.toLocaleString()} procurements awarded
-              {supplier.first_date && supplier.last_date
-                ? ` from ${readableDate(supplier.first_date)} to ${readableDate(supplier.last_date)}`
-                : ""}
-              , with MDL values totalling MDL{" "}
-              {(supplier.value_mdl ?? 0).toLocaleString()} (OpenCheck&apos;s sum
-              {supplier.other_currency
-                ? `; ${supplier.other_currency} in another currency not added`
-                : ""}
-              )
-            </>
-          ) : null}
-          . MTender publishes awards, not contracts; most are reported
-          low-value purchases rather than competitive procedures.
-          {dataTo ? ` The copy OpenCheck reads holds awards up to ${dataTo}.` : ""}
-        </>
-      }
-    />
+    <>
+      <RowList
+        controls={listId}
+        total={awards.length}
+        expanded={expanded}
+        onToggle={() => setExpanded((v) => !v)}
+        moreLabel="award"
+        items={shown.map((a) => ({
+          key: a.ocid,
+          title: (
+            <a
+              href={a.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-oo-blue hover:underline underline-offset-2"
+            >
+              {a.title || `Procurement ${a.ocid}`}
+              <span className="sr-only"> (opens in new tab)</span>
+            </a>
+          ),
+          meta: (
+            <span className="inline-flex flex-wrap items-baseline gap-x-2 gap-y-1">
+              {[
+                a.buyer,
+                a.value ? `${a.currency || "MDL"} ${Number(a.value).toLocaleString()}` : "",
+                a.awarded ? `awarded ${readableDate(a.awarded)}` : "",
+                a.procedure,
+                a.lots && a.lots > 1 ? `${a.lots} lots` : "",
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+              <Chip tone="ok" size="sm">awarded</Chip>
+            </span>
+          ),
+        }))}
+      />
+      <NoteRow heading="What is listed">
+        The latest and largest awards on MTender
+        {supplier.awards ? (
+          <>
+            , of {supplier.awards.toLocaleString()} procurements awarded
+            {supplier.first_date && supplier.last_date
+              ? ` from ${readableDate(supplier.first_date)} to ${readableDate(supplier.last_date)}`
+              : ""}
+            , with MDL values totalling MDL{" "}
+            {(supplier.value_mdl ?? 0).toLocaleString()} (OpenCheck&apos;s sum
+            {supplier.other_currency
+              ? `; ${supplier.other_currency} in another currency not added`
+              : ""}
+            )
+          </>
+        ) : null}
+        .{dataTo ? ` The copy OpenCheck reads holds awards up to ${dataTo}.` : ""}
+      </NoteRow>
+      <NoteRow heading="How to read it">
+        MTender publishes awards, not contracts; most are reported low-value
+        purchases rather than competitive procedures.
+      </NoteRow>
+    </>
   );
 }
 
@@ -1766,71 +1777,75 @@ export function ProzorroContractsList({ hit }: { hit: SourceHit }) {
   const shown = expanded ? contracts : contracts.slice(0, 5);
 
   return (
-    <RowList
-      controls={listId}
-      total={contracts.length}
-      expanded={expanded}
-      onToggle={() => setExpanded((v) => !v)}
-      moreLabel="contract"
-      items={shown.map((c) => ({
-        key: c.id,
-        title: (
-          <a
-            href={c.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-oo-blue hover:underline underline-offset-2"
-          >
-            {c.title || `Contract ${c.ref || c.id}`}
-            <span className="sr-only"> (opens in new tab)</span>
-          </a>
-        ),
-        meta: (
-          <span className="inline-flex flex-wrap items-baseline gap-x-2 gap-y-1">
-            {[
-              c.buyer,
-              c.value ? `${c.currency || "UAH"} ${Number(c.value).toLocaleString()}` : "",
-              c.signed ? `signed ${readableDate(c.signed)}` : "",
-              c.procedure,
-            ]
-              .filter(Boolean)
-              .join(" · ")}
-            {c.status === "terminated" ? (
-              <Chip tone="neutral" size="sm">ended</Chip>
-            ) : null}
-          </span>
-        ),
-      }))}
-      footnote={
-        <>
-          The latest and largest contracts on Prozorro
-          {supplier.contracts ? (
-            <>
-              {" "}— of {supplier.contracts.toLocaleString()} contracts signed
-              {supplier.first_date && supplier.last_date
-                ? ` from ${readableDate(supplier.first_date)} to ${readableDate(supplier.last_date)}`
-                : ""}
-              {supplier.terminated
-                ? ` (${supplier.terminated.toLocaleString()} since ended)`
-                : ""}
-              , with UAH values totalling UAH{" "}
-              {(supplier.value_uah ?? 0).toLocaleString()} (OpenCheck&apos;s sum
-              {supplier.other_currency
-                ? `; ${supplier.other_currency} in another currency not added`
-                : ""}
-              )
-            </>
-          ) : null}
-          . Live and ended contracts are counted; pending and cancelled ones
-          are not. Prozorro marks a contract ended (&ldquo;terminated&rdquo;)
-          when it is carried out or broken off; OpenCheck does not tell the two
-          apart.
-          {since
-            ? ` OpenCheck reads the contracts changed on Prozorro since ${readableDate(since)}, so an older contract not amended since is not here.`
-            : ""}
-        </>
-      }
-    />
+    <>
+      <RowList
+        controls={listId}
+        total={contracts.length}
+        expanded={expanded}
+        onToggle={() => setExpanded((v) => !v)}
+        moreLabel="contract"
+        items={shown.map((c) => ({
+          key: c.id,
+          title: (
+            <a
+              href={c.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-oo-blue hover:underline underline-offset-2"
+            >
+              {c.title || `Contract ${c.ref || c.id}`}
+              <span className="sr-only"> (opens in new tab)</span>
+            </a>
+          ),
+          meta: (
+            <span className="inline-flex flex-wrap items-baseline gap-x-2 gap-y-1">
+              {[
+                c.buyer,
+                c.value ? `${c.currency || "UAH"} ${Number(c.value).toLocaleString()}` : "",
+                c.signed ? `signed ${readableDate(c.signed)}` : "",
+                c.procedure,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+              {c.status === "terminated" ? (
+                <Chip tone="neutral" size="sm">ended</Chip>
+              ) : null}
+            </span>
+          ),
+        }))}
+      />
+      <NoteRow heading="What is listed">
+        The latest and largest contracts on Prozorro
+        {supplier.contracts ? (
+          <>
+            , of {supplier.contracts.toLocaleString()} contracts signed
+            {supplier.first_date && supplier.last_date
+              ? ` from ${readableDate(supplier.first_date)} to ${readableDate(supplier.last_date)}`
+              : ""}
+            {supplier.terminated
+              ? ` (${supplier.terminated.toLocaleString()} since ended)`
+              : ""}
+            , with UAH values totalling UAH{" "}
+            {(supplier.value_uah ?? 0).toLocaleString()} (OpenCheck&apos;s sum
+            {supplier.other_currency
+              ? `; ${supplier.other_currency} in another currency not added`
+              : ""}
+            )
+          </>
+        ) : null}
+        .
+      </NoteRow>
+      <NoteRow heading="What it leaves out">
+        Pending and cancelled contracts are not counted.
+        {since
+          ? ` OpenCheck reads the contracts changed on Prozorro since ${readableDate(since)}, so an older contract not amended since is not here.`
+          : ""}
+      </NoteRow>
+      <NoteRow heading="How to read it">
+        Prozorro marks a contract ended (&ldquo;terminated&rdquo;) when it is
+        carried out or broken off; OpenCheck does not tell the two apart.
+      </NoteRow>
+    </>
   );
 }
 
@@ -1877,66 +1892,67 @@ export function ComprasGovBrAwardsList({ hit }: { hit: SourceHit }) {
   const shown = expanded ? awards : awards.slice(0, 5);
 
   return (
-    <RowList
-      controls={listId}
-      total={awards.length}
-      expanded={expanded}
-      onToggle={() => setExpanded((v) => !v)}
-      moreLabel="award"
-      items={shown.map((a) => ({
-        key: a.key,
-        title: <span>{a.object || `Process ${a.key}`}</span>,
-        meta: (
-          <span className="inline-flex flex-wrap items-baseline gap-x-2 gap-y-1">
-            {[
-              a.buyer
-                ? `${a.buyer}${a.buyer_sphere ? ` (${a.buyer_sphere.toLowerCase()})` : ""}`
-                : "",
-              a.value_brl != null ? `BRL ${Number(a.value_brl).toLocaleString()}` : "",
-              a.awarded ? `awarded ${readableDate(a.awarded)}` : "",
-              a.procedure,
-              a.legal_basis,
-              a.establishment && a.establishment !== headOffice
-                ? `won by establishment ${a.establishment}`
-                : "",
-              a.other_suppliers ? "shared with another company" : "",
-            ]
-              .filter(Boolean)
-              .join(" · ")}
-            <Chip tone="ok" size="sm">award</Chip>
-          </span>
-        ),
-      }))}
-      footnote={
-        <>
-          The latest and largest awards on{" "}
-          <a
-            href={link}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-oo-blue hover:underline underline-offset-2"
-          >
-            Compras.gov.br
-            <span className="sr-only"> (opens in new tab)</span>
-          </a>
-          , across every establishment of the company
-          {supplier.awards ? (
-            <>
-              {" "}— of {supplier.awards.toLocaleString()} awards since{" "}
-              {(supplier.first_date || "").slice(0, 4) || "2021"}, with published
-              values totalling BRL {(supplier.value_brl ?? 0).toLocaleString()}{" "}
-              (OpenCheck&apos;s sum)
-            </>
-          ) : null}
-          . These are award values, not money paid: the data has no contract
-          stage. Federal, state and municipal bodies all buy through the
-          system.
-          {supplier.zero_value
-            ? ` ${supplier.zero_value.toLocaleString()} award${supplier.zero_value === 1 ? " was" : "s were"} published with a value of zero.`
-            : ""}
-        </>
-      }
-    />
+    <>
+      <RowList
+        controls={listId}
+        total={awards.length}
+        expanded={expanded}
+        onToggle={() => setExpanded((v) => !v)}
+        moreLabel="award"
+        items={shown.map((a) => ({
+          key: a.key,
+          title: <span>{a.object || `Process ${a.key}`}</span>,
+          meta: (
+            <span className="inline-flex flex-wrap items-baseline gap-x-2 gap-y-1">
+              {[
+                a.buyer
+                  ? `${a.buyer}${a.buyer_sphere ? ` (${a.buyer_sphere.toLowerCase()})` : ""}`
+                  : "",
+                a.value_brl != null ? `BRL ${Number(a.value_brl).toLocaleString()}` : "",
+                a.awarded ? `awarded ${readableDate(a.awarded)}` : "",
+                a.procedure,
+                a.legal_basis,
+                a.establishment && a.establishment !== headOffice
+                  ? `won by establishment ${a.establishment}`
+                  : "",
+                a.other_suppliers ? "shared with another company" : "",
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+              <Chip tone="ok" size="sm">award</Chip>
+            </span>
+          ),
+        }))}
+      />
+      <NoteRow heading="What is listed">
+        The latest and largest awards on{" "}
+        <a
+          href={link}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-oo-blue hover:underline underline-offset-2"
+        >
+          Compras.gov.br
+          <span className="sr-only"> (opens in new tab)</span>
+        </a>
+        , across every establishment of the company
+        {supplier.awards ? (
+          <>
+            , of {supplier.awards.toLocaleString()} awards since{" "}
+            {(supplier.first_date || "").slice(0, 4) || "2021"}, with published
+            values totalling BRL {(supplier.value_brl ?? 0).toLocaleString()}{" "}
+            (OpenCheck&apos;s sum)
+          </>
+        ) : null}
+        . Federal, state and municipal bodies all buy through the system.
+      </NoteRow>
+      <NoteRow heading="Values">
+        These are award values, not money paid: the data has no contract stage.
+        {supplier.zero_value
+          ? ` ${supplier.zero_value.toLocaleString()} award${supplier.zero_value === 1 ? " was" : "s were"} published with a value of zero.`
+          : ""}
+      </NoteRow>
+    </>
   );
 }
 
@@ -1987,89 +2003,92 @@ export function BgPpaContractsList({ hit }: { hit: SourceHit }) {
   ].filter(Boolean);
 
   return (
-    <RowList
-      controls={listId}
-      total={contracts.length}
-      expanded={expanded}
-      onToggle={() => setExpanded((v) => !v)}
-      moreLabel="contract"
-      items={shown.map((c) => ({
-        key: c.key,
-        title: c.url ? (
-          <a
-            href={c.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-oo-blue hover:underline underline-offset-2"
-          >
-            {c.title || `Contract ${c.key}`}
-            <span className="sr-only"> (opens in new tab)</span>
-          </a>
-        ) : (
-          <span>{c.title || `Contract ${c.key}`}</span>
-        ),
-        meta: (
-          <span className="inline-flex flex-wrap items-baseline gap-x-2 gap-y-1">
-            {[
-              c.buyer || "",
-              c.value != null && c.currency
-                ? `${c.currency} ${Number(c.value).toLocaleString()}`
-                : "",
-              c.signed ? `signed ${readableDate(c.signed)}` : "",
-              c.procedure || "",
-              c.eu_funded ? "EU-funded" : "",
-              c.framework
-                ? "framework agreement (the agreement's value, not in the totals)"
-                : "",
-              c.other_suppliers && !c.framework
-                ? `shared with ${c.other_suppliers} other supplier${c.other_suppliers === 1 ? "" : "s"} (whole contract value)`
-                : "",
-              c.other_suppliers && c.framework
-                ? `with ${c.other_suppliers} other supplier${c.other_suppliers === 1 ? "" : "s"}`
-                : "",
-            ]
-              .filter(Boolean)
-              .join(" · ")}
-            <Chip tone="ok" size="sm">contract</Chip>
-          </span>
-        ),
-      }))}
-      footnote={
-        <>
-          The latest and largest contracts on{" "}
-          <a
-            href={link}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-oo-blue hover:underline underline-offset-2"
-          >
-            CAIS EOP
-            <span className="sr-only"> (opens in new tab)</span>
-          </a>
-          , the Bulgarian Public Procurement Agency&apos;s open data
-          {supplier.contracts ? (
-            <>
-              {" "}— of {supplier.contracts.toLocaleString()} contracts since{" "}
-              {(supplier.first_date || "").slice(0, 4) || "2020"}
-              {totals.length ? (
-                <>
-                  , with published values totalling {totals.join(" and ")} (OpenCheck&apos;s
-                  sums, one per currency)
-                </>
-              ) : null}
-            </>
-          ) : null}
-          . Values are as published: in leva until 2025 and in euros from 2026,
-          never added together. These are contract values, not money paid.
-          {supplier.no_value
-            ? ` ${supplier.no_value.toLocaleString()} contract${supplier.no_value === 1 ? " was" : "s were"} published with no value.`
-            : ""}
-          {supplier.framework
-            ? ` ${supplier.framework.toLocaleString()} framework agreement${supplier.framework === 1 ? " is" : "s are"} counted but not summed: the value is the agreement's, shared by its parties.`
-            : ""}
-        </>
-      }
-    />
+    <>
+      <RowList
+        controls={listId}
+        total={contracts.length}
+        expanded={expanded}
+        onToggle={() => setExpanded((v) => !v)}
+        moreLabel="contract"
+        items={shown.map((c) => ({
+          key: c.key,
+          title: c.url ? (
+            <a
+              href={c.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-oo-blue hover:underline underline-offset-2"
+            >
+              {c.title || `Contract ${c.key}`}
+              <span className="sr-only"> (opens in new tab)</span>
+            </a>
+          ) : (
+            <span>{c.title || `Contract ${c.key}`}</span>
+          ),
+          meta: (
+            <span className="inline-flex flex-wrap items-baseline gap-x-2 gap-y-1">
+              {[
+                c.buyer || "",
+                c.value != null && c.currency
+                  ? `${c.currency} ${Number(c.value).toLocaleString()}`
+                  : "",
+                c.signed ? `signed ${readableDate(c.signed)}` : "",
+                c.procedure || "",
+                c.eu_funded ? "EU-funded" : "",
+                c.framework
+                  ? "framework agreement (the agreement's value, not in the totals)"
+                  : "",
+                c.other_suppliers && !c.framework
+                  ? `shared with ${c.other_suppliers} other supplier${c.other_suppliers === 1 ? "" : "s"} (whole contract value)`
+                  : "",
+                c.other_suppliers && c.framework
+                  ? `with ${c.other_suppliers} other supplier${c.other_suppliers === 1 ? "" : "s"}`
+                  : "",
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+              <Chip tone="ok" size="sm">contract</Chip>
+            </span>
+          ),
+        }))}
+      />
+      <NoteRow heading="What is listed">
+        The latest and largest contracts on{" "}
+        <a
+          href={link}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-oo-blue hover:underline underline-offset-2"
+        >
+          CAIS EOP
+          <span className="sr-only"> (opens in new tab)</span>
+        </a>
+        , the Bulgarian Public Procurement Agency&apos;s open data
+        {supplier.contracts ? (
+          <>
+            , of {supplier.contracts.toLocaleString()} contracts since{" "}
+            {(supplier.first_date || "").slice(0, 4) || "2020"}
+            {totals.length ? (
+              <>
+                , with published values totalling {totals.join(" and ")}{" "}
+                (OpenCheck&apos;s sums, one per currency)
+              </>
+            ) : null}
+          </>
+        ) : null}
+        .
+      </NoteRow>
+      <NoteRow heading="Values">
+        As published: in leva until 2025 and in euros from 2026, never added
+        together. These are contract values, not money paid.
+        {supplier.no_value
+          ? ` ${supplier.no_value.toLocaleString()} contract${supplier.no_value === 1 ? " was" : "s were"} published with no value.`
+          : ""}
+        {supplier.framework
+          ? ` ${supplier.framework.toLocaleString()} framework agreement${supplier.framework === 1 ? " is" : "s are"} counted but not summed: the value is the agreement's, shared by its parties.`
+          : ""}
+      </NoteRow>
+    </>
   );
 }
 
@@ -2116,80 +2135,82 @@ export function SeaoQuebecAwardsList({ hit }: { hit: SourceHit }) {
   const shown = expanded ? awards : awards.slice(0, 5);
 
   return (
-    <RowList
-      controls={listId}
-      total={awards.length}
-      expanded={expanded}
-      onToggle={() => setExpanded((v) => !v)}
-      moreLabel="award"
-      items={shown.map((a) => ({
-        key: a.key,
-        title: a.url ? (
-          <a
-            href={a.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-oo-blue hover:underline underline-offset-2"
-          >
-            {a.title || "SEAO notice"}
-            <span className="sr-only"> (opens in new tab)</span>
-          </a>
-        ) : (
-          <span>{a.title || "SEAO notice"}</span>
-        ),
-        meta: (
-          <span className="inline-flex flex-wrap items-baseline gap-x-2 gap-y-1">
-            {[
-              a.buyer
-                ? `${a.buyer}${a.buyer_kind ? ` (${a.buyer_kind.toLowerCase()})` : ""}`
-                : "",
-              a.value_cad != null ? `CAD ${Number(a.value_cad).toLocaleString()}` : "no value published",
-              a.awarded ? `awarded ${readableDate(a.awarded)}` : "",
-              a.method,
-              a.category,
-              a.amendments
-                ? `${a.amendments} amendment${a.amendments === 1 ? "" : "s"}`
-                : "",
-              a.other_suppliers ? "shared with another company" : "",
-            ]
-              .filter(Boolean)
-              .join(" · ")}
-            <Chip tone="ok" size="sm">award</Chip>
-          </span>
-        ),
-      }))}
-      footnote={
-        <>
-          The latest and largest awards in the{" "}
-          <a
-            href={link}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-oo-blue hover:underline underline-offset-2"
-          >
-            SEAO open data
-            <span className="sr-only"> (opens in new tab)</span>
-          </a>
-          {supplier.awards ? (
-            <>
-              {" "}— of {supplier.awards.toLocaleString()} awards since{" "}
-              {(supplier.first_date || "").slice(0, 4) || "2004"}, with published
-              values totalling CAD {(supplier.value_cad ?? 0).toLocaleString()}{" "}
-              (OpenCheck&apos;s sum)
-            </>
-          ) : null}
-          . These are award values, not money paid; cancelled awards are left
-          out. Buyers include departments, agencies, the education and health
-          networks and municipalities.
-          {supplier.amended
-            ? ` ${supplier.amended.toLocaleString()} contract${supplier.amended === 1 ? " was" : "s were"} amended (supplementary spending, published with no amount).`
-            : ""}
-          {supplier.no_value
-            ? ` ${supplier.no_value.toLocaleString()} award${supplier.no_value === 1 ? " was" : "s were"} published with no value.`
-            : ""}
-        </>
-      }
-    />
+    <>
+      <RowList
+        controls={listId}
+        total={awards.length}
+        expanded={expanded}
+        onToggle={() => setExpanded((v) => !v)}
+        moreLabel="award"
+        items={shown.map((a) => ({
+          key: a.key,
+          title: a.url ? (
+            <a
+              href={a.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-oo-blue hover:underline underline-offset-2"
+            >
+              {a.title || "SEAO notice"}
+              <span className="sr-only"> (opens in new tab)</span>
+            </a>
+          ) : (
+            <span>{a.title || "SEAO notice"}</span>
+          ),
+          meta: (
+            <span className="inline-flex flex-wrap items-baseline gap-x-2 gap-y-1">
+              {[
+                a.buyer
+                  ? `${a.buyer}${a.buyer_kind ? ` (${a.buyer_kind.toLowerCase()})` : ""}`
+                  : "",
+                a.value_cad != null ? `CAD ${Number(a.value_cad).toLocaleString()}` : "no value published",
+                a.awarded ? `awarded ${readableDate(a.awarded)}` : "",
+                a.method,
+                a.category,
+                a.amendments
+                  ? `${a.amendments} amendment${a.amendments === 1 ? "" : "s"}`
+                  : "",
+                a.other_suppliers ? "shared with another company" : "",
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+              <Chip tone="ok" size="sm">award</Chip>
+            </span>
+          ),
+        }))}
+      />
+      <NoteRow heading="What is listed">
+        The latest and largest awards in the{" "}
+        <a
+          href={link}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-oo-blue hover:underline underline-offset-2"
+        >
+          SEAO open data
+          <span className="sr-only"> (opens in new tab)</span>
+        </a>
+        {supplier.awards ? (
+          <>
+            , of {supplier.awards.toLocaleString()} awards since{" "}
+            {(supplier.first_date || "").slice(0, 4) || "2004"}, with published
+            values totalling CAD {(supplier.value_cad ?? 0).toLocaleString()}{" "}
+            (OpenCheck&apos;s sum)
+          </>
+        ) : null}
+        . Cancelled awards are left out. Buyers include departments, agencies,
+        the education and health networks and municipalities.
+      </NoteRow>
+      <NoteRow heading="Values">
+        These are award values, not money paid.
+        {supplier.amended
+          ? ` ${supplier.amended.toLocaleString()} contract${supplier.amended === 1 ? " was" : "s were"} amended (supplementary spending, published with no amount).`
+          : ""}
+        {supplier.no_value
+          ? ` ${supplier.no_value.toLocaleString()} award${supplier.no_value === 1 ? " was" : "s were"} published with no value.`
+          : ""}
+      </NoteRow>
+    </>
   );
 }
 
@@ -2242,75 +2263,83 @@ export function GrantsCanadaAgreementsList({ hit }: { hit: SourceHit }) {
         : "";
 
   return (
-    <RowList
-      controls={listId}
-      total={agreements.length}
-      expanded={expanded}
-      onToggle={() => setExpanded((v) => !v)}
-      moreLabel="agreement"
-      items={shown.map((a) => ({
-        key: a.key,
-        title: (
-          <a
-            href={a.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-oo-blue hover:underline underline-offset-2"
-          >
-            {a.title || "Funding agreement"}
-            <span className="sr-only"> (opens in new tab)</span>
-          </a>
-        ),
-        meta: (
-          <span className="inline-flex flex-wrap items-baseline gap-x-2 gap-y-1">
-            {[
-              a.department,
-              a.value_cad != null ? `CAD ${Number(a.value_cad).toLocaleString()}` : "no value published",
-              a.program,
-              dates(a.start, a.end),
-              a.amendments
-                ? `${a.amendments} amendment${a.amendments === 1 ? "" : "s"}`
-                : "",
-            ]
-              .filter(Boolean)
-              .join(" · ")}
-            <Chip tone="ok" size="sm">{(a.type || "agreement").toLowerCase()}</Chip>
-          </span>
-        ),
-      }))}
-      footnote={
-        <>
-          The latest and largest agreements in the{" "}
-          <a
-            href={link}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-oo-blue hover:underline underline-offset-2"
-          >
-            Government of Canada&apos;s grants and contributions disclosure
-            <span className="sr-only"> (opens in new tab)</span>
-          </a>
-          {recipient.agreements ? (
-            <>
-              {" "}— of {recipient.agreements.toLocaleString()} agreement
-              {recipient.agreements === 1 ? "" : "s"}
-              {recipient.first_start ? ` since ${recipient.first_start.slice(0, 4)}` : ""}, with
-              published values totalling CAD {(recipient.value_cad ?? 0).toLocaleString()}{" "}
-              (OpenCheck&apos;s sum)
-            </>
-          ) : null}
-          . These are agreement values, not money paid. Agreements are matched on
-          the Business Number the department entered, which about half of the
-          file&apos;s rows leave blank, so others may be missing.
-          {recipient.no_value
-            ? ` ${recipient.no_value.toLocaleString()} agreement${recipient.no_value === 1 ? " was" : "s were"} published with no value.`
-            : ""}
-          {otherNames.length > 0
-            ? ` The names entered with this number differ from the company's: ${otherNames.join("; ")}. That may be a former or other-language name, or a department may have entered the wrong number.`
-            : ""}
-        </>
-      }
-    />
+    <>
+      <RowList
+        controls={listId}
+        total={agreements.length}
+        expanded={expanded}
+        onToggle={() => setExpanded((v) => !v)}
+        moreLabel="agreement"
+        items={shown.map((a) => ({
+          key: a.key,
+          title: (
+            <a
+              href={a.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-oo-blue hover:underline underline-offset-2"
+            >
+              {a.title || "Funding agreement"}
+              <span className="sr-only"> (opens in new tab)</span>
+            </a>
+          ),
+          meta: (
+            <span className="inline-flex flex-wrap items-baseline gap-x-2 gap-y-1">
+              {[
+                a.department,
+                a.value_cad != null ? `CAD ${Number(a.value_cad).toLocaleString()}` : "no value published",
+                a.program,
+                dates(a.start, a.end),
+                a.amendments
+                  ? `${a.amendments} amendment${a.amendments === 1 ? "" : "s"}`
+                  : "",
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+              <Chip tone="ok" size="sm">{(a.type || "agreement").toLowerCase()}</Chip>
+            </span>
+          ),
+        }))}
+      />
+      <NoteRow heading="What is listed">
+        The latest and largest agreements in the{" "}
+        <a
+          href={link}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-oo-blue hover:underline underline-offset-2"
+        >
+          Government of Canada&apos;s grants and contributions disclosure
+          <span className="sr-only"> (opens in new tab)</span>
+        </a>
+        {recipient.agreements ? (
+          <>
+            , of {recipient.agreements.toLocaleString()} agreement
+            {recipient.agreements === 1 ? "" : "s"}
+            {recipient.first_start ? ` since ${recipient.first_start.slice(0, 4)}` : ""}, with
+            published values totalling CAD {(recipient.value_cad ?? 0).toLocaleString()}{" "}
+            (OpenCheck&apos;s sum)
+          </>
+        ) : null}
+        .
+      </NoteRow>
+      <NoteRow heading="Matched on">
+        The Business Number the department entered.
+        {otherNames.length > 0
+          ? ` The names entered with this number differ from the company's: ${otherNames.join("; ")}. That may be a former or other-language name, or a department may have entered the wrong number.`
+          : ""}
+      </NoteRow>
+      <NoteRow heading="What it leaves out">
+        About half of the file&apos;s rows leave the Business Number blank, so
+        other agreements may be missing.
+      </NoteRow>
+      <NoteRow heading="Values">
+        These are agreement values, not money paid.
+        {recipient.no_value
+          ? ` ${recipient.no_value.toLocaleString()} agreement${recipient.no_value === 1 ? " was" : "s were"} published with no value.`
+          : ""}
+      </NoteRow>
+    </>
   );
 }
 
@@ -2318,7 +2347,7 @@ export function GrantsCanadaAgreementsList({ hit }: { hit: SourceHit }) {
  * The finding line. Lives here rather than inline so the fallback chain is
  * testable — see `lib/sourceFinding.ts`, which is where the reasoning is.
  */
-function HitFinding({ hit }: { hit: SourceHit }) {
+function HitFinding({ hit, single }: { hit: SourceHit; single: boolean }) {
   const finding = rowFinding(hit);
   if (!finding) return null;
   return (
@@ -2330,9 +2359,15 @@ function HitFinding({ hit }: { hit: SourceHit }) {
       >
         {finding.lead}
       </p>
-      {finding.sub && (
-        <p className="text-oo-meta text-oo-muted mt-0.5 leading-[1.5]">{finding.sub}</p>
-      )}
+      {/* The record's identifiers and status. On a card with several rows they
+          tell the rows apart, so they stay; on the usual one-row card they
+          repeat the report's own top, so they are in the note. */}
+      {finding.sub &&
+        (single ? (
+          <NoteRow heading="The record">{finding.sub}</NoteRow>
+        ) : (
+          <p className="text-oo-meta text-oo-muted mt-0.5 leading-[1.5]">{finding.sub}</p>
+        ))}
     </>
   );
 }
@@ -2369,7 +2404,7 @@ export function BrregAccountsFacts({ hit }: { hit: SourceHit }) {
           </>
         )}
       </p>
-      <p className="mt-0.5">{ACCOUNTS_SOURCE_NOTE}</p>
+      <NoteRow heading="Accounts">{ACCOUNTS_SOURCE_NOTE}</NoteRow>
     </div>
   );
 }
@@ -2384,31 +2419,32 @@ export function RegisterDocuments({ hit }: { hit: SourceHit }) {
   const listId = useId();
   if (!docs.length) return null;
   const shown = expanded ? docs : docs.slice(0, DOCUMENTS_SHOWN);
-  const cutNote = documentsCutNote(hit);
   return (
-    <RowList
-      controls={listId}
-      total={docs.length}
-      expanded={expanded}
-      onToggle={() => setExpanded((v) => !v)}
-      moreLabel="document"
-      items={shown.map((doc) => ({
-        key: doc.url,
-        title: (
-          <a
-            href={doc.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="underline decoration-dotted underline-offset-2"
-          >
-            {documentLabel(doc)}
-            <span className="sr-only"> (opens in new tab)</span>
-          </a>
-        ),
-        meta: documentMeta(doc),
-      }))}
-      footnote={`${DOCUMENTS_NOTE}${cutNote ? ` ${cutNote}` : ""}`}
-    />
+    <>
+      <RowList
+        controls={listId}
+        total={docs.length}
+        expanded={expanded}
+        onToggle={() => setExpanded((v) => !v)}
+        moreLabel="document"
+        items={shown.map((doc) => ({
+          key: doc.url,
+          title: (
+            <a
+              href={doc.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline decoration-dotted underline-offset-2"
+            >
+              {documentLabel(doc)}
+              <span className="sr-only"> (opens in new tab)</span>
+            </a>
+          ),
+          meta: documentMeta(doc),
+        }))}
+      />
+      <NoteRow heading="Documents">{DOCUMENTS_NOTE}</NoteRow>
+    </>
   );
 }
 
@@ -2420,8 +2456,17 @@ function HitRow({
   preloadedStmtCount,
   preloadedBreakdown,
   titleAccessory,
+  single,
+  subjectName,
+  sourceName,
 }: {
   hit: SourceHit;
+  /** The only row on its card. */
+  single: boolean;
+  /** The name at the top of the report: a row that repeats it leaves it out. */
+  subjectName?: string | null;
+  /** The source's short name, for "Open at …". */
+  sourceName: string;
   /** How many records render identically to this one, including it. */
   siblingCount?: number;
   riskSignals: RiskSignal[];
@@ -2444,6 +2489,10 @@ function HitRow({
 
   const anyOpen = showDiagram || showStatements || showJson;
   const rowChips = riskSignals.filter(isRiskFinding);
+  const showName = !single || !sameName(hit.name, subjectName);
+  const siblings = siblingNote(siblingCount);
+  const limits = rowLimits(hit);
+  const recordUrl = LISTS_OWN_LINKS.has(hit.source_id) ? null : sourceEntityUrl(hit.source_id, hit);
 
   async function ensureFetched() {
     if (detail || loading) return;
@@ -2536,42 +2585,36 @@ function HitRow({
 
   return (
     <li className="px-5 py-4">
-      {/* Entity name (+ optional title accessory, e.g. See timeline), summary, risk chips */}
-      <div className="flex items-start justify-between gap-3">
+      {/* The record's name, unless the card has one row and it is the name at
+          the top of the report. The link to the record is in the action row. */}
+      {(showName || hit.is_stub) && (
         <div className="font-head font-bold text-oo-lead text-oo-ink leading-snug min-w-0">
-          {(() => {
-            const url = sourceEntityUrl(hit.source_id, hit);
-            return url ? (
-              <a href={url} target="_blank" rel="noopener noreferrer" className="underline decoration-dotted underline-offset-2">
-                {hit.name}
-                <span className="sr-only"> (opens in new tab)</span>
-              </a>
-            ) : hit.name;
-          })()}
+          {hit.name}
           {hit.is_stub && (
             <span className="ml-2 text-[11px] font-mono bg-amber-50 text-amber-800 border border-amber-200 rounded px-1.5 py-0.5">
               stub
             </span>
           )}
         </div>
-      </div>
+      )}
       {/* Phase 122: lead with what the source said, not with what it is
           called. `finding` is a sentence built by the adapter from fields it
           already parsed; `summary` is the identifier fragment it has always
           been ("GB · registered entity"). A source with no template yet
           falls back to the fragment, so the migration can land one adapter
           at a time without any row looking broken. */}
-      <HitFinding hit={hit} />
+      <HitFinding hit={hit} single={single} />
       <BrregAccountsFacts hit={hit} />
       <RegisterDocuments hit={hit} />
       {/* What the collapsed rows were. Said in the row's own voice rather
           than as a count beside the title: the number is about the source's
           holdings, and the drawer below shows one of them. */}
-      {siblingNote(siblingCount) && (
-        <p className="text-oo-meta text-oo-muted mt-1 leading-[1.5]">
-          {siblingNote(siblingCount)}
-        </p>
-      )}
+      {siblings &&
+        (single ? (
+          <NoteRow heading="Same records">{siblings}</NoteRow>
+        ) : (
+          <p className="text-oo-meta text-oo-muted mt-1 leading-[1.5]">{siblings}</p>
+        ))}
       <MentionsBreakdown hit={hit} />
       <TedAwardsList hit={hit} />
       <ChileCompraRecordsList hit={hit} />
@@ -2585,6 +2628,12 @@ function HitRow({
       <SeaoQuebecAwardsList hit={hit} />
       <GrantsCanadaAgreementsList hit={hit} />
       <FindTenderAwardsList hit={hit} />
+      {/* What the finding would overstate without: lib/sourceNotes.ts. */}
+      {limits.map((line) => (
+        <p key={line} className="mt-2 text-oo-small text-oo-muted">
+          {line}
+        </p>
+      ))}
       {/* Risk findings only (Phase 245). A structural observation — "No
           parent in GLEIF (exempt)" — is what the row's own sentence above
           already says, and the Risk signals section says it again with its
@@ -2617,7 +2666,7 @@ function HitRow({
               </svg>
             }
           >
-            {showDiagram ? "Hide diagram" : partyLabel}
+            {showDiagram ? "Hide diagram" : breakdown ? `Diagram · ${partyLabel}` : partyLabel}
           </ActionChip>
         )}
         {titleAccessory}
@@ -2626,13 +2675,14 @@ function HitRow({
           expanded={dataOpen}
           controls={drawerId}
         >
-          Data
+          Records and data
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
             strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"
             className={`transition-transform ${dataOpen ? "rotate-180" : ""}`}>
             <path d="m6 9 6 6 6-6" />
           </svg>
         </ActionChip>
+        {recordUrl && <ActionLink href={recordUrl}>Open at {sourceName}</ActionLink>}
       </div>
 
       {/* The Data drawer: a menu of what this source holds, in human clauses.
@@ -2757,10 +2807,12 @@ export function SourceBucketCard({
   bodsBreakdownMap = {},
   onRetry,
   retrying = false,
-  footnote,
+  limit,
   liveness,
   extra,
   disclosure,
+  info,
+  subjectName,
 }: {
   bucket: SourceBucket;
   riskByHit: Record<string, RiskSignal[]>;
@@ -2774,8 +2826,13 @@ export function SourceBucketCard({
   /** Re-run this source via /lookup-source — shown on error cards. */
   onRetry?: () => void;
   retrying?: boolean;
-  /** Caption rendered inside the card footer (e.g. subsidiary truncation note). */
-  footnote?: string;
+  /** What the card does not show, in a few words and always in view (GLEIF's
+   *  first page of subsidiaries). An explanation goes in a `NoteRow`. */
+  limit?: string;
+  /** The source's own entry in /sources: what it is and its licence. */
+  info?: Pick<SourceInfo, "description" | "license" | "attribution">;
+  /** The name at the top of the report. */
+  subjectName?: string | null;
   /** A band rendered inside the card, below the rows — for content that
    *  belongs to the source rather than to any one of its results (OpenAleph's
    *  archive matches). It used to be a second white card stacked underneath,
@@ -2789,6 +2846,8 @@ export function SourceBucketCard({
   disclosure?: SourceDisclosure;
 }) {
   const savedReport = useSavedReport();
+  const note = useNote();
+  const [noteSlot, setNoteSlot] = useState<HTMLElement | null>(null);
   // New Zealand: each director's and shareholder's other companies on the
   // register are on their BackgroundCheck card (moved from here, 19 Oct 2026);
   // the card says where, so a reader who looked here finds them. Not on a
@@ -2812,16 +2871,17 @@ export function SourceBucketCard({
   const foldable = rowLimit !== undefined && groups.length > rowLimit;
   const shownGroups = foldable && !rowsExpanded ? groups.slice(0, rowLimit) : groups;
   const hiddenRows = groups.length - shownGroups.length;
+  const ownWords = entryDetails(chipEntries(disclosure, { cardFailed: Boolean(bucket.error) }));
 
   return (
-    <>
+    <NoteSlot slot={note.open ? noteSlot : null}>
     <article
       id={`oc-source-${bucket.sourceId}`}
       className={`rounded-oo border scroll-mt-24 transition-shadow ${
         bucket.error ? "border-oo-warn-border bg-oo-warn-bg" : "border-oo-rule bg-white"
       }`}
     >
-      <header className="px-5 py-3 border-b border-oo-rule flex items-start justify-between gap-3">
+      <header className="px-5 py-3 border-b border-oo-rule flex items-center justify-between gap-3">
         {/* Freshness sits inline beside the name (Phase 126), not on its own
             line beneath it: the v2 design puts every row's freshness on the
             same baseline so the column can be scanned in one pass. */}
@@ -2835,13 +2895,43 @@ export function SourceBucketCard({
               Did not answer
             </span>
           )}
+          <DisclosureChips
+            disclosure={disclosure}
+            cardFailed={Boolean(bucket.error)}
+            words={false}
+            className=""
+          />
         </div>
-        {/* No "N results" in the corner. It counted rows a reader can see, in
-            the data-model word this phase set out to remove, and its only
-            other job — linking to the record at source — is already done by
-            each row's own name. The row's action group is what belongs on
-            this side, and that is where it is. */}
+        <NoteButton note={note} about={bucket.sourceName} iconOnlyOnPhone>
+          About this source
+        </NoteButton>
       </header>
+      {/* One note for the whole card. The rows below add to it from where they
+          are (`NoteRow`), between what the source is and how old its data is. */}
+      <NoteBox
+        note={note}
+        title={bucket.sourceName}
+        onSlot={setNoteSlot}
+        className="mx-5 mt-4"
+        after={
+          <>
+            {!bucket.error && liveness && <NoteRow heading="Date">{livenessTitle(liveness)}.</NoteRow>}
+            {info && (
+              <NoteRow heading="Reuse">
+                {info.license}. {info.attribution}
+              </NoteRow>
+            )}
+          </>
+        }
+      >
+        {info && <NoteRow heading="What it is">{info.description}</NoteRow>}
+        {(SOURCE_NOTES[bucket.sourceId] ?? []).map((n) => (
+          <NoteRow key={n.heading} heading={n.heading}>
+            {n.text}
+          </NoteRow>
+        ))}
+        {ownWords.length > 0 && <NoteRow heading="In its own words">{ownWords.join("; ")}.</NoteRow>}
+      </NoteBox>
       {bucket.error && (
         <div className="px-5 py-3 flex flex-wrap items-center justify-between gap-3">
           <p className="text-oo-small text-oo-warn-text" role="alert">
@@ -2860,7 +2950,6 @@ export function SourceBucketCard({
           )}
         </div>
       )}
-      <DisclosureChips disclosure={disclosure} cardFailed={Boolean(bucket.error)} />
       {bucket.hits.length === 0 && !bucket.error && (
         <p className="px-5 py-3 text-oo-small text-oo-muted">No results.</p>
       )}
@@ -2872,6 +2961,9 @@ export function SourceBucketCard({
           <HitRow
             key={`${group.lead.source_id}:${group.lead.hit_id}`}
             hit={group.lead}
+            single={groups.length === 1}
+            subjectName={subjectName}
+            sourceName={shortSourceName(bucket.sourceName)}
             siblingCount={group.count}
             riskSignals={riskByHit[`${group.lead.source_id}:${group.lead.hit_id}`] ?? []}
             subjectSignals={subjectSignals}
@@ -2891,26 +2983,12 @@ export function SourceBucketCard({
           </ActionChip>
         </div>
       )}
-      {nzPeopleNote && (
-        <p className="px-5 pb-4 text-oo-meta text-oo-muted">
-          {NZ_PEOPLE_NOTE}
-        </p>
-      )}
-      {ccewDirectorsNote && (
-        <p className="px-5 pb-4 text-oo-meta text-oo-muted">
-          {CCEW_DIRECTORS_NOTE}
-        </p>
-      )}
+      {nzPeopleNote && <NoteRow heading="People">{NZ_PEOPLE_NOTE}</NoteRow>}
+      {ccewDirectorsNote && <NoteRow heading="People">{CCEW_DIRECTORS_NOTE}</NoteRow>}
       {extra}
-      {bucket.boAccess && !bucket.error && (
-        <BoAccessFootnote notice={bucket.boAccess} />
-      )}
-      {footnote && (
-        <p className="px-5 py-2.5 border-t border-oo-rule text-oo-meta text-oo-muted">
-          {footnote}
-        </p>
-      )}
+      {bucket.boAccess && !bucket.error && <BoAccessNote notice={bucket.boAccess} />}
+      {limit && <p className="px-5 pb-4 text-oo-small text-oo-muted">{limit}</p>}
     </article>
-    </>
+    </NoteSlot>
   );
 }

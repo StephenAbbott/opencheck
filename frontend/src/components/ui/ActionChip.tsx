@@ -55,6 +55,22 @@ export function ActionChip({
   );
 }
 
+/** The same chip for a next step that leaves the page: the record at source. */
+export function ActionLink({ href, children }: { href: string; children: React.ReactNode }) {
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="inline-flex items-center gap-1.5 rounded-oo border border-oo-softBorder bg-white px-3 py-1.5 text-oo-small font-medium text-oo-blue transition-colors hover:brightness-95"
+    >
+      {children}
+      <span aria-hidden="true">↗</span>
+      <span className="sr-only"> (opens in new tab)</span>
+    </a>
+  );
+}
+
 /**
  * One tile in the Data drawer.
  *

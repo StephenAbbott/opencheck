@@ -34,8 +34,12 @@
  * next one would not have to reinvent the focus and `aria-expanded` handling.
  * That next one arrived in Phase 129 — the Risk signals section's AMLA / BODS
  * / FATF provenance, which is accurate and a poor way to open a section. Two
- * callers now, and the reason for keeping it at one still applies: do not
+ * callers then, and the reason for keeping it at one still applies: do not
  * delete this on a caller count.
+ *
+ * On QuickCheck that provenance is now in the section's note (`ui/Note`), which
+ * has words on its button. Use a note for a section or a card, and `Explain`
+ * for one control or figure.
  *
  * The rule this encodes: **if a `title` is the only place something is said,
  * it is not said.** A `title` that duplicates a visible label or an `aria-label`

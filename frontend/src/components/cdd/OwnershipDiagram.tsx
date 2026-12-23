@@ -7,7 +7,8 @@ import {
   type AnswerDiagram,
 } from "../../lib/ownershipAnswer";
 import { Button, Icon } from "../ui";
-import PanelSection from "../ui/PanelSection";
+import { NoteRow } from "../ui/Note";
+import NotedSection from "../ui/NotedSection";
 import { SanctionedTag } from "./OwnershipAnswerTop";
 
 /**
@@ -38,20 +39,34 @@ export function OwnershipDiagram({
       .map((n) => n.id),
   );
   const legend = [
-    edges.some((e) => e.minimum !== null) ? "Line width follows the size of the holding." : null,
-    nodes.some((n) => n.kind === "person") ? "Rounded boxes are people." : null,
-    sanctioned.size > 0 ? "Tags show who is on a sanctions list." : null,
-  ].filter(Boolean);
+    edges.some((e) => e.minimum !== null)
+      ? { heading: "Lines", text: "Line width follows the size of the holding." }
+      : null,
+    nodes.some((n) => n.kind === "person") ? { heading: "Boxes", text: "Rounded boxes are people." } : null,
+    sanctioned.size > 0 ? { heading: "Tags", text: "Tags show who is on a sanctions list." } : null,
+  ].filter((row) => row !== null);
 
   return (
-    <PanelSection id="ownership-diagram">
+    <NotedSection
+      id="ownership-diagram"
+      title="Ownership diagram"
+      note={{
+        label: "How to read it",
+        title: "How to read the diagram",
+        rows: (
+          <>
+            <NoteRow heading="What it shows">The owners in the answer above, one step at a time.</NoteRow>
+            {legend.map((row) => (
+              <NoteRow key={row.heading} heading={row.heading}>
+                {row.text}
+              </NoteRow>
+            ))}
+          </>
+        ),
+      }}
+    >
       <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:gap-8">
-        <div className="flex flex-col items-start gap-3 lg:w-[300px] lg:shrink-0">
-          <div>
-            <h2 className="font-head text-oo-head font-bold text-oo-ink">Ownership diagram</h2>
-            <p className="text-oo-small text-oo-muted">The owners in the answer above, one step at a time.</p>
-          </div>
-          {legend.length > 0 && <p className="text-oo-meta text-oo-muted">{legend.join(" ")}</p>}
+        <div className="flex flex-col items-start gap-3 lg:shrink-0">
           <Button variant="secondary" size="sm" onClick={onOpenNetwork}>
             <Icon name="fullcheck" size={16} />
             Open the full network in FullCheck
@@ -114,6 +129,6 @@ export function OwnershipDiagram({
           ))}
         </div>
       </div>
-    </PanelSection>
+    </NotedSection>
   );
 }

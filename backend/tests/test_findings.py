@@ -772,6 +772,11 @@ def test_openaleph_finding_says_mentions_are_not_identity_matches() -> None:
     )
 
 
+def test_openaleph_finding_agrees_with_a_single_document() -> None:
+    one = {**_OA_MENTIONS, "total": 1}
+    assert (finding_openaleph(_ERICSSON_ENTITY, one) or "").startswith("1 document mentions this name")
+
+
 def test_openaleph_finding_without_mentions_names_only_the_archive() -> None:
     """Mentions are fetched after the hit is built, so this is what the adapter
     itself can say; the pipeline rebuilds the sentence once they arrive."""

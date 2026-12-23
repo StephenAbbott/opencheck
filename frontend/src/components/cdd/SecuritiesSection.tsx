@@ -3,13 +3,14 @@ import { getSecurities, type PrimaryListing, type Security, type SecuritiesRespo
 import { LISTING_LABEL, listingView } from "../../lib/listing";
 import { NOT_IN_GRAPH, sourceList } from "../../lib/vocab";
 import { ActionChip, Button } from "../ui";
+import { NoteRow } from "../ui/Note";
 import {
   SECURITIES_SOURCE_NAMES,
   isinListSourceLine,
   isinListStaleLine,
   isinListUnavailableNotice,
 } from "../../lib/securities";
-import PanelSection from "../ui/PanelSection";
+import NotedSection from "../ui/NotedSection";
 import {
   panelError,
   securitiesOverlayUnavailable,
@@ -204,7 +205,22 @@ export function SecuritiesSection({
   );
 
   return (
-    <PanelSection title="Securities" aside={NOT_IN_GRAPH}>
+    <NotedSection
+      title="Securities"
+      aside={NOT_IN_GRAPH}
+      note={{
+        label: "Where this comes from",
+        title: "Where the securities come from",
+        rows: (
+          <>
+            <NoteRow heading="Sources">
+              {sourceList(meta.sources, { ...SECURITIES_SOURCE_NAMES, ...sourceNames })}
+            </NoteRow>
+            {sourceLine && <NoteRow heading="Date">{sourceLine}</NoteRow>}
+          </>
+        ),
+      }}
+    >
       <div>
         {listed && !listed.unavailable && (
           <p className="mb-3 text-oo-small text-oo-muted">
@@ -307,10 +323,6 @@ export function SecuritiesSection({
           </div>
         )}
         {staleLine && <div className="text-oo-meta text-oo-muted mt-1">{staleLine}</div>}
-        {sourceLine && <div className="text-oo-meta text-oo-muted mt-1">{sourceLine}</div>}
-        <div className="text-oo-meta text-oo-muted mt-1.5">
-          {sourceList(meta.sources, { ...SECURITIES_SOURCE_NAMES, ...sourceNames })}
-        </div>
 
         {/* Drawer */}
         {expanded && meta.total > 0 && (
@@ -372,6 +384,6 @@ export function SecuritiesSection({
           </p>
         )}
       </div>
-    </PanelSection>
+    </NotedSection>
   );
 }

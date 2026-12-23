@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { coverageNote, dateLabel, lotsLabel, statusLabel, valueLabel } from "./findTender";
+import { coverageNotes, dateLabel, lotsLabel, statusLabel, valueLabel } from "./findTender";
 
 const base = { ocid: "ocds-h6vhtk-1", award_id: "1" };
 
@@ -34,10 +34,12 @@ describe("findTender", () => {
   });
 
   it("states the coverage limits", () => {
-    const note = coverageNote(2);
+    const words = (viaPpon: number) =>
+      coverageNotes(viaPpon).map((n) => n.text).join(" ");
+    const note = words(2);
     expect(note).toContain("Procurement Act");
     expect(note).toContain("not added up");
     expect(note).toContain("PPON");
-    expect(coverageNote(0)).not.toContain("PPON");
+    expect(words(0)).not.toContain("PPON");
   });
 });

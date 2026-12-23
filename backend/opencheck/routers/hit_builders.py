@@ -24,6 +24,7 @@ from dataclasses import field as dc_field
 from typing import Any
 
 from ..findings import (
+    human_date,
     finding_bods_gleif,
     finding_climatetrace,
     finding_companies_house,
@@ -2903,7 +2904,7 @@ def _bh_ted_eu(r: dict, ctx: _LookupCtx) -> SourceHit:
         "",
     )
     if latest:
-        parts.append(f"latest {latest}")
+        parts.append(f"latest {human_date(latest) or latest}")
     parts.append("eForms era (≈2024+) only")
     # Corroboration rule: TED publishes whatever identifier the buyer entered
     # (eForms BT-501) — usually a national registration number whose scheme is

@@ -32,7 +32,7 @@ export const MODE_TABS: {
     label: "QuickCheck",
     icon: "quickcheck",
     accent: MODE_ACCENT.quick,
-    blurb: "Screening this company on its own — sanctions, control, structure. The fastest answer.",
+    blurb: "This company on its own: sanctions, control, structure.",
   },
   {
     id: "full",
@@ -189,12 +189,16 @@ export function ModeTabs({
  * level of their own choosing — which is three chances to disagree with the
  * tab above them; this is one.
  */
-export function ModeBlurb({ mode }: { mode: CheckMode }) {
+/** `aside` sits at the right of the sentence: QuickCheck's "Show all notes". */
+export function ModeBlurb({ mode, aside }: { mode: CheckMode; aside?: React.ReactNode }) {
   const blurb = MODE_TABS.find((t) => t.id === mode)?.blurb;
   if (!blurb) return null;
   return (
     <PanelSection>
-      <p className="text-oo-small text-oo-muted">{blurb}</p>
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <p className="text-oo-small text-oo-muted">{blurb}</p>
+        {aside}
+      </div>
     </PanelSection>
   );
 }

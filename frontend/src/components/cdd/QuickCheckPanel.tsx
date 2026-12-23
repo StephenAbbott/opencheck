@@ -11,6 +11,7 @@ import type {
   RiskSignal,
   SavedReport,
   SourceHit,
+  SourceInfo,
   SourceLiveness,
   SubjectProfile,
 } from "../../lib/api";
@@ -28,9 +29,10 @@ import { sourceLabel } from "../../lib/vocab";
 import { ExportPanel } from "../export/ExportPanel";
 import { RiskChip } from "../risk/RiskChip";
 import { SignalEvidence } from "../risk/SignalEvidence";
-import { Chip, SectionHeading, SectionLabel as Eyebrow } from "../ui";
+import { SectionHeading, SectionLabel as Eyebrow } from "../ui";
+import { NoteRow, NotesProvider, ShowAllNotes } from "../ui/Note";
 import ConfidenceLegend from "../ui/ConfidenceLegend";
-import { Explain } from "../ui/Explain";
+import NotedSection from "../ui/NotedSection";
 import PanelSection, { PanelCard } from "../ui/PanelSection";
 import { BackToComparison, type ArrivedSource } from "./BackToComparison";
 import { CrossSourceIdentifiersTable } from "./CrossSourceIdentifiersTable";
@@ -64,6 +66,7 @@ export default function QuickCheckPanel({
   jurisdiction,
   streaming,
   sourceNames,
+  sources = [],
   registryTotal,
   hits,
   riskSignals,
@@ -115,6 +118,8 @@ export default function QuickCheckPanel({
   jurisdiction: string | null;
   streaming: boolean;
   sourceNames: Record<string, string>;
+  /** GET /sources: what each source is, for its card's note. */
+  sources?: readonly SourceInfo[];
   registryTotal: number | null;
   hits: SourceHit[];
   riskSignals: RiskSignal[];
@@ -301,14 +306,25 @@ export default function QuickCheckPanel({
 
   const totalHits = cddBuckets.reduce((n, b) => n + b.hits.length, 0);
 
+  // What each source is and its licence, for the note on its card. A saved
+  // report keeps the licence as it was assessed when it was saved.
+  const sourceInfo = useMemo(() => {
+    const saved = new Map(
+      (savedReport?.payload.licensing?.per_source ?? []).map((l) => [l.source_id, l.license]),
+    );
+    return new Map(sources.map((i) => [i.id, { ...i, license: saved.get(i.id) ?? i.license }]));
+  }, [sources, savedReport]);
+  const sourcesNote = answeredNoRecord.length > 0 || disclosureOtherTab || disclosureNotCovered;
+
   return (
+    <NotesProvider>
     <PanelCard>
       {/* The mode's own sentence, as the card's first band. The strings have
           been on MODE_TABS since Phase 122 and rendered nowhere: a tab
           labelled "QuickCheck" says what it is called, not what it does, and
           a reader arriving on a shared link has no other way to find out
           which of the four they are looking at. */}
-      <ModeBlurb mode="quick" />
+      <ModeBlurb mode="quick" aside={<ShowAllNotes />} />
       {/* The AI summary is keyed on an LEI: a company checked by its
           register number has none (lib/registerSubject.ts). */}
       {!isRegisterSubject(lei) && (
@@ -328,10 +344,47 @@ export default function QuickCheckPanel({
           it is made by the caption, in a sentence, which is what the v2
           design does. */}
       {(riskCodes.length > 0 || leadCodes.length > 0 || contextCodes.length > 0 || verdict) && (
-        <PanelSection
+        <NotedSection
           id="risk-signals"
           title="Risk signals"
-          aside={riskCodes.length + leadCodes.length > 0 ? <ConfidenceLegend /> : undefined}
+          note={{
+            label: "How to read these",
+            title: "How to read risk signals",
+            rows: (
+              <>
+                {riskCodes.length + leadCodes.length > 0 && (
+                  <NoteRow heading="Confidence">
+                    <ConfidenceLegend />
+                    The rule&rsquo;s confidence, not a count of sources.
+                  </NoteRow>
+                )}
+                <NoteRow heading="What they mean">
+                  A signal is a pointer to a record, not a conclusion about the
+                  company.
+                </NoteRow>
+                <NoteRow heading="Where they come from">
+                  Fixed rules applied to open data, never a model. Structural
+                  signals (layering, trusts, nominees) are read from Beneficial
+                  Ownership Data Standard (BODS) records and follow the elements
+                  due diligence standards use to judge ownership complexity, such
+                  as those in the EU Anti-Money Laundering Authority&rsquo;s
+                  customer due diligence standards. None of them asserts that a
+                  legal threshold is met.
+                </NoteRow>
+                <NoteRow heading="Jurisdictions">
+                  From the FATF (Financial Action Task Force) and EU high-risk
+                  lists, and from the EU list of non-cooperative jurisdictions for
+                  tax purposes, a tax list that carries no anti-money-laundering
+                  obligation of its own.
+                </NoteRow>
+                {contextCodes.length > 0 && (
+                  <NoteRow heading="Structural context">
+                    How the company is put together, not a finding against it.
+                  </NoteRow>
+                )}
+              </>
+            ),
+          }}
         >
           {verdict && <p className="mb-3 max-w-[76ch] text-oo-body text-oo-ink">{verdict}</p>}
           {retriedNote && (
@@ -341,32 +394,11 @@ export default function QuickCheckPanel({
           )}
           {riskCodes.length > 0 ? (
             <>
-              {/* Plain sentence, and the regulatory detail behind it kept in
-                  an `Explain` rather than deleted: "chips aligned to AMLA
-                  (the EU Anti-Money Laundering Authority) read BODS
-                  (Beneficial Ownership Data Standard) records" is an
-                  accurate thing to be able to find and a poor thing to open
-                  a section with. */}
               {/* Above the signals, where it is read before they are met: it
                   sat below them, and an opened box pushed it off screen. */}
-              <div className="mb-2.5 text-oo-small text-oo-muted">
-                {phone ? "Tap" : "Click"} a signal to see the full details and its source.{" "}
-                <Explain label="Where these come from">
-                  Signals are derived from open data by deterministic rules,
-                  never by a model. Structural signals — layering, trusts,
-                  nominees — are read from BODS (Beneficial Ownership Data
-                  Standard) records and follow the elements due-diligence
-                  standards use to judge ownership complexity, such as those
-                  in the EU Anti-Money Laundering Authority's customer due
-                  diligence standards; none of them asserts that a legal
-                  threshold is met. Jurisdiction signals come from the FATF
-                  (Financial Action Task Force) and EU high-risk lists, and
-                  from the EU list of non-cooperative jurisdictions for tax
-                  purposes — a tax list, which carries no anti-money-laundering
-                  obligation of its own. A signal is a pointer to a record,
-                  not a conclusion about the company.
-                </Explain>
-              </div>
+              <p className="mb-2.5 text-oo-small text-oo-muted">
+                {phone ? "Tap" : "Click"} a signal to see the full details and its source.
+              </p>
               <div className="flex flex-wrap gap-2">
                 {riskCodes.map((sig) => (
                   <RiskChip
@@ -436,8 +468,7 @@ export default function QuickCheckPanel({
           {contextCodes.length > 0 && (
             <div className="mt-5" id="structural-context">
               <p className="text-oo-small text-oo-muted mb-2">
-                Structural context — how the company is put together, not a
-                finding against it.
+                Structural context, not findings
               </p>
               {/* These stay self-expanding rather than driving the box
                   above them. The box sits under the risk chips, and a
@@ -452,15 +483,29 @@ export default function QuickCheckPanel({
               </div>
             </div>
           )}
-        </PanelSection>
+        </NotedSection>
       )}
 
       {ageAndSector.length > 0 && (
-        <PanelSection id="age-and-sector" title="Company age and sector">
-          <p className="m-0 mb-3 text-oo-small text-oo-muted">
-            Facts from the records that AMLA&rsquo;s draft risk factor guidelines ask a
-            firm to weigh. Context, not findings.
-          </p>
+        <NotedSection
+          id="age-and-sector"
+          title="Company age and sector"
+          aside="Context, not findings"
+          note={{
+            label: "Why this is here",
+            title: "Why these facts are here",
+            rows: (
+              <>
+                <NoteRow heading="Reason">
+                  AMLA&rsquo;s draft risk factor guidelines ask a firm to weigh them.
+                </NoteRow>
+                <NoteRow heading="What they mean">
+                  Context, not findings. They add nothing to the risk signals.
+                </NoteRow>
+              </>
+            ),
+          }}
+        >
           <dl className="m-0 grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-3">
             {ageAndSector.map((row) => (
               <div key={row.label} className="flex flex-col gap-0.5 min-w-0">
@@ -472,7 +517,7 @@ export default function QuickCheckPanel({
               </div>
             ))}
           </dl>
-        </PanelSection>
+        </NotedSection>
       )}
 
       {ownershipAnswer?.diagram && onOpenNetwork && (
@@ -615,8 +660,31 @@ export default function QuickCheckPanel({
         answeredNoRecord.length > 0 ||
         onDemandSources.length > 0 ||
         Object.keys(pendingSources).length > 0) && (
-        <PanelSection
+        <NotedSection
           title="What each source said"
+          note={
+            sourcesNote
+              ? {
+                  label: "How to read these",
+                  title: "How to read the sources",
+                  rows: (
+                    <>
+                      {answeredNoRecord.length > 0 && (
+                        <NoteRow heading="No record">
+                          The source was asked about this company and holds nothing on it.
+                        </NoteRow>
+                      )}
+                      {disclosureNotCovered && (
+                        <NoteRow heading="Not about owners">{disclosureNotCovered}</NoteRow>
+                      )}
+                      {disclosureOtherTab && (
+                        <NoteRow heading="On another tab">{disclosureOtherTab}</NoteRow>
+                      )}
+                    </>
+                  ),
+                }
+              : undefined
+          }
           // Only while sources are still answering (Phase 245). Once they
           // have, the verdict strip's Coverage column is where the count
           // lives: the same number here was the third statement of it in
@@ -652,9 +720,11 @@ export default function QuickCheckPanel({
                   retrying={retryingSources.has(b.sourceId)}
                   liveness={sourceLiveness[b.sourceId]}
                   disclosure={disclosureStatus?.sources[b.sourceId]}
-                  footnote={
-                    b.sourceId === "gleif" && gleifChildrenInfo && gleifChildrenInfo.total > 100
-                      ? `Showing the first ${gleifChildrenInfo.fetched} of ${gleifChildrenInfo.total.toLocaleString()} direct subsidiaries in BODS statements (GLEIF Level 2) — the whole network is in the Subsidiaries tab`
+                  info={sourceInfo.get(b.sourceId)}
+                  subjectName={legalName}
+                  limit={
+                    b.sourceId === "gleif" && gleifChildrenInfo && gleifChildrenInfo.fetched < gleifChildrenInfo.total
+                      ? `The first ${gleifChildrenInfo.fetched} of ${gleifChildrenInfo.total.toLocaleString()} direct subsidiaries. The rest are in the Subsidiaries tab.`
                       : undefined
                   }
                   /* Informational percolation matches (Phase 97) sit with
@@ -678,26 +748,15 @@ export default function QuickCheckPanel({
               busy={retryingSources}
               onAsk={!savedReport && onRetrySource ? onRetrySource : undefined}
             />
-            {disclosureOtherTab && (
-              <p className="text-oo-meta text-oo-muted">{disclosureOtherTab}</p>
-            )}
-            {disclosureNotCovered && (
-              <p className="text-oo-meta text-oo-muted">{disclosureNotCovered}</p>
-            )}
             {answeredNoRecord.length > 0 && (
-              <div id="sources-no-record" className="scroll-mt-4">
-                <SectionHeading as="h3">Answered with no record</SectionHeading>
-                <p className="mt-1 text-oo-small text-oo-muted">
-                  These sources were asked about this company and hold nothing on it.
-                </p>
-                <ul className="mt-2 flex flex-wrap gap-1.5">
-                  {answeredNoRecord.map((id) => (
-                    <li key={id}>
-                      <Chip tone="neutral">{sourceLabel(id, sourceNames)}</Chip>
-                    </li>
-                  ))}
-                </ul>
-              </div>
+              <p id="sources-no-record" className="scroll-mt-4 text-oo-small text-oo-muted">
+                <strong className="text-oo-ink">
+                  {answeredNoRecord.length === 1
+                    ? "1 source holds no record of it:"
+                    : `${answeredNoRecord.length} sources hold no record of it:`}
+                </strong>{" "}
+                {answeredNoRecord.map((id) => sourceLabel(id, sourceNames)).join(", ")}.
+              </p>
             )}
             {/* Percolation can match related parties even when the subject
                 lookup produced no OpenAleph card — keep the matches
@@ -707,7 +766,7 @@ export default function QuickCheckPanel({
                 <OpenAlephArchiveMatches matches={oaScreening} standalone />
               )}
           </div>
-        </PanelSection>
+        </NotedSection>
       )}
 
       {lei && !savedReport && !isRegisterSubject(lei) && (
@@ -748,5 +807,6 @@ export default function QuickCheckPanel({
         />
       )}
     </PanelCard>
+    </NotesProvider>
   );
 }
