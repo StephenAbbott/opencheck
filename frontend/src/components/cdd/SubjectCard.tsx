@@ -223,13 +223,13 @@ export function SubjectCard({
             Checked {replayAgeLabel(replayedAt)}
             {onRefresh && (
               <>
-                {", "}
+                {". "}
                 <button
                   type="button"
                   onClick={onRefresh}
                   className="text-oo-blue underline underline-offset-2 hover:text-oo-ink"
                 >
-                  run again
+                  Run again
                 </button>
               </>
             )}
