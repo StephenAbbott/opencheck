@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 849** — FullCheck now lists the route from the company up to each last known owner in ordinary text beside the network graph, and puts it first on a phone.
+**Latest: Phase 850** — On QuickCheck, the notes about each source and section now open inside the card when you click them, so what each source said comes first.
 
 → [Full development history](docs/status.md)
 
