@@ -76,6 +76,7 @@ from typing import Any
 from . import names
 from .config import get_settings
 from .cross_check import (
+    NameScreen,
     _DEBARMENT_TOPICS,
     _KIND_PERSON,
     _PEP_TOPICS,
@@ -159,6 +160,7 @@ async def assess_openaleph_names(
     degraded: list[DegradedSource] | None = None,
     screening: list[dict[str, Any]] | None = None,
     subject_lei: str | None = None,
+    screen: NameScreen | None = None,
 ) -> list[RiskSignal]:
     """Return scoped ``RELATED_*`` signals for related parties in the BODS
     bundle whose names percolate against a watchlist-topic OpenAleph record.
@@ -225,6 +227,8 @@ async def assess_openaleph_names(
             )
         return []
 
+    if screen is not None:
+        screen.names_screened = len(targets)
     person_targets = [t for t in targets if t["kind"] == _KIND_PERSON]
     entity_targets = [t for t in targets if t["kind"] != _KIND_PERSON]
     person_text = _screening_text(person_targets)

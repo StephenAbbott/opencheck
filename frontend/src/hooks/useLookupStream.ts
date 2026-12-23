@@ -27,6 +27,7 @@ import type { OnDemandSource, PendingSource } from "../lib/paidSources";
 import { runCompletedAtFrom } from "../lib/savedReport";
 import { isRegisterSubject, registerSubjectRef } from "../lib/registerSubject";
 import type { RegisterRecord } from "../lib/registerLinks";
+import type { PendingScreen } from "../lib/screeningProgress";
 
 /*
  * Everything one lookup run puts on the page, and the handlers that put it
@@ -87,6 +88,10 @@ export function useLookupStream() {
   const [ownershipAnswer, setOwnershipAnswer] = useState<OwnershipAnswer | null>(null);
   const [disclosureStatus, setDisclosureStatus] = useState<DisclosureStatusPayload | null>(null);
   const [riskSignals, setRiskSignals] = useState<RiskSignal[]>([]);
+  // Signals arrive as they are found (`signals_found`); the list is the answer
+  // only once `risk_signals` has landed. Until then these say what is running.
+  const [signalsComplete, setSignalsComplete] = useState(false);
+  const [pendingScreens, setPendingScreens] = useState<PendingScreen[]>([]);
   // Derived checks that did not fully run (issue #50) — rendered as a
   // warning above the risk panel; empty signals + non-empty degraded is
   // NOT a clean screen.
@@ -204,6 +209,8 @@ export function useLookupStream() {
     setTaxReports(null);
     setRegisterRecord(null);
     setRiskSignals([]);
+    setSignalsComplete(false);
+    setPendingScreens([]);
     setDegradedSources([]);
     setVerdict(null);
     setSourceLiveness({});
@@ -303,8 +310,14 @@ export function useLookupStream() {
       onForm13f: (e) => setForm13f(e),
       onProductionLocations: (e) => setProductionLocations(e),
       onTaxReports: (e) => setTaxReports(e),
+      onSignalsFound: (e) => {
+        setRiskSignals(e.signals);
+        setPendingScreens(e.pending);
+      },
       onRiskSignals: (e) => {
         setRiskSignals(e.signals);
+        setSignalsComplete(true);
+        setPendingScreens([]);
         setDegradedSources(e.degraded_sources ?? []);
         setVerdict(e.verdict ?? null);
         setSourceLiveness(e.source_liveness ?? {});
@@ -365,6 +378,8 @@ export function useLookupStream() {
     disclosureStatus,
     ownershipAnswer,
     riskSignals,
+    signalsComplete,
+    pendingScreens,
     degradedSources,
     verdict,
     sourceLiveness,

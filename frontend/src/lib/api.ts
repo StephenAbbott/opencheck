@@ -5,6 +5,7 @@
  * Phase 2 surface: /lookup-stream (SSE, LEI-anchored progressive lookup).
  */
 
+import type { PendingScreen } from "./screeningProgress";
 import type { DailyDay, DailyIndex } from "./dailyChanges";
 import type { DisclosureStatusPayload } from "./disclosureStatus";
 import type { OwnershipAnswer } from "./ownershipAnswer";
@@ -2134,6 +2135,15 @@ export interface RiskSignalsEvent {
   verdict?: string | null;
 }
 
+/** What a run has found so far: the whole list each time, never a delta. Sent
+ *  while sources and screens are still answering, so it carries no verdict,
+ *  and it is never replayed or saved: `risk_signals` is the answer. */
+export interface SignalsFoundEvent {
+  signals: RiskSignal[];
+  /** The related-party screens still running (lib/screeningProgress.ts). */
+  pending: PendingScreen[];
+}
+
 export type StreamHandlers = {
   onSourceStarted?: (e: SourceStartedEvent) => void;
   onHit?: (e: SourceHit) => void;
@@ -2314,6 +2324,7 @@ export type LookupStreamHandlers = {
   onSourceError?: (e: SourceErrorEvent) => void;
   onCrossSourceLinks?: (e: CrossSourceLinksEvent) => void;
   onPossiblySame?: (e: PossiblySameEntitiesEvent) => void;
+  onSignalsFound?: (e: SignalsFoundEvent) => void;
   onRiskSignals?: (e: RiskSignalsEvent) => void;
   onBodsCounts?: (e: BodsCountsEvent) => void;
   onSubjectProfile?: (e: SubjectProfileEvent) => void;
@@ -2358,6 +2369,7 @@ export const LOOKUP_EVENT_HANDLERS = {
   source_error: "onSourceError",
   cross_source_links: "onCrossSourceLinks",
   possibly_same_entities: "onPossiblySame",
+  signals_found: "onSignalsFound",
   risk_signals: "onRiskSignals",
   bods_counts: "onBodsCounts",
   subject_profile: "onSubjectProfile",
@@ -2418,6 +2430,7 @@ export function replayLookupEvents(
  *   source_started (gleif) → gleif_done → hit (gleif) → source_completed (gleif)
  *   → sources_applicable → source_started* → {hit, source_completed}* (unordered)
  *   → cross_source_links → risk_signals → done
+ * `signals_found` comes between any of these, each time there is more to show.
  */
 export function streamLookup(
   lei: string,

@@ -92,7 +92,9 @@ OPERATIONS: dict[tuple[str, str], tuple[str, str, str]] = {
     ("get", "/lookup-stream"): (
         "Lookup", "Check a company by LEI, streamed",
         "The `/lookup` pipeline as it runs, one event per step (`gleif_done`, `source_started`, "
-        "`source_completed`, `risk_signals`, `done` and others). " + _STREAM_NOTE,
+        "`source_completed`, `signals_found`, `risk_signals`, `done` and others). "
+        "`signals_found` is the list of signals so far, sent again each time one is added; only "
+        "`risk_signals` is the finished screen. " + _STREAM_NOTE,
     ),
     ("get", "/lookup-register"): (
         "Lookup", "Check a company by register number",
