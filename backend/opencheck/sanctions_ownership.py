@@ -38,17 +38,26 @@ Stephen's decisions on the ticket (15 Oct 2026), each one a rule here:
     make the result "may meet", never "meets". The direction limb (c) is not
     computed. Only the SEMA/JVCFOA lists count (``ca_dfatd_sema_sanctions``,
     ``ca_sema_sanctions_news``); FACFOA, the Criminal Code terrorist list and
-    UN listings are other instruments. The EU and UK keep shares only
-    (Stephen: no votes or board limb for them).
+    UN listings are other instruments.
+* **EU and UK control is context, never a finding** (Stephen, 23 Dec 2026,
+  reversing the shares-only choice of 12 Nov 2026). Both regimes also catch a
+  company a designated person *controls*: more than half the voting rights, or
+  the right to appoint or remove most of the board (UK: regulation 7(2) of the
+  Russia Regulations and its equivalents; EU: Council Best Practices, ST
+  11623/24). Where the records state either, directly or through companies,
+  the result is "may meet" and the row says ``test: control``. It is read one
+  holder at a time and never makes a result "meets": the EU's presumption can
+  be rebutted. OFAC's rule is ownership only (FAQ 398), so votes and board
+  power are never read for it.
 * **Identifier matches count; name-only matches do not.** A designated party
   is counted when its OpenSanctions match rests on a shared identifier or on
   corroboration (birth year, nationality, country). A name-only match is
   listed as "would meet the test if the match is confirmed", never summed.
 * **The regime comes from the record's datasets.** A party on ``eu_fsf`` only
   is designated for the EU test only (``REGIME_DATASETS``).
-* **Ownership only, except Canada's votes.** The EU and UK control tests —
-  board appointments, influence, agreements — are not computed, nor is
-  Canada's direction limb, and every surface says so.
+* **What records cannot show is not computed.** Control by agreement, by
+  influence or in practice (EU, UK) and Canada's direction limb are left out,
+  and every surface says so.
 * **Per source, never across sources.** Each source's shareholdings are
   computed on their own, as in Phase 339; two sources' stakes are never
   added. GLEIF and MEIP edges are not ownership and are left out.
@@ -67,9 +76,10 @@ and is never read here (``tests/test_sanctions_ownership_phase342.py``).
 from __future__ import annotations
 
 from collections.abc import Iterable, Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any
 
+from .bods.components import without_summaries
 from .bods.lifecycle import interest_ended, record_closed
 from .ui_dates import ui_date
 from .bods.refs import resolver
@@ -104,9 +114,11 @@ METHOD_DESCRIPTION = (
     "party's power to appoint the board can make the result 'may meet', never "
     "'meets'. The lowest reading of every stake decides whether the test is met; "
     "the highest decides whether it may be. Only parties matched on an "
-    "identifier or with corroboration are counted. Ownership only for OFAC, the "
-    "EU and the UK: their control tests are not computed. Arithmetic on the "
-    "records, not a determination that the company is sanctioned, blocked or "
+    "identifier or with corroboration are counted. For the EU and the UK, a "
+    "designated party with more than half the voting rights, or the power to "
+    "appoint the board, can also make the result 'may meet', never 'meets': that "
+    "is a sign of control, read as context only. OFAC's rule is ownership only. "
+    "Arithmetic on the records, not a determination that the company is sanctioned, blocked or "
     "frozen."
 )
 #: What the test leaves out, said wherever the result is shown. Phase 346
@@ -117,9 +129,9 @@ METHOD_DESCRIPTION = (
 #: government with no 50% test (FAQ 398); and the Sectoral Sanctions
 #: Identifications list, to which OFAC also applies the rule, is not read.
 NOT_COMPUTED = (
-    "Not computed: control — the EU and UK also treat a company as caught when a "
-    "designated person controls it (appoints its board, directs it, or by "
-    "agreement); OFAC licences and general licences; holdings that have ended — "
+    "Not computed: control that records do not show — the EU and UK also treat a "
+    "company as caught when a designated person controls it by agreement, by "
+    "directing it or in practice; OFAC licences and general licences; holdings that have ended — "
     "OFAC treats property blocked while the test was met as still blocked after "
     "the blocked persons themselves reduce their stake (FAQ 402), and OpenCheck "
     "reads current holdings only; programmes that block on ownership or control "
@@ -148,9 +160,9 @@ CA_SOURCES = (
     "https://laws-lois.justice.gc.ca/eng/acts/J-2.3/page-1.html",
 )
 
-#: The limb of a regime's test a result rests on. Only Canada has more than
-#: shares: its statute puts voting rights in the same 50% limb, and its board
-#: limb is read as context only.
+#: The limb of a regime's test a result rests on. Canada's statute puts voting
+#: rights in the same 50% limb as shares, and its board limb is read as context
+#: only. For the EU and the UK votes and board power are the control test.
 LIMB_SHARES = "shares"
 LIMB_VOTES = "votes"
 LIMB_BOARD = "board"
@@ -161,6 +173,11 @@ LIMB_WORDS = {
 }
 VOTES_SUFFIX = " of the voting rights"
 BOARD_TEXT = "can appoint or remove the board"
+
+#: A row's ``test`` when it rests on the EU's or the UK's control test; absent
+#: when it rests on the ownership test.
+TEST_CONTROL = "control"
+CONTROL_WORDS = "May meet the control test"
 
 RESULT_MEETS = "meets"
 RESULT_MAY_MEET = "may_meet"
@@ -210,6 +227,16 @@ class Regime:
     votes: bool = False
     #: Canada: board power (``appointmentOfBoard``) can make it "may meet".
     board: bool = False
+    #: EU and UK: votes and board power are read as control, context only.
+    control: bool = False
+    #: True: votes must be *more than* the threshold, whatever shares need.
+    votes_majority: bool = False
+
+
+def _control_of(regime: Regime) -> Regime:
+    """The EU's or the UK's control test: a majority of the votes, or the
+    board, one holder at a time."""
+    return replace(regime, votes=True, board=True, aggregate=False, votes_majority=True)
 
 
 #: OpenSanctions dataset names → regime. OFAC: the SDN list only — the 50
@@ -228,14 +255,18 @@ REGIMES: tuple[Regime, ...] = (
     ),
     Regime(
         "EU", "EU",
-        "50% or more of the proprietary rights, held by designated persons together",
+        "50% or more of the proprietary rights, held by designated persons together; "
+        "control by voting rights or board power read as 'may meet' only",
         0.5, True, True, frozenset({"eu_fsf", "eu_journal_sanctions", "eu_sanctions_map"}),
+        control=True,
     ),
     Regime(
         "UK", "UK",
         "more than 50%, held by one designated person directly or through "
-        "companies it owns (no aggregation across designated persons)",
+        "companies it owns (no aggregation across designated persons); control "
+        "by voting rights or board power read as 'may meet' only",
         0.5, False, False, frozenset({"gb_hmt_sanctions", "gb_fcdo_sanctions"}),
+        control=True,
     ),
     Regime(
         "CA", "Canada",
@@ -463,7 +494,7 @@ class _Indirect:
 @dataclass
 class _Graph:
     """One source's current holdings: shares, voting rights and board power.
-    Only Canada reads the last two."""
+    OFAC reads the shares only."""
 
     shares: Edges = field(default_factory=dict)
     votes: Edges = field(default_factory=dict)
@@ -584,7 +615,8 @@ def _limb_for(
     "may meet" and never "meets"."""
     for limb, _ in graph.limbs(regime):
         stakes = list(_stakes_in(graph, limb, x, caught).values())
-        if _crosses(stakes, regime, high):
+        majority = limb == LIMB_VOTES and regime.votes_majority
+        if _crosses(stakes, replace(regime, inclusive=False) if majority else regime, high):
             return limb
     if regime.board and high and any(o in caught for (o, y) in graph.board if y == x):
         return LIMB_BOARD
@@ -640,6 +672,21 @@ def _outcome(graph: _Graph, parties: set[str], subject: str, regime: Regime, hig
     return _Outcome(False, best[2], best[1])
 
 
+def _control(graph: _Graph, parties: set[str], subject: str, regime: Regime) -> _Outcome | None:
+    """Who may control the subject by votes or board power, or None.
+
+    One holder at a time: two holders' votes are not control unless they act
+    together, which records do not say. A company the parties already own
+    enough of is a holder too."""
+    owned = {n for g in _caught_for(graph, parties, regime, high=True) for n in g}
+    test = _control_of(regime)
+    for root in [*sorted(parties), *sorted(owned - parties)]:
+        found = _outcome(graph, {root}, subject, test, high=True)
+        if found.met:
+            return found
+    return None
+
+
 def _upstream(graph: _Graph, regime: Regime, target: str) -> set[str]:
     owners: dict[str, set[str]] = {}
     for owner, owned in graph.pairs(regime):
@@ -659,17 +706,6 @@ def _upstream(graph: _Graph, regime: Regime, target: str) -> set[str]:
 _SUBJECT = "\x00subject"
 
 
-def _source_edges(
-    statements: list[dict[str, Any]],
-    subject_ids: Iterable[str],
-    canon: Mapping[str, str],
-    as_of: str,
-) -> tuple[dict[str, Edges], dict[str, str]]:
-    """source key → its current shareholding edges, and source key → label."""
-    graphs, labels = _source_graphs(statements, subject_ids, canon, as_of)
-    return {k: g.shares for k, g in graphs.items() if g.shares}, labels
-
-
 def _source_graphs(
     statements: list[dict[str, Any]],
     subject_ids: Iterable[str],
@@ -677,7 +713,9 @@ def _source_graphs(
     as_of: str,
 ) -> tuple[dict[str, _Graph], dict[str, str]]:
     """source key → its current shares, votes and board power, and source
-    key → label."""
+    key → label. A chain's summary relationship is left out: the filings it is
+    assembled from are read."""
+    statements = without_summaries(statements)
     canon = holder_canon(statements, canon, as_of)
     resolve = resolver(statements)
     subjects = {canon.get(s, s) for s in subject_ids if s}
@@ -693,10 +731,6 @@ def _source_graphs(
     # source key → limb → its readings, direct (False) and indirect (True)
     read: dict[str, dict[str, dict[bool, Edges]]] = {}
     labels: dict[str, str] = {}
-    # A UK chain's summary relationship is read here, unlike in the other
-    # figures: where votes or board rights top the chain it is the only sign
-    # of a designated controller, and the UK and EU control tests, which would
-    # catch one, are not computed.
     for s in statements:
         if s.get("recordType") != "relationship":
             continue
@@ -797,7 +831,11 @@ def _limb_text(stake: Stake, limb: str) -> str:
     if limb == LIMB_BOARD:
         return BOARD_TEXT
     text = stake.text()
-    return text + VOTES_SUFFIX if limb == LIMB_VOTES else text
+    return _votes_text(text) if limb == LIMB_VOTES else text
+
+
+def _votes_text(text: str) -> str:
+    return "voting rights, " + text if text == _UNSTATED.text() else text + VOTES_SUFFIX
 
 
 def _holders(
@@ -856,7 +894,7 @@ def _figure(graph: _Graph, group: set[str], limb: str = LIMB_SHARES) -> dict[str
     out: dict[str, Any] = {
         "minimum": round(lo * 100, 4),
         "maximum": None if hi is None else round(hi * 100, 4),
-        "text": text + VOTES_SUFFIX if text and limb == LIMB_VOTES else text,
+        "text": _votes_text(text) if text and limb == LIMB_VOTES else text,
     }
     if limb != LIMB_SHARES:
         out["limb"] = limb
@@ -872,7 +910,7 @@ def assess(
 ) -> dict[str, Any] | None:
     """Every regime's result on every source, or None when no designated
     party (under any of the regimes) holds shares in the company — or, for
-    Canada, voting rights or board power."""
+    Canada, the EU and the UK, voting rights or board power."""
     subject_ids = [s for s in subject_ids if s]
     canon = holder_canon(statements, dict(canon or {}), as_of)
     names = canonical_names(statements, lambda sid: canon.get(sid, sid))
@@ -894,7 +932,8 @@ def assess(
         rows: list[dict[str, Any]] = []
         for key in sorted(by_source):
             graph = by_source[key]
-            up = _upstream(graph, regime, _SUBJECT)
+            reads = _control_of(regime) if regime.control else regime
+            up = _upstream(graph, reads, _SUBJECT)
             if not (set(under) & up):
                 continue
             low = _outcome(graph, counted & up, _SUBJECT, regime, high=False)
@@ -906,17 +945,27 @@ def assess(
                 result, decided = RESULT_MAY_MEET, high
             else:
                 result, decided = RESULT_NOT_MET, low
+            control = (
+                _control(graph, counted & up, _SUBJECT, regime)
+                if regime.control and result == RESULT_NOT_MET else None
+            )
+            if control is not None:
+                result, decided = RESULT_MAY_MEET, control
+            else:
+                reads = regime
             group, limb = decided.group, decided.limb
             row: dict[str, Any] = {
                 "source_id": key,
                 "source": labels.get(key, key),
                 "result": result,
                 "figure": _figure(graph, group, limb),
-                "holders": _holders(graph, group, under, names, regime, limb),
+                "holders": _holders(graph, group, under, names, reads, limb),
                 "if_confirmed": bool(not low.met and with_names.met),
             }
             if limb != LIMB_SHARES:
                 row["limb"] = limb
+            if control is not None:
+                row["test"] = TEST_CONTROL
             if row["if_confirmed"]:
                 row["name_only"] = sorted(
                     ({"party": n, "name": under[n].name} for n in with_names.group & name_only),
@@ -977,6 +1026,22 @@ def regime_sentence(r: Mapping[str, Any]) -> str:
     lead = rows[0] if rows else {}
     fig = (lead.get("figure") or {}).get("text") or ""
     where = f" ({lead['source']})" if lead.get("source") else ""
+    if lead.get("test") == TEST_CONTROL:
+        what = BOARD_TEXT if lead.get("limb") == LIMB_BOARD else (
+            f"holds {fig}" if lead.get("limb") == LIMB_VOTES else f"holds shares ({fig})"
+        )
+        who = (
+            "a designated party"
+            if any(h.get("designated") for h in lead.get("holders") or [])
+            else "a company that a designated party owns or controls"
+        )
+        text = (
+            f"{label}: may meet through control — {who} {what}{where}; "
+            "control is read as context only"
+        )
+        if r.get("if_confirmed"):
+            text += "; the ownership test would be met if a name-only match were confirmed"
+        return text
     if lead.get("limb") == LIMB_BOARD:
         text = (
             f"{label}: may meet — a designated party, or a company it controls, "
@@ -1024,6 +1089,12 @@ def regimes_sentence(regimes: list[Mapping[str, Any]]) -> str:
     return "; ".join(parts) + "."
 
 
+def _is_control(r: Mapping[str, Any]) -> bool:
+    """Does this regime's result rest on its control test?"""
+    rows = r.get("sources") or []
+    return bool(rows) and rows[0].get("test") == TEST_CONTROL
+
+
 def build_signal(
     signals: Iterable[Mapping[str, Any]],
     statements: list[dict[str, Any]],
@@ -1048,9 +1119,9 @@ def build_signal(
     lines = regimes_sentence(regimes)
     caveat = (
         " Computed by OpenCheck from stated holdings, one source at a time; "
-        "ownership only for OFAC, the EU and the UK, whose control tests are not "
-        "computed; for Canada, voting rights too, with board power as context only "
-        "— and not a determination that the company is sanctioned or blocked."
+        "ownership only for OFAC; for the EU and the UK, voting rights and board "
+        "power as signs of control, as context only; for Canada, voting rights "
+        "too, with board power as context only — and not a determination that the company is sanctioned or blocked."
     )
     anchor = sorted(subject_ids)[0] if subject_ids else ""
     evidence = {**payload, "statement_id": anchor}
@@ -1073,14 +1144,26 @@ def build_signal(
             evidence=evidence,
             kind="risk",
         ).to_dict()
-    names = _join([r["label"] for r in possible])
+    control = [r for r in possible if _is_control(r)]
+    names = _join([r["label"] for r in possible if r not in control])
+    leads = []
+    if names:
+        leads.append(
+            f"Designated parties' stated holdings may meet the sanctions "
+            f"ownership test for {names}; it is not met on the lowest reading of "
+            f"the stakes, counting confirmed matches only."
+        )
+    if control:
+        leads.append(
+            f"A designated party's voting rights or board power may meet the "
+            f"sanctions control test for {_join([r['label'] for r in control])}; "
+            f"this is context, not a finding."
+        )
     return RiskSignal(
         code=SANCTIONS_OWNERSHIP_TEST_POSSIBLE,
         confidence="medium",
         summary=(
-            f"Designated parties' stated holdings may meet the sanctions "
-            f"ownership test for {names}; it is not met on the lowest reading of "
-            f"the stakes, counting confirmed matches only. "
+            f"{' '.join(leads)} "
             f"{lines[0].upper()}{lines[1:]}{caveat}"
         ),
         source_id="opencheck",
@@ -1138,7 +1221,10 @@ def report_rows(signal: Mapping[str, Any] | None) -> list[tuple[str, str, str, s
             out.append((r["label"], r["rule"], RESULT_WORDS[RESULT_NONE], "", ""))
             continue
         for row in rows:
-            words = RESULT_WORDS.get(row["result"], row["result"])
+            words = (
+                CONTROL_WORDS if row.get("test") == TEST_CONTROL
+                else RESULT_WORDS.get(row["result"], row["result"])
+            )
             if row.get("if_confirmed"):
                 words += " (would meet if a name-only match were confirmed)"
             holding = (row.get("figure") or {}).get("text") or ""
@@ -1229,20 +1315,30 @@ def outcome(
         status = STATUS_NO_HOLDER
         text = (
             "No party designated under OFAC (US), the EU, the UK or Canada holds shares "
-            "in the company in any source read, so the ownership test does not apply."
+            "in the company in any source read, so the ownership test does not apply. For "
+            "the EU, the UK and Canada, none holds voting rights in it or can appoint its "
+            "board in those sources either."
         )
     else:
         status = STATUS_NOT_MET
         name_only = {d["party"]: d for d in payload["designated"] if d["basis"] == BASIS_NAME_ONLY}
-        by_source, labels = _source_edges(statements, subject_ids, canon, as_of)
+        by_source, labels = _source_graphs(statements, subject_ids, canon, as_of)
         for key in sorted(by_source):
-            for (owner, owned), stake in by_source[key].items():
-                if owned == _SUBJECT and owner in name_only:
+            listed: set[str] = set()
+            for limb in (LIMB_SHARES, LIMB_VOTES, LIMB_BOARD):
+                for (owner, owned), stake in sorted(_limb_edges(by_source[key], limb).items()):
+                    if owned != _SUBJECT or owner not in name_only or owner in listed:
+                        continue
+                    # OFAC reads shares only.
+                    under = [k for k in name_only[owner]["regimes"] if limb == LIMB_SHARES or k != "OFAC"]
+                    if not under:
+                        continue
+                    listed.add(owner)
                     not_counted.append({
                         "name": name_only[owner]["name"],
-                        "stake": stake_text(stake.lo, stake.lo_strict, stake.hi, stake.hi_strict),
+                        "stake": _limb_text(stake, limb),
                         "source": labels.get(key, key),
-                        "regimes": name_only[owner]["regimes"],
+                        "regimes": under,
                         "basis": BASIS_NAME_ONLY,
                     })
         text = regimes_sentence(payload["regimes"]).rstrip(".") + "."

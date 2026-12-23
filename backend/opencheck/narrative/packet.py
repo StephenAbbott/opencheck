@@ -185,7 +185,8 @@ _RISK_LABELS = {
     ),
     "SANCTIONS_OWNERSHIP_TEST_POSSIBLE": (
         "Sanctions ownership test may be met (stakes stated as ranges, a "
-        "name-only match or, for Canada, board power; context, not a finding)"
+        "name-only match, or a designated party's voting rights or board power "
+        "read as a sign of control; context, not a finding)"
     ),
     "RELATED_COUNTER_SANCTIONED": "Related party counter-sanctioned (non-democratic regime)",
     "SANCTIONS_CONTROLLED": "Sanction ownership or control",

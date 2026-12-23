@@ -958,7 +958,7 @@ def _sanctions_sentence(signals: list[Any] | None) -> str:
     if sig is None:
         return ""
     regimes = (sig.get("evidence") or {}).get("regimes") or []
-    return " Sanctions ownership test (computed, ownership only): " + so.regimes_sentence(regimes)
+    return " Sanctions ownership test (computed): " + so.regimes_sentence(regimes)
 
 
 _HOLDER_KEYS = ("name", "stake", "designated", "basis", "held_by")
@@ -1008,6 +1008,7 @@ def sanctions_ownership_block(
                         "result": row.get("result"),
                         "holding": (row.get("figure") or {}).get("text"),
                         **({"limb": row["limb"]} if row.get("limb") else {}),
+                        **({"test": row["test"]} if row.get("test") else {}),
                         "holders": [
                             {k: h.get(k) for k in _HOLDER_KEYS if h.get(k) is not None}
                             for h in row.get("holders") or []

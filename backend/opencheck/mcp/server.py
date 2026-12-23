@@ -736,9 +736,10 @@ async def opencheck_owners(
     ``sanctions_ownership_test``: the lookup's own computed sanctions 50%
     rule for OFAC, the EU, the UK and Canada, side by side — from parties
     designated under each regime and matched on an identifier or with
-    corroboration, ownership only (control tests not computed) except that
-    Canada also reads voting rights (``limb: votes``) and board power as
-    "may meet" only (``limb: board``), and never a determination
+    corroboration. OFAC is ownership only. For the EU and the UK, voting
+    rights or board power make it "may meet" only (``test: control``), as
+    context; Canada counts voting rights (``limb: votes``) and reads board
+    power as "may meet" only (``limb: board``). Never a determination
     that the company is sanctioned. ``status`` is meets, may_meet, not_met or
     no_designated_holder; ``not_counted`` lists name-only matches left out;
     ``subject_designated`` names the regimes the company itself is listed

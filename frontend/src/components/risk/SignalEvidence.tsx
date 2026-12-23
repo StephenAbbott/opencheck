@@ -312,6 +312,11 @@ function SanctionsOwnershipDetail({ lead }: { lead: SignalEvidenceData }) {
               <td className={`${cell} mr-3 !inline-block font-semibold sm:mr-0 sm:!table-cell`}>{row.regime}</td>
               <td className={`${cell} !inline-block font-semibold sm:!table-cell ${row.result === "meets" ? "text-oo-risk-text" : ""}`}>
                 {RESULT_SHORT[row.result] ?? row.resultWords}
+                {row.control && (
+                  <span className="block font-normal text-oo-muted">
+                    Through control, as context only
+                  </span>
+                )}
                 {row.ifConfirmed && (
                   <span className="block font-normal text-oo-muted">
                     Would meet it if a name-only match were confirmed

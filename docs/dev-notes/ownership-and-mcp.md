@@ -72,10 +72,9 @@ decisions on the Phase 339 ticket. Things that will be re-derived otherwise:
   it lists is present. `resolve_indirect` cannot do this alone: a UK summary
   carries the *first* filing's interest type, so a chain topped by votes or
   board rights (John Lewis) read as shares of unknown size held "directly".
-  An interest on it that states its own share is kept. **The sanctions 50%
-  rule still reads it**: votes and board rights are control under the UK's
-  regulation 7 and the EU's best practices, neither is computed, and without
-  the summary a designated controller's "may meet" would vanish. Leave the summary in
+  An interest on it that states its own share is kept. The sanctions 50%
+  rule leaves it out too, and reads votes and board rights as control for the
+  EU and the UK (`risk-engine.md`). Leave the summary in
   the BODS: `declared_owners` and the report top read it.
 
 ## Question-shaped MCP tools: opencheck_owners and opencheck_ownership_map (Phase 340)

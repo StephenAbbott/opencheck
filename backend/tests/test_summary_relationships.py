@@ -2,7 +2,7 @@
 
 ``map_companies_house`` adds one relationship from the person at the top of a
 chain to the company, listing the filings it is assembled from. The ownership
-figures read the filings; the sanctions 50% test still reads both. The integrated-ownership rules are in
+figures and the sanctions 50% test read the filings. The integrated-ownership rules are in
 ``integratedOwnershipCases.json``, run by both sides; here is the real mapper,
 the sanctions 50% test, the AMLR control test, and what must not change: the
 summary stays in the BODS, and still names the declared beneficial owner.
@@ -82,11 +82,17 @@ def test_votes_and_board_rights_at_the_top_are_not_read_as_shares() -> None:
 @pytest.mark.parametrize("top", [VOTES_75, APPOINT])
 def test_the_sanctions_test_does_not_go_quiet_about_a_designated_controller(top: list[str]) -> None:
     """More than 50% of the votes, or the right to appoint most of the board,
-    is control under the UK's regulation 7 and the EU's best practices. Neither
-    control test is computed, so the summary's "may meet" must not be lost."""
+    is control under the UK's regulation 7 and the EU's best practices. It is
+    read from the chain's filings; OFAC's rule is ownership only."""
     result = _sanctions(*_chain(SHARES_75, top))
     for regime in ("EU", "UK"):
         assert result[regime]["result"] == so.RESULT_MAY_MEET, regime
+        [row] = result[regime]["sources"]
+        assert row["test"] == so.TEST_CONTROL
+        [holder] = row["holders"]
+        assert holder["name"] == "HOLDING COMPANY LTD" and holder["held_by"]
+        assert "no share is stated" not in so.regime_sentence(result[regime])
+    assert result["OFAC"]["result"] == so.RESULT_NONE
 
 
 def test_control_is_through_the_company_between() -> None:
