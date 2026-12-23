@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 837** — A person whose name differs from a sanctions or PEP record's is now a lead to review, whatever birth year they share, and the record's own name is printed.
+**Latest: Phase 838** — Every report now opens with a plain sentence saying who owns and controls the company, the source and date behind it, and an ownership diagram on QuickCheck.
 
 → [Full development history](docs/status.md)
 
