@@ -59,7 +59,7 @@ export const RESPONSE_KEYS: [string, string][] = [
   ["cross_source_links", "Identifiers two or more sources share, which is how a record is corroborated."],
   ["source_liveness", "How current each source's data is: live, cached or a dated snapshot, with its dates."],
   ["disclosure_status", "What each source says about the company's owners: declared, exempt, not provided and so on."],
-  ["ownership_answer", "One fixed sentence answering who owns and controls the company, with its source, holders, notes and how far the chain goes. paths is one route up to each last known owner, step by step."],
+  ["ownership_answer", "One fixed sentence answering who owns and controls the company, with its source, holders, notes and how far the chain goes. Its comparison sets what each source says about each owner side by side. paths is one route up to each last known owner, step by step."],
   ["knowability", "What the company's country publishes about owners and who may see it."],
   ["integrated_ownership", "How much each party holds directly and through other companies, per source, never added across sources."],
   ["license_notices", "Licence wording a source asks you to carry with its data."],

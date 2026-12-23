@@ -21,6 +21,7 @@ import {
   placeOptions,
   sourceNotes,
 } from "../lib/fieldSources";
+import { KNOWABILITY_PATH } from "../lib/views";
 import { Chip, SectionLabel } from "./ui";
 
 export function FieldSourcesByCountry() {
@@ -69,12 +70,10 @@ export function FieldSourcesByCountry() {
         test checks that against what OpenCheck draws from it. What each country's
         registers publish about beneficial owners, and who may see it, is on{" "}
         <a
-          href="https://github.com/StephenAbbott/opencheck/blob/main/docs/knowability.md"
-          target="_blank"
-          rel="noreferrer"
+          href={KNOWABILITY_PATH}
           className="text-oo-blue font-semibold hover:underline underline-offset-2"
         >
-          What is knowable, per jurisdiction
+          What can be known, by country
         </a>
         .
       </p>

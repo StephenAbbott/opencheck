@@ -1526,8 +1526,13 @@ def knowability_section(jurisdiction: str | None, today: date | None = None) -> 
     if not jurisdiction:
         return ""
     from .knowability import statement_for
+    from .knowability_pages import country_path, resolve
 
     st = statement_for(jurisdiction, today)
+    country = resolve(st.code)
+    more = (
+        f' <a href="{html.escape(country_path(country))}">More on this country</a>' if country else ""
+    )
     if st.stated_absence:
         badge = "no register notes held"
     elif st.last_verified:
@@ -1537,7 +1542,7 @@ def knowability_section(jurisdiction: str | None, today: date | None = None) -> 
     return (
         '<section id="knowability"><h2>What can be known</h2>'
         f'<p><strong>{html.escape(st.name)}</strong> <small>({html.escape(badge)})</small></p>'
-        f"<p>{html.escape(st.sentence)}</p>"
+        f"<p>{html.escape(st.sentence)}{more}</p>"
         "<p><small>A statement about the register, not about this company: what it publishes "
         "about beneficial owners, who may see it, and what OpenCheck reads of it. "
         f"Rendered as of {ui_date((today or date.today()).isoformat())}.</small></p></section>"

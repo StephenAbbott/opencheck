@@ -523,6 +523,7 @@ def _footer(frontend: str) -> str:
             (f"{f}/changelog", "Changelog"),
             (_GITHUB, "GitHub"),
             (f"{f}/sources", "Sources"),
+            (f"{f}/knowability", "What can be known"),
             (f"{f}/watchlist", "Watchlist"),
             (f"{f}/changes", "Daily changes"),
             (f"{f}/analyse", "Analyse the data"),

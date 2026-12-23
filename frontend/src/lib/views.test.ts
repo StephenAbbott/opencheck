@@ -20,11 +20,17 @@ const VIEWS: View[] = [
   "changes",
   "analyse",
   "glossary",
+  "knowability",
 ];
 
 describe("views", () => {
   it("round-trips every view through its path", () => {
     for (const v of VIEWS) expect(pathToView(viewToPath(v))).toBe(v);
+  });
+
+  it("sends every country page to the one view", () => {
+    expect(pathToView("/knowability/cyprus")).toBe("knowability");
+    expect(pathToView("/knowability-notes")).toBe("main");
   });
 
   it("keeps /about as the address of the page called behind", () => {

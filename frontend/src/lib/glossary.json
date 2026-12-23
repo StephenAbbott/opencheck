@@ -176,8 +176,8 @@
             }
           ],
           "authority": {
-            "title": "What is knowable per jurisdiction (docs/knowability.md)",
-            "url": "https://github.com/StephenAbbott/opencheck/blob/main/docs/knowability.md"
+            "title": "What can be known, by country",
+            "url": "https://opencheck.world/knowability"
           }
         },
         {
@@ -801,14 +801,14 @@
         "code": "SANCTIONS_OWNERSHIP_TEST",
         "label": "Sanctions 50% test met",
         "kind": "risk",
-        "meaning": "Designated parties hold enough of the company, on the lowest reading of the stated shareholdings, to meet a sanctions ownership test (OFAC, EU, UK or Canada). Ownership only; it does not say the company is sanctioned.",
+        "meaning": "Designated parties hold enough of the company, on the lowest reading of the stated shareholdings, to meet a sanctions ownership test (OFAC, EU, UK or Canada). It does not say the company is sanctioned.",
         "retired": false
       },
       {
         "code": "SANCTIONS_OWNERSHIP_TEST_POSSIBLE",
         "label": "Sanctions 50% test: may meet",
         "kind": "context",
-        "meaning": "The same computation where a test may be met: only the high ends of the stated bands reach the threshold, or a name-only match would tip it.",
+        "meaning": "The same computation where a test may be met: only the high ends of the stated bands reach the threshold, or a name-only match would tip it. For the EU and the UK, and in part Canada, it also covers a designated party that may control the company through voting rights or power to appoint the board.",
         "retired": false
       },
       {

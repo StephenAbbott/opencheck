@@ -58,7 +58,7 @@ Aggregate post-search synthesis for a single subject.
 | `knowability_chain` | `dict[str, Any] \| None` | `None` | What is knowable along the ownership path (Phase 226): `subject` (the subject's code), `codes` (every jurisdiction on the upward walk from the subject, subject first then path order, ended links included) and one `statements[]` entry per code, plus `as_of` — as the `knowability_chain` stream event carried it, frozen at run time. The chain is the run's own depth (the deepened sources); FullCheck extends it client-side as it expands. Describes, never judges. None for a payload recorded before this field existed. |
 | `integrated_ownership` | `dict[str, Any] \| None` | `None` | Integrated ownership along the path (Phase 339): for every party above the subject, how much of it that party holds directly and through companies it holds, one figure per source, never added across sources (`opencheck.integrated_ownership`). `holders[]` with `status` (current / voting_rights_only / formerly) and `figures[]`, plus `method`, `description`, `credit` and `as_of` — frozen at run time. Context only: no threshold, never a signal. None for a payload recorded before this field existed. |
 | `disclosure_status` | `dict[str, Any] \| None` | `None` | What each source says about the subject's owners — one normalised value per source (`opencheck.disclosure`): `sources[<id>]` with `values` and `entries` (`value`, `covers`, `count`, `details`, `reasons`), `not_covered` and `as_of`. Folded from the `disclosure_status` event as recorded. Describes; raises nothing. |
-| `ownership_answer` | `dict[str, Any] \| None` | `None` | "Who owns and controls it?" as one fixed-template sentence, with the holders, the bar, a small diagram, how far the chain goes and what another source says (`opencheck.ownership_answer`) — the `ownership_answer` event as recorded. Never a model call; raises nothing. `paths` is the path to the top: one route per last known owner, that owner first and the company last, with what each step holds in the next, who says so and why the path ends there (`opencheck.ownership_paths`). Absent from runs recorded before 23 Dec 2026. |
+| `ownership_answer` | `dict[str, Any] \| None` | `None` | "Who owns and controls it?" as one fixed-template sentence, with the holders, the bar, a small diagram, how far the chain goes and what another source says (`opencheck.ownership_answer`). `comparison` sets the sources side by side: a row per owner, a cell per source, and the BODS statements behind the cells (`opencheck.owner_comparison`). Two figures that differ are marked, never averaged or chosen between. None when no source names an owner. The `ownership_answer` event as recorded. Never a model call; raises nothing. `paths` is the path to the top: one route per last known owner, that owner first and the company last, with what each step holds in the next, who says so and why the path ends there (`opencheck.ownership_paths`). Absent from runs recorded before 23 Dec 2026. |
 | `listing` | `dict[str, Any] \| None` | `None` | The subject's primary stock-exchange listing (Phase 236), from LSEG PermID: `status` ("listed" / "not_listed" / "unavailable"), `quote` (ticker, MIC, RIC, security name, PermID ids), `exchange` (name + country, or None for a venue OpenCheck has no name for), `link` (a verified venue page, or None) and `as_of` — as the `listing` stream event carried it, frozen at run time (`opencheck.listing`). "unavailable" carries `reason` and a secret-scrubbed `detail` and is never "not listed" nor a degraded source. None when no PermID key is configured, or for a payload recorded before this field existed. |
 | `form13f` | `dict[str, Any] \| None` | `None` | Institutional shareholders from SEC Form 13F (Phase 334): the positions investment managers reported in the company's securities, as the `form13f` stream event carried them, frozen at run time (`opencheck.form13f`). `status` "found" (`securities[]`, each with its top twenty `positions`) or "out_of_date". **Not beneficial ownership**: never in `bods`, never read by a signal or the verdict, never totalled. None when there is no index or no matched security. |
 | `production_locations` | `dict[str, Any] \| None` | `None` | Production locations on Open Supply Hub (the Open Supply Hub ticket): the OS IDs GLEIF and Open Supply Hub's monthly file pairs with the LEI, as the `production_locations` stream event carried them, frozen at run time (`opencheck.production_locations`). Each location is `site` (the LEI is its own legal entity) or `parent` (the company is named as its parent company) — **never ownership**: not in `bods`, never read by a signal or the verdict. None when the file names no location. |
@@ -407,6 +407,83 @@ What is knowable about beneficial owners in a jurisdiction — a dated statement
 | `known_codes` | `list[str]` | `required` | Every code the table holds — so a client can tell "not in the table" from "not asked for". |
 | `generated_at` | `str \| None` | `required` | — |
 | `as_of` | `str` | `required` | — |
+
+### `GET /jurisdictions`
+
+The site's Knowability list: every country, who can see its beneficial owners and what OpenCheck reads there, in words.
+
+#### `JurisdictionsResponse`
+
+| Field | Type | Default | Meaning |
+|---|---|---|---|
+| `jurisdictions` | `list[CountryRow]` | `required` | — |
+| `generated_at` | `str \| None` | `required` | When the table was last synced. |
+
+### `GET /jurisdictions/{key}` (and the list's rows)
+
+One country's page: the public subset of the jurisdiction table, never its working notes.
+
+#### `CountryRow`
+
+One country in the list.
+
+| Field | Type | Default | Meaning |
+|---|---|---|---|
+| `code` | `str` | `required` | ISO 3166-1 alpha-2. |
+| `name` | `str` | `required` | — |
+| `slug` | `str` | `required` | The country's address on the site: `/knowability/{slug}`. |
+| `recorded` | `bool` | `required` | False when the table has no access status for the country yet. |
+| `group` | `Group` | `required` | The filter the country falls under. |
+| `who` | `str` | `required` | Who can see beneficial owners, in words. |
+| `reads` | `str` | `required` | What OpenCheck reads there, in words. |
+| `last_checked` | `date \| None` | `None` | The day the row was last checked by hand, or null for a draft. |
+| `next_change` | `date \| None` | `None` | The date of an announced change of access, while it is still ahead. |
+
+#### `CountryPage`
+
+Extends `CountryRow`; only its own fields are listed.
+
+Everything one country page may show.
+
+| Field | Type | Default | Meaning |
+|---|---|---|---|
+| `name_in_text` | `str` | `required` | The name as it reads in a sentence ("the Bahamas"). |
+| `summary` | `str` | `required` | Two sentences: who can see beneficial owners, and what OpenCheck reads. |
+| `bo_register` | `Link \| None` | `None` | The beneficial ownership register. Null when there is none or the row is not recorded. |
+| `legitimate_interest` | `str \| None` | `None` | Whether others can apply on a legitimate interest, or null where the question does not arise. |
+| `amld6` | `Literal['Yes', 'No'] \| None` | `None` | EU and EEA only: whether the 2024 directive's access rules are in national law, "Yes" or "No". |
+| `trust_register` | `TrustRegisterPublic \| None` | `None` | — |
+| `fields` | `list[FieldLine]` | `required` | — |
+| `also_names` | `list[str]` | `list()` | People a source names that no field above describes. |
+| `reading` | `str` | `required` | How to read a report on a company registered there. |
+| `next_assessment` | `str \| None` | `None` | The body and month of the next FATF-style visit, while it is ahead. |
+| `sources` | `list[Link]` | `list()` | — |
+
+#### `Link`
+
+| Field | Type | Default | Meaning |
+|---|---|---|---|
+| `title` | `str` | `required` | — |
+| `url` | `str \| None` | `None` | — |
+
+#### `FieldLine`
+
+What a report can show for one field, and the sources it comes from.
+
+| Field | Type | Default | Meaning |
+|---|---|---|---|
+| `field` | `str` | `required` | — |
+| `label` | `str` | `required` | — |
+| `sources` | `list[str]` | `list()` | Source names; a state register carries its state. Empty: none. |
+
+#### `TrustRegisterPublic`
+
+| Field | Type | Default | Meaning |
+|---|---|---|---|
+| `name` | `str` | `required` | — |
+| `url` | `str \| None` | `None` | — |
+| `held_by` | `str \| None` | `None` | Who keeps it, in words. |
+| `who` | `str` | `required` | Who can see it, in words. |
 
 ### `GET /field-sources`
 
@@ -1258,7 +1335,7 @@ Who owns this company above a threshold — calculated and declared.
 
 Arguments: `lei`, `threshold`, `rule`, `depth`, `deepen_top`.
 
-Keys: `lei`, `legal_name`, `jurisdiction`, `rule`, `calculated_owners`, `owners_through_control`, `declared_beneficial_owners`, `registered_controllers`, `in_both`, `listed_without_a_figure`, `largest_below_threshold`, `unnamed_holdings`, `chain_stops`, `depth`, `as_of`, `method`, `note`, `undated_note`, `fullcheck_url`, `license_notices`, `hint`, `summary`, `degraded_sources`, `sanctions_ownership_test`.
+Keys: `lei`, `legal_name`, `jurisdiction`, `rule`, `calculated_owners`, `owners_through_control`, `declared_beneficial_owners`, `registered_controllers`, `in_both`, `listed_without_a_figure`, `largest_below_threshold`, `unnamed_holdings`, `by_source`, `chain_stops`, `depth`, `as_of`, `method`, `note`, `undated_note`, `fullcheck_url`, `license_notices`, `hint`, `summary`, `degraded_sources`, `sanctions_ownership_test`.
 
 On a refused call: `error`, `status`.
 

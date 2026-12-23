@@ -62,6 +62,12 @@ describe("KnowabilityChainList", () => {
     expect(link).toHaveAttribute("href", "/sources?country=GB#by-country");
   });
 
+  it("opens each country's own page", () => {
+    render(<KnowabilityChainList frozen={FROZEN} graphCodes={["GB", "KY"]} />);
+    const hrefs = screen.getAllByRole("link").map((a) => a.getAttribute("href"));
+    expect(hrefs).toEqual(expect.arrayContaining(["/knowability/gb", "/knowability/ky"]));
+  });
+
   it("fetches only the codes the expanded graph added, and keeps the frozen sentences", async () => {
     fetchKnowability.mockResolvedValue({
       statements: [stmt("BM", "Bermuda", "Bermuda sentence today."), stmt("KY", "Cayman Islands", "A NEWER KY sentence.")],

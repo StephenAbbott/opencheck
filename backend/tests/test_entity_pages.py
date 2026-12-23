@@ -602,6 +602,7 @@ def test_entity_page_carries_the_jurisdiction_statement(client: TestClient) -> N
     pure = client.get("/knowability", params={"jurisdictions": "GB"}).json()["statements"][0]
     assert html.escape(pure["sentence"]) in body
     assert "<strong>United Kingdom</strong>" in body
+    assert '<a href="/knowability/united-kingdom">More on this country</a>' in body
     assert "A statement about the register, not about this company" in body
     assert "Rendered as of" in body
     assert body.index("</dl>") < body.index('id="knowability"') < body.index("<h2>Explore</h2>")
@@ -615,6 +616,7 @@ def test_entity_page_statement_is_a_stated_absence_for_an_unknown_jurisdiction()
     html_ = knowability_section("AQ", date(2026, 9, 18))
     assert "holds no register notes for Antarctica" in html_
     assert "(no register notes held)" in html_
+    assert "More on this country" not in html_
     assert knowability_section(None) == ""
     assert knowability_section("") == ""
 

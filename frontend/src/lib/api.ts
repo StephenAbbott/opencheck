@@ -866,6 +866,57 @@ export function fetchKnowability(codes: string[]): Promise<KnowabilityResponse> 
   return getJson(`/knowability?jurisdictions=${encodeURIComponent(unique.join(","))}`);
 }
 
+/** One country in the Knowability list (`GET /jurisdictions`). Every phrase is
+ *  the server's: the page composes none of its own about a country. */
+export interface CountryRow {
+  code: string;
+  name: string;
+  slug: string;
+  recorded: boolean;
+  group: "anyone" | "legitimate_interest" | "authorities" | "no_register" | "in_progress" | "not_recorded";
+  who: string;
+  reads: string;
+  last_checked: string | null;
+  next_change: string | null;
+}
+
+export interface CountryLink {
+  title: string;
+  url: string | null;
+}
+
+/** One country's page (`GET /jurisdictions/{code or slug}`). */
+export interface CountryPage extends CountryRow {
+  name_in_text: string;
+  summary: string;
+  bo_register: CountryLink | null;
+  legitimate_interest: string | null;
+  amld6: "Yes" | "No" | null;
+  trust_register: { name: string; url: string | null; held_by: string | null; who: string } | null;
+  fields: { field: string; label: string; sources: string[] }[];
+  also_names: string[];
+  reading: string;
+  next_assessment: string | null;
+  sources: CountryLink[];
+}
+
+export function fetchCountries(): Promise<{ jurisdictions: CountryRow[]; generated_at: string | null }> {
+  return getJson("/jurisdictions");
+}
+
+/** Null for an address that names no country; any other failure throws. */
+export async function fetchCountryPage(key: string): Promise<CountryPage | null> {
+  const r = await fetch(`${BASE_URL}/jurisdictions/${encodeURIComponent(key)}`);
+  if (r.status === 404) return null;
+  if (!r.ok) throw new Error(`${r.status} ${r.statusText} — /jurisdictions`);
+  return (await r.json()) as CountryPage;
+}
+
+/** The whole list as a file. */
+export function countriesDownloadUrl(format: "json" | "csv"): string {
+  return `${BASE_URL}/jurisdictions${format === "csv" ? "?format=csv" : ""}`;
+}
+
 /** The legal forms of one jurisdiction for the search's legal-form filter
  *  (the advanced-search-filters ticket). Cached per jurisdiction: a list is
  *  fixed for the life of a page. */

@@ -46,7 +46,7 @@ from .instance import InstanceBrandMiddleware
 from .static_cache import DownloadNoStoreMiddleware, spa_cache_control
 from .ratelimit import limiter, rate_limit_exceeded_handler
 from .secret_scrub import safe_message
-from .routers import health, search, lookup, expand, national_id, export, narrative, securities, history, nz_associations, person_check, share, subsidiaries, entity_pages, batch, watch, saved_reports, knowability, field_sources as field_sources_router, leads, blog as blog_router, daily_changes as daily_changes_router, register_search as register_search_router
+from .routers import health, search, lookup, expand, national_id, export, narrative, securities, history, nz_associations, person_check, share, subsidiaries, entity_pages, batch, watch, saved_reports, knowability, jurisdictions as jurisdictions_router, field_sources as field_sources_router, leads, blog as blog_router, daily_changes as daily_changes_router, register_search as register_search_router
 from .routers.search import _ch_ra_code as _ch_ra_code  # re-exported for backward compat
 
 log = logging.getLogger(__name__)
@@ -1071,6 +1071,7 @@ app.include_router(batch.router)
 app.include_router(watch.router)
 app.include_router(saved_reports.router)
 app.include_router(knowability.router)
+app.include_router(jurisdictions_router.router)
 app.include_router(field_sources_router.router)
 app.include_router(leads.router)
 app.include_router(daily_changes_router.router)
@@ -1145,7 +1146,9 @@ if _frontend_dist:
     from fastapi.responses import FileResponse
 
     from fastapi.responses import HTMLResponse as _HTMLResponse
+    from fastapi.responses import RedirectResponse as _RedirectResponse
 
+    from . import knowability_pages as _knowability_pages
     from . import site_pages as _site_pages
 
     _DIST = _Path(_frontend_dist).resolve()
@@ -1178,6 +1181,10 @@ if _frontend_dist:
             the agent-readiness ticket every unknown path answered 200 with
             the homepage — a soft 404 Google and agents index as a page.
             """
+            country = _knowability_pages.canonical_path(path)
+            if country is not None and "/" + path.lstrip("/") != country:
+                # Reports link a country by its code (/knowability/cy).
+                return _RedirectResponse(country, status_code=301)
             frontend, api = _origins()
             page = _site_pages.render_shell(_INDEX_HTML, path, frontend, api)
             if page is not None:
@@ -1221,7 +1228,10 @@ if _frontend_dist:
             """
             if (
                 request.method in ("GET", "HEAD")
-                and "/" + request.url.path.strip("/") in _site_md.known_paths()
+                and (
+                    "/" + request.url.path.strip("/") in _site_md.known_paths()
+                    or _knowability_pages.canonical_path(request.url.path) is not None
+                )
                 and _site_md.accepts_markdown(request.headers.get("accept", ""))
             ):
                 # The agent-readiness ticket: a reader that asks for Markdown
@@ -1236,6 +1246,17 @@ if _frontend_dist:
                 and request.headers.get("accept", "").lstrip().startswith("text/html")
             ):
                 return _shell("/sources", "no-cache")
+            if (
+                # The list page shares its address with ``GET /knowability?
+                # jurisdictions=``, which means nothing without the parameter:
+                # a reader that sends none, and does not ask for JSON, wants
+                # the page. With the parameter it is always the API.
+                request.method in ("GET", "HEAD")
+                and request.url.path == "/knowability"
+                and "jurisdictions" not in request.query_params
+                and "application/json" not in request.headers.get("accept", "")
+            ):
+                return _shell("/knowability", "no-cache")
             return await call_next(request)
 
         @app.get("/{spa_path:path}", include_in_schema=False)

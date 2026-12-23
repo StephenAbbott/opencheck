@@ -67,7 +67,7 @@ AUTHORITIES: tuple[Authority, ...] = (
     _code("degradation", "Sources that did not answer (opencheck.degradation)", "backend/opencheck/degradation.py"),
     _code("coverage", "Which sources applied to a lookup (opencheck.coverage)", "backend/opencheck/coverage.py"),
     _code("disclosure", "What each source says about owners (docs/disclosure-status.md)", "docs/disclosure-status.md"),
-    _code("knowability", "What is knowable per jurisdiction (docs/knowability.md)", "docs/knowability.md"),
+    Authority("knowability", "What can be known, by country", "https://opencheck.world/knowability", "team:opencheck"),
     _code(
         "integrated-ownership",
         "Integrated ownership along the path (opencheck.integrated_ownership)",
@@ -669,14 +669,16 @@ SIGNALS: tuple[Signal, ...] = (
         RISK,
         "Designated parties hold enough of the company, on the lowest reading of the stated "
         "shareholdings, to meet a sanctions ownership test (OFAC, EU, UK or Canada). "
-        "Ownership only; it does not say the company is sanctioned.",
+        "It does not say the company is sanctioned.",
     ),
     Signal(
         "SANCTIONS_OWNERSHIP_TEST_POSSIBLE",
         "Sanctions 50% test: may meet",
         CONTEXT,
         "The same computation where a test may be met: only the high ends of the stated "
-        "bands reach the threshold, or a name-only match would tip it.",
+        "bands reach the threshold, or a name-only match would tip it. For the EU and the "
+        "UK, and in part Canada, it also covers a designated party that may control the "
+        "company through voting rights or power to appoint the board.",
     ),
     Signal(
         "SANCTIONS_LINKED",

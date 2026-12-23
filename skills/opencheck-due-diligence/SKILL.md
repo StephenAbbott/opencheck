@@ -88,10 +88,12 @@ can appear in several signals from several sources — count people, not chips.
 `COUNTER_SANCTIONED` is a designation by a state such as Russia, not a Western
 sanction — do not call it "sanctioned". `EXPORT_RISK` is a trade-risk flag, not
 an export-control listing. `SANCTIONS_OWNERSHIP_TEST` is OpenCheck's arithmetic
-on filed shareholdings under the OFAC/EU/UK 50% rules — ownership only, control
-not computed — never a determination that the company is sanctioned.
+on filed holdings under the OFAC, EU, UK and Canadian 50% rules, never a
+determination that the company is sanctioned.
 `SANCTIONS_OWNERSHIP_TEST_POSSIBLE` is context: it would only be met on the
-high end of a band or if a name-only match were confirmed.
+high end of a band or if a name-only match were confirmed, or (EU, UK, Canada)
+a designated party may control the company through votes or board power. OFAC's
+rule is ownership only. Say "may meet", never "caught" or "in breach".
 
 ### GLEIF consolidation is not ownership
 A GLEIF parent (Level 2, `opencheck_subsidiaries`) is an **accounting

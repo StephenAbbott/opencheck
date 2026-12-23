@@ -625,6 +625,16 @@ def _reads_sentence(j: Jurisdiction, reads: list[SourceRead]) -> str | None:
         )
     bo = [s for s in reads if s.reads_beneficial_owners]
     if bo:
+        # A state register is not the country's: DC is the only US register
+        # read for beneficial owners, and "from DLCP" beside "the United
+        # States" was read as the country's answer (the Knowability page
+        # ticket, 23 Dec 2026).
+        places = _state_only_places([s.source_id for s in bo])
+        if places:
+            return clauses_to_sentence(
+                [f"OpenCheck reads beneficial owners only in {' and '.join(places)}", "from the register kept there"],
+                sep=", ",
+            )
         head = f"OpenCheck reads beneficial owners from {', '.join(s.name for s in bo[:2])}"
         return clauses_to_sentence([head], sep=", ")
     people = [s for s in reads if s.reads_people]
@@ -652,10 +662,36 @@ def _reads_sentence(j: Jurisdiction, reads: list[SourceRead]) -> str | None:
     # Name only the sources that draw people: a record-only register beside
     # one that does must not be credited with officers it is not read for.
     names = ", ".join(s.name for s in people[:3])
+    # Say only what these registers are read for: Cyprus and four others give
+    # officers and no holders, Chile holders and no officers.
     return clauses_to_sentence(
-        [f"OpenCheck reads {names}", "for officers and registered holdings, not beneficial owners"],
+        [f"OpenCheck reads {names}", f"for {_people_read(people)}, not beneficial owners"],
         sep=" ",
     )
+
+
+def _people_read(sources: list[SourceRead]) -> str:
+    """The people *sources* are read for, from each adapter's ``supplies``."""
+    from .sources import REGISTRY
+
+    supplied: set[str] = set()
+    for s in sources:
+        supplied |= set(REGISTRY[s.source_id].supplies)
+    words = [
+        word
+        for field, word in (("officers", "officers"), ("shareholders", "registered holdings"))
+        if field in supplied
+    ]
+    return " and ".join(words) or "people"
+
+
+def _state_only_places(source_ids: list[str]) -> list[str]:
+    """The states *source_ids* cover, or nothing when any is national."""
+    from .field_sources import state_name
+    from .sources import REGISTRY
+
+    codes = [REGISTRY[s].subdivision for s in source_ids]
+    return [] if None in codes else sorted({state_name(c) for c in codes if c})
 
 
 def statement_for(code: str | None, today: date | None = None) -> KnowabilityStatement:

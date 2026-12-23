@@ -14,7 +14,7 @@ AS_OF = "2026-12-23"
 NAMES = {
     "companies_house": "UK Companies House", "gleif": "GLEIF", "wikidata": "Wikidata",
     "climatetrace": "Global Energy Monitor / Climate TRACE",
-    "ariregister": "Estonian e-Business Register (e-Äriregister)",
+    "ariregister": "Estonian e-Business Register (e-Äriregister)", "opensanctions": "OpenSanctions",
 }
 
 

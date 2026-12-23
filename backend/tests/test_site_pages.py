@@ -12,6 +12,7 @@ from fastapi.testclient import TestClient
 
 from opencheck import site_pages
 from opencheck.app import app
+from opencheck.knowability_pages import recorded_paths
 
 REPO = Path(__file__).resolve().parents[2]
 INDEX_HTML = (REPO / "frontend" / "index.html").read_text(encoding="utf-8")
@@ -87,7 +88,9 @@ def test_the_site_sitemap_lists_every_page(client: TestClient) -> None:
     ns = {"s": "http://www.sitemaps.org/schemas/sitemap/0.9"}
     locs = [e.text for e in ET.fromstring(r.content).findall("s:url/s:loc", ns)]
     assert locs[0] == f"{SITE}/"
-    assert set(locs) == {f"{SITE}/", f"{SITE}/blog"} | {SITE + p.path for p in site_pages.PAGES}
+    assert set(locs) == {f"{SITE}/", f"{SITE}/blog"} | {SITE + p.path for p in site_pages.PAGES} | {
+        SITE + p for p in recorded_paths()
+    }
 
 
 def test_llms_txt_names_the_pages_and_the_mcp_server(client: TestClient) -> None:

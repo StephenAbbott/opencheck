@@ -45,6 +45,13 @@ the threshold: when nobody meets it, give these. `unnamed_holdings` is a share
 whose holders the source does not name, such as "small shareholders". It shows
 a company is widely held. It is not a shareholder: never count it as one.
 
+`by_source` sets the sources side by side: one row per direct owner, one cell
+per source. Use it for "do the sources agree?". Where `differs` is true, give
+both figures with their sources and dates; never average them or choose one.
+They can differ because of their dates, or because one counts shares and the
+other votes. `matched_by: "name"` means the two records share no identifier:
+say so. `others` says what a source that names no owner did say.
+
 ## "What does the structure look like?" → `opencheck_ownership_map(lei)`
 
 You get one JSON part and one SVG image. The image draws at most 16 current
