@@ -29,8 +29,9 @@ answer" is not.
 Every signal has `kind`:
 
 - `risk` is a finding about the subject or a related party: sanctioned,
-  sanctions-linked, PEP, debarment, export control, offshore leaks, the
-  sanctions 50% ownership test, and the structure findings (state control,
+  sanctions-linked, PEP, debarment, export control, trade risk (a list that
+  is not an export-control list; name the list and its publisher), offshore
+  leaks, the sanctions 50% ownership test, and the structure findings (state control,
   a trust or nominee in the chain, layered ownership, a listed
   jurisdiction).
 - `context` is an observation worth showing: an owner outside the EU and
