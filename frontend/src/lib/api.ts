@@ -1522,7 +1522,12 @@ export async function getDeclaredSubsidiaries(lei: string): Promise<DeclaredSubs
 export interface PersonMatch {
   hit: SourceHit;
   name_score: number;
-  birth_year_compatible: boolean;
+  /** Both sides gave a birth year, so the two were compared. */
+  birth_year_checked: boolean;
+  /** Null when the years were not compared: that supports nothing. */
+  birth_year_compatible: boolean | null;
+  /** What the match rests on. Only "strong" has more than the name. */
+  match_level: "strong" | "same_name" | "similar_name" | "weak";
   strong: boolean;
   /** The record's name the score was measured against — the caption, or
    * an alias / original-script name the record files. */
@@ -1550,8 +1555,8 @@ export interface PersonCheckResponse {
   weak_match_count: number;
   sources: PersonCheckSource[];
   caveats: string[];
-  /** Identifier-backed links between strong matches only (shared Q-ID /
-   * OpenSanctions id) — the person-world cross-source panel. */
+  /** Links between records of two or more sources, weak matches left out: a
+   * shared identifier ("strong") or only an agreeing name ("possible"). */
   cross_source_links: CrossSourceLink[];
 }
 

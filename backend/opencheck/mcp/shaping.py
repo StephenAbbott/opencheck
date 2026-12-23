@@ -1141,16 +1141,22 @@ def shape_person_check(payload: Any) -> dict[str, Any]:
             "identifiers": m.hit.identifiers,
             "matched_name": m.matched_name,
             "name_score": m.name_score,
+            "match_level": m.match_level,
+            "birth_year_checked": m.birth_year_checked,
             "birth_year_compatible": m.birth_year_compatible,
             "is_stub": m.hit.is_stub,
         }
 
     strong = [_match(m) for m in payload.matches if m.strong]
+    name_only = [
+        _match(m) for m in payload.matches if m.match_level in ("same_name", "similar_name")
+    ]
     return {
         "query": payload.query,
         "birth_year": payload.birth_year,
         "risk_signals": payload.risk_signals,
         "strong_matches": strong,
+        "name_only_matches": name_only,
         "weak_match_count": payload.weak_match_count,
         "cross_source_links": payload.cross_source_links,
         "sources_checked": [
@@ -1166,9 +1172,12 @@ def shape_person_check(payload: Any) -> dict[str, Any]:
         ],
         "caveats": payload.caveats,
         "hint": (
-            "Risk signals derive from strong matches only (name similarity "
-            ">= 0.88 with compatible birth year); each carries its match "
-            "evidence. A failed source means that person was NOT screened "
+            "A strong match agrees on the name and on something else, a birth "
+            "year; a name_only match (same_name or similar_name) agrees on the "
+            "name alone and may be a different person. Risk signals derive from "
+            "both, never from weak matches, and each carries its match evidence. "
+            "birth_year_compatible is null when no two years were compared: that "
+            "is not agreement. Pass birth_year where it is known. A failed source means that person was NOT screened "
             "there — never treat this as a clean screen."
         ),
     }

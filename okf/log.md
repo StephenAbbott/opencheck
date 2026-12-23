@@ -1,5 +1,8 @@
 # OpenCheck OKF — update log
 
+## 2026-12-23
+* **Update**: [Person check](/api/person-check.md) says what each match rests on (`match_level`), when birth years were not compared, and that links join two or more sources. Its review has ended with the change.
+
 ## 2026-12-16
 * **Update**: The [glossary](/glossary.md) is now generated from `opencheck/glossary.py`, where each definition is written once. It gained OpenCheck's own vocabulary (risk and context signals, degraded source, possible name match, coverage, disclosure status, knowability, integrated ownership, records compared, the two dates on a statement) and a row for every signal code, and each definition cites the authority behind it. The same text is the page at https://opencheck.world/glossary.
 * **Update**: Moved the bundle to OKF v0.2. Every concept now carries `generated` (who wrote it and when it last changed), `status` and a `sources` list in place of `timestamp` and a `# Citations` section; the generated [source](/sources/) and [licensing](/licensing/matrix.md) concepts attribute each claim to a source with a footnote. `verified` is written only from two records: a person's review, and the weekly source-health sweep, which makes a source the latest sweep did not fail read as machine-confirmed. The glossary was the first concept with a recorded review: Stephen read its definitions on 16 December 2026.

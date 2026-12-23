@@ -874,7 +874,9 @@ async def opencheck_person_check(
     BackgroundCheck for agents: fans the name out across every
     person-capable source (Companies House officers, OpenSanctions,
     EveryPolitician, Wikidata, OpenAleph), scores each hit against the
-    queried name, and derives risk signals from strong matches only.
+    queried name, and derives risk signals from matches that pass the
+    name bar. A match is strong only when a birth year agrees too; the
+    rest are listed as name-only matches, which may be different people.
 
     Args:
         name: Person name to screen (e.g. an officer or beneficial owner

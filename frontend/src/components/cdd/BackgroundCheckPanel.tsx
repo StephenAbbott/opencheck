@@ -588,7 +588,10 @@ export function CheckResult({
 }) {
   const [showWeak, setShowWeak] = useState(false);
   const strong = result.matches.filter((m) => m.strong);
-  const weak = result.matches.filter((m) => !m.strong);
+  const nameOnly = result.matches.filter(
+    (m) => m.match_level === "same_name" || m.match_level === "similar_name",
+  );
+  const weak = result.matches.filter((m) => m.match_level === "weak");
   const failed = result.sources.filter((s) => s.error);
   const checkedOk = result.sources.filter((s) => !s.error);
   const links = personLinkSentences(result.cross_source_links);
@@ -598,7 +601,7 @@ export function CheckResult({
       {result.risk_signals.length > 0 ? (
         <div>
           <p className="text-[10px] font-semibold tracking-oo-eyebrow uppercase text-oo-muted mb-1.5">
-            Risk signals (from strong matches only)
+            Risk signals (never from weaker matches)
           </p>
           <div className="flex flex-wrap gap-1.5">
             {result.risk_signals.map((s, i) => (
@@ -609,7 +612,7 @@ export function CheckResult({
       ) : (
         <p className="text-oo-meta text-oo-ink leading-[1.6]">
           <span className="font-medium">
-            No risk signals from strong matches
+            No risk signals from strong or same-name matches
           </span>{" "}
           across {checkedOk.length} checked source
           {checkedOk.length === 1 ? "" : "s"}
@@ -629,6 +632,23 @@ export function CheckResult({
           </p>
           <ul className="space-y-2 list-none p-0 m-0">
             {strong.map((m, i) => (
+              <MatchRow key={i} match={m} />
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {nameOnly.length > 0 && (
+        <div>
+          <p className="text-oo-meta font-semibold tracking-oo-eyebrow uppercase text-oo-muted mb-1">
+            Name matches only
+          </p>
+          <p className="text-oo-meta text-oo-muted mb-1.5">
+            Only the name agrees, with no birth year to confirm it. These records
+            may describe different people.
+          </p>
+          <ul className="space-y-2 list-none p-0 m-0">
+            {nameOnly.map((m, i) => (
               <MatchRow key={i} match={m} />
             ))}
           </ul>
@@ -718,6 +738,13 @@ export function CheckResult({
   );
 }
 
+const MATCH_LEVEL_LABEL: Record<PersonMatch["match_level"], string> = {
+  strong: "name and birth year agree",
+  same_name: "same name",
+  similar_name: "similar name",
+  weak: "weaker match",
+};
+
 type FetchState<T> =
   | { status: "idle" }
   | { status: "loading" }
@@ -793,9 +820,9 @@ function MatchRow({ match }: { match: PersonMatch }) {
               : "bg-slate-100 text-slate-600"
           }`}
         >
-          {match.strong ? "potential match" : "weaker match"} · {pct}%
+          {MATCH_LEVEL_LABEL[match.match_level]} · {pct}%
           <span className="sr-only"> — name similarity</span>
-          {!match.birth_year_compatible && " · birth year differs"}
+          {match.birth_year_compatible === false && " · birth year differs"}
         </span>
       </div>
       <p className="text-[11px] text-oo-muted mt-0.5">

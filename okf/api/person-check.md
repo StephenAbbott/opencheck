@@ -6,11 +6,7 @@ tags: [api, person, screening, pep, sanctions]
 status: stable
 generated:
   by: human:StephenAbbott
-  at: 2026-07-22T00:00:00Z
-verified:
-- by: human:StephenAbbott
-  at: 2026-12-16T00:00:00Z
-stale_after: 2027-12-16T00:00:00Z
+  at: 2026-12-23T00:00:00Z
 sources:
 - id: lookup
   resource: /api/lookup.md
@@ -51,19 +47,22 @@ path: /person-check, /person-appointments, /person-positions
   Poliloom maintenance attribution and the PEP coverage caveat.
 
 The person-check response contains every hit **scored against the queried
-name** (`name_score`, `birth_year_compatible`, `strong`), deterministic risk
-signals derived from **strong matches only** (each carrying an
-`evidence.match` block), a `weak_match_count`, `cross_source_links` between
-strong matches sharing an identifier (Wikidata Q-ID, OpenSanctions id),
+name** (`name_score`, `match_level`, `birth_year_checked`,
+`birth_year_compatible`), deterministic risk signals derived from **every
+match but the weak ones** (each carrying an `evidence.match` block), a
+`weak_match_count`, `cross_source_links` between records of two or more
+sources (a shared Wikidata Q-ID or OpenSanctions id, or only a shared name),
 per-source outcome records (attribution, licence, hit count, error), and
 explicit caveats.
 
 # Notes
 
 Person screening is name-based — there is no LEI-grade identifier for people —
-so the endpoint never asserts identity. A "strong match" requires name
+so the endpoint never asserts identity. A match needs name
 similarity ≥ 0.88 (the same threshold as the
-[related-party cross-check](/api/lookup.md)) *and* a compatible birth year
-where both sides carry one. A source that errors is reported as unscreened
+[related-party cross-check](/api/lookup.md)) and no conflicting birth year. It
+is `strong` only when a birth year agrees too; with nothing but the name it is
+`same_name` or `similar_name`. `birth_year_compatible` is null when no two
+years were compared. A source that errors is reported as unscreened
 rather than silently dropped, and an empty result is not presented as a clean
 screen.
