@@ -60,6 +60,7 @@ from typing import Any
 
 from .. import provenance
 from ..config import get_settings
+from ..ui_dates import ui_date
 from .base import SearchKind, SourceAdapter, SourceHit, SourceInfo
 from .schemas import validate_raw
 from .schemas.estma import EstmaBundle
@@ -421,7 +422,7 @@ class EstmaAdapter(SourceAdapter):
                 "report. The file is keyed by the ESTMA ID and carries no LEI; "
                 f"OpenCheck links {n} ESTMA entities to LEIs through a "
                 "hand-reviewed name crosswalk."
-                + (f" Published {meta['cut']}." if meta.get("cut") else "")
+                + (f" Published {ui_date(meta['cut'])}." if meta.get("cut") else "")
             ),
             license=LICENCE,
             attribution=(

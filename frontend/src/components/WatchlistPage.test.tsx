@@ -5,7 +5,7 @@
  * line, and a re-check that never fires without a click.
  */
 
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import WatchlistPage from "./WatchlistPage";
@@ -141,11 +141,18 @@ describe("WatchlistPage", () => {
     expect(log).toHaveLength(3);
     expect(log[0]).toHaveTextContent("Escalate");
     expect(log[1]).toHaveTextContent("GLEIF delta");
-    expect(log[1]).toHaveTextContent("GLEIF published a change to this record in its 2026-09-16 00:00:00 delta");
+    expect(log[1]).toHaveTextContent("GLEIF published a change to this record in its delta of 16 Sept 2026, 00:00 UTC");
     expect(log[1]).toHaveTextContent("GLEIF LEI registration status: ISSUED → LAPSED.");
     expect(log[1]).toHaveTextContent("Could not check: KvK");
     expect(log[2]).toHaveTextContent("By hand");
 
+    // One line on the feeds; each feed's account is behind Show more.
+    expect(screen.getByTestId("feed-status")).toHaveTextContent(/change feeds are up to date/);
+    expect(screen.getByTestId("tier-sentence")).not.toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Show more about the change feeds" }));
+    expect(screen.getByTestId("tier-sentence")).toBeVisible();
+    // No date anywhere on the page is written as a number.
+    expect(document.body.textContent).not.toMatch(/\d{4}-\d{2}-\d{2}/);
     expect(screen.getByTestId("tier-sentence")).toHaveTextContent("3,424,074 LEI records");
     expect(screen.getByTestId("tier-sentence")).toHaveTextContent("never polled");
     // Nothing but the GET ran: a re-check is a click, never a render.
@@ -241,7 +248,7 @@ describe("WatchlistPage", () => {
     expect(block).toHaveTextContent("Key supplier since 2019.");
     expect(block).toHaveTextContent("Expected jurisdiction: GB");
     expect(block).toHaveTextContent("Expected ultimate parent: Alpha Holdings · A");
-    expect(within(block).getByRole("link", { name: /saved report of 2026-09-10/ })).toHaveAttribute(
+    expect(within(block).getByRole("link", { name: /saved report of 10 Sept 2026/ })).toHaveAttribute(
       "href",
       "/report/AbCdEfGhIjKlMnOpQrStUv",
     );
@@ -319,7 +326,7 @@ describe("WatchlistPage", () => {
     const log = screen.getByRole("list", { name: "Change log, newest first" });
     const first = log.children[0] as HTMLElement;
     expect(first).toHaveTextContent("This list: nobody has opened it for a while");
-    expect(first).toHaveTextContent("after 2026-11-17");
+    expect(first).toHaveTextContent("after 17 Nov 2026");
     expect(within(first).queryByRole("link")).toBeNull();
     expect(within(first).getByText("Review")).toBeTruthy();
   });
@@ -396,12 +403,12 @@ describe("WatchlistPage", () => {
     render(<WatchlistPage />);
     expect(await screen.findByTestId("undecided-line")).toHaveTextContent("1 material entry has no decision recorded.");
     expect(screen.getByTestId("record-link")).toHaveAttribute("href", expect.stringMatching(/\/watch\/tok\/record\.md$/));
-    expect(screen.getByTestId("review-history-line")).toHaveTextContent("1 decision recorded; latest escalated on 2026-10-18.");
+    expect(screen.getByTestId("review-history-line")).toHaveTextContent("1 decision recorded; latest escalated on 18 Oct 2026.");
     const log = screen.getByRole("list", { name: "Change log, newest first" });
     const [newest, middle] = Array.from(log.children) as HTMLElement[];
     expect(within(newest).getByTestId("decision-chip")).toHaveTextContent("Escalated");
     expect(within(newest).getByTestId("decision-sentence")).toHaveTextContent(
-      "Decision: escalated — 2026-10-18; note: Sent to compliance.; evidence: saved report RepRepRepRepRepRepRepR",
+      "Decision: escalated — 18 Oct 2026; note: Sent to compliance.; evidence: saved report RepRepRepRepRepRepRepR",
     );
     expect(within(newest).getByRole("link", { name: "Open the saved report" })).toHaveAttribute("href", "/report/RepRepRepRepRepRepRepR");
     expect(within(newest).getByRole("button", { name: "Change decision" })).toBeEnabled();

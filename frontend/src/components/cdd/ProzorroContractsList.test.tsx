@@ -62,7 +62,7 @@ describe("ProzorroContractsList", () => {
     expect(link.getAttribute("href")).toBe("https://prozorro.gov.ua/contract/UA-2026-11-20-001568-a-c1");
     const meta = screen.getByText(/Київська міська рада/).textContent ?? "";
     expect(meta).toContain("UAH 1,000");
-    expect(meta).toContain("signed 2026-11-20");
+    expect(meta).toContain("signed 20 Nov 2026");
     expect(meta).toContain("reported (direct contract)");
     expect(screen.getByText(/12 contracts signed/)).toBeTruthy();
     expect(screen.getByText(/2 since ended/)).toBeTruthy();

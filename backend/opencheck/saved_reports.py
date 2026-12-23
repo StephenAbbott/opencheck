@@ -90,6 +90,7 @@ from pathlib import Path
 from typing import Any
 
 from . import sqlite_schema
+from .ui_dates import ui_date
 
 log = logging.getLogger("opencheck.saved_reports")
 
@@ -670,7 +671,7 @@ def _checked_read(
     if _parse_iso(meta["expires_at"]) <= (now or datetime.now(UTC)):
         store.delete(report_id)
         raise ExpiredError(
-            f"This saved report expired on {meta['expires_at'][:10]} and has been deleted."
+            f"This saved report expired on {ui_date(meta['expires_at'])} and has been deleted."
         )
     if content_hash(data) != meta["content_hash"]:
         log.error("saved report %s failed its integrity check", report_id)

@@ -2544,7 +2544,7 @@ def _bh_eiti_bo(r: dict, ctx: _LookupCtx) -> SourceHit:
         parts.append(_psc_filings_phrase(pscs))
         parts.append("Nigeria CAC (NEITI solid-minerals subset)")
     if record.get("source_date"):
-        parts.append(f"register data {str(record['source_date'])[:10]}")
+        parts.append(f"register data {ui_date(record['source_date'])}")
     if (record.get("match") or {}).get("confidence") == "medium":
         parts.append("possible name match")
     # Corroboration rule: no pooled register publishes the LEI (OpenCheck

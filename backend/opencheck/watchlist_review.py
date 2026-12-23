@@ -40,7 +40,7 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from typing import Any
 
-from .ui_dates import ui_day
+from .ui_dates import ui_date, ui_day
 
 #: The clauses the review line is built from. ``{n}``, ``{total}`` and
 #: ``{names}`` are filled per watch; the frontend copies these.
@@ -190,7 +190,7 @@ def expiry_sentence(trigger: dict[str, Any]) -> str:
     """The notice, in the feed's words."""
     return (
         f"Nobody has opened or polled this watchlist for {trigger.get('stale_days')} days. "
-        f"It will be deleted, with its watches and this log, after {str(trigger.get('delete_after') or '')[:10]} "
+        f"It will be deleted, with its watches and this log, after {ui_date(trigger.get('delete_after'))} "
         "unless it is opened or its feed is read before then. Opening it keeps it."
     )
 

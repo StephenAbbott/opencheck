@@ -576,7 +576,7 @@ async def test_hit_builder_asserts_register_ids_not_lei(adapter):
     # Latin display name preferred over the register's Armenian-script name.
     assert hit.name == "Test Mining CJSC"
     assert "Armenia State Register" in hit.summary
-    assert "register data 2026-02-01" in hit.summary
+    assert "register data 1 Feb 2026" in hit.summary
 
     b = await adapter.fetch_by_lei(_LEI_DRC)
     hit = _bh_eiti_bo(b, _ctx(_LEI_DRC, "KOLWEZI TEST MINING"))

@@ -73,7 +73,7 @@ from pathlib import Path
 from typing import Any, Iterable
 
 from .config import get_settings
-from .ui_dates import ui_day
+from .ui_dates import ui_date, ui_day
 
 log = logging.getLogger(__name__)
 
@@ -406,7 +406,7 @@ def build_payload(
             "securities": [],
             "line": (
                 f"The newest Form 13F data OpenCheck holds is for the quarter ending "
-                f"{meta.get('period') or 'an unknown date'}, too old to show."
+                f"{ui_date(meta.get('period')) or 'an unknown date'}, too old to show."
             ),
         }
 
