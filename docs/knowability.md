@@ -1128,7 +1128,7 @@ Data generated 2026-12-23T07:53:55+00:00; sentences rendered as of 2026-12-23. *
 
 ### Denmark (DK) — verified 2026-09-18
 
-> Centrale Virksomhedsregister (CVR) is accessible to authorities and obliged entities, and to others on legitimate interest, since 1 Sept 2025. It records holders of currently more than 25% of ownership interests or voting rights, or control by other means. From 10 July 2027 (AMLR Art 52) 25% or more, held directly or indirectly; the bill notes the threshold is not an exhaustive definition and control by other means still makes a person a beneficial owner. OpenCheck reads CVR — Det Centrale Virksomhedsregister for the register record and a partnership's partners.
+> Centrale Virksomhedsregister (CVR) is accessible to authorities and obliged entities, and to others on legitimate interest, since 1 Sept 2025. A change is announced for 10 July 2027. It records holders of currently more than 25% of ownership interests or voting rights, or control by other means. From 10 July 2027 (AMLR Art 52) 25% or more, held directly or indirectly; the bill notes the threshold is not an exhaustive definition and control by other means still makes a person a beneficial owner. OpenCheck reads CVR — Det Centrale Virksomhedsregister for the register record and a partnership's partners.
 
 | Field | Value |
 |---|---|
@@ -1506,7 +1506,7 @@ Data generated 2026-12-23T07:53:55+00:00; sentences rendered as of 2026-12-23. *
 
 ### Germany (DE) — verified 2026-11-18
 
-> Transparenzregister is accessible to authorities and obliged entities, and to others on legitimate interest. OpenCheck reads no Germany register, so an owner absent from this report says nothing about what Germany holds.
+> Transparenzregister is accessible to authorities and obliged entities, and to others on legitimate interest. A change is announced for 1 Jan 2027. OpenCheck reads no Germany register, so an owner absent from this report says nothing about what Germany holds.
 
 | Field | Value |
 |---|---|
@@ -2502,7 +2502,7 @@ Data generated 2026-12-23T07:53:55+00:00; sentences rendered as of 2026-12-23. *
 
 ### Malta (MT) — verified 2026-10-06
 
-> Business Automation Registry Online System (BAROS) is accessible to authorities and obliged entities, and to others on legitimate interest, since 10 July 2025. OpenCheck reads Malta Business Registry (MBR) for the register record only, not officers or owners.
+> Business Automation Registry Online System (BAROS) is accessible to authorities and obliged entities, and to others on legitimate interest, since 10 July 2025. A change is announced for 10 Jan 2027. OpenCheck reads Malta Business Registry (MBR) for the register record only, not officers or owners.
 
 | Field | Value |
 |---|---|
@@ -3205,7 +3205,7 @@ Data generated 2026-12-23T07:53:55+00:00; sentences rendered as of 2026-12-23. *
 
 ### Poland (PL) — verified 2026-11-25
 
-> Centralny Rejestr Beneficjentów Rzeczywistych (CRBR) is open to the public (current arrangement since 13 Oct 2019). OpenCheck reads KRS — Polish National Court Register for the register record only, not officers or owners.
+> Centralny Rejestr Beneficjentów Rzeczywistych (CRBR) is open to the public (current arrangement since 13 Oct 2019). A change is announced for 1 Oct 2027. OpenCheck reads KRS — Polish National Court Register for the register record only, not officers or owners.
 
 | Field | Value |
 |---|---|
@@ -3815,7 +3815,7 @@ Data generated 2026-12-23T07:53:55+00:00; sentences rendered as of 2026-12-23. *
 
 ### Sweden (SE) — verified 2026-12-09
 
-> Register of Real Principals is accessible to authorities and obliged entities, and to others on legitimate interest, since 3 Dec 2026. It records holders of currently more than 25% of the votes, or the right to appoint or remove more than half of the board (1 kap. 4 § lagen (2017:631)), including through agreements and chains of control. From 10 July 2027 (AMLR Art 52) 25% or more of the shares, votes or other ownership interest, held directly or indirectly; control by other means still makes a person a beneficial owner. OpenCheck reads Bolagsverket — Swedish Companies Registration Office for the register record only, not officers or owners.
+> Register of Real Principals is accessible to authorities and obliged entities, and to others on legitimate interest, since 3 Dec 2026. A change is announced for 10 July 2027. It records holders of currently more than 25% of the votes, or the right to appoint or remove more than half of the board (1 kap. 4 § lagen (2017:631)), including through agreements and chains of control. From 10 July 2027 (AMLR Art 52) 25% or more of the shares, votes or other ownership interest, held directly or indirectly; control by other means still makes a person a beneficial owner. OpenCheck reads Bolagsverket — Swedish Companies Registration Office for the register record only, not officers or owners.
 
 | Field | Value |
 |---|---|
