@@ -773,6 +773,7 @@ notable, not a risk.
 | `SUBSIDIARY_LISTED_JURISDICTION` | note |
 | `GLEIF_REPORTING_EXCEPTION` | note |
 | `RELATED_PEP_SUBJECT_ROLE` | note |
+| `RELATED_PEP_NOT_CURRENT` | note |
 | `JOINT_BO_WITH_PEP` | note |
 | `REGULATORY_ACTION` | note |
 | `REGULATORY_WARNING` | note |

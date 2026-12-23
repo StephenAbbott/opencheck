@@ -482,3 +482,24 @@ an early filing risk signal", after a test on the bulk files and 710 companies:
 - The September rule "nothing renders an unverified state" still holds for a
   statement that is not yet due, and there is still no mark: overdue is words
   (the context chip, the BackgroundCheck sentence), never a tick variant.
+
+## A register's end date beats an open role elsewhere (the former-directors ticket, 23 Dec 2026)
+
+`backend/opencheck/register_roles.py` reads Wikidata and OpenCorporates roles
+about the subject against the register's own officer list. The published rule is
+in `docs/dates.md`, "Roles read against the register". Traps:
+
+- **It runs before anything reads a bundle**: in `_lookup_pipeline`, between the
+  deepen gather and the loop that records each bundle, so the screens, the
+  export, saved reports and BackgroundCheck all see one role. `/deepen` does the
+  same when it is given `gb_coh`; the page passes it from the hit.
+- **Absence proves less than an end date.** It counts only for a Wikidata board
+  seat (`BOARD_ROLES`) and only on a whole list. A chief executive who is not a
+  director is not on a register's list of directors. `_list_is_whole` calls a
+  list cut at the page cap whole, which is right for the cache and wrong here.
+- **When in doubt, change nothing.** A shared family name with nothing to settle
+  it leaves the role open; closing a serving director's role is the worse error.
+- **Only the PEP match becomes context.** A sanctions, export-control or
+  debarment match on a former party stays a finding (Stephen, 17 Sept 2026).
+- **Another register** joins with a reader in `_READERS` and its own derived key
+  in the two call sites. It must publish leaving dates or its whole current list.

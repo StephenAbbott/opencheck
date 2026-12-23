@@ -3,6 +3,7 @@ import {
   birthYearOf,
   describeRoleInterest,
   extractConnectedPeople,
+  isCurrentConnection,
 } from "./backgroundCheck";
 
 const entity = (id: string, name: string) => ({
@@ -368,5 +369,42 @@ describe("nzRoleHolder — the New Zealand register's anchor for a person", () =
       rel("r1", "e1", "p1", [{ type: "seniorManagingOfficial" }]),
     ]);
     expect(people[0].nzRoleHolder).toBeUndefined();
+  });
+});
+
+/** A role the company's register has ended, or does not confirm (`register_roles.py`). */
+describe("a role read against the company's register", () => {
+  const board = { type: "seniorManagingOfficial", details: "board member" };
+  const unconfirmed = {
+    statementPointerTarget: "/recordDetails/interests/0",
+    motivation: "commenting",
+    description:
+      "Not confirmed as current by the register: Wikidata gives no end date for this role, and the list of officers at UK Companies House does not name this person.",
+  };
+  const people = (relationship: Record<string, unknown>) =>
+    extractConnectedPeople([
+      entity("e1", "ACME PLC"),
+      person("p1", "Jane Smith", {}, "Wikidata"),
+      relationship,
+    ]);
+
+  it("does not list an unconfirmed board member as current", () => {
+    const [p] = people({ ...rel("r1", "e1", "p1", [board], "Wikidata"), annotations: [unconfirmed] });
+    expect(p.roles[0].unconfirmed).toBe(true);
+    expect(isCurrentConnection(p)).toBe(false);
+  });
+
+  it("keeps the person current for another role the note is not about", () => {
+    const [p] = people({
+      ...rel("r1", "e1", "p1", [board, { type: "shareholding" }], "Wikidata"),
+      annotations: [unconfirmed],
+    });
+    expect(p.roles.map((r) => r.unconfirmed)).toEqual([true, undefined]);
+    expect(isCurrentConnection(p)).toBe(true);
+  });
+
+  it("lists a role closed on the register's date as a former one", () => {
+    const [p] = people(rel("r1", "e1", "p1", [{ ...board, endDate: "2024-04-15" }], "Wikidata"));
+    expect(isCurrentConnection(p)).toBe(false);
   });
 });

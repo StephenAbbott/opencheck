@@ -88,6 +88,10 @@ RELATED_PEP = "RELATED_PEP"
 #: OpenSanctions' ``no_brreg``-style datasets). Emitted by ``pep_merge`` as
 #: ``kind="context"``, never by the screens below.
 RELATED_PEP_SUBJECT_ROLE = "RELATED_PEP_SUBJECT_ROLE"
+#: A related person who is a PEP but whose only link to the company is a role
+#: the company's register has ended, or does not name them in. Emitted by
+#: ``register_roles`` as ``kind="context"``, never by the screens below.
+RELATED_PEP_NOT_CURRENT = "RELATED_PEP_NOT_CURRENT"
 #: AMLA draft risk factor guidelines, Section 6 paras 6-7: a co-owner of an
 #: entity with a corroborated PEP. Emitted by ``joint_bo`` as
 #: ``kind="context"``, never by the screens below.

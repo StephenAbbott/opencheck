@@ -192,6 +192,12 @@ export const RISK_PRESENTATION: Record<
     label: "PEP by virtue of this role",
     classes: CONTEXT_CLASSES,
   },
+  // Context: a PEP whose role here the company's register has ended, or does
+  // not name them in (backend `register_roles.py`).
+  RELATED_PEP_NOT_CURRENT: {
+    label: "PEP, not a current officer",
+    classes: CONTEXT_CLASSES,
+  },
   // Context (the AMLA joint-BO ticket): a co-owner of an entity with a
   // corroborated PEP. Quiet slate, never the PEP violet.
   JOINT_BO_WITH_PEP: {

@@ -751,3 +751,32 @@ describe("officer appointments", () => {
     expect(interestLabel({ type: "otherInfluenceOrControl", opencheckOfficerPosition: "agent" })).toBe("Agent");
   });
 });
+
+describe("a role the company's register does not confirm", () => {
+  const board = (interests: Record<string, unknown>[]) => [
+    { statementId: "co", recordType: "entity", recordDetails: { name: "ACME PLC" } },
+    { statementId: "p", recordType: "person", recordDetails: { names: [{ fullName: "Jane Smith" }] } },
+    {
+      statementId: "r",
+      recordType: "relationship",
+      recordDetails: { subject: "co", interestedParty: "p", interests },
+      annotations: [
+        {
+          statementPointerTarget: "/recordDetails/interests/0",
+          motivation: "commenting",
+          description: "Not confirmed as current by the register: Wikidata gives no end date.",
+        },
+      ],
+    },
+  ];
+  const role = { type: "seniorManagingOfficial", startDate: "2020-01-01" };
+
+  it("says so on the edge", () => {
+    expect(bodsToGraph(board([role])).edges[0].label).toContain("not confirmed as current");
+  });
+
+  it("does not say it of an edge that also carries a confirmed interest", () => {
+    const [edge] = bodsToGraph(board([role, { type: "shareholding", startDate: "2020-01-01" }])).edges;
+    expect(edge.label).not.toContain("not confirmed");
+  });
+});

@@ -853,6 +853,13 @@ SIGNALS: tuple[Signal, ...] = (
         "company.",
     ),
     Signal(
+        "RELATED_PEP_NOT_CURRENT",
+        "PEP, not a current officer",
+        CONTEXT,
+        "A person who matches a politically exposed person's record is listed with a role at "
+        "the company that its register has ended, or does not name them in.",
+    ),
+    Signal(
         "JOINT_BO_WITH_PEP",
         "Joint beneficial owner with a PEP",
         CONTEXT,

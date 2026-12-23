@@ -7,7 +7,7 @@ tags: [cdd, aggregator, per-collection, commercial-conditional]
 status: stable
 generated:
   by: process:generate_okf
-  at: 2026-12-01T10:27:11Z
+  at: 2026-12-23T08:28:12Z
 verified:
 - by: human:StephenAbbott
   at: 2026-12-16T00:00:00Z
@@ -22,7 +22,7 @@ sources:
   resource: https://github.com/StephenAbbott/opencheck/blob/main/backend/opencheck/sources/openaleph.py
   title: OpenCheck openaleph adapter
   author: team:opencheck
-  last_modified: 2026-12-01T10:27:11Z
+  last_modified: 2026-12-23T08:28:12Z
 - id: licence-matrix
   resource: /licensing/matrix.md
   title: OpenCheck licensing compatibility matrix
