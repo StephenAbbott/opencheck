@@ -93,6 +93,9 @@ otherwise:
 - **Every sentence goes through `clauses_to_sentence`** (140-char cap), so
   verification is its own sentence rather than a clause a long threshold
   would push off the end.
+- **An announced change is never dropped** (23 Dec 2026): when it does not fit
+  in the access sentence it is the next sentence ("A change is announced for
+  1 Oct 2027.", Poland).
 - `GET /knowability?jurisdictions=GB,KY` is pure and cached an hour; unknown
   codes are answered, never 404. `chain_jurisdictions(bods, subject_id)`
   walks *upwards* through `risk._upstream_entity_ids`, **ended relationships
