@@ -14,6 +14,7 @@ import pycountry
 
 from .. import liveness as _liveness
 from ..annotations import annotate, commenting, pointer
+from ..company_names import company_name_note, names_a_company
 from ..countries import country_code
 from ..officer_roles import OFFICER_POSITION_KEY, mark_officer, officer_position
 from ..statements import (
@@ -682,6 +683,24 @@ def _oc_match_position(position: str) -> str:
     return "otherInfluenceOrControl"
 
 
+def _oc_position(position: Any) -> str:
+    """OpenCorporates' position, with its casing slip undone. It lower-cases
+    a register's capitals by ASCII rules only, so "BÆREDYGTIGHEDSREVISION"
+    arrives as "bÆredygtighedsrevision". A word whose only capitals are
+    non-ASCII and not its first letter was meant to be lower case."""
+
+    def lowered(match: re.Match[str]) -> str:
+        word = match[0]
+        slipped = (
+            re.search(r"[a-z]", word)
+            and not re.search(r"[A-Z]", word)
+            and any(c.isupper() for c in word[1:])
+        )
+        return word.lower() if slipped else word
+
+    return re.sub(r"\w+", lowered, str(position or "").strip())
+
+
 _OFFICER_DETAILS_PREFIX = "Officer position: "
 
 
@@ -1082,7 +1101,7 @@ def map_opencorporates(bundle: dict[str, Any]) -> BODSBundle:
     party_by_key: dict[tuple[bool, str, str], str] = {}
     for officer_item in officers:
         officer_data = officer_item.get("officer") or officer_item
-        position = (officer_data.get("position") or "").strip()
+        position = _oc_position(officer_data.get("position"))
         end_date = officer_data.get("end_date")
         if end_date:
             continue  # skip resigned officers
@@ -1095,7 +1114,15 @@ def map_opencorporates(bundle: dict[str, Any]) -> BODSBundle:
         local_key = f"{ocid}/{officer_id or _stable_id('oc', 'officer', officer_name)}"
 
         officer_type = (officer_data.get("type") or "").lower()
-        is_corporate = officer_type == "company"
+        # OpenCorporates rarely fills ``type``. Then a name ending in a legal
+        # form is a company's (FIDUCITRUST SECRETARIES LIMITED), unless the
+        # officer has a birth date.
+        read_from_name = (
+            not officer_type
+            and not officer_data.get("date_of_birth")
+            and names_a_company(officer_name)
+        )
+        is_corporate = officer_type == "company" or read_from_name
         party_key = (
             is_corporate,
             " ".join(officer_name.split()).casefold(),
@@ -1113,6 +1140,8 @@ def map_opencorporates(bundle: dict[str, Any]) -> BODSBundle:
                 name=officer_name,
                 source_url=oc_url,
             )
+            if read_from_name:
+                annotate(corp_stmt, company_name_note(SOURCE_NAMES["opencorporates"]))
             ip_sid = corp_stmt["recordId"]
             if ip_sid not in seen_entity_sids:
                 result.extend([corp_stmt])

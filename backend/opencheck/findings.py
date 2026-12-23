@@ -2048,6 +2048,7 @@ def finding_gcis_taiwan(bundle: dict[str, Any]) -> str | None:
         tw_foreign_prefix,
         tw_holders,
         tw_legal_form,
+        tw_legal_person,
         tw_percentages,
         tw_position,
         tw_vacant_rows,
@@ -2090,7 +2091,7 @@ def finding_gcis_taiwan(bundle: dict[str, Any]) -> str | None:
     filled = [r for r in rows if id(r) not in vacant_ids]
     board = sum(1 for r in filled if tw_position(str(r.get("Person_Position_Name") or ""))[0] in ("boardChair", "boardMember"))
     supervisors = sum(1 for r in filled if str(r.get("Person_Position_Name") or "").strip() == "監察人")
-    legal_persons = {str(r.get("Juristic_Person_Name") or "").strip() for r in rows} - {""}
+    legal_persons = {tw_legal_person(r) for r in rows} - {""}
     pcts = tw_percentages(company, rows)
     held = tw_holders(rows)
     holding_clause = None

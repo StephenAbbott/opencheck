@@ -398,3 +398,26 @@ stamped. Things that will be re-derived otherwise:
   mirrored in `frontend/src/lib/reconcile.ts` for companies. A new surface that
   names a merged party reads it from there, never from the first statement. A
   register that publishes only in its own script still names the party.
+
+## A company named as an officer is an entity (the companies-as-people ticket, 23 Dec 2026)
+
+`bods/company_names.py::names_a_company` is the shared check for a mapper whose
+source does **not** say whether an officer is a person: OpenCorporates, Taiwan
+(`tw_legal_person`) and New York's chief executive field use it. The rules:
+
+- **Only the end of the name, and precision first.** Limited, LLP, GmbH, A/S or
+  有限公司 settles it. Company, Co, SA, AS, BV and SE are also surnames or
+  initials, so they need a second business word (CORPORATION SERVICE COMPANY
+  is a company, Arcadi Company is a person). An unclear name stays a person,
+  including "Name, Company LLC" and "C/O …".
+- **A source that says what a party is must be believed.** Do not use this
+  over a register's own flag. Sources with their own tested rule (Cyprus,
+  BORME, DC, Pennsylvania, Moldova) keep it.
+- **The entity says so**: `company_name_note` annotates `/recordType`.
+- Add an ending to `CERTAIN_ENDINGS` only if nobody bears it as a name.
+  Measured on 50,000 New York chief executive rows: 201 matched, and no
+  personal name was among the distinct matches read.
+- The `recordId` of such a party changes once, because its record type is part
+  of it.
+- `names.has_org_form_tokens` is a different question (which matching rule to
+  use) and takes "Kim Se" for an organisation; do not use it here.

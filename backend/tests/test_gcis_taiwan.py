@@ -741,6 +741,18 @@ def test_a_legal_person_director_resolves_to_its_ubn(adapter: tw.GcisTaiwanAdapt
     assert again["holder_ubns"] == result["holder_ubns"] and recorded == []
 
 
+def test_a_company_sitting_in_its_own_name_resolves_too(adapter: tw.GcisTaiwanAdapter) -> None:
+    """``Person_Name`` is the company and no legal person is named (the
+    companies-as-people ticket, 23 Dec 2026)."""
+    row = {"Person_Position_Name": "董事", "Person_Name": _HONHAI, "Juristic_Person_Name": "", "Person_Shareholding": 1}
+    with _live(), respx.mock(assert_all_called=True) as router:
+        _route(router, tw.COMPANY_DATASET, _fixture("visionbay_juristic")["basic"])
+        _route(router, tw.DIRECTORS_DATASET, json.dumps([row], ensure_ascii=False))
+        _search_route(router, {_HONHAI: _fixture("holder_search")["honhai"]})
+        result, _ = _fetch(adapter, "24757737")
+    assert result["holder_ubns"][_HONHAI]["ubn"] == _HONHAI_UBN
+
+
 def test_a_resolved_holder_carries_a_derived_tw_cr_identifier() -> None:
     plain = _map("visionbay_juristic")
     resolved = _map(

@@ -467,6 +467,22 @@ class TestMapper:
         # Not a beneficial ownership register, so the flag is not stated.
         assert "beneficialOwnershipOrControl" not in interest
 
+    def test_a_company_in_the_ceo_field_is_an_entity(self):
+        """The field holds a bare name, and filers sometimes put a company in
+        it (the companies-as-people ticket, 23 Dec 2026)."""
+        name = "BROWN HARRIS STEVENS RESIDENTIAL MANAGEMENT LLC"
+        bundle = _bundle("corning")
+        bundle["addresses"] = [
+            {**r, "name": name} if r.get("addr_type") == "3" else r for r in bundle["addresses"]
+        ]
+        statements = list(map_ny_dos(bundle))
+        assert not _by_type(statements, "person")
+        party = _by_type(statements, "entity")[1]
+        assert party["recordDetails"]["name"] == name
+        (rel,) = _by_type(statements, "relationship")
+        assert rel["recordDetails"]["interestedParty"] == party["recordId"]
+        assert ny_ceo_statement_id("49779", name) == party["recordId"]
+
     def test_the_ceo_person_id_is_the_one_the_history_tab_points_at(self):
         person = _by_type(list(map_ny_dos(_bundle("corning"))), "person")[0]
         assert person["recordId"] == ny_ceo_statement_id("49779", "WENDELL P WEEKS")
