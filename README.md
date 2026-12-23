@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 834** — The summary of what a country's beneficial ownership register shows now always states the date of an announced change, so Poland's says its public register changes on 1 October 2027.
+**Latest: Phase 835** — A Wikidata or OpenCorporates role is now read against Companies House, so a director the register says has resigned is shown as former and a PEP match on them stays out of the headline.
 
 → [Full development history](docs/status.md)
 
