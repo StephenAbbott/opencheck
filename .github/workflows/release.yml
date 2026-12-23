@@ -14,8 +14,8 @@ name: Release
 # nothing.
 #
 # The release commit carries [skip ci] (it changes versions and the changelog,
-# no code; tests.yml checks the version files agree on every PR). Render
-# deploys it, so /instance names the new version.
+# no code; tests.yml checks the version files agree on every PR), but not
+# [skip render]: Render deploys it, so /instance and the BODS name the new version.
 #
 # The third workflow that pushes to main (with stamp-phase.yml and
 # import-medium-feed.yml), with the default GITHUB_TOKEN. If main gains a

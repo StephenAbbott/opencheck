@@ -5,6 +5,87 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>OpenCheck</title>
 
+    <!--
+      The page arrived but its script or stylesheet did not: OpenCheck is
+      restarting (a deploy takes the server away for a moment and its files
+      answer 502). Say so, wait for the server, load the page again. Inline
+      and first in the head, because the bundle is the thing that is missing.
+      At most three reloads in five minutes, then a link: a file blocked for
+      another reason must not loop. e2e/restart.spec.ts.
+    -->
+    <script>
+      (function () {
+        var KEY = "opencheck.restartReloads";
+        var started = false;
+        function mounted() {
+          return !!document.querySelector("#root > :not(.oc-static)");
+        }
+        function say(text, link) {
+          var box = document.getElementById("oc-restarting");
+          if (!box) {
+            box = document.createElement("div");
+            box.id = "oc-restarting";
+            box.setAttribute("role", "status");
+            box.style.cssText =
+              "margin:20vh auto 2rem;max-width:30rem;padding:0 1rem;text-align:center;" +
+              "font:1.125rem/1.5 system-ui,sans-serif;color:#191d23";
+            document.body.insertBefore(box, document.body.firstChild);
+          }
+          box.textContent = text;
+          if (link) {
+            var a = document.createElement("a");
+            a.href = location.href;
+            a.textContent = "Load the page again";
+            a.style.cssText = "display:block;margin-top:.5rem;color:#3d30d4";
+            a.addEventListener("click", function (e) {
+              e.preventDefault();
+              location.reload();
+            });
+            box.appendChild(a);
+          }
+        }
+        // The times of recent automatic reloads, or null when this browser
+        // keeps nothing (then never reload by itself: nothing would stop it).
+        function recent() {
+          try {
+            var all = JSON.parse(sessionStorage.getItem(KEY) || "[]");
+            return all.filter(function (t) { return Date.now() - t < 300000; });
+          } catch (e) {
+            return null;
+          }
+        }
+        function reload() {
+          var times = recent();
+          try {
+            if (!times || times.length >= 3) throw 0;
+            sessionStorage.setItem(KEY, JSON.stringify(times.concat(Date.now())));
+          } catch (e) {
+            return say("OpenCheck did not finish loading.", true);
+          }
+          location.reload();
+        }
+        function wait() {
+          fetch("/version.json", { cache: "no-store" })
+            .then(function (r) { return r.ok; }, function () { return false; })
+            .then(function (up) { up ? reload() : setTimeout(wait, 3000); });
+        }
+        function start() {
+          if (mounted()) return;
+          say("OpenCheck is restarting. This page will load again by itself in a moment.");
+          setTimeout(wait, 2000);
+        }
+        window.addEventListener("error", function (event) {
+          var el = event.target;
+          var file = el && (el.tagName === "SCRIPT" || (el.tagName === "LINK" && el.rel === "stylesheet"))
+            ? el.src || el.href : "";
+          if (started || mounted() || file.indexOf(location.origin + "/assets/") !== 0) return;
+          started = true;
+          if (document.body) start();
+          else document.addEventListener("DOMContentLoaded", start);
+        }, true);
+      })();
+    </script>
+
     <!-- SEO -->
     <meta name="description" content="OpenCheck is a free, open-source tool that shows who owns and controls a company, and the risk signals around it, by bringing together open registers and datasets through its Legal Entity Identifier (LEI)." />
     <link rel="canonical" href="https://opencheck.world/" />

@@ -35,6 +35,24 @@ services:
     # here is a billing change.
     plan: standard
     healthCheckPath: /health
+    # Deploy only when something the Docker image holds has changed (the
+    # 502-pages ticket, 23 Dec 2026): the service has a disk, so each deploy is
+    # a restart with the site down. These are the COPY sources of
+    # backend/Dockerfile; tests/test_render_deploys.py fails when the two part.
+    # A commit the image does hold but need not go live at once (the phase
+    # stamp) says [skip render] instead; Render does not honour [skip ci].
+    buildFilter:
+      paths:
+        - backend/**
+        - frontend/**
+        - data/**
+        - README.md
+        - docs/status.md
+        - .dockerignore
+        - render.yaml
+      ignoredPaths:
+        - backend/tests/**
+        - frontend/e2e/**
     # --- Phase 180: persistent disk for the GLEIF mirror ---
     # entity_pages.sqlite (~1.8 GB; the Phase 178 mirror) survives deploys and
     # restarts here, so the backend stops re-downloading a ~0.9 GB asset on

@@ -6,7 +6,7 @@ from fastapi import APIRouter
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
-from .. import __version__, consistencystats, memwatch, mirrorstats, signalstats, source_health
+from .. import __version__, consistencystats, instance, memwatch, mirrorstats, signalstats, source_health
 from ..bo_access import notice_for
 from ..config import get_settings
 from ..sources import REGISTRY, SourceInfo, lineage
@@ -18,6 +18,10 @@ class HealthResponse(BaseModel):
     status: str
     version: str
     allow_live: bool
+    #: The deployed commit, where the host names one (Render does). It is how
+    #: the release steward confirms a deploy: the version moves monthly, and
+    #: the frontend's version.json does not move for a backend-only change.
+    commit: str | None = None
 
 
 class SourcesResponse(BaseModel):
@@ -31,6 +35,7 @@ async def health() -> HealthResponse:
         status="ok",
         version=__version__,
         allow_live=settings.allow_live,
+        commit=instance.software().get("opencheckCommit"),
     )
 
 
