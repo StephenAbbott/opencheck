@@ -10,16 +10,8 @@ import {
   type LicenseAssessment,
 } from "../../lib/api";
 import { LIVE_DOWNLOADS, SAVED_DOWNLOADS } from "../../lib/savedReport";
-import {
-  ActionChip,
-  Chip,
-  NoteBox,
-  NoteButton,
-  NoteRow,
-  SectionHeading,
-  useNote,
-  type ChipTone,
-} from "../ui";
+import { ActionChip, Chip, SectionHeading, type ChipTone } from "../ui";
+import { NoteBox, NoteButton, NoteRow, useNote } from "../ui/Note";
 import { DATA_SECTION_ID } from "./ExportMenu";
 import { analyseHref, cardForFormat } from "../../lib/analyse";
 

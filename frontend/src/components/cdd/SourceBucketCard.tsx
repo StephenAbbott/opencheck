@@ -30,18 +30,8 @@ import {
 } from "../../lib/brregAccounts";
 import { readRegisterStatus, registerStatusLabel } from "../../lib/liveness";
 import { chainSourceCaption, graphPartiesLabel } from "../../lib/vocab";
-import {
-  ActionChip,
-  ActionLink,
-  Chip,
-  DataTile,
-  NoteBox,
-  NoteButton,
-  NoteRow,
-  NoteSlot,
-  RowList,
-  useNote,
-} from "../ui";
+import { ActionChip, ActionLink, Chip, DataTile, RowList } from "../ui";
+import { NoteBox, NoteButton, NoteRow, NoteSlot, useNote } from "../ui/Note";
 import type {
   BodsBreakdown,
   BoAccessNotice,

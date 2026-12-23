@@ -17,8 +17,9 @@ import {
   toggleLabel,
   valueText,
 } from "../../lib/form13f";
-import { ActionChip, Chip, NoteRow } from "../ui";
-import PanelSection from "../ui/PanelSection";
+import { ActionChip, Chip } from "../ui";
+import { NoteRow } from "../ui/Note";
+import NotedSection from "../ui/NotedSection";
 
 /**
  * "Institutional shareholders" — the managers that reported a position in the
@@ -40,7 +41,7 @@ export function InstitutionalShareholdersSection({ payload }: { payload: Form13f
   const rows = open ? OPEN_ROWS : COLLAPSED_ROWS;
 
   return (
-    <PanelSection
+    <NotedSection
       title={FORM13F_HEADING}
       aside={FORM13F_ASIDE}
       note={{
@@ -93,7 +94,7 @@ export function InstitutionalShareholdersSection({ payload }: { payload: Form13f
           </div>
         )}
       </div>
-    </PanelSection>
+    </NotedSection>
   );
 }
 

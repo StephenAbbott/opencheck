@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
-import { NoteBox, NoteButton, NoteRow, NoteSlot, NotesProvider, ShowAllNotes, useNote } from ".";
+import { NoteBox, NoteButton, NoteRow, NoteSlot, NotesProvider, ShowAllNotes, useNote } from "./Note";
 
 function Card({ name }: { name: string }) {
   const note = useNote();

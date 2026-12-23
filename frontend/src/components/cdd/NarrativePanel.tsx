@@ -40,7 +40,8 @@ import {
   shouldCollapseEvidence,
 } from "../../lib/evidenceDisclosure";
 import { CONFIDENCE_GLYPH, CONFIDENCE_LABEL } from "../ui/Chip";
-import { Button, Chip, NoteBox, NoteButton, NoteRow, SectionHeading, useNote } from "../ui";
+import { Button, Chip, SectionHeading } from "../ui";
+import { NoteBox, NoteButton, NoteRow, useNote } from "../ui/Note";
 import { scrollBehavior } from "../../lib/motion";
 import {
   AI_DATA_NOTE_AFTER,

@@ -6,8 +6,9 @@ import {
   sanctionedIds,
   type AnswerDiagram,
 } from "../../lib/ownershipAnswer";
-import { Button, Icon, NoteRow } from "../ui";
-import PanelSection from "../ui/PanelSection";
+import { Button, Icon } from "../ui";
+import { NoteRow } from "../ui/Note";
+import NotedSection from "../ui/NotedSection";
 import { SanctionedTag } from "./OwnershipAnswerTop";
 
 /**
@@ -46,7 +47,7 @@ export function OwnershipDiagram({
   ].filter((row) => row !== null);
 
   return (
-    <PanelSection
+    <NotedSection
       id="ownership-diagram"
       title="Ownership diagram"
       note={{
@@ -128,6 +129,6 @@ export function OwnershipDiagram({
           ))}
         </div>
       </div>
-    </PanelSection>
+    </NotedSection>
   );
 }

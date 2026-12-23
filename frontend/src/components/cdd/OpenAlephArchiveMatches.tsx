@@ -19,7 +19,8 @@
 import { useId, useState } from "react";
 import { groupIdentical, repeatNote } from "../../lib/hitGroups";
 import { topicLabel } from "../../lib/vocab";
-import { ActionChip, Chip, NoteRow, SectionHeading } from "../ui";
+import { ActionChip, Chip, SectionHeading } from "../ui";
+import { NoteRow } from "../ui/Note";
 import type { OpenAlephScreeningMatch } from "../../lib/api";
 
 /** Matches shown before the "Show all" toggle expands the list. */

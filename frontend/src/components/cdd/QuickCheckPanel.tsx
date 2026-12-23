@@ -29,8 +29,10 @@ import { sourceLabel } from "../../lib/vocab";
 import { ExportPanel } from "../export/ExportPanel";
 import { RiskChip } from "../risk/RiskChip";
 import { SignalEvidence } from "../risk/SignalEvidence";
-import { NoteRow, NotesProvider, SectionHeading, SectionLabel as Eyebrow } from "../ui";
+import { SectionHeading, SectionLabel as Eyebrow } from "../ui";
+import { NoteRow, NotesProvider, ShowAllNotes } from "../ui/Note";
 import ConfidenceLegend from "../ui/ConfidenceLegend";
+import NotedSection from "../ui/NotedSection";
 import PanelSection, { PanelCard } from "../ui/PanelSection";
 import { BackToComparison, type ArrivedSource } from "./BackToComparison";
 import { CrossSourceIdentifiersTable } from "./CrossSourceIdentifiersTable";
@@ -322,7 +324,7 @@ export default function QuickCheckPanel({
           labelled "QuickCheck" says what it is called, not what it does, and
           a reader arriving on a shared link has no other way to find out
           which of the four they are looking at. */}
-      <ModeBlurb mode="quick" />
+      <ModeBlurb mode="quick" aside={<ShowAllNotes />} />
       {/* The AI summary is keyed on an LEI: a company checked by its
           register number has none (lib/registerSubject.ts). */}
       {!isRegisterSubject(lei) && (
@@ -342,7 +344,7 @@ export default function QuickCheckPanel({
           it is made by the caption, in a sentence, which is what the v2
           design does. */}
       {(riskCodes.length > 0 || leadCodes.length > 0 || contextCodes.length > 0 || verdict) && (
-        <PanelSection
+        <NotedSection
           id="risk-signals"
           title="Risk signals"
           note={{
@@ -481,11 +483,11 @@ export default function QuickCheckPanel({
               </div>
             </div>
           )}
-        </PanelSection>
+        </NotedSection>
       )}
 
       {ageAndSector.length > 0 && (
-        <PanelSection
+        <NotedSection
           id="age-and-sector"
           title="Company age and sector"
           aside="Context, not findings"
@@ -515,7 +517,7 @@ export default function QuickCheckPanel({
               </div>
             ))}
           </dl>
-        </PanelSection>
+        </NotedSection>
       )}
 
       {ownershipAnswer?.diagram && onOpenNetwork && (
@@ -658,7 +660,7 @@ export default function QuickCheckPanel({
         answeredNoRecord.length > 0 ||
         onDemandSources.length > 0 ||
         Object.keys(pendingSources).length > 0) && (
-        <PanelSection
+        <NotedSection
           title="What each source said"
           note={
             sourcesNote
@@ -764,7 +766,7 @@ export default function QuickCheckPanel({
                 <OpenAlephArchiveMatches matches={oaScreening} standalone />
               )}
           </div>
-        </PanelSection>
+        </NotedSection>
       )}
 
       {lei && !savedReport && !isRegisterSubject(lei) && (

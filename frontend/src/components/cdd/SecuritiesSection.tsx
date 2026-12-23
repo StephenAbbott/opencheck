@@ -2,14 +2,15 @@ import { useEffect, useId, useMemo, useState } from "react";
 import { getSecurities, type PrimaryListing, type Security, type SecuritiesResponse } from "../../lib/api";
 import { LISTING_LABEL, listingView } from "../../lib/listing";
 import { NOT_IN_GRAPH, sourceList } from "../../lib/vocab";
-import { ActionChip, Button, NoteRow } from "../ui";
+import { ActionChip, Button } from "../ui";
+import { NoteRow } from "../ui/Note";
 import {
   SECURITIES_SOURCE_NAMES,
   isinListSourceLine,
   isinListStaleLine,
   isinListUnavailableNotice,
 } from "../../lib/securities";
-import PanelSection from "../ui/PanelSection";
+import NotedSection from "../ui/NotedSection";
 import {
   panelError,
   securitiesOverlayUnavailable,
@@ -204,7 +205,7 @@ export function SecuritiesSection({
   );
 
   return (
-    <PanelSection
+    <NotedSection
       title="Securities"
       aside={NOT_IN_GRAPH}
       note={{
@@ -383,6 +384,6 @@ export function SecuritiesSection({
           </p>
         )}
       </div>
-    </PanelSection>
+    </NotedSection>
   );
 }

@@ -266,7 +266,9 @@ read these") and opens as one box, styled like an opened risk signal.
   come from `/sources` and the run. `RowList` has no `footnote`, and
   `SourceBucketCardNotes.test.tsx` fails on a long loose paragraph in a source
   card.
-- A section's note is `PanelSection`'s `note` prop. `NotesProvider` keeps one
+- A section's note is `NotedSection`'s `note` prop. Import the notes from `ui/Note`
+  and `ui/NotedSection`, never through `ui/index`: the homepage loads that file, and
+  the first-load budget (`npm run check:bundle`) failed when they were in it. `NotesProvider` keeps one
   open at a time and holds "Show all notes". Closing gives focus back to the
   button.
 - A one-row card leaves out the company's name when it is the report's own,

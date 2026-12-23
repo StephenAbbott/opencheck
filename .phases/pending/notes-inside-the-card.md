@@ -22,7 +22,9 @@ diagram, Securities, Institutional shareholders and Download data each have a
 note; the per-source licences are behind "Licence for each source", with the
 headline still in view. `RowList` lost its `footnote` prop and
 `SourceBucketCardNotes.test.tsx` fails on a long loose paragraph in a source
-card. The PDF and other reports are unchanged.
+card. The PDF and other reports are unchanged. The notes load with the report,
+not the homepage (`ui/NotedSection`, and no re-export from `ui/index`), so the
+first load stays inside its budget.
 
 Also fixed: a raw date in TED's summary line, "1 document mention this name"
 on OpenAleph, a double full stop in the diagram's screen-reader text, and a
