@@ -6,7 +6,8 @@ s.2.01: a listed person controls an entity it holds 50% or more of the shares
 board it can change; Global Affairs Canada's 2026 guidance adds listed
 persons' positions together. Stephen's decisions: the SEMA/JVCFOA lists only;
 votes as a second limb for Canada (never added to shares); board power as
-context only; the EU and UK unchanged; one signal with Canada as a fourth
+context only; the EU and UK unchanged (until 23 Dec 2026, when their control
+test was added as context: ``test_sanctions_control.py``); one signal with Canada as a fourth
 row; ``SIGNAL_RULES`` bumped.
 
 GAC's worked examples 1–3 are run as written; example 4 (a sale to an
@@ -99,10 +100,11 @@ def test_canada_is_the_fourth_regime_fifty_or_more_aggregated():
     assert ca.datasets == {"ca_dfatd_sema_sanctions", "ca_sema_sanctions_news"}
 
 
-def test_the_eu_and_uk_read_shares_only():
+def test_only_canada_counts_votes_and_the_eu_and_uk_read_them_as_control():
     for r in so.REGIMES:
         if r.key != "CA":
             assert not r.votes and not r.board
+    assert [r.key for r in so.REGIMES if r.control] == ["EU", "UK"]
 
 
 @pytest.mark.parametrize("dataset", ["ca_dfatd_sema_sanctions", "ca_sema_sanctions_news"])

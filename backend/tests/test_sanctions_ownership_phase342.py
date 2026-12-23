@@ -252,7 +252,7 @@ def test_the_evidence_says_how_it_is_computed():
     sig = _run(bods, [_designated("P", ALL3)])
     ev = sig["evidence"]
     assert ev["method"] == "sanctions_ownership_test" and ev["as_of"] == AS_OF
-    assert "control tests are not computed" in ev["description"]
+    assert "a sign of control, read as context only" in ev["description"]
     assert "Not computed: control" in ev["not_computed"]
     assert "T-Rank" in ev["credit"]
     assert ev["statement_id"] == "T"
@@ -338,7 +338,7 @@ def test_report_rows_list_each_regime_side_by_side():
     assert [r[0] for r in rows] == ["OFAC (US)", "EU", "UK", "Canada"]
     assert rows[1][2] == so.RESULT_WORDS[so.RESULT_NONE]
     footer = " ".join(so.report_footer(_report_signal()))
-    assert "not computed" in footer and ui_date(AS_OF) in footer and "T-Rank" in footer
+    assert "Not computed" in footer and ui_date(AS_OF) in footer and "T-Rank" in footer
 
 
 def test_the_html_and_markdown_reports_print_the_table():
@@ -422,6 +422,11 @@ def _fixture_now() -> dict[str, Any]:
         "canada_votes": _run(
             _base(_own("r1", "P", "T", {"exact": 55}, itype="votingRights")),
             [_designated("P", ["ca_dfatd_sema_sanctions"])],
+        ),
+        # The UK's and the EU's control test, context only (23 Dec 2026).
+        "control": _run(
+            _base(_own("r1", "P", "T", {"exact": 80}, itype="votingRights")),
+            [_designated("P", ALL3)],
         ),
     }
 
