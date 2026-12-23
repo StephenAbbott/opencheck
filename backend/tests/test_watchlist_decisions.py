@@ -67,13 +67,13 @@ def test_run_still_held_follows_the_replay_window() -> None:
 
 def test_the_sentence_and_the_needs_review_rule() -> None:
     d = {"status": "reviewed_no_action", "decided_at": "2026-10-18T12:00:00+00:00"}
-    assert dec.decision_sentence(d) == "Decision: reviewed, no action — 2026-10-18."
+    assert dec.decision_sentence(d) == "Decision: reviewed, no action — 18 Oct 2026."
     d2 = {
         "status": "escalated", "decided_at": "2026-10-18T12:00:00+00:00", "note": "Sent to compliance.",
         "saved_report_id": "r1", "evidence_kind": "entry_run", "report": {"available": False},
     }
     assert dec.decision_sentence(d2) == (
-        "Decision: escalated — 2026-10-18; note: Sent to compliance.; evidence: saved report r1 "
+        "Decision: escalated — 18 Oct 2026; note: Sent to compliance.; evidence: saved report r1 "
         "(the re-run that produced this entry) — the pinned saved report has since expired."
     )
     assert dec.is_undecided_material({"materiality": "recheck", "decision": None}) is True
@@ -197,8 +197,8 @@ def test_a_plain_decision_is_recorded_and_shown_on_the_entry_the_feed_and_the_re
     atom_entry = root.find(f"{ATOM}entry")
     assert atom_entry is not None
     content = atom_entry.findtext(f"{ATOM}content") or ""
-    assert content.rstrip().endswith("Decision: reviewed, no action — 2026-10-18. Replaces 1 earlier decision on this entry.") or re.search(
-        r"Decision: reviewed, no action — \d{4}-\d{2}-\d{2}\. Replaces 1 earlier decision on this entry\.$", content.rstrip()
+    assert content.rstrip().endswith("Decision: reviewed, no action — 18 Oct 2026. Replaces 1 earlier decision on this entry.") or re.search(
+        r"Decision: reviewed, no action — \d{1,2} [A-Z][a-z]+ \d{4}\. Replaces 1 earlier decision on this entry\.$", content.rstrip()
     )
     cats = [(c.get("scheme"), c.get("term"), c.get("label")) for c in atom_entry.findall(f"{ATOM}category")]
     assert (dec.ATOM_SCHEME, "reviewed_no_action", "Reviewed, no action") in cats

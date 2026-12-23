@@ -729,7 +729,7 @@ async def test_feed_is_valid_atom_with_one_entry_per_change(client: TestClient, 
     assert categories[1].get("scheme") == "https://opencheck.world/watchlist/materiality"
     assert categories[1].get("term") == "recheck" and categories[1].get("label") == "Recheck the source"
     content = e.find(f"{ATOM}content").text
-    assert "GLEIF published a change to this record in the 2026-09-08 00:00:00 Golden Copy delta." in content
+    assert "GLEIF published a change to this record in the Golden Copy delta of 8 Sept 2026, 00:00 UTC." in content
     assert "Materiality: Recheck the source — Something about the company's record or exposure moved" in content
     assert "Legal name: EASY POWER → EASY POWER (RENAMED). [recheck]" in content
     assert "3 sources checked as a result (retrieved 16 Sept 2026)." in content
@@ -1275,20 +1275,20 @@ def test_feed_and_titles_word_events() -> None:
     liq = {"type": "LIQUIDATION", "status": "IN_PROGRESS", "effective": "2026-10-05T23:00:00Z", "recorded": "2026-10-06T08:00:00Z"}
     done = {**liq, "status": "COMPLETED"}
     ma = {"type": "MERGERS_AND_ACQUISITIONS", "status": "COMPLETED", "effective": "2026-10-01T00:00:00Z", "recorded": "2026-10-01T00:00:00Z"}
-    assert rw.describe_events(None, [liq]) == "GLEIF recorded a legal entity event: liquidation (in progress), effective 2026-10-06."
-    assert rw.describe_events([liq], [done]) == "GLEIF recorded a legal entity event: liquidation: in progress → completed, effective 2026-10-06."
+    assert rw.describe_events(None, [liq]) == "GLEIF recorded a legal entity event: liquidation (in progress), effective 6 Oct 2026."
+    assert rw.describe_events([liq], [done]) == "GLEIF recorded a legal entity event: liquidation: in progress → completed, effective 6 Oct 2026."
     assert rw.describe_events([], [liq, ma]) == (
-        "GLEIF recorded legal entity events: liquidation (in progress), effective 2026-10-06; "
-        "merger or acquisition (completed), effective 2026-10-01."
+        "GLEIF recorded legal entity events: liquidation (in progress), effective 6 Oct 2026; "
+        "merger or acquisition (completed), effective 1 Oct 2026."
     )
-    assert rw.describe_events([liq], None) == "GLEIF no longer lists: liquidation (in progress), effective 2026-10-06."
+    assert rw.describe_events([liq], None) == "GLEIF no longer lists: liquidation (in progress), effective 6 Oct 2026."
     change = {"kind": "gleif_field", "field": "corporate_events", "old": None, "new": [liq]}
     assert rw._describe(change).startswith("GLEIF recorded a legal entity event")
     entry = {"lei": EASY, "legal_name": "EASY POWER", "tier": wl.TIER_GLEIF, "changes": [change],
              "trigger": {"publish": "2026-10-08 00:00:00", "fields": ["corporate_events"], "resync": True}}
     assert rw._entry_title(entry) == "EASY POWER: legal entity event recorded"
     content = rw._entry_content(entry)
-    assert content.startswith("OpenCheck's GLEIF mirror was rebuilt from the 2026-10-08 00:00:00 Golden Copy")
+    assert content.startswith("OpenCheck's GLEIF mirror was rebuilt from the Golden Copy of 8 Oct 2026, 00:00 UTC")
     assert "Fields that changed: legal entity events." in content
 
 

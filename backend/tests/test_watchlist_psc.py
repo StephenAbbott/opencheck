@@ -353,7 +353,7 @@ def test_a_live_resume_queues_a_catch_up_of_every_watched_uk_company_once(uk: di
             "lei": EASY,
         }
     ).splitlines()[0] == (
-        "The Companies House PSC stream was rejoined live at 2026-10-19T09:00:00Z, so filings before that "
+        "The Companies House PSC stream was rejoined live at 19 Oct 2026, 09:00 UTC, so filings before that "
         "were not seen; every watched UK company was re-checked."
     )
 
@@ -392,7 +392,7 @@ async def test_a_psc_rerun_writes_an_entry_even_when_nothing_else_moved(uk: dict
     )
     content = _entry_content(entry)
     assert content.splitlines()[:2] == [
-        f"Companies House recorded 2 changes to this company's people with significant control on 2026-10-19 (company number {EASY_NUMBER}).",
+        f"Companies House recorded 2 changes to this company's people with significant control on 19 Oct 2026 (company number {EASY_NUMBER}).",
         " - 2 persons: 1 added, 1 ceased.",
     ]
     assert "A full re-run found nothing else that differs from the last check." in content

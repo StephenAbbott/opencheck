@@ -25,6 +25,7 @@ import {
   UNDATED_MARK_SPOKEN,
   routeWords,
 } from "../../lib/integratedOwnership";
+import { readableDate } from "../../lib/readableDate";
 
 const TH = "text-left text-oo-meta font-medium tracking-wide uppercase text-oo-muted pb-2 pr-3";
 
@@ -97,7 +98,7 @@ export function IntegratedOwnershipList({
       )}
       <p className="mt-3 text-oo-meta text-oo-muted leading-[1.6] max-w-[82ch]">
         {payload?.description ?? METHOD_DESCRIPTION}
-        {payload?.as_of && readOnly ? ` Computed from the sources as they stood on ${payload.as_of}.` : ""}
+        {payload?.as_of && readOnly ? ` Computed from the sources as they stood on ${readableDate(payload.as_of)}.` : ""}
       </p>
       {payload?.undated_note && (
         <p data-testid="integrated-ownership-undated" className="mt-2 text-oo-meta text-oo-ink leading-[1.6] max-w-[82ch]">

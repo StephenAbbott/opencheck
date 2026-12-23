@@ -297,7 +297,7 @@ def test_a_material_notice_queues_a_rerun_once(france: dict, httpx_mock) -> None
     # Accounts are not material; a notice from before the watch is not news.
     assert [n["id"] for n in trigger["changes"]["notices"]] == ["A202600999001"]
     assert wl.bodacc_change_lines(trigger["changes"]) == [
-        "Judicial liquidation opened (judgment of 2026-11-05; published in BODACC 2026-11-10).",
+        "Judicial liquidation opened (judgment of 5 Nov 2026; published in BODACC 10 Nov 2026).",
     ]
     assert m.register_trigger_tier(trigger) == "escalate"
     assert store.get_meta(wl.BODACC_DAY_KEY) == "2026-11-11"

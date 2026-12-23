@@ -52,7 +52,7 @@ describe("IntegratedOwnershipList", () => {
     const payload = { ...byName("one path multiplies (T-Rank 3.1)"), as_of: "2026-01-02" };
     render(<IntegratedOwnershipList payload={payload} readOnly />);
     expect(screen.getByText(new RegExp(METHOD_DESCRIPTION.slice(0, 40)))).toBeTruthy();
-    expect(screen.getByText(/as they stood on 2026-01-02/)).toBeTruthy();
+    expect(screen.getByText(/as they stood on 2 Jan 2026/)).toBeTruthy();
   });
 
   it("says so when no share is stated anywhere", () => {

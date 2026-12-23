@@ -65,9 +65,18 @@ export function savedReportLink(reportId: string, origin: string): string {
  *  month table or a `month:` option to `toLocaleDateString` anywhere else. */
 export const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "June", "July", "Aug", "Sept", "Oct", "Nov", "Dec"];
 
+/** A timestamp with no zone ("2026-09-16 00:00:00", the GLEIF mirror's) is UTC
+ *  here: `new Date` would read it in the reader's own zone, a day out for some. */
+const ZONELESS = /^(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?)$/;
+
 function parse(iso: string): Date | null {
-  const d = new Date(iso);
+  const d = new Date(iso.replace(ZONELESS, "$1T$2Z"));
   return Number.isNaN(d.getTime()) ? null : d;
+}
+
+/** A stamp's moment, read as UTC when it names no zone; null when unreadable. */
+export function utcMillis(iso: string): number | null {
+  return parse(iso)?.getTime() ?? null;
 }
 
 /** "16 Sept 2026". Always UTC: a saved record is read across time zones,

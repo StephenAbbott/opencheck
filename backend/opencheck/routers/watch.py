@@ -31,7 +31,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
 from .. import watchlist as wl
-from ..ui_dates import ui_date
+from ..ui_dates import ui_date, ui_moment
 from .. import watchlist_context as context_module
 from .. import watchlist_decisions as decisions_module
 from .. import watchlist_materiality as materiality
@@ -960,9 +960,9 @@ _event_status_words = _gleif_events.status_words
 
 
 def _event_words(e: dict[str, Any]) -> str:
-    """``liquidation (in progress), effective 2026-10-06`` — the day read
+    """``liquidation (in progress), effective 6 Oct 2026`` — the day read
     with :func:`gleif_events.event_day` (Phase 305), as the BODS reads it."""
-    when = _gleif_events.event_day(e.get("effective")) or ""
+    when = ui_date(_gleif_events.event_day(e.get("effective")))
     return f"{_event_type_words(e.get('type'))} ({_event_status_words(e.get('status'))})" + (
         f", effective {when}" if when else ""
     )
@@ -982,7 +982,7 @@ def describe_events(old: Any, new: Any) -> str:
         prior = next((r for r in removed if r.get("type") == e.get("type")), None)
         if prior is not None:
             removed.remove(prior)
-            when = _gleif_events.event_day(e.get("effective")) or ""
+            when = ui_date(_gleif_events.event_day(e.get("effective")))
             parts.append(
                 f"{_event_type_words(e.get('type'))}: {_event_status_words(prior.get('status'))} → "
                 f"{_event_status_words(e.get('status'))}" + (f", effective {when}" if when else "")
@@ -1080,31 +1080,31 @@ def _catch_up_sentence(trig: dict[str, Any]) -> str:
     """Why a catch-up re-run happened, in the feed's words."""
     if trig.get("reason") == "register_gap" and trig.get("register") == psc_module.REGISTER_COMPANIES_HOUSE:
         return (
-            f"The Companies House PSC stream was rejoined live at {trig.get('before')}, so filings before that "
+            f"The Companies House PSC stream was rejoined live at {ui_moment(trig.get('before'))}, so filings before that "
             "were not seen; every watched UK company was re-checked."
         )
     if trig.get("reason") == "register_gap" and trig.get("register") == "nta_japan":
         return (
-            f"The National Tax Agency's daily changes after {trig.get('after')} and before {trig.get('before')} "
+            f"The National Tax Agency's daily changes after {ui_moment(trig.get('after'))} and before {ui_moment(trig.get('before'))} "
             "were no longer listed when the watcher came to read them, so every watched Japanese company was re-checked."
         )
     if trig.get("reason") == "register_gap" and trig.get("register") == "ica_israel":
         return (
-            f"The Israel Corporations Authority's changes between {trig.get('after')} and {trig.get('before')} "
+            f"The Israel Corporations Authority's changes between {ui_moment(trig.get('after'))} and {ui_moment(trig.get('before'))} "
             "could not be read, so every watched Israeli company was re-checked."
         )
     if trig.get("reason") == "register_gap":
         return (
-            f"The Estonian e-Business Register's changes between {trig.get('after')} and {trig.get('before')} "
+            f"The Estonian e-Business Register's changes between {ui_moment(trig.get('after'))} and {ui_moment(trig.get('before'))} "
             "could not be read, so every watched Estonian company was re-checked."
         )
     if trig.get("reason") == "delta_missing":
         return (
-            f"OpenSanctions version {trig.get('after')} was listed but its delta file could not be "
+            f"OpenSanctions version {ui_moment(trig.get('after'))} was listed but its delta file could not be "
             "downloaded, so every watched company was re-checked."
         )
     return (
-        f"OpenSanctions versions published after {trig.get('after')} and before {trig.get('before')} "
+        f"OpenSanctions versions published after {ui_moment(trig.get('after'))} and before {ui_moment(trig.get('before'))} "
         "were no longer listed when the watcher came to read them, so every watched company was re-checked."
     )
 
@@ -1205,13 +1205,13 @@ def _entry_content(entry: dict[str, Any]) -> str:
     trig = entry.get("trigger") or {}
     if entry["tier"] == wl.TIER_GLEIF and trig.get("resync"):
         lines[0] = (
-            f"OpenCheck's GLEIF mirror was rebuilt from the {trig.get('publish')} Golden Copy and now reads "
+            f"OpenCheck's GLEIF mirror was rebuilt from the Golden Copy of {ui_moment(trig.get('publish'))} and now reads "
             "legal entity events; GLEIF's record changed after this company was first watched."
         )
         if trig.get("fields"):
             lines.append("Fields that changed: " + ", ".join(field_words(f) for f in trig["fields"]) + ".")
     elif entry["tier"] == wl.TIER_GLEIF and trig.get("publish"):
-        lines[0] = f"GLEIF published a change to this record in the {trig['publish']} Golden Copy delta."
+        lines[0] = f"GLEIF published a change to this record in the Golden Copy delta of {ui_moment(trig['publish'])}."
         if trig.get("fields"):
             lines.append("Fields that changed: " + ", ".join(field_words(f) for f in trig["fields"]) + ".")
     if entry["tier"] == wl.TIER_OPENSANCTIONS:
@@ -1276,7 +1276,7 @@ def _entry_content(entry: dict[str, Any]) -> str:
 
 def _decision_lines(entry: dict[str, Any]) -> list[str]:
     """pKYC stage D: the entry's current decision as the content's last line
-    — "Decision: reviewed, no action — 2026-10-18; evidence: saved report …";
+    — "Decision: reviewed, no action — 18 Oct 2026; evidence: saved report …";
     an earlier decision is counted, never repeated."""
     decision = entry.get("decision")
     if not decision:

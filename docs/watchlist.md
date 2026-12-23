@@ -113,7 +113,7 @@ Three rules keep the change honest:
   which is otherwise renewal churn.
 
 An entry for an event reads "GLEIF recorded a legal entity event:
-liquidation (in progress), effective 2026-10-05", a status move on the same
+liquidation (in progress), effective 5 Oct 2026", a status move on the same
 type "liquidation: in progress → completed", and its headline is "legal
 entity event recorded" — above a register-status change, since it is the
 more specific fact.
@@ -260,7 +260,7 @@ the index (published a minute after it) is waited for. The entry on the
 `register` tier is written even when the re-run finds nothing else, as a
 Tier 2 hit is: a shareholder change moves no signal or status, so the
 register's own record of it is the news. It reads "The Estonian e-Business
-Register recorded a change to this company in its open data of 2026-10-17
+Register recorded a change to this company in its open data of 17 Oct 2026
 (registry code 10421629)", then "Shareholders: 3 → 4 entries."
 
 **Tier 3 — the Israel Corporations Authority (the ica-changes ticket, 11 Nov
@@ -294,8 +294,8 @@ with `register: "ica_israel"`), `il_*` counters on `/watchstats` and an hourly
 is GLEIF's `registeredAs` under RA000406, else the baseline's `IL-ROC`. The
 trigger lists each filing as `{code, day, group, label}` and reads "The
 Israel Corporations Authority recorded a change to this company in its open
-data of 2026-11-12 (corporate number 516478872)", then "Share transfer recorded
-by the Corporations Authority on 2026-11-09; parties not published."
+data of 12 Nov 2026 (corporate number 516478872)", then "Share transfer recorded
+by the Corporations Authority on 9 Nov 2026; parties not published."
 Share transfers are on History and the watchlist only, never QuickCheck
 (Stephen).
 
@@ -320,9 +320,9 @@ of assets, the sale of a business and any other modification are recheck;
 accounts filed, a new establishment and a registration queue nothing. The
 trigger lists each notice with no person in it (`{id, url, kind, label,
 published, effective, role, counterparty}`) and reads "BODACC, France's
-official bulletin, published 1 notice about this company on 2026-11-10 (SIREN
-401251566)", then "Judicial liquidation opened (judgment of 2026-11-05;
-published in BODACC 2026-11-10)." `/watchstats` carries `fr_*` counters and
+official bulletin, published 1 notice about this company on 10 Nov 2026 (SIREN
+401251566)", then "Judicial liquidation opened (judgment of 5 Nov 2026;
+published in BODACC 10 Nov 2026)." `/watchstats` carries `fr_*` counters and
 the tier line `register_fr`.
 
 **Tier 3 — Japan's National Tax Agency (the Japan watchlist ticket, 2 Dec
@@ -377,7 +377,7 @@ pending row** with their counts added, so a company that files three times
 in an afternoon is re-run once. As on the register tier the filing is itself
 the news: the entry is written whether or not the re-run's snapshot moved,
 and reads "Companies House recorded 2 changes to this company's people with
-significant control on 2026-10-19 (company number 02999029)", then "2
+significant control on 19 Oct 2026 (company number 02999029)", then "2
 persons: 1 added, 1 ceased." Its materiality is **recheck** whatever it
 counted (Q4): the counts-only trigger cannot say which band moved, so the
 escalate rule for a ≥25 % band added or ended waits for Route 2, where the
@@ -599,7 +599,7 @@ opening the list, as the Atom feed does.
 ## The entry
 
 Every entry opens with the tier that fired, in its own words — "GLEIF
-published a change to this record in its 2026-09-15 16:00:00 delta (LEI
+published a change to this record in its delta of 15 Sept 2026, 16:00 UTC (LEI
 registration status)", "OpenSanctions added *X*, matching this company by
 name — eu_fsf", "Re-checked by hand" — then what a re-run found, one
 sentence per change, then "*N* sources checked as a result on *date*" from
@@ -1035,8 +1035,9 @@ pinned by `test_watchlist_decisions.py`.
 
 ## Demo framing
 
-The watchlist page's honesty line reads the mirror: "OpenCheck holds
-3,424,074 LEI records as of 2026-09-16 00:00 UTC; the last delta changed
+The watchlist page says in one line whether its change feeds are up to date
+(`feedStatusLine`); behind "Show more", the text reads the mirror: "OpenCheck holds
+3,424,074 LEI records as of 16 Sept 2026, 00:00 UTC; the last delta changed
 3,903 of them, and only a watched LEI in that delta is re-run." That is the
 story — 3.5 million records, thousands changed today, one of them was yours
 — and it is true because it is a description of the mechanism.

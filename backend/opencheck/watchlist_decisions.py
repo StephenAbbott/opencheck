@@ -43,6 +43,7 @@ from datetime import UTC, datetime
 from typing import Any
 
 from . import watchlist_context as context_module
+from .ui_dates import ui_date, ui_moment
 
 #: The three statuses, closed. Order is the order the page offers them.
 REVIEWED_NO_ACTION = "reviewed_no_action"
@@ -141,7 +142,7 @@ def decision_sentence(decision: dict[str, Any]) -> str:
     """The line on an entry, in the feed's words: "Decision: reviewed, no
     action — 18 Oct 2026; evidence: saved report {id} ({kind})"."""
     label = STATUS_LABELS.get(decision.get("status", ""), decision.get("status", ""))
-    day = str(decision.get("decided_at") or "")[:10]
+    day = ui_date(decision.get("decided_at"))
     out = f"Decision: {label.lower()} — {day}"
     if decision.get("note"):
         out += f"; note: {decision['note']}"
@@ -192,7 +193,7 @@ def record_markdown(
         "",
         f"{len(decisions)} decision{'s' if len(decisions) != 1 else ''} on "
         f"{len({d.get('entry_id') for d in decisions})} entr{'ies' if len({d.get('entry_id') for d in decisions}) != 1 else 'y'}"
-        + (f"; latest {latest[:10]}" if latest else "")
+        + (f"; latest {ui_date(latest)}" if latest else "")
         + ". Each decision was recorded by whoever held the list token, at the time shown; a change of mind is a later line, never an edit.",
         "",
     ]
@@ -203,7 +204,7 @@ def record_markdown(
             entry = by_entry.get(int(d["entry_id"])) if d.get("entry_id") is not None else None
             head = headline(entry) if entry else f"entry {d.get('entry_id')}"
             tier = (entry or {}).get("materiality") or "—"
-            line = f"- {str(d.get('decided_at') or '')[:16].replace('T', ' ')} UTC · **{STATUS_LABELS.get(d['status'], d['status'])}** · {head} (materiality: {tier})"
+            line = f"- {ui_moment(d.get('decided_at'))} · **{STATUS_LABELS.get(d['status'], d['status'])}** · {head} (materiality: {tier})"
             if d.get("note"):
                 line += f" · note: {d['note']}"
             if d.get("saved_report_id"):

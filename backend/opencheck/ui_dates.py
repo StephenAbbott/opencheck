@@ -29,6 +29,13 @@ def ui_month(year: int | str, month: int) -> str:
     return f"{MONTHS[month - 1]} {year}"
 
 
+def _utc(text: str) -> datetime:
+    """An ISO timestamp in UTC; one with no zone is UTC already (the GLEIF
+    mirror's ``2026-09-16 00:00:00``), never the server's own zone."""
+    d = datetime.fromisoformat(text.replace("Z", "+00:00"))
+    return d.replace(tzinfo=UTC) if d.tzinfo is None else d.astimezone(UTC)
+
+
 def ui_date(iso: object) -> str:
     """"16 Sept 2026", in UTC, from an ISO date or timestamp; a year-month
     reads "Sept 2026" and a bare year stays as it is."""
@@ -42,10 +49,24 @@ def ui_date(iso: object) -> str:
         if len(text) == 10:
             d = datetime.fromisoformat(text)
         else:
-            d = datetime.fromisoformat(text.replace("Z", "+00:00")).astimezone(UTC)
+            d = _utc(text)
     except ValueError:
         return text[:10] if len(text) > 10 and text[4:5] == "-" else text
     return ui_day(d)
+
+
+def ui_moment(iso: object) -> str:
+    """"16 Sept 2026, 08:00 UTC", where the hour matters. A value with no time
+    reads as ``ui_date``; anything else (an OpenSanctions version number)
+    comes back as written. Mirrors ``readableMoment`` in ``readableDate.ts``."""
+    text = str(iso or "").strip()
+    if not re.match(r"\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}", text):
+        return ui_date(text)
+    try:
+        d = _utc(text)
+    except ValueError:
+        return text
+    return f"{ui_day(d)}, {d:%H:%M} UTC"
 
 
 # Not inside an identifier: Prozorro's ``UA-2026-11-20-001568-a-c1`` or a

@@ -81,8 +81,8 @@ describe("KimdisContractsList", () => {
         })}
       />,
     );
-    expect(screen.getByText(/contracts posted before 2021-06-09 were not read/)).toBeTruthy();
-    expect(screen.getByText(/did not answer for 2018-06-25 to 2018-12-21/)).toBeTruthy();
+    expect(screen.getByText(/contracts posted before 9 June 2021 were not read/)).toBeTruthy();
+    expect(screen.getByText(/did not answer for 25 June 2018 to 21 Dec 2018/)).toBeTruthy();
   });
 
   it("shows five and expands to the rest", async () => {

@@ -60,7 +60,7 @@ describe("BgPpaContractsList", () => {
     render(<BgPpaContractsList hit={hit([contract(0)])} />);
     const meta = screen.getByText(/ОБЩИНА ПРИМОРСКО/).textContent ?? "";
     expect(meta).toContain("EUR 1,000");
-    expect(meta).toContain("signed 2026-11-28");
+    expect(meta).toContain("signed 28 Nov 2026");
     expect(meta).toContain("Open procedure");
     expect(meta).not.toContain("shared with");
     expect(screen.getByText(/214 contracts since 2020/)).toBeTruthy();
