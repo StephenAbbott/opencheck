@@ -729,6 +729,11 @@ async def opencheck_owners(
     ``largest_below_threshold`` (up to five named holders under it) and
     ``unnamed_holdings`` (a share whose holders the source does not name, such
     as small shareholders: not a shareholder, and never counted as one).
+    ``by_source`` is the table the report shows: one row per direct owner, one
+    cell per source, with ``differs`` where two sources give figures that
+    cannot both be right, ``matched_by`` "name" where the records share no
+    identifier, and ``others`` for a source that names nobody. Report a
+    difference; never average the figures or pick one.
     ``degraded_sources`` lists the checks that did not fully run, as on
     opencheck_lookup: with any, the screening is incomplete. Calculated
     figures are arithmetic on filings, never a determination that anyone is a
@@ -736,9 +741,10 @@ async def opencheck_owners(
     ``sanctions_ownership_test``: the lookup's own computed sanctions 50%
     rule for OFAC, the EU, the UK and Canada, side by side — from parties
     designated under each regime and matched on an identifier or with
-    corroboration, ownership only (control tests not computed) except that
-    Canada also reads voting rights (``limb: votes``) and board power as
-    "may meet" only (``limb: board``), and never a determination
+    corroboration. OFAC is ownership only. For the EU and the UK, voting
+    rights or board power make it "may meet" only (``test: control``), as
+    context; Canada counts voting rights (``limb: votes``) and reads board
+    power as "may meet" only (``limb: board``). Never a determination
     that the company is sanctioned. ``status`` is meets, may_meet, not_met or
     no_designated_holder; ``not_counted`` lists name-only matches left out;
     ``subject_designated`` names the regimes the company itself is listed
@@ -784,6 +790,7 @@ async def opencheck_owners(
         license_notices=list(resp.license_notices or []),
         risk_signals=list(getattr(resp, "risk_signals", None) or []),
         disclosure=_disclosure_status_block(resp),
+        comparison=(getattr(resp, "ownership_answer", None) or {}).get("comparison"),
     )
 
 

@@ -12529,6 +12529,102 @@
     "source_id": "gleif",
     "text": "GLEIF names شركة أبوظبى الوطنية للطاقة - ش م ع as its ultimate parent."
    }
-  ]
+  ],
+  "comparison": {
+   "columns": [
+    {
+     "id": "companies_house",
+     "label": "UK Companies House",
+     "short": "UK Companies House",
+     "official": true,
+     "dated": "since 6 Apr 2016"
+    }
+   ],
+   "rows": [
+    {
+     "key": "396db76a-c7bf-2ef4-65fa-9f368563db93",
+     "party": "396db76a-c7bf-2ef4-65fa-9f368563db93",
+     "kind": "entity",
+     "label": "The Abu Dhabi Government",
+     "country": "AE",
+     "nominee": null,
+     "matched_by": null,
+     "differs": false,
+     "ids": [
+      "396db76a-c7bf-2ef4-65fa-9f368563db93",
+      "GB-COH-ENT-05975475-2mGe9FZ-sRjQU0FY0UQem8qLiI4"
+     ],
+     "cells": [
+      {
+       "source_id": "companies_house",
+       "named": true,
+       "name": "The Abu Dhabi Government",
+       "sentence": "The Abu Dhabi Government controls it. The source gives no share.",
+       "text": "named, no figure",
+       "measure": null,
+       "minimum": null,
+       "maximum": null,
+       "since": "2016-04-06",
+       "record_date": "2016-04-06",
+       "statement_ids": [
+        "2e01f834-f511-b600-d7cf-16f8ff4076e2"
+       ],
+       "cites": []
+      }
+     ]
+    }
+   ],
+   "more_rows": 0,
+   "others": [
+    {
+     "source_id": "climatetrace",
+     "label": "Global Energy Monitor",
+     "text": "names no owner"
+    }
+   ],
+   "summary": null,
+   "difference": null,
+   "why": null,
+   "statements": {
+    "2e01f834-f511-b600-d7cf-16f8ff4076e2": {
+     "statementId": "2e01f834-f511-b600-d7cf-16f8ff4076e2",
+     "recordId": "GB-COH-REL-05975475-2mGe9FZ-sRjQU0FY0UQem8qLiI4",
+     "declarationSubject": "GB-COH-05975475",
+     "recordType": "relationship",
+     "recordStatus": "new",
+     "statementDate": "2016-04-06",
+     "recordDetails": {
+      "isComponent": false,
+      "subject": "GB-COH-05975475",
+      "interestedParty": "GB-COH-ENT-05975475-2mGe9FZ-sRjQU0FY0UQem8qLiI4",
+      "interests": [
+       {
+        "type": "otherInfluenceOrControl",
+        "directOrIndirect": "unknown",
+        "beneficialOwnershipOrControl": false,
+        "details": "Relationship Type: ['significant-influence-or-control']",
+        "startDate": "2016-04-06"
+       }
+      ]
+     },
+     "publicationDetails": {
+      "publicationDate": "2025-03-05",
+      "bodsVersion": "0.4",
+      "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "publisher": {
+       "name": "Open Ownership",
+       "url": "https://www.openownership.org"
+      }
+     },
+     "source": {
+      "type": [
+       "officialRegister"
+      ],
+      "url": "https://download.companieshouse.gov.uk/en_output.html",
+      "description": "UK Companies House"
+     }
+    }
+   }
+  }
  }
 }

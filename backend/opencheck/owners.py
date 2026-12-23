@@ -829,7 +829,10 @@ def owners_answer(
     license_notices: list[Any] | None = None,
     risk_signals: list[Any] | None = None,
     disclosure: Mapping[str, Any] | None = None,
+    comparison: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
+    from .owner_comparison import without_statements  # local: it reads this module
+
     calculated, unmeasured = calculated_owners(net.payload, rule)
     declared = declared_owners(net.bods, net.subject_ids, as_of)
     controllers = registered_controllers(net.bods, net.subject_ids, as_of)
@@ -868,6 +871,7 @@ def owners_answer(
         "listed_without_a_figure": unmeasured,
         "largest_below_threshold": below[:BELOW_MAX],
         "unnamed_holdings": unnamed,
+        "by_source": without_statements(comparison),
         "chain_stops": stops,
         "depth": {
             "requested": depth,
@@ -958,7 +962,7 @@ def _sanctions_sentence(signals: list[Any] | None) -> str:
     if sig is None:
         return ""
     regimes = (sig.get("evidence") or {}).get("regimes") or []
-    return " Sanctions ownership test (computed, ownership only): " + so.regimes_sentence(regimes)
+    return " Sanctions ownership test (computed): " + so.regimes_sentence(regimes)
 
 
 _HOLDER_KEYS = ("name", "stake", "designated", "basis", "held_by")
@@ -1008,6 +1012,7 @@ def sanctions_ownership_block(
                         "result": row.get("result"),
                         "holding": (row.get("figure") or {}).get("text"),
                         **({"limb": row["limb"]} if row.get("limb") else {}),
+                        **({"test": row["test"]} if row.get("test") else {}),
                         "holders": [
                             {k: h.get(k) for k in _HOLDER_KEYS if h.get(k) is not None}
                             for h in row.get("holders") or []

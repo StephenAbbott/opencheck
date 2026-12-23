@@ -609,7 +609,11 @@ class ReportResponse(BaseModel):
     disclosure_status: dict[str, Any] | None = None
     #: "Who owns and controls it?" as one fixed-template sentence, with the
     #: holders, the bar, a small diagram, how far the chain goes and what
-    #: another source says (``opencheck.ownership_answer``) — the
+    #: another source says (``opencheck.ownership_answer``). ``comparison``
+    #: sets the sources side by side: a row per owner, a cell per source, and
+    #: the BODS statements behind the cells (``opencheck.owner_comparison``).
+    #: Two figures that differ are marked, never averaged or chosen between.
+    #: None when no source names an owner. The
     #: ``ownership_answer`` event as recorded. Never a model call; raises
     #: nothing. Absent from runs recorded before 23 Dec 2026.
     ownership_answer: dict[str, Any] | None = None

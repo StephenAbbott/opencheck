@@ -415,7 +415,8 @@ repeat to a fixed point. Stephen's decisions on the Phase 342 ticket:
   stake per holder per company per source (larger reading, never added). It
   borrows bundle helpers from `integrated_ownership` but never its multiplied
   figure (AST test).
-- **Ownership only**: `NOT_COMPUTED` (EU/UK control, OFAC licences) is printed
+- **Limits**: `NOT_COMPUTED` (control by agreement or in practice, OFAC
+  licences) is printed
   wherever the result is: the chip's table (`SignalEvidence` →
   `SanctionsOwnershipTable`, `lib/sanctionsOwnership.ts`), the FullCheck
   integrated-ownership band note, the PDF/Markdown "Sanctions ownership test"
@@ -440,11 +441,23 @@ repeat to a fixed point. Stephen's decisions on the Phase 342 ticket:
   are True for Canada alone: `votingRights` is a second limb, summed on its
   own and **never added to shares**; `appointmentOfBoard` is read only on the
   high reading, so board power makes "may meet" and never "meets". A row
-  that rests on votes or board carries `limb`. The EU and UK stay shares-only
-  (Stephen). `SIGNAL_RULES` 7. No Canada-only golden case: on 12 Nov 2026 no
+  that rests on votes or board carries `limb`. The EU and UK stayed
+  shares-only until 23 Dec 2026 (next bullet). `SIGNAL_RULES` 7. No Canada-only golden case: on 12 Nov 2026 no
   Canada-only party was an owner on an OpenSanctions ownership edge. Bank
   Mellat is on Canada's list, so the Persia International Bank anchor meets
   all four.
+- **EU and UK control is "may meet", never "meets"** (Stephen, 23 Dec 2026,
+  reversing the shares-only choice). `Regime.control` is True for the EU and
+  the UK; `_control` runs their control test only when the ownership test is
+  not met on either reading, one holder at a time (two holders' votes are not
+  control unless they act together), votes strictly over half even for the EU
+  (`votes_majority`: a 25–50% band must not flag), and the row carries
+  `test: "control"`. OFAC never reads votes or board power (FAQ 398).
+  `_source_graphs` therefore drops a UK chain's summary relationship like the
+  other figures: before, that summary with no share gave every regime a false
+  "hold shares, but no share is stated". The cost, on purpose: a party on
+  OFAC's list only that tops a chain by votes or board power no longer reads
+  "may meet" for OFAC. `SIGNAL_RULES` 10.
 - **Phase 346 — OFAC's examples are the tests.** FAQ 401's five structures
   and FAQ 399's aggregation case run through the module in
   `test_sanctions_ownership_phase346.py`; keep them passing before any change

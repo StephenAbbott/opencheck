@@ -38,7 +38,7 @@ describe("OwnershipAnswerTop", () => {
     expect(screen.getByRole("heading", { name: "Who owns and controls it?" })).toBeInTheDocument();
     expect(screen.getByText(ANSWER.sentence)).toBeInTheDocument();
     expect(screen.getAllByRole("listitem")).toHaveLength(3);
-    expect(screen.getByText("UK Companies House, record dated 16 May 2016")).toBeInTheDocument();
+    expect(screen.getByText("UK Companies House").closest("p")).toHaveTextContent("UK Companies House, record dated 16 May 2016");
     expect(screen.getByText("11 of 11 sources answered")).toBeInTheDocument();
   });
 

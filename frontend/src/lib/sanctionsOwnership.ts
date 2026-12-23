@@ -25,12 +25,17 @@ export const RESULT_WORDS: Record<string, string> = {
   no_designated_holder: "No party designated under this regime holds shares",
 };
 
+/** For a row that rests on the EU's or the UK's control test. */
+const CONTROL_WORDS = "May meet the control test";
+
 export interface SanctionsOwnershipRow {
   key: string;
   regime: string;
   rule: string;
   result: string;
   resultWords: string;
+  /** The result rests on votes or board power, read as a sign of control. */
+  control: boolean;
   ifConfirmed: boolean;
   holding: string;
   holders: string;
@@ -71,6 +76,7 @@ export function sanctionsOwnershipRows(signal: RiskSignal | null): SanctionsOwne
       const result = "no_designated_holder";
       rows.push({
         key: `${regime}:none`, regime, rule, result, resultWords: RESULT_WORDS[result],
+        control: false,
         ifConfirmed: false, holding: "", holders: "", source: "",
       });
       continue;
@@ -83,7 +89,8 @@ export function sanctionsOwnershipRows(signal: RiskSignal | null): SanctionsOwne
         regime,
         rule,
         result,
-        resultWords: RESULT_WORDS[result] ?? result,
+        resultWords: row.test === "control" ? CONTROL_WORDS : (RESULT_WORDS[result] ?? result),
+        control: row.test === "control",
         ifConfirmed: row.if_confirmed === true,
         holding: str(obj(row.figure).text),
         holders: arr(row.holders).map((h) => holderWords(obj(h))).join("; "),
@@ -158,12 +165,13 @@ export function sanctionsOwnershipBandNote(signals: RiskSignal[] | undefined): s
       no_designated_holder: "no designated holder",
     };
     const confirmed = r.if_confirmed === true && result !== "meets" ? " (would meet if a name-only match were confirmed)" : "";
-    return `${str(r.label) || str(r.regime)}: ${words[result] ?? result}${confirmed}`;
+    const control = obj(arr(r.sources)[0]).test === "control" ? " through control" : "";
+    return `${str(r.label) || str(r.regime)}: ${words[result] ?? result}${control}${confirmed}`;
   });
   return (
     `Sanctions ownership test, computed separately — ${parts.join("; ")}. ` +
     "Not the figures above: the test counts a company caught by the rule at its whole holding, " +
-    "not multiplied. Ownership only, plus voting rights and board power for Canada; " +
+    "not multiplied. Voting rights and board power are read for the EU, the UK and Canada, not for OFAC; " +
     "see Risk signals for the regimes, rules and holders."
   );
 }

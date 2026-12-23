@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useState, type ReactNode } from "react";
 import { deepen } from "../../lib/api";
 import type { BodsBreakdown, DeepenResponse, SourceHit } from "../../lib/api";
 import { DeepenBlock, SkeletonSourceCard } from "./SourceBucketCard";
@@ -7,6 +7,7 @@ import { sourceLabel } from "../../lib/vocab";
 import PanelSection from "../ui/PanelSection";
 import { Chip } from "../ui/Chip";
 import { EitiAssessmentCard } from "./EitiAssessmentCard";
+import { BackToComparison, type ArrivedSource } from "./BackToComparison";
 import { ESG_SOURCE_META } from "./esgSources";
 import { wikirateCardLinks } from "../../lib/wikirateLinks";
 import { EitiZambiaCard } from "./EitiZambiaCard";
@@ -970,6 +971,8 @@ export function EsgPanel({
   onRecovered,
   onOpenSubsidiaries,
   disclosureStatus = null,
+  arrivedSource = null,
+  onBackToOwners,
 }: {
   buckets: SourceBucket[];
   pendingCount?: number;
@@ -984,6 +987,9 @@ export function EsgPanel({
   onOpenSubsidiaries?: () => void;
   /** The run's `disclosure_status`; Climate TRACE's entry is chipped on its card. */
   disclosureStatus?: DisclosureStatusPayload | null;
+  /** The source the owners table sent the reader to: its card opens. */
+  arrivedSource?: ArrivedSource | null;
+  onBackToOwners?: () => void;
 }) {
   // Per-hit expansion for the summary tiles. Unset entries fall back to the
   // default rule: a lone ESG hit shows its full card without an extra click;
@@ -994,6 +1000,25 @@ export function EsgPanel({
   const isExpanded = (key: string) => expandedMap[key] ?? hitCount === 1;
   const toggle = (key: string) =>
     setExpandedMap((m) => ({ ...m, [key]: !isExpanded(key) }));
+
+  const arrivedKeys = allHits
+    .filter((h) => h.source_id === arrivedSource?.id)
+    .map((h) => `${h.source_id}:${h.hit_id}`)
+    .join("\n");
+  useEffect(() => {
+    if (!arrivedKeys) return;
+    setExpandedMap((m) => ({ ...m, ...Object.fromEntries(arrivedKeys.split("\n").map((k) => [k, true])) }));
+  }, [arrivedKeys, arrivedSource?.visit]);
+
+  // `#source-<id>` is the card's address here as on QuickCheck. A source with
+  // several cards is addressed at its first.
+  const shown = allHits.filter((hit) => isExpanded(`${hit.source_id}:${hit.hit_id}`));
+  const anchored = (sourceId: string, key: string, first: boolean, card: ReactNode) => (
+    <div key={key} id={first ? `source-${sourceId}` : undefined} className="scroll-mt-4">
+      {first && arrivedSource?.id === sourceId && onBackToOwners && <BackToComparison onBack={onBackToOwners} />}
+      {card}
+    </div>
+  );
 
   return (
     <>
@@ -1127,37 +1152,38 @@ export function EsgPanel({
               </div>
             )}
 
-            {allHits
-              .filter((hit) => isExpanded(`${hit.source_id}:${hit.hit_id}`))
-              .map((hit) =>
+            {shown.map((hit, i) =>
+              anchored(
+                hit.source_id,
+                `${hit.source_id}:${hit.hit_id}`,
+                shown.findIndex((h) => h.source_id === hit.source_id) === i,
                 hit.source_id === "eiti" ? (
-                  <EitiCard key={`${hit.source_id}:${hit.hit_id}`} hit={hit} />
+                  <EitiCard hit={hit} />
                 ) : hit.source_id === "eiti_assessment" ? (
                   <EitiAssessmentCard
-                    key={`${hit.source_id}:${hit.hit_id}`}
                     hit={hit}
                     onPanelError={onPanelError}
                     onRecovered={onRecovered}
                     onOpenSubsidiaries={onOpenSubsidiaries}
                   />
                 ) : hit.source_id === "eiti_zambia" ? (
-                  <EitiZambiaCard key={`${hit.source_id}:${hit.hit_id}`} hit={hit} />
+                  <EitiZambiaCard hit={hit} />
                 ) : hit.source_id === "estma" ? (
-                  <EstmaCard key={`${hit.source_id}:${hit.hit_id}`} hit={hit} />
+                  <EstmaCard hit={hit} />
                 ) : hit.source_id === "nrgi_noc" ? (
-                  <NrgiNocCard key={`${hit.source_id}:${hit.hit_id}`} hit={hit} />
+                  <NrgiNocCard hit={hit} />
                 ) : hit.source_id === "wikirate" ? (
-                  <WikirateCard key={`${hit.source_id}:${hit.hit_id}`} hit={hit} />
+                  <WikirateCard hit={hit} />
                 ) : (
                   <ClimateTRACECard
-                    key={`${hit.source_id}:${hit.hit_id}`}
                     hit={hit}
                     preloadedStmtCount={bodsCountMap[`${hit.source_id}:${hit.hit_id}`]}
                     preloadedBreakdown={bodsBreakdownMap[`${hit.source_id}:${hit.hit_id}`]}
                     disclosure={disclosureStatus?.sources[hit.source_id]}
                   />
-                )
-              )}
+                ),
+              ),
+            )}
 
             {Array.from({ length: pendingCount }).map((_, i) => (
               <SkeletonSourceCard key={`esg-pending-${i}`} />
@@ -1168,6 +1194,7 @@ export function EsgPanel({
               .map((b) => (
                 <div
                   key={b.sourceId}
+                  id={`source-${b.sourceId}`}
                   role="alert"
                   className="rounded-oo border border-oo-warn-border bg-oo-warn-bg px-4 py-3 text-oo-small text-oo-warn-text"
                 >

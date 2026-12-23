@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 845** — The beneficial ownership access data now records that anyone can ask Morocco's OMPIC for a beneficial owner sheet on a named company, for a fee.
+**Latest: Phase 847** — The top of a report now has a column for each source that names owners, marks figures that differ, and links each source's name to its card.
 
 → [Full development history](docs/status.md)
 
