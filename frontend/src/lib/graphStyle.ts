@@ -105,6 +105,8 @@ export const SIGNAL_STYLE: Record<string, SignalStyle> = {
   // company itself (a state company's own board). Slate like the other context
   // badges and severity 0, so a board member never outranks a real finding.
   RELATED_PEP_SUBJECT_ROLE: { bg:"#f8fafc", border:"#64748b", text:"#475569", label:"PR", severity:0 },
+  // Context: a PEP whose role here the company's register has ended.
+  RELATED_PEP_NOT_CURRENT:  { bg:"#f8fafc", border:"#64748b", text:"#475569", label:"PN", severity:0 },
   // Context (the AMLA joint-BO ticket): a co-owner alongside a PEP.
   JOINT_BO_WITH_PEP:        { bg:"#f8fafc", border:"#64748b", text:"#475569", label:"JO", severity:0 },
   REGULATORY_ACTION:        { bg:"#f8fafc", border:"#64748b", text:"#475569", label:"RA", severity:0 },

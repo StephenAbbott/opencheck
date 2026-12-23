@@ -257,6 +257,24 @@ An ended OpenCorporates network edge is its own record (`…/ended/<date>` on th
 local id), so a later holding between the same two companies is a new
 relationship rather than the old one reopened.
 
+### Roles read against the register
+
+Wikidata often gives no end date for a board seat, and a role with no end date
+reads as current. So a Wikidata or OpenCorporates role about the looked-up
+company is read against the company's own register where that register's officer
+list is in the same check (`opencheck/register_roles.py`). Companies House is the
+only register read this way so far.
+
+| What the register shows | What OpenCheck publishes |
+|---|---|
+| The person is listed, and every appointment has ended | The role takes the latest resignation date as its `endDate` and the record is `closed`. An annotation on the `endDate` says which register gave it |
+| The whole list does not name the person, and the role is a Wikidata board seat | The role stays open, with an annotation on the interest: "Not confirmed as current by the register" |
+| The person holds a current appointment, a birth date differs, or the match is ambiguous | The role as the source gave it |
+
+A PEP match on such a person is context (`RELATED_PEP_NOT_CURRENT`), so it does
+not reach the headline. A sanctions, export-control or debarment match keeps its
+code, and its summary says what the register shows (`evidence.register_role`).
+
 ### When a startDate is an entry date
 
 Some registers publish no date on which an interest began, only the day they

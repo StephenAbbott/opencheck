@@ -117,7 +117,7 @@ RETIRED_SIGNAL_CODES: frozenset[str] = frozenset({"COMPLEX_CORPORATE_STRUCTURE"}
 #: Phase 245's ``verdict_template``. Bump it whenever a rule change moves which
 #: codes fire for an unchanged company, and record the codes it moved below.
 #: A snapshot written before Phase 273 carries no number: it was version 1.
-SIGNAL_RULES = 8
+SIGNAL_RULES = 9
 
 #: version -> the codes whose firing that rules version changed. Comparing a
 #: baseline from an older version, appearances and disappearances of these
@@ -149,6 +149,9 @@ SIGNAL_RULES = 8
 #: 8 = the Dominican DGCP source (Notion ticket "Dominican Republic / DGCP
 #: public procurement API", 9 Dec 2026): a Dominican supplier the DGCP's
 #: register shows as debarred now gains DEBARMENT from that register.
+#: 9 = the former-directors ticket (23 Dec 2026): a PEP match on a person the
+#: company's register no longer has as an officer moved from RELATED_PEP to
+#: the context code RELATED_PEP_NOT_CURRENT.
 SIGNAL_RULES_CHANGED: dict[int, frozenset[str]] = {
     2: frozenset(
         {
@@ -178,6 +181,7 @@ SIGNAL_RULES_CHANGED: dict[int, frozenset[str]] = {
     6: frozenset({"CRIME_RECORD", "REGULATORY_ACTION", "REGULATORY_WARNING"}),
     7: frozenset({"SANCTIONS_OWNERSHIP_TEST", "SANCTIONS_OWNERSHIP_TEST_POSSIBLE"}),
     8: frozenset({"DEBARMENT"}),
+    9: frozenset({"RELATED_PEP", "RELATED_PEP_NOT_CURRENT"}),
 }
 
 

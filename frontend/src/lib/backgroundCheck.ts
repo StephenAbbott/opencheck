@@ -21,6 +21,7 @@
 import { personIdentifierNotes } from "./annotations";
 import { refIndex, resolveRef } from "./bodsRefs";
 import { readableDatesIn } from "./readableDate";
+import { isUnconfirmedInterest } from "./unconfirmedRole";
 import {
   ROUTE_ACSP,
   readIdentityVerification,
@@ -40,6 +41,9 @@ export interface ConnectedPersonRole {
   source?: string;
   startDate?: string;
   endDate?: string;
+  /** The company's register does not name this person as an officer, so the
+   *  role is not a current one (`lib/unconfirmedRole.ts`). */
+  unconfirmed?: true;
 }
 
 export interface ConnectedPerson {
@@ -440,13 +444,13 @@ export function groupPersonRecords(
 
 /**
  * A person is a *current* connection to the entity if they hold at least one
- * role with no end date. People whose every recorded role has ended are
- * "former" connections; people with no recorded roles are treated as current
+ * role with no end date that the register does not leave unconfirmed. People
+ * whose every recorded role has ended or is unconfirmed are listed apart; people with no recorded roles are treated as current
  * (we cannot prove the connection has ended, so we do not hide them).
  */
 export function isCurrentConnection(person: ConnectedPerson): boolean {
   if (person.roles.length === 0) return true;
-  return person.roles.some((role) => !role.endDate);
+  return person.roles.some((role) => !role.endDate && !role.unconfirmed);
 }
 
 /**
@@ -576,7 +580,7 @@ export function extractConnectedPeople(statements: Stmt[]): ConnectedPerson[] {
     const source = str(rec(s.source).description);
     const interests = arr(rd.interests).map(rec);
     const roleInterests = interests.length > 0 ? interests : [{}];
-    for (const interest of roleInterests) {
+    for (const [index, interest] of roleInterests.entries()) {
       const label = describeRoleInterest(interest);
       const startDate = str(interest.startDate);
       const endDate = str(interest.endDate);
@@ -587,7 +591,14 @@ export function extractConnectedPeople(statements: Stmt[]): ConnectedPerson[] {
           r.endDate === endDate
       );
       if (!dup) {
-        person.roles.push({ label, subjectName, source, startDate, endDate });
+        person.roles.push({
+          label,
+          subjectName,
+          source,
+          startDate,
+          endDate,
+          ...(isUnconfirmedInterest(s, index) ? { unconfirmed: true as const } : {}),
+        });
       }
     }
   }

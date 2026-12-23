@@ -17,6 +17,7 @@ from typing import Any
 from pydantic import BaseModel, Field, field_validator
 
 from ..bods.refs import party_ref, statement_index
+from ..register_roles import UNCONFIRMED_LABEL, is_unconfirmed
 
 # Confidence is a small, ordered vocabulary used for both facts and risks.
 Confidence = str  # "high" | "medium" | "low"
@@ -218,6 +219,10 @@ _RISK_LABELS = {
         "Related party politically exposed only by virtue of a role at this "
         "company (context, not a finding)"
     ),
+    "RELATED_PEP_NOT_CURRENT": (
+        "Politically exposed person whose role at this company its register has "
+        "ended, or does not name them in (context, not a finding)"
+    ),
     "JOINT_BO_WITH_PEP": (
         "Recorded as a beneficial owner of the same entity as a person who "
         "matches a PEP record (context, not a finding)"
@@ -333,7 +338,11 @@ def build_evidence_packet(
         phrase = "; ".join(_interest_phrase(i) for i in interests) if interests else "an interest"
         closed = s.get("recordStatus") == "closed"
         verb = "previously held" if closed else "holds"
-        add_fact(f"{ip} {verb} {phrase} in {subj}.", s)
+        caveat = ""
+        if is_unconfirmed(s):
+            # The register's list does not name them (``register_roles``).
+            caveat = f" ({UNCONFIRMED_LABEL}: the company's register does not name them)"
+        add_fact(f"{ip} {verb} {phrase} in {subj}{caveat}.", s)
 
     # Subject registration fact (name + jurisdiction + identifiers).
     if subject_stmt:

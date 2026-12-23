@@ -7,13 +7,13 @@ tags: [glossary, terminology, beneficial-ownership, risk-signals]
 status: stable
 generated:
   by: process:generate_okf
-  at: 2026-12-22T15:14:57Z
+  at: 2026-12-23T07:55:54Z
 sources:
 - id: risk-signals
   resource: https://github.com/StephenAbbott/opencheck/blob/main/docs/risk-signals.md
   title: 'OpenCheck risk signals: the codes and their rules'
   author: team:opencheck
-  last_modified: 2026-12-22T15:11:39Z
+  last_modified: 2026-12-23T07:55:54Z
 - id: signal-tally
   resource: https://github.com/StephenAbbott/opencheck/blob/main/backend/opencheck/signal_tally.py
   title: How OpenCheck counts signals (opencheck.signal_tally)
@@ -38,7 +38,7 @@ sources:
   resource: https://github.com/StephenAbbott/opencheck/blob/main/docs/knowability.md
   title: What is knowable per jurisdiction (docs/knowability.md)
   author: team:opencheck
-  last_modified: 2026-12-21T13:34:19Z
+  last_modified: 2026-12-22T19:30:37Z
 - id: integrated-ownership
   resource: https://github.com/StephenAbbott/opencheck/blob/main/backend/opencheck/integrated_ownership.py
   title: Integrated ownership along the path (opencheck.integrated_ownership)
@@ -58,12 +58,12 @@ sources:
   resource: https://github.com/StephenAbbott/opencheck/blob/main/docs/dates.md
   title: Dates in OpenCheck (docs/dates.md)
   author: team:opencheck
-  last_modified: 2026-12-21T18:58:24Z
+  last_modified: 2026-12-23T07:55:54Z
 - id: data-dictionary
   resource: https://github.com/StephenAbbott/opencheck/blob/main/docs/data-dictionary.md
   title: The OpenCheck output data dictionary
   author: team:opencheck
-  last_modified: 2026-12-22T17:21:04Z
+  last_modified: 2026-12-22T18:53:07Z
 - id: check-modes
   resource: https://github.com/StephenAbbott/opencheck/blob/main/frontend/src/lib/checkMode.ts
   title: The check modes (frontend/src/lib/checkMode.ts)
@@ -401,6 +401,7 @@ Every code a check can return, with the label the results page gives it and its 
 | `SUBSIDIARY_LISTED_JURISDICTION` | Subsidiaries in listed jurisdictions | context | Subsidiaries of the company are registered in a jurisdiction on one of the lists above. |
 | `RELATED_PEP` | Related PEP | risk | A related person matches a politically exposed person's record. |
 | `RELATED_PEP_SUBJECT_ROLE` | PEP by virtue of this role | context | A related person is listed as politically exposed only because of a role at this company. |
+| `RELATED_PEP_NOT_CURRENT` | PEP, not a current officer | context | A person who matches a politically exposed person's record is listed with a role at the company that its register has ended, or does not name them in. |
 | `JOINT_BO_WITH_PEP` | Joint beneficial owner with a PEP | context | A person recorded as a beneficial owner of the same entity as someone who matches a PEP record. |
 | `RELATED_SANCTIONED` | Related sanctioned | risk | A related party matches a record on a sanctions list. |
 | `RELATED_COUNTER_SANCTIONED` | Related counter-sanctioned | risk | A related party matches a record listed under a counter-sanctions regime. |

@@ -2458,7 +2458,7 @@ function HitRow({
     setLoading(true);
     setError(null);
     try {
-      const data = await deepen(hit.source_id, hit.hit_id);
+      const data = await deepen(hit.source_id, hit.hit_id, hit.identifiers?.gb_coh);
       setDetail(data);
     } catch (e) {
       setError(String(e));

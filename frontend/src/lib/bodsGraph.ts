@@ -17,6 +17,7 @@ import { readableDatesIn } from "./readableDate";
 import { refIndex, resolveRef as resolveRefById } from "./bodsRefs";
 import { BOVS_ICONS } from "./bovsIcons";
 import { isIdentityVerified } from "./identityVerification";
+import { isUnconfirmedInterest, UNCONFIRMED_LABEL } from "./unconfirmedRole";
 import { isUndatedInterests, UNDATED_LABEL } from "./undated";
 import {
   endedPhrase,
@@ -510,7 +511,9 @@ export function bodsToGraph(statements: Stmt[], opts: BuildGraphOptions = {}): G
     const targetId = resolveRef(rd.subject);
     if (!sourceId || !targetId || !nodeIds.has(sourceId) || !nodeIds.has(targetId)) continue;
 
-    const interests = (rd.interests ?? []) as Interest[];
+    const interests = ((rd.interests ?? []) as Interest[]).map((i, n) =>
+      isUnconfirmedInterest(stmt, n) ? { ...i, [UNCONFIRMED_ROLE]: true } : i
+    );
     const componentRecords = Array.isArray(rd.componentRecords)
       ? (rd.componentRecords as unknown[]).filter((c): c is string => typeof c === "string")
       : undefined;
@@ -640,8 +643,10 @@ export function bodsToGraph(statements: Stmt[], opts: BuildGraphOptions = {}): G
 /** Internal marker: this interest came from a closed record (set when parallel
  *  edges are pooled, so the record's status survives the merge). */
 const CLOSED_RECORD = "__closedRecord";
+/** Internal marker: the company's register does not confirm this role. */
+const UNCONFIRMED_ROLE = "__unconfirmedRole";
 
-type MarkedInterest = Interest & { [CLOSED_RECORD]?: true };
+type MarkedInterest = Interest & { [CLOSED_RECORD]?: true; [UNCONFIRMED_ROLE]?: true };
 
 /** "ended 30 November 2024" → "Ended 30 November 2024". */
 function capitalise(s: string): string {
@@ -665,14 +670,16 @@ function toGraphEdge(e: RawEdge, asOf: string): GraphEdge {
   const marked = e.interests as MarkedInterest[];
   const isEnded = (i: MarkedInterest) =>
     interestEnded(i, e.closed || i[CLOSED_RECORD] === true, asOf);
-  // Strip the internal marker before anything is labelled or exposed.
+  // Strip the internal markers before anything is labelled or exposed.
   const strip = (i: MarkedInterest): Interest => {
-    if (!(CLOSED_RECORD in i)) return i;
+    if (!(CLOSED_RECORD in i) && !(UNCONFIRMED_ROLE in i)) return i;
     const copy: MarkedInterest = { ...i };
     delete copy[CLOSED_RECORD];
+    delete copy[UNCONFIRMED_ROLE];
     return copy;
   };
-  const current = marked.filter((i) => !isEnded(i)).map(strip);
+  const markedCurrent = marked.filter((i) => !isEnded(i));
+  const current = markedCurrent.map(strip);
   const endedInterests = marked.filter(isEnded).map(strip);
   const all = marked.map(strip);
 
@@ -692,11 +699,15 @@ function toGraphEdge(e: RawEdge, asOf: string): GraphEdge {
     const details = [combineDetails(current), ...new Set(endedLines)].filter(Boolean).join(" · ");
     const label = buildEdgeLabel(current);
     const undated = isUndatedInterests(current);
+    // Every current interest is a role the register does not confirm.
+    const unconfirmed =
+      markedCurrent.length > 0 && markedCurrent.every((i) => i[UNCONFIRMED_ROLE] === true);
+    const note = undated ? UNDATED_LABEL : unconfirmed ? UNCONFIRMED_LABEL : undefined;
     return {
       id: e.id,
       source: e.source,
       target: e.target,
-      label: undated ? (label ? `${label}\n${UNDATED_LABEL}` : UNDATED_LABEL) : label,
+      label: note ? (label ? `${label}\n${note}` : note) : label,
       category: current.length ? categorise(current) : categorise(all),
       details: details || undefined,
       sources: e.sources,

@@ -44,6 +44,7 @@ import {
   type ConnectedPerson,
   type Stmt,
 } from "../../lib/backgroundCheck";
+import { UNCONFIRMED_LABEL } from "../../lib/unconfirmedRole";
 import { clusterConnectedPeople } from "../../lib/clusterPeople";
 import { ClusterGroup } from "./ClusterGroup";
 import { RiskChip } from "../risk/RiskChip";
@@ -122,6 +123,7 @@ export default function BackgroundCheckPanel({
     () => people.filter((p) => !isCurrentConnection(p)),
     [people]
   );
+  const hasUnconfirmed = formerPeople.some((p) => p.roles.some((r) => r.unconfirmed));
   const { clusters, singletons } = useMemo(
     () => clusterConnectedPeople(currentPeople),
     [currentPeople]
@@ -340,7 +342,7 @@ export default function BackgroundCheckPanel({
               >
                 {showFormer ? "Hide" : "Show"} {formerPeople.length} former{" "}
                 {formerPeople.length === 1 ? "connection" : "connections"} (roles
-                that have ended)
+                that have ended{hasUnconfirmed ? " or that the register does not confirm" : ""})
               </button>
               {showFormer && (
                 <ul className="mt-3 space-y-4 list-none p-0 m-0 opacity-80">
@@ -454,6 +456,9 @@ function PersonCard({
                     ({role.startDate ? readableDate(role.startDate) : "…"}
                     {role.endDate ? ` → ${readableDate(role.endDate)}` : ""})
                   </span>
+                )}
+                {role.unconfirmed && (
+                  <span className="text-oo-muted text-oo-meta"> ({UNCONFIRMED_LABEL})</span>
                 )}
               </li>
             ))}
