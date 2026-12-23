@@ -1,5 +1,5 @@
 // The words of the beneficial ownership access note on a national register's
-// source card (`BoAccessFootnote` in SourceBucketCard.tsx).
+// source card (`BoAccessNote` in SourceBucketCard.tsx).
 //
 // The note names the register that holds the beneficial owners, because it is
 // not always the register the card shows: Ireland's CRO card sits beside the

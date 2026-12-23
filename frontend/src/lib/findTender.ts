@@ -67,14 +67,18 @@ export function lotsLabel(r: FindTenderRecord): string {
   return n > 1 ? `${n} lots` : "";
 }
 
-/** The card's closing note: where the list comes from and what it leaves out. */
-export function coverageNote(viaPpon: number): string {
-  const parts = [
-    "Awards on Find a Tender since 2021, from the Open Contracting Partnership's weekly copy of its notices",
-    "matched on the Companies House number" + (viaPpon ? ", or a PPON the notices pair with it" : ""),
+/** The card's note: where the list comes from and what it leaves out. */
+export function coverageNotes(viaPpon: number): { heading: string; text: string }[] {
+  return [
+    {
+      heading: "Matched on",
+      text: `The Companies House number${viaPpon ? ", or a PPON the notices pair with it" : ""}.`,
+    },
+    {
+      heading: "What it leaves out",
+      text:
+        "Notices before the Procurement Act (24 Feb 2025) rarely named a supplier's number, so earlier awards are under-counted, and contracts won through a subsidiary sit under the subsidiary's number.",
+    },
+    { heading: "Values", text: "Each contract's own value. They are not added up." },
   ];
-  let note = parts.join(", ") + ".";
-  note +=
-    " Values are the contract's and are not added up. Notices before the Procurement Act (24 Feb 2025) rarely named a supplier's number, so earlier awards are under-counted, and contracts won through a subsidiary sit under the subsidiary's number.";
-  return note;
 }

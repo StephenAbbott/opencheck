@@ -14,6 +14,8 @@
  * duplication is how the styles diverged the first time.
  */
 
+import { forwardRef } from "react";
+
 export type ButtonVariant =
   | "primary"
   | "secondary"
@@ -77,20 +79,20 @@ export function buttonClasses(
     .trim();
 }
 
-export function Button({
-  variant = "secondary",
-  size = "md",
-  className = "",
-  type = "button",
-  children,
-  ...rest
-}: {
-  variant?: ButtonVariant;
-  size?: ButtonSize;
-} & React.ButtonHTMLAttributes<HTMLButtonElement>) {
+/** Takes a `ref` so a caller can hand focus back to it (`ui/Note`). */
+export const Button = forwardRef<
+  HTMLButtonElement,
+  {
+    variant?: ButtonVariant;
+    size?: ButtonSize;
+  } & React.ButtonHTMLAttributes<HTMLButtonElement>
+>(function Button(
+  { variant = "secondary", size = "md", className = "", type = "button", children, ...rest },
+  ref,
+) {
   return (
-    <button type={type} className={buttonClasses(variant, size, className)} {...rest}>
+    <button ref={ref} type={type} className={buttonClasses(variant, size, className)} {...rest}>
       {children}
     </button>
   );
-}
+});

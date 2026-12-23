@@ -1,5 +1,5 @@
 import { MODE_ACCENT, TOPIC_MODES, modeForKey, type CheckMode } from "../../lib/checkMode";
-import { Icon, type IconName } from "../ui";
+import { Icon, ShowAllNotes, type IconName } from "../ui";
 import PanelSection from "../ui/PanelSection";
 
 /*
@@ -32,7 +32,7 @@ export const MODE_TABS: {
     label: "QuickCheck",
     icon: "quickcheck",
     accent: MODE_ACCENT.quick,
-    blurb: "Screening this company on its own — sanctions, control, structure. The fastest answer.",
+    blurb: "This company on its own: sanctions, control, structure.",
   },
   {
     id: "full",
@@ -194,7 +194,11 @@ export function ModeBlurb({ mode }: { mode: CheckMode }) {
   if (!blurb) return null;
   return (
     <PanelSection>
-      <p className="text-oo-small text-oo-muted">{blurb}</p>
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <p className="text-oo-small text-oo-muted">{blurb}</p>
+        {/* QuickCheck only: drawn where a `NotesProvider` is around it. */}
+        <ShowAllNotes />
+      </div>
     </PanelSection>
   );
 }

@@ -19,7 +19,7 @@
 import { useId, useState } from "react";
 import { groupIdentical, repeatNote } from "../../lib/hitGroups";
 import { topicLabel } from "../../lib/vocab";
-import { ActionChip, Chip, SectionHeading } from "../ui";
+import { ActionChip, Chip, NoteRow, SectionHeading } from "../ui";
 import type { OpenAlephScreeningMatch } from "../../lib/api";
 
 /** Matches shown before the "Show all" toggle expands the list. */
@@ -144,11 +144,11 @@ export function OpenAlephArchiveMatches({
           </ActionChip>
         </div>
       )}
-      <p className="text-oo-meta text-oo-muted mt-3 leading-[1.5] max-w-[80ch]">
+      <NoteRow heading="Archive matches">
         Informational only — name matches from OpenAleph collections that map
         to no risk signal. A name match is never treated as identifier
         confirmation.
-      </p>
+      </NoteRow>
     </div>
   );
 }

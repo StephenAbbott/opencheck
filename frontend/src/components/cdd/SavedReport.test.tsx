@@ -85,7 +85,7 @@ const LICENSING: LicenseAssessment = {
 };
 
 describe("ExportPanel on a saved report", () => {
-  it("builds every format from the saved report, with the saved licence and no subsidiary option", () => {
+  it("builds every format from the saved report, with the saved licence and no subsidiary option", async () => {
     const fetchSpy = vi.spyOn(globalThis, "fetch");
     render(
       <QueryClientProvider client={new QueryClient()}>
@@ -103,19 +103,21 @@ describe("ExportPanel on a saved report", () => {
     expect(download.getAttribute("href")).toContain(`saved_report_id=${META.report_id}`);
     expect(screen.getByRole("link", { name: "Download the saved JSON" })).toBeInTheDocument();
     expect(screen.queryByRole("checkbox", { name: /subsidiary network/ })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "About this download" }));
     expect(screen.getByText(/built from the saved report — the same records, not a new check/)).toBeInTheDocument();
     // The licence matrix is not asked again: the saved assessment is the one that applied.
     expect(fetchSpy).not.toHaveBeenCalled();
     fetchSpy.mockRestore();
   });
 
-  it("on a live check, says a download can differ later instead of calling it reproducible", () => {
+  it("on a live check, says a download can differ later instead of calling it reproducible", async () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("{}", { status: 503 }));
     render(
       <QueryClientProvider client={new QueryClient()}>
         <ExportPanel lei={LEI} legalName={META.legal_name} contributingSourceIds={[]} />
       </QueryClientProvider>,
     );
+    await userEvent.click(screen.getByRole("button", { name: "About this download" }));
     expect(screen.queryByText(/Reproducible/)).toBeNull();
     expect(screen.getByText(/so one made later can differ/)).toBeInTheDocument();
     expect(screen.getByRole("checkbox", { name: /subsidiary network/ })).toBeInTheDocument();

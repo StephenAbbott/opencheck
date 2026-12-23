@@ -772,7 +772,7 @@ def finding_openaleph(
         collections = [c for c in ((mentions or {}).get("collections") or []) if c]
         across = f" across {plural(len(collections), 'collection')}" if collections else ""
         mention_clause = (
-            f"{plural(total, 'document')} mention this name{across} "
+            f"{plural(total, 'document')} {'mentions' if total == 1 else 'mention'} this name{across} "
             "— mentions, not identity matches"
         )
 

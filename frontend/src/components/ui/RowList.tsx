@@ -16,6 +16,11 @@
  * The cap is the point. An unbounded list on a row buries every source below
  * it, which is what a person-heavy graph did to the OpenAleph card before the
  * preview cap existed.
+ *
+ * There is no `footnote` prop, on purpose. It was the paragraph under every
+ * list; what a list covers and leaves out is a `NoteRow` beside it, which
+ * opens in the card's note. A limit the finding needs goes in
+ * `lib/sourceNotes.ts`.
  */
 
 import type { ReactNode } from "react";
@@ -37,7 +42,6 @@ export function RowList({
   onToggle,
   controls,
   moreLabel,
-  footnote,
 }: {
   items: RowListItem[];
   /** How many there are in all — the "+N more" is computed from this, so a
@@ -48,7 +52,6 @@ export function RowList({
   controls: string;
   /** Noun for the count: "notice", "collection". Pluralised here. */
   moreLabel: string;
-  footnote?: ReactNode;
 }) {
   if (items.length === 0) return null;
   const hidden = Math.max(0, total - items.length);
@@ -89,11 +92,6 @@ export function RowList({
           </ActionChip>
         </div>
       )}
-      {footnote ? (
-        <p className="mt-2 text-oo-meta text-oo-muted leading-[1.5] max-w-[80ch]">
-          {footnote}
-        </p>
-      ) : null}
     </div>
   );
 }

@@ -3,8 +3,8 @@
  *
  * `lib/form13f.test.ts` pins the words. What only rendering shows: collapsed
  * there is one row per security and opening shows twenty, the toggle says
- * what it controls, the disclaimer and the attribution are visible in both
- * states, a percentage is shown with its basis, a value in thousands is not
+ * what it controls, the disclaimer is visible in both states and the attribution
+ * is in the section's note, a percentage is shown with its basis, a value in thousands is not
  * shown, an ADR is labelled and has no % column, and nothing is totalled.
  */
 import { describe, expect, it } from "vitest";
@@ -46,9 +46,10 @@ describe("InstitutionalShareholdersSection", () => {
     expect(screen.getByText(/so they are never added together/)).toBeInTheDocument();
   });
 
-  it("keeps the disclaimer and the attribution visible while collapsed", () => {
+  it("keeps the disclaimer in view and the attribution one click away", () => {
     render(<InstitutionalShareholdersSection payload={payload()} />);
     expect(screen.getByText(/It is not a record of beneficial ownership/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "How to read these" }));
     const link = screen.getByRole("link", { name: /Form 13F data sets/ });
     expect(link).toHaveAttribute("href", "https://www.sec.gov/data-research/sec-markets-data/form-13f-data-sets");
     expect(link).toHaveAttribute("rel", "noopener noreferrer");

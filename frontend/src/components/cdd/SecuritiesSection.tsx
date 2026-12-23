@@ -2,7 +2,7 @@ import { useEffect, useId, useMemo, useState } from "react";
 import { getSecurities, type PrimaryListing, type Security, type SecuritiesResponse } from "../../lib/api";
 import { LISTING_LABEL, listingView } from "../../lib/listing";
 import { NOT_IN_GRAPH, sourceList } from "../../lib/vocab";
-import { ActionChip, Button } from "../ui";
+import { ActionChip, Button, NoteRow } from "../ui";
 import {
   SECURITIES_SOURCE_NAMES,
   isinListSourceLine,
@@ -204,7 +204,22 @@ export function SecuritiesSection({
   );
 
   return (
-    <PanelSection title="Securities" aside={NOT_IN_GRAPH}>
+    <PanelSection
+      title="Securities"
+      aside={NOT_IN_GRAPH}
+      note={{
+        label: "Where this comes from",
+        title: "Where the securities come from",
+        rows: (
+          <>
+            <NoteRow heading="Sources">
+              {sourceList(meta.sources, { ...SECURITIES_SOURCE_NAMES, ...sourceNames })}
+            </NoteRow>
+            {sourceLine && <NoteRow heading="Date">{sourceLine}</NoteRow>}
+          </>
+        ),
+      }}
+    >
       <div>
         {listed && !listed.unavailable && (
           <p className="mb-3 text-oo-small text-oo-muted">
@@ -307,10 +322,6 @@ export function SecuritiesSection({
           </div>
         )}
         {staleLine && <div className="text-oo-meta text-oo-muted mt-1">{staleLine}</div>}
-        {sourceLine && <div className="text-oo-meta text-oo-muted mt-1">{sourceLine}</div>}
-        <div className="text-oo-meta text-oo-muted mt-1.5">
-          {sourceList(meta.sources, { ...SECURITIES_SOURCE_NAMES, ...sourceNames })}
-        </div>
 
         {/* Drawer */}
         {expanded && meta.total > 0 && (

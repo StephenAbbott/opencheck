@@ -1,10 +1,10 @@
 /**
  * The disclosure-status chips on a source card: one per value the source
- * supports, labelled with what it covers, the source's own words beneath, and
+ * supports, labelled with what it covers, the source's own words in the card's note, and
  * nothing for a source that is not an ownership source.
  */
 import { describe, expect, it } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 
 import { SourceBucketCard, type SourceBucket } from "./SourceBucketCard";
 import type { SourceHit } from "../../lib/api";
@@ -49,7 +49,9 @@ describe("SourceBucketCard disclosure chips", () => {
       "Beneficial owners: Declared (2)",
       "Beneficial owners: Not provided",
     ]);
-    expect(screen.getByText(/As the source puts it: .*not yet identified/)).toBeInTheDocument();
+    expect(screen.queryByText(/not yet identified/)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /About this source/ }));
+    expect(screen.getByText(/Beneficial owners — .*not yet identified/)).toBeInTheDocument();
   });
 
   it("draws nothing for a source that is not an ownership source", () => {

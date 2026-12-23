@@ -1679,6 +1679,7 @@ export default function App() {
                   jurisdiction={subjectJurisdiction}
                   streaming={streaming}
                   sourceNames={sourceNameIndex}
+                  sources={sourcesQuery.data?.sources}
                   registryTotal={sourcesQuery.data?.sources.length ?? null}
                   hits={hits}
                   riskSignals={riskSignals}

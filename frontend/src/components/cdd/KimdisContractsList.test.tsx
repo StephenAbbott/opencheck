@@ -10,6 +10,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 import { KimdisContractsList } from "./SourceBucketCard";
+import { rowLimits } from "../../lib/sourceNotes";
 import type { SourceHit } from "../../lib/api";
 
 function contract(i: number, over: Record<string, unknown> = {}) {
@@ -77,12 +78,14 @@ describe("KimdisContractsList", () => {
         hit={hit([contract(0)], {
           truncated: true,
           read_from: "2021-06-09",
-          gaps: [{ from: "2018-06-25", to: "2018-12-21" }],
         })}
       />,
     );
     expect(screen.getByText(/contracts posted before 9 June 2021 were not read/)).toBeTruthy();
-    expect(screen.getByText(/did not answer for 25 June 2018 to 21 Dec 2018/)).toBeTruthy();
+    // A period ΚΗΜΔΗΣ did not answer for stays in view on the row, not in the note.
+    expect(rowLimits(hit([contract(0)], { gaps: [{ from: "2018-06-25", to: "2018-12-21" }] }))).toEqual([
+      expect.stringContaining("did not answer for 25 June 2018 to 21 Dec 2018"),
+    ]);
   });
 
   it("shows five and expands to the rest", async () => {

@@ -44,7 +44,7 @@ Stephen's decision ("Build, BN link only", 21 Dec 2026) are written there.
   register confirming the number).
 - **Not in `sector_exposure`.** That line counts public contracts; a grant is
   not one.
-- **Names are the departments'.** The card's footnote and the BODS say when no entered
+- **Names are the departments'.** The card, in view, and the BODS say when no entered
   name agrees with GLEIF's (`register_names_agree`): 36 of 504 federal LEIs on
   21 Dec 2026. Most are former or other-language names; some are wrong
   numbers (Nissan Canada's BN entered for dealers' iZEV rebates). The link
