@@ -18,7 +18,7 @@
 
 import { refIndex, resolveRef } from "./bodsRefs";
 import { interestEnded, recordClosed } from "./relationshipStatus";
-import { REASON_WORDS, figureText, integratedOwnership, shareBounds, type Edge } from "./ownershipMath";
+import { REASON_WORDS, figureText, integratedOwnership, pyRound, resolveIndirect, shareBounds, type Edge } from "./ownershipMath";
 import { isUndatedRelationship } from "./undated";
 
 type Stmt = Record<string, unknown>;
@@ -86,6 +86,8 @@ export interface Holder {
   status: HolderStatus;
   sources: string[];
   note?: string;
+  /** The other records of a holder one source files twice. */
+  other_records?: string[];
 }
 
 export interface IntegratedOwnershipPayload {
@@ -138,6 +140,113 @@ export function partyName(s: Stmt | undefined): string {
     if (full) return full;
   }
   return "";
+}
+
+/** A relationship's current shareholding: what the source calls indirect, and
+ *  everything else (`share_edges`). */
+function shareEdges(s: Stmt, owner: string, owned: string, asOf: string): Edge[] {
+  const closed = recordClosed(s);
+  return ((rd(s).interests ?? []) as Stmt[])
+    .filter((i) => i && i.type === SHAREHOLDING && !interestEnded(i, closed, asOf))
+    .map((i) => {
+      const b = shareBounds(i.share) ?? [0, null];
+      return { owner, owned, low: b[0]!, high: b[1], indirect: i.directOrIndirect === "indirect" };
+    });
+}
+
+const nameKey = (s: Stmt): string =>
+  partyName(s).normalize("NFKC").toLowerCase().replace(/[\u2019\u02bc]/g, "'").split(/\s+/).filter(Boolean).join(" ");
+
+/** Birth dates that disagree, or two identifiers under one scheme. */
+function conflict(a: Stmt, b: Stmt): boolean {
+  const [x, y] = [a, b].map((s) => String(rd(s).birthDate ?? "").trim());
+  if (x && y && !x.startsWith(y) && !y.startsWith(x)) return true;
+  const ids = (s: Stmt) => {
+    const found = new Map<string, Set<string>>();
+    for (const i of (rd(s).identifiers ?? []) as Stmt[]) {
+      if (!i?.scheme || !i.id) continue;
+      const k = String(i.scheme);
+      (found.get(k) ?? found.set(k, new Set()).get(k)!).add(String(i.id));
+    }
+    return found;
+  };
+  const [p, q] = [ids(a), ids(b)];
+  return [...p].some(([k, v]) => q.has(k) && ![...v].some((id) => q.get(k)!.has(id)));
+}
+
+/** statementId → canonical id for a person one source files twice as a holder
+ *  of one company: once as a beneficial owner, once as the founder, partner or
+ *  shareholder. The backend's `same_holder_canon`, which says why the rule is
+ *  one record in one role to one in the other, never two of the same role. */
+function sameHolderCanon(statements: Stmt[], asOf: string, c: (x: string) => string): Record<string, string> {
+  const index = refIndex(statements);
+  const people = new Map<string, Stmt>();
+  for (const s of statements) {
+    if (s.recordType !== "person" || typeof s.statementId !== "string") continue;
+    if (["anonymousPerson", "unknownPerson"].includes(String(rd(s).personType))) continue;
+    if (!people.has(c(s.statementId))) people.set(c(s.statementId), s);
+  }
+  type Side = Map<string, { low: number; direct: boolean }>;
+  const groups = new Map<string, [Side, Side]>();
+  for (const s of statements) {
+    if (s.recordType !== "relationship" || excluded(s)) continue;
+    const owned = resolveRef(rd(s).subject, index);
+    const ownerSid = resolveRef(rd(s).interestedParty, index);
+    if (!owned || !ownerSid) continue;
+    const owner = c(ownerSid);
+    const person = people.get(owner);
+    if (!person) continue;
+    const closed = recordClosed(s);
+    const current = ((rd(s).interests ?? []) as Stmt[]).filter(
+      (i) => i && (i.type === SHAREHOLDING || i.type === VOTING_RIGHTS) && !interestEnded(i, closed, asOf),
+    );
+    const name = nameKey(person);
+    if (!current.length || !name) continue;
+    const declared = current.some((i) => i.beneficialOwnershipOrControl === true);
+    const low = Math.max(-1, ...current.map((i) => shareBounds(i.share)?.[0] ?? -1));
+    const direct = current.some((i) => i.directOrIndirect !== "indirect");
+    const k = [sourceKey(s)[0], c(owned), name].join("\u0001");
+    const side = (groups.get(k) ?? groups.set(k, [new Map(), new Map()]).get(k)!)[declared ? 0 : 1];
+    const was = side.get(owner);
+    side.set(owner, { low: Math.max(was?.low ?? -1, low), direct: Boolean(was?.direct) || direct });
+  }
+
+  const root = new Map<string, string>();
+  const find = (x: string): string => {
+    while (root.has(x)) x = root.get(x)!;
+    return x;
+  };
+  for (const k of [...groups.keys()].sort(byCodePoint)) {
+    const [declaredBy, heldBy] = groups.get(k)!;
+    const pairs: { gap: number; indirect: boolean; b: string; h: string }[] = [];
+    for (const [b, x] of declaredBy) {
+      if (heldBy.has(b)) continue;
+      for (const [h, y] of heldBy) {
+        if (declaredBy.has(h) || conflict(people.get(b)!, people.get(h)!)) continue;
+        pairs.push({ gap: pyRound(Math.abs(x.low - y.low), 2), indirect: !x.direct, b, h });
+      }
+    }
+    pairs.sort(
+      (p, q) => p.gap - q.gap || Number(p.indirect) - Number(q.indirect) || byCodePoint(p.b, q.b) || byCodePoint(p.h, q.h),
+    );
+    const used = new Set<string>();
+    for (const { b, h } of pairs) {
+      if (used.has(b) || used.has(h)) continue;
+      used.add(b).add(h);
+      const [x, y] = [find(b), find(h)].sort(byCodePoint);
+      if (x !== y) root.set(y, x);
+    }
+  }
+  const merged: Record<string, string> = {};
+  for (const node of root.keys()) merged[node] = find(node);
+  if (root.size) {
+    for (const s of statements) {
+      if (s.recordType !== "person" || typeof s.statementId !== "string") continue;
+      const node = c(s.statementId);
+      if (find(node) !== node) merged[s.statementId] = find(node);
+    }
+  }
+  return merged;
 }
 
 type EdgeKind = ["share", [number, number | null] | null] | ["voting", null] | ["ended", null] | null;
@@ -242,7 +351,10 @@ export function computeIntegratedOwnership(
   asOf: string,
   canon: Record<string, string> = {},
 ): IntegratedOwnershipPayload {
-  const c = (x: string) => canon[x] ?? x;
+  const base = (x: string) => canon[x] ?? x;
+  // One holder a source files in two roles is one row.
+  const same = sameHolderCanon(statements, asOf, base);
+  const c = (x: string) => same[base(x)] ?? base(x);
   const index = refIndex(statements);
   const subjects = new Set([...subjectIds].filter(Boolean).map(c));
   const byCanon = new Map<string, Stmt>();
@@ -277,8 +389,7 @@ export function computeIntegratedOwnership(
     const [k, label] = sourceKey(s);
     if (!labels.has(k)) labels.set(k, label);
     if (kind[0] === "share") {
-      const b = kind[1];
-      push(share, k, b === null ? { owner, owned, low: 0, high: null } : { owner, owned, low: b[0], high: b[1] });
+      for (const e of shareEdges(s, owner, owned, asOf)) push(share, k, e);
       if (isUndatedRelationship(s)) push(undated, k, [owner, owned] as [string, string]);
     } else if (kind[0] === "voting") push(voting, k, [owner, owned] as [string, string]);
     else push(ended, k, [owner, owned] as [string, string]);
@@ -307,7 +418,7 @@ export function computeIntegratedOwnership(
 
   const keys = [...new Set([...share.keys(), ...voting.keys(), ...ended.keys()])].sort(byCodePoint);
   for (const k of keys) {
-    const sedges = share.get(k) ?? [];
+    const sedges = resolveIndirect(share.get(k) ?? []);
     const spairs = sedges.map((e) => [e.owner, e.owned] as [string, string]);
     const v = voting.get(k) ?? [];
     const withShares = upstream(spairs, SUBJECT);
@@ -345,10 +456,13 @@ export function computeIntegratedOwnership(
     for (const pid of [...withEnded].filter((p) => !withVotes.has(p)).sort(byCodePoint)) holder(pid)._ended.push(k);
   }
 
+  const others = new Map<string, string[]>();
+  for (const [dropped, kept] of Object.entries(same)) push(others, kept, dropped);
   const out: Holder[] = [];
   for (const h of holders.values()) {
     const { _voting, _ended, ...rest } = h;
     const row: Holder = rest;
+    if (others.has(row.party)) row.other_records = others.get(row.party)!.sort(byCodePoint);
     if (row.figures.length) {
       row.status = "current";
       row.figures.sort(
@@ -405,6 +519,7 @@ export function ownershipCellText(h: Holder): string {
 /** Node id → the tree-row text, for every holder in a payload. */
 export function ownershipByNode(payload: IntegratedOwnershipPayload | null | undefined): Map<string, string> {
   const out = new Map<string, string>();
-  for (const h of payload?.holders ?? []) out.set(h.party, ownershipCellText(h));
+  for (const h of payload?.holders ?? [])
+    for (const id of [h.party, ...(h.other_records ?? [])]) out.set(id, ownershipCellText(h));
   return out;
 }

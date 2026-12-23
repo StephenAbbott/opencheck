@@ -192,10 +192,11 @@ def resolve_rule(
 # ----------------------------------------------------------------------
 # Identity: which rows are the same party
 # ----------------------------------------------------------------------
-def party_canon(bods: list[dict[str, Any]]) -> dict[str, str]:
+def party_canon(bods: list[dict[str, Any]], as_of: str | None = None) -> dict[str, str]:
     """statementId → canonical id. Entities as ``io.lookup_canon`` (a shared
     strong identifier); people when they carry the same register identifier
-    (scheme and id). Never a name."""
+    (scheme and id), or when one source files one holder of one company in
+    two roles (``io.same_holder_canon``). Never a name alone."""
     out = dict(io.lookup_canon(bods))
     parent: dict[str, str] = {}
 
@@ -229,7 +230,7 @@ def party_canon(bods: list[dict[str, Any]]) -> dict[str, str]:
         root = find(sid)
         if root != sid:
             out[sid] = root
-    return out
+    return io.holder_canon(bods, out, as_of or default_as_of())
 
 
 STATE_TYPES = frozenset({"state", "stateBody"})
@@ -697,7 +698,7 @@ def _control_routes(
 ) -> list[dict[str, Any]]:
     if not amlr_control.applies(rule):
         return []
-    return amlr_control.routes(bods, subject_ids, as_of, party_canon(bods))
+    return amlr_control.routes(bods, subject_ids, as_of, party_canon(bods, as_of))
 
 
 def _with_control_chains(
@@ -832,7 +833,7 @@ def owners_answer(
     calculated, unmeasured = calculated_owners(net.payload, rule)
     declared = declared_owners(net.bods, net.subject_ids, as_of)
     controllers = registered_controllers(net.bods, net.subject_ids, as_of)
-    canon = party_canon(net.bods)
+    canon = party_canon(net.bods, as_of)
     both = in_both(calculated, declared + controllers, canon)
     routes = _control_routes(net.bods, net.subject_ids, rule, as_of)
     control = amlr_control.block(rule, routes, calculated, declared, net.payload, canon)
@@ -1272,7 +1273,7 @@ def ownership_map(
     from .reporting.diagram import CONSOLIDATION, _edge_label, _node_kind, _node_label, _render
 
     bods = net.bods
-    canon = party_canon(bods)
+    canon = party_canon(bods, as_of)
     states = state_groups(bods)
     state_of = {canon.get(sid, sid): group for sid, group in states.items()}
 

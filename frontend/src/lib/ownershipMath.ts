@@ -32,12 +32,14 @@ export const REASON_WORDS: Record<string, string> = {
 };
 
 /** `owner` holds `low`–`high` (fractions, 0–1) of `owned`; `high` null when
- *  the share is not stated. */
+ *  the share is not stated. `indirect`: the source says the stake is held
+ *  through other companies (`resolveIndirect`). */
 export interface Edge {
   owner: string;
   owned: string;
   low: number;
   high: number | null;
+  indirect?: boolean;
 }
 
 export interface Integrated {
@@ -207,28 +209,108 @@ function topology(group: Set<string>, target: string, pairs: Iterable<string>): 
   return { nodes: new Set([...down].filter((n) => up.has(n) && n !== target && n !== G)), reason: null };
 }
 
-/** How much of `target` the `group` holds, directly and through companies it
- *  holds, as a percentage interval. A repeated (owner, owned) pair is one
- *  holding: the widest reading is kept, never the sum. */
 function unstatedEdge(e: Edge): boolean {
   return e.low <= 0 && e.high === null;
 }
+
+/** Two readings of one holding as one: the higher of each end, never the sum.
+ *  A reading that states no share gives way to one that does (MARMINT OÜ: a
+ *  BO entry with no share beside a 100% shareholding is 100%). */
+function widest(prev: Edge | undefined, e: Edge): Edge {
+  if (!prev || (unstatedEdge(prev) && !unstatedEdge(e))) return e;
+  if (unstatedEdge(e)) return prev;
+  const high = prev.high === null || e.high === null ? null : Math.max(prev.high, e.high);
+  return {
+    owner: e.owner,
+    owned: e.owned,
+    low: Math.max(prev.low, e.low),
+    high,
+    indirect: Boolean(prev.indirect && e.indirect),
+  };
+}
+
+/** Below this an indirect stake is explained by its chain: the rounding of a
+ *  filed percentage. */
+const EXPLAINED = 5e-5;
+
+/** What `owner` holds of `owned` through the companies between them. */
+function chainShare(pairs: Map<string, Edge>, owner: string, owned: string, high: boolean): number {
+  const weights = new Map<string, number>();
+  for (const [k, e] of pairs) if (k !== key(owner, owned)) weights.set(k, high ? (e.high ?? 0) : e.low);
+  const r = solve(new Set([owner]), owned, weights);
+  return r.reason === REASON_OVER_100 ? 1 : (r.value ?? 0);
+}
+
+/** `e` less what is counted elsewhere at each end; null when nothing is left. */
+function less(e: Edge, low: number, high: number): Edge | null {
+  if (unstatedEdge(e)) return low > 0 ? null : e;
+  let lo = Math.max(0, e.low - low);
+  let hi = e.high === null ? null : Math.max(0, e.high - high);
+  if (lo <= EXPLAINED) lo = 0;
+  if (hi !== null && hi <= EXPLAINED) hi = 0;
+  if (lo === 0 && hi === 0) return null;
+  return { owner: e.owner, owned: e.owned, low: lo, high: hi, indirect: true };
+}
+
+/** One edge per (owner, owned) pair, each indirect stake counted once: a
+ *  stake the source calls indirect is the same holding as the chain it also
+ *  states, so it is reduced by what the chain gives and dropped when the
+ *  chain explains it all (`ownership_math.resolve_indirect`). */
+export function resolveIndirect(edges: Iterable<Edge>): Edge[] {
+  const direct = new Map<string, Edge>();
+  const indirect = new Map<string, Edge>();
+  for (const e of edges) {
+    const side = e.indirect ? indirect : direct;
+    const k = key(e.owner, e.owned);
+    side.set(k, widest(side.get(k), e));
+  }
+  const pairs = new Map(direct);
+  for (const [k, e] of indirect) pairs.set(k, widest(direct.get(k), e));
+
+  // Nearest the top first: a chain is read after the stakes on it are.
+  const owners = new Map<string, Set<string>>();
+  for (const e of pairs.values()) (owners.get(e.owned) ?? owners.set(e.owned, new Set()).get(e.owned)!).add(e.owner);
+  const above = (node: string): number => {
+    const seen = new Set<string>();
+    const stack = [node];
+    while (stack.length) {
+      for (const a of owners.get(stack.pop()!) ?? []) {
+        if (!seen.has(a)) {
+          seen.add(a);
+          stack.push(a);
+        }
+      }
+    }
+    return seen.size;
+  };
+  const order = [...indirect.entries()]
+    .map(([k, e]) => ({ k, e, depth: above(e.owned) }))
+    .sort((a, b) => a.depth - b.depth || (a.k < b.k ? -1 : a.k > b.k ? 1 : 0));
+  for (const { k, e } of order) {
+    if (e.owner === e.owned) continue;
+    const low = chainShare(pairs, e.owner, e.owned, false);
+    const high = chainShare(pairs, e.owner, e.owned, true);
+    if (low <= 0 && high <= 0) continue;
+    const rest = less(e, low, high);
+    const own = direct.get(k);
+    if (rest) pairs.set(k, widest(own, rest));
+    else if (own && !unstatedEdge(own)) pairs.set(k, own);
+    else pairs.delete(k);
+  }
+  return [...pairs.values()];
+}
+
+/** How much of `target` the `group` holds, directly and through companies it
+ *  holds, as a percentage interval. A repeated (owner, owned) pair is one
+ *  holding: the widest reading is kept, never the sum. Pass the edges through
+ *  `resolveIndirect` first when the source marks indirect stakes. */
 
 export function integratedOwnership(edges: Iterable<Edge>, group: Iterable<string>, target: string): Integrated {
   const members = new Set(group);
   const pairs = new Map<string, Edge>();
   for (const e of edges) {
     const k = key(e.owner, e.owned);
-    const prev = pairs.get(k);
-    // A reading that states no share gives way to one that does (MARMINT
-    // OÜ: a BO entry with no share beside a 100% shareholding is 100%).
-    if (!prev || unstatedEdge(prev)) {
-      pairs.set(k, !prev || !unstatedEdge(e) ? e : prev);
-      continue;
-    }
-    if (unstatedEdge(e)) continue;
-    const widest = prev.high === null || e.high === null ? null : Math.max(prev.high, e.high);
-    pairs.set(k, { owner: e.owner, owned: e.owned, low: Math.max(prev.low, e.low), high: widest });
+    pairs.set(k, widest(pairs.get(k), e));
   }
   if (members.size === 0 || members.has(target)) return { reason: REASON_NO_PATH };
 

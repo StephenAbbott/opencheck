@@ -412,6 +412,11 @@ repeat to a fixed point. Stephen's decisions on the Phase 342 ticket:
   Companies House, matched on its OpenSanctions id). The frontend fixture
   `lib/sanctionsOwnershipFixture.json` is pinned by the backend test — regenerate
   it from `_fixture_now()` when the evidence shape changes.
+- **One holding filed twice counts once (the double-count ticket, 23 Dec
+  2026).** The two rules are in `ownership-and-mcp.md`. Here an indirect stake
+  is also reduced by the stakes of the *caught* companies it runs through
+  (`_stakes_in`), because those count in full: every sum, figure and holder
+  row goes through that function, so never sum `graph.shares` directly.
 - `SANCTIONS_CONTROLLED` is unchanged.
 - **Canada is the fourth regime** (the Canadian sanctions 50% rule ticket,
   12 Nov 2026; Stephen's decisions on the ticket). SEMA s.2.1 / JVCFOA

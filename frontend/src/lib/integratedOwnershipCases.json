@@ -3011,6 +3011,1102 @@
      ]
     }
    ]
+  },
+  {
+   "name": "one person filed as beneficial owner and as founder is one holder (ШАРП ПРАЙМ)",
+   "as_of": "2026-12-23",
+   "subject_ids": [
+    "T"
+   ],
+   "statements": [
+    {
+     "statementId": "T",
+     "recordId": "T",
+     "recordType": "entity",
+     "recordDetails": {
+      "entityType": {
+       "type": "registeredEntity"
+      },
+      "name": "Target Co"
+     },
+     "source": {
+      "description": "ЄДР",
+      "opencheckSourceId": "edr_ukraine"
+     }
+    },
+    {
+     "statementId": "P1",
+     "recordId": "P1",
+     "recordType": "person",
+     "recordDetails": {
+      "personType": "knownPerson",
+      "names": [
+       {
+        "type": "legal",
+        "fullName": "Поночевна Олена Вікторівна"
+       }
+      ]
+     },
+     "source": {
+      "description": "ЄДР",
+      "opencheckSourceId": "edr_ukraine"
+     }
+    },
+    {
+     "statementId": "r1",
+     "recordId": "r1",
+     "recordType": "relationship",
+     "recordDetails": {
+      "isComponent": false,
+      "subject": "T",
+      "interestedParty": "P1",
+      "interests": [
+       {
+        "type": "shareholding",
+        "directOrIndirect": "direct",
+        "beneficialOwnershipOrControl": true,
+        "share": {
+         "exact": 100
+        }
+       }
+      ]
+     },
+     "source": {
+      "description": "ЄДР",
+      "opencheckSourceId": "edr_ukraine"
+     }
+    },
+    {
+     "statementId": "P2",
+     "recordId": "P2",
+     "recordType": "person",
+     "recordDetails": {
+      "personType": "knownPerson",
+      "names": [
+       {
+        "type": "legal",
+        "fullName": "ПОНОЧЕВНА  Олена Вікторівна"
+       }
+      ]
+     },
+     "source": {
+      "description": "ЄДР",
+      "opencheckSourceId": "edr_ukraine"
+     }
+    },
+    {
+     "statementId": "r2",
+     "recordId": "r2",
+     "recordType": "relationship",
+     "recordDetails": {
+      "isComponent": false,
+      "subject": "T",
+      "interestedParty": "P2",
+      "interests": [
+       {
+        "type": "shareholding",
+        "directOrIndirect": "direct",
+        "beneficialOwnershipOrControl": false,
+        "share": {
+         "exact": 100
+        }
+       }
+      ]
+     },
+     "source": {
+      "description": "ЄДР",
+      "opencheckSourceId": "edr_ukraine"
+     }
+    }
+   ],
+   "expect": [
+    {
+     "party": "P1",
+     "status": "current",
+     "kind": "person",
+     "figures": [
+      {
+       "source_id": "edr_ukraine",
+       "text": "100%",
+       "route": "directly"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "two founders of one name, each a beneficial owner, stay two holders",
+   "as_of": "2026-12-23",
+   "subject_ids": [
+    "T"
+   ],
+   "statements": [
+    {
+     "statementId": "T",
+     "recordId": "T",
+     "recordType": "entity",
+     "recordDetails": {
+      "entityType": {
+       "type": "registeredEntity"
+      },
+      "name": "Target Co"
+     },
+     "source": {
+      "description": "ЄДР",
+      "opencheckSourceId": "edr_ukraine"
+     }
+    },
+    {
+     "statementId": "P1",
+     "recordId": "P1",
+     "recordType": "person",
+     "recordDetails": {
+      "personType": "knownPerson",
+      "names": [
+       {
+        "type": "legal",
+        "fullName": "Ivan Petrenko"
+       }
+      ]
+     },
+     "source": {
+      "description": "ЄДР",
+      "opencheckSourceId": "edr_ukraine"
+     }
+    },
+    {
+     "statementId": "r1",
+     "recordId": "r1",
+     "recordType": "relationship",
+     "recordDetails": {
+      "isComponent": false,
+      "subject": "T",
+      "interestedParty": "P1",
+      "interests": [
+       {
+        "type": "shareholding",
+        "directOrIndirect": "direct",
+        "beneficialOwnershipOrControl": true,
+        "share": {
+         "exact": 60
+        }
+       }
+      ]
+     },
+     "source": {
+      "description": "ЄДР",
+      "opencheckSourceId": "edr_ukraine"
+     }
+    },
+    {
+     "statementId": "P2",
+     "recordId": "P2",
+     "recordType": "person",
+     "recordDetails": {
+      "personType": "knownPerson",
+      "names": [
+       {
+        "type": "legal",
+        "fullName": "Ivan Petrenko"
+       }
+      ]
+     },
+     "source": {
+      "description": "ЄДР",
+      "opencheckSourceId": "edr_ukraine"
+     }
+    },
+    {
+     "statementId": "r2",
+     "recordId": "r2",
+     "recordType": "relationship",
+     "recordDetails": {
+      "isComponent": false,
+      "subject": "T",
+      "interestedParty": "P2",
+      "interests": [
+       {
+        "type": "shareholding",
+        "directOrIndirect": "direct",
+        "beneficialOwnershipOrControl": true,
+        "share": {
+         "exact": 40
+        }
+       }
+      ]
+     },
+     "source": {
+      "description": "ЄДР",
+      "opencheckSourceId": "edr_ukraine"
+     }
+    },
+    {
+     "statementId": "P3",
+     "recordId": "P3",
+     "recordType": "person",
+     "recordDetails": {
+      "personType": "knownPerson",
+      "names": [
+       {
+        "type": "legal",
+        "fullName": "Ivan Petrenko"
+       }
+      ]
+     },
+     "source": {
+      "description": "ЄДР",
+      "opencheckSourceId": "edr_ukraine"
+     }
+    },
+    {
+     "statementId": "r3",
+     "recordId": "r3",
+     "recordType": "relationship",
+     "recordDetails": {
+      "isComponent": false,
+      "subject": "T",
+      "interestedParty": "P3",
+      "interests": [
+       {
+        "type": "shareholding",
+        "directOrIndirect": "direct",
+        "beneficialOwnershipOrControl": false,
+        "share": {
+         "exact": 40
+        }
+       }
+      ]
+     },
+     "source": {
+      "description": "ЄДР",
+      "opencheckSourceId": "edr_ukraine"
+     }
+    },
+    {
+     "statementId": "P4",
+     "recordId": "P4",
+     "recordType": "person",
+     "recordDetails": {
+      "personType": "knownPerson",
+      "names": [
+       {
+        "type": "legal",
+        "fullName": "Ivan Petrenko"
+       }
+      ]
+     },
+     "source": {
+      "description": "ЄДР",
+      "opencheckSourceId": "edr_ukraine"
+     }
+    },
+    {
+     "statementId": "r4",
+     "recordId": "r4",
+     "recordType": "relationship",
+     "recordDetails": {
+      "isComponent": false,
+      "subject": "T",
+      "interestedParty": "P4",
+      "interests": [
+       {
+        "type": "shareholding",
+        "directOrIndirect": "direct",
+        "beneficialOwnershipOrControl": false,
+        "share": {
+         "exact": 60
+        }
+       }
+      ]
+     },
+     "source": {
+      "description": "ЄДР",
+      "opencheckSourceId": "edr_ukraine"
+     }
+    }
+   ],
+   "expect": [
+    {
+     "party": "P1",
+     "status": "current",
+     "kind": "person",
+     "figures": [
+      {
+       "source_id": "edr_ukraine",
+       "text": "60%",
+       "route": "directly"
+      }
+     ]
+    },
+    {
+     "party": "P2",
+     "status": "current",
+     "kind": "person",
+     "figures": [
+      {
+       "source_id": "edr_ukraine",
+       "text": "40%",
+       "route": "directly"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "one name with birth dates that disagree is two people",
+   "as_of": "2026-12-23",
+   "subject_ids": [
+    "T"
+   ],
+   "statements": [
+    {
+     "statementId": "T",
+     "recordId": "T",
+     "recordType": "entity",
+     "recordDetails": {
+      "entityType": {
+       "type": "registeredEntity"
+      },
+      "name": "Target Co"
+     },
+     "source": {
+      "description": "ЄДР",
+      "opencheckSourceId": "edr_ukraine"
+     }
+    },
+    {
+     "statementId": "P1",
+     "recordId": "P1",
+     "recordType": "person",
+     "recordDetails": {
+      "personType": "knownPerson",
+      "names": [
+       {
+        "type": "legal",
+        "fullName": "Ivan Petrenko"
+       }
+      ],
+      "birthDate": "1950-02"
+     },
+     "source": {
+      "description": "ЄДР",
+      "opencheckSourceId": "edr_ukraine"
+     }
+    },
+    {
+     "statementId": "r1",
+     "recordId": "r1",
+     "recordType": "relationship",
+     "recordDetails": {
+      "isComponent": false,
+      "subject": "T",
+      "interestedParty": "P1",
+      "interests": [
+       {
+        "type": "shareholding",
+        "directOrIndirect": "direct",
+        "beneficialOwnershipOrControl": true,
+        "share": {
+         "exact": 50
+        }
+       }
+      ]
+     },
+     "source": {
+      "description": "ЄДР",
+      "opencheckSourceId": "edr_ukraine"
+     }
+    },
+    {
+     "statementId": "P2",
+     "recordId": "P2",
+     "recordType": "person",
+     "recordDetails": {
+      "personType": "knownPerson",
+      "names": [
+       {
+        "type": "legal",
+        "fullName": "Ivan Petrenko"
+       }
+      ],
+      "birthDate": "1981-07"
+     },
+     "source": {
+      "description": "ЄДР",
+      "opencheckSourceId": "edr_ukraine"
+     }
+    },
+    {
+     "statementId": "r2",
+     "recordId": "r2",
+     "recordType": "relationship",
+     "recordDetails": {
+      "isComponent": false,
+      "subject": "T",
+      "interestedParty": "P2",
+      "interests": [
+       {
+        "type": "shareholding",
+        "directOrIndirect": "direct",
+        "beneficialOwnershipOrControl": false,
+        "share": {
+         "exact": 50
+        }
+       }
+      ]
+     },
+     "source": {
+      "description": "ЄДР",
+      "opencheckSourceId": "edr_ukraine"
+     }
+    }
+   ],
+   "expect": [
+    {
+     "party": "P1",
+     "status": "current",
+     "kind": "person",
+     "figures": [
+      {
+       "source_id": "edr_ukraine",
+       "text": "50%",
+       "route": "directly"
+      }
+     ]
+    },
+    {
+     "party": "P2",
+     "status": "current",
+     "kind": "person",
+     "figures": [
+      {
+       "source_id": "edr_ukraine",
+       "text": "50%",
+       "route": "directly"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "an indirect stake beside the chain it is held through is one holding",
+   "as_of": "2026-12-23",
+   "subject_ids": [
+    "T"
+   ],
+   "statements": [
+    {
+     "statementId": "T",
+     "recordId": "T",
+     "recordType": "entity",
+     "recordDetails": {
+      "entityType": {
+       "type": "registeredEntity"
+      },
+      "name": "Target Co"
+     },
+     "source": {
+      "description": "ЄДР",
+      "opencheckSourceId": "edr_ukraine"
+     }
+    },
+    {
+     "statementId": "A",
+     "recordId": "A",
+     "recordType": "entity",
+     "recordDetails": {
+      "entityType": {
+       "type": "registeredEntity"
+      },
+      "name": "Holding A"
+     },
+     "source": {
+      "description": "ЄДР",
+      "opencheckSourceId": "edr_ukraine"
+     }
+    },
+    {
+     "statementId": "P1",
+     "recordId": "P1",
+     "recordType": "person",
+     "recordDetails": {
+      "personType": "knownPerson",
+      "names": [
+       {
+        "type": "legal",
+        "fullName": "Pat"
+       }
+      ]
+     },
+     "source": {
+      "description": "ЄДР",
+      "opencheckSourceId": "edr_ukraine"
+     }
+    },
+    {
+     "statementId": "r1",
+     "recordId": "r1",
+     "recordType": "relationship",
+     "recordDetails": {
+      "isComponent": false,
+      "subject": "T",
+      "interestedParty": "A",
+      "interests": [
+       {
+        "type": "shareholding",
+        "directOrIndirect": "direct",
+        "share": {
+         "exact": 30
+        }
+       }
+      ]
+     },
+     "source": {
+      "description": "ЄДР",
+      "opencheckSourceId": "edr_ukraine"
+     }
+    },
+    {
+     "statementId": "r2",
+     "recordId": "r2",
+     "recordType": "relationship",
+     "recordDetails": {
+      "isComponent": false,
+      "subject": "A",
+      "interestedParty": "P1",
+      "interests": [
+       {
+        "type": "shareholding",
+        "directOrIndirect": "direct",
+        "share": {
+         "exact": 100
+        }
+       }
+      ]
+     },
+     "source": {
+      "description": "ЄДР",
+      "opencheckSourceId": "edr_ukraine"
+     }
+    },
+    {
+     "statementId": "r3",
+     "recordId": "r3",
+     "recordType": "relationship",
+     "recordDetails": {
+      "isComponent": false,
+      "subject": "T",
+      "interestedParty": "P1",
+      "interests": [
+       {
+        "type": "shareholding",
+        "directOrIndirect": "indirect",
+        "beneficialOwnershipOrControl": true,
+        "share": {
+         "exact": 30
+        }
+       }
+      ]
+     },
+     "source": {
+      "description": "ЄДР",
+      "opencheckSourceId": "edr_ukraine"
+     }
+    }
+   ],
+   "expect": [
+    {
+     "party": "A",
+     "status": "current",
+     "kind": "entity",
+     "figures": [
+      {
+       "source_id": "edr_ukraine",
+       "text": "30%",
+       "route": "directly"
+      }
+     ]
+    },
+    {
+     "party": "P1",
+     "status": "current",
+     "kind": "person",
+     "figures": [
+      {
+       "source_id": "edr_ukraine",
+       "text": "30%",
+       "route": "through Holding A"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "an indirect stake of 60% beside its chain has a figure, not more than 100%",
+   "as_of": "2026-12-23",
+   "subject_ids": [
+    "T"
+   ],
+   "statements": [
+    {
+     "statementId": "T",
+     "recordId": "T",
+     "recordType": "entity",
+     "recordDetails": {
+      "entityType": {
+       "type": "registeredEntity"
+      },
+      "name": "Target Co"
+     },
+     "source": {
+      "description": "ЄДР",
+      "opencheckSourceId": "edr_ukraine"
+     }
+    },
+    {
+     "statementId": "A",
+     "recordId": "A",
+     "recordType": "entity",
+     "recordDetails": {
+      "entityType": {
+       "type": "registeredEntity"
+      },
+      "name": "Holding A"
+     },
+     "source": {
+      "description": "ЄДР",
+      "opencheckSourceId": "edr_ukraine"
+     }
+    },
+    {
+     "statementId": "P1",
+     "recordId": "P1",
+     "recordType": "person",
+     "recordDetails": {
+      "personType": "knownPerson",
+      "names": [
+       {
+        "type": "legal",
+        "fullName": "Pat"
+       }
+      ]
+     },
+     "source": {
+      "description": "ЄДР",
+      "opencheckSourceId": "edr_ukraine"
+     }
+    },
+    {
+     "statementId": "r1",
+     "recordId": "r1",
+     "recordType": "relationship",
+     "recordDetails": {
+      "isComponent": false,
+      "subject": "T",
+      "interestedParty": "A",
+      "interests": [
+       {
+        "type": "shareholding",
+        "directOrIndirect": "direct",
+        "share": {
+         "exact": 60
+        }
+       }
+      ]
+     },
+     "source": {
+      "description": "ЄДР",
+      "opencheckSourceId": "edr_ukraine"
+     }
+    },
+    {
+     "statementId": "r2",
+     "recordId": "r2",
+     "recordType": "relationship",
+     "recordDetails": {
+      "isComponent": false,
+      "subject": "A",
+      "interestedParty": "P1",
+      "interests": [
+       {
+        "type": "shareholding",
+        "directOrIndirect": "direct",
+        "share": {
+         "exact": 100
+        }
+       }
+      ]
+     },
+     "source": {
+      "description": "ЄДР",
+      "opencheckSourceId": "edr_ukraine"
+     }
+    },
+    {
+     "statementId": "r3",
+     "recordId": "r3",
+     "recordType": "relationship",
+     "recordDetails": {
+      "isComponent": false,
+      "subject": "T",
+      "interestedParty": "P1",
+      "interests": [
+       {
+        "type": "shareholding",
+        "directOrIndirect": "indirect",
+        "beneficialOwnershipOrControl": true,
+        "share": {
+         "exact": 60
+        }
+       }
+      ]
+     },
+     "source": {
+      "description": "ЄДР",
+      "opencheckSourceId": "edr_ukraine"
+     }
+    }
+   ],
+   "expect": [
+    {
+     "party": "A",
+     "status": "current",
+     "kind": "entity",
+     "figures": [
+      {
+       "source_id": "edr_ukraine",
+       "text": "60%",
+       "route": "directly"
+      }
+     ]
+    },
+    {
+     "party": "P1",
+     "status": "current",
+     "kind": "person",
+     "figures": [
+      {
+       "source_id": "edr_ukraine",
+       "text": "60%",
+       "route": "through Holding A"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "an indirect stake larger than its chain keeps the larger figure",
+   "as_of": "2026-12-23",
+   "subject_ids": [
+    "T"
+   ],
+   "statements": [
+    {
+     "statementId": "T",
+     "recordId": "T",
+     "recordType": "entity",
+     "recordDetails": {
+      "entityType": {
+       "type": "registeredEntity"
+      },
+      "name": "Target Co"
+     },
+     "source": {
+      "description": "ЄДР",
+      "opencheckSourceId": "edr_ukraine"
+     }
+    },
+    {
+     "statementId": "A",
+     "recordId": "A",
+     "recordType": "entity",
+     "recordDetails": {
+      "entityType": {
+       "type": "registeredEntity"
+      },
+      "name": "Holding A"
+     },
+     "source": {
+      "description": "ЄДР",
+      "opencheckSourceId": "edr_ukraine"
+     }
+    },
+    {
+     "statementId": "P1",
+     "recordId": "P1",
+     "recordType": "person",
+     "recordDetails": {
+      "personType": "knownPerson",
+      "names": [
+       {
+        "type": "legal",
+        "fullName": "Pat"
+       }
+      ]
+     },
+     "source": {
+      "description": "ЄДР",
+      "opencheckSourceId": "edr_ukraine"
+     }
+    },
+    {
+     "statementId": "r1",
+     "recordId": "r1",
+     "recordType": "relationship",
+     "recordDetails": {
+      "isComponent": false,
+      "subject": "T",
+      "interestedParty": "A",
+      "interests": [
+       {
+        "type": "shareholding",
+        "directOrIndirect": "direct",
+        "share": {
+         "exact": 10
+        }
+       }
+      ]
+     },
+     "source": {
+      "description": "ЄДР",
+      "opencheckSourceId": "edr_ukraine"
+     }
+    },
+    {
+     "statementId": "r2",
+     "recordId": "r2",
+     "recordType": "relationship",
+     "recordDetails": {
+      "isComponent": false,
+      "subject": "A",
+      "interestedParty": "P1",
+      "interests": [
+       {
+        "type": "shareholding",
+        "directOrIndirect": "direct",
+        "share": {
+         "exact": 100
+        }
+       }
+      ]
+     },
+     "source": {
+      "description": "ЄДР",
+      "opencheckSourceId": "edr_ukraine"
+     }
+    },
+    {
+     "statementId": "r3",
+     "recordId": "r3",
+     "recordType": "relationship",
+     "recordDetails": {
+      "isComponent": false,
+      "subject": "T",
+      "interestedParty": "P1",
+      "interests": [
+       {
+        "type": "shareholding",
+        "directOrIndirect": "indirect",
+        "beneficialOwnershipOrControl": true,
+        "share": {
+         "exact": 60
+        }
+       }
+      ]
+     },
+     "source": {
+      "description": "ЄДР",
+      "opencheckSourceId": "edr_ukraine"
+     }
+    }
+   ],
+   "expect": [
+    {
+     "party": "P1",
+     "status": "current",
+     "kind": "person",
+     "figures": [
+      {
+       "source_id": "edr_ukraine",
+       "text": "60%",
+       "route": "directly and through Holding A"
+      }
+     ]
+    },
+    {
+     "party": "A",
+     "status": "current",
+     "kind": "entity",
+     "figures": [
+      {
+       "source_id": "edr_ukraine",
+       "text": "10%",
+       "route": "directly"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "a direct stake and an indirect one with its chain add",
+   "as_of": "2026-12-23",
+   "subject_ids": [
+    "T"
+   ],
+   "statements": [
+    {
+     "statementId": "T",
+     "recordId": "T",
+     "recordType": "entity",
+     "recordDetails": {
+      "entityType": {
+       "type": "registeredEntity"
+      },
+      "name": "Target Co"
+     },
+     "source": {
+      "description": "ЄДР",
+      "opencheckSourceId": "edr_ukraine"
+     }
+    },
+    {
+     "statementId": "A",
+     "recordId": "A",
+     "recordType": "entity",
+     "recordDetails": {
+      "entityType": {
+       "type": "registeredEntity"
+      },
+      "name": "Holding A"
+     },
+     "source": {
+      "description": "ЄДР",
+      "opencheckSourceId": "edr_ukraine"
+     }
+    },
+    {
+     "statementId": "P1",
+     "recordId": "P1",
+     "recordType": "person",
+     "recordDetails": {
+      "personType": "knownPerson",
+      "names": [
+       {
+        "type": "legal",
+        "fullName": "Pat"
+       }
+      ]
+     },
+     "source": {
+      "description": "ЄДР",
+      "opencheckSourceId": "edr_ukraine"
+     }
+    },
+    {
+     "statementId": "r1",
+     "recordId": "r1",
+     "recordType": "relationship",
+     "recordDetails": {
+      "isComponent": false,
+      "subject": "T",
+      "interestedParty": "A",
+      "interests": [
+       {
+        "type": "shareholding",
+        "directOrIndirect": "direct",
+        "share": {
+         "exact": 30
+        }
+       }
+      ]
+     },
+     "source": {
+      "description": "ЄДР",
+      "opencheckSourceId": "edr_ukraine"
+     }
+    },
+    {
+     "statementId": "r2",
+     "recordId": "r2",
+     "recordType": "relationship",
+     "recordDetails": {
+      "isComponent": false,
+      "subject": "A",
+      "interestedParty": "P1",
+      "interests": [
+       {
+        "type": "shareholding",
+        "directOrIndirect": "direct",
+        "share": {
+         "exact": 100
+        }
+       }
+      ]
+     },
+     "source": {
+      "description": "ЄДР",
+      "opencheckSourceId": "edr_ukraine"
+     }
+    },
+    {
+     "statementId": "r3",
+     "recordId": "r3",
+     "recordType": "relationship",
+     "recordDetails": {
+      "isComponent": false,
+      "subject": "T",
+      "interestedParty": "P1",
+      "interests": [
+       {
+        "type": "shareholding",
+        "directOrIndirect": "direct",
+        "beneficialOwnershipOrControl": true,
+        "share": {
+         "exact": 20
+        }
+       },
+       {
+        "type": "shareholding",
+        "directOrIndirect": "indirect",
+        "beneficialOwnershipOrControl": true,
+        "share": {
+         "exact": 30
+        }
+       }
+      ]
+     },
+     "source": {
+      "description": "ЄДР",
+      "opencheckSourceId": "edr_ukraine"
+     }
+    }
+   ],
+   "expect": [
+    {
+     "party": "P1",
+     "status": "current",
+     "kind": "person",
+     "figures": [
+      {
+       "source_id": "edr_ukraine",
+       "text": "50%",
+       "route": "directly and through Holding A"
+      }
+     ]
+    },
+    {
+     "party": "A",
+     "status": "current",
+     "kind": "entity",
+     "figures": [
+      {
+       "source_id": "edr_ukraine",
+       "text": "30%",
+       "route": "directly"
+      }
+     ]
+    }
+   ]
   }
  ]
 }
