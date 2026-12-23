@@ -63,12 +63,14 @@ class Edge:
     """``owner`` holds ``low``–``high`` (fractions, 0–1) of ``owned``.
 
     ``high is None`` means the share is not stated (or stated with no upper
-    end); ``low`` is then 0 or the stated lower end."""
+    end); ``low`` is then 0 or the stated lower end. ``indirect``: the source
+    says the stake is held through other companies (``resolve_indirect``)."""
 
     owner: str
     owned: str
     low: float
     high: float | None
+    indirect: bool = False
 
 
 @dataclass
@@ -258,6 +260,115 @@ def _unstated(e: Edge) -> bool:
     return e.low <= 0.0 and e.high is None
 
 
+def _widest(prev: Edge | None, e: Edge) -> Edge:
+    """Two readings of one holding as one: the higher of each end, never the
+    sum. A reading that states no share gives way to one that does."""
+    if prev is None or (_unstated(prev) and not _unstated(e)):
+        return e
+    if _unstated(e):
+        return prev
+    high = None if prev.high is None or e.high is None else max(prev.high, e.high)
+    return Edge(e.owner, e.owned, max(prev.low, e.low), high, prev.indirect and e.indirect)
+
+
+#: What is left of an indirect stake once its chain is taken off, below which
+#: the chain explains all of it: half a hundredth of a percentage point, the
+#: rounding of a filed percentage.
+_EXPLAINED = 5e-5
+
+
+def _chain_share(
+    pairs: dict[tuple[str, str], Edge], owner: str, owned: str, high: bool
+) -> float:
+    """What ``owner`` holds of ``owned`` through the companies between them,
+    leaving out any stake it is stated to hold in ``owned`` itself. 0 when no
+    chain reaches it, or none that states its shares at this end."""
+    weights = {
+        k: ((e.high or 0.0) if high else e.low)
+        for k, e in pairs.items() if k != (owner, owned)
+    }
+    value, _, reason = _solve(frozenset({owner}), owned, weights)
+    if reason == REASON_OVER_100:
+        return 1.0
+    return value or 0.0
+
+
+def resolve_indirect(
+    edges: Iterable[Edge],
+) -> tuple[list[Edge], dict[tuple[str, str], tuple[float, float]]]:
+    """One edge per (owner, owned) pair, each indirect stake counted once.
+
+    A source may state a stake as *indirect* and also state the chain it is
+    held through: Pat holds 30% of T indirectly, Pat owns A, A holds 30% of
+    T. That is one holding of 30%, not 60%. The stake is reduced by what the
+    chain already gives, so the total is the larger of the two readings, and
+    it is dropped when the chain explains all of it. A stake larger than its
+    chain keeps the rest: the source may know a route it does not state.
+
+    Also returns, for each indirect stake with a chain, the chain's own share
+    (low, high), for a caller that counts a chain by another rule (the
+    sanctions 50% rule counts a caught company in full)."""
+    direct: dict[tuple[str, str], Edge] = {}
+    indirect: dict[tuple[str, str], Edge] = {}
+    for e in edges:
+        side = indirect if e.indirect else direct
+        side[(e.owner, e.owned)] = _widest(side.get((e.owner, e.owned)), e)
+    pairs = dict(direct)
+    for key, e in indirect.items():
+        pairs[key] = _widest(direct.get(key), e)
+
+    # Nearest the top first: a chain is read after the stakes on it are.
+    owners: dict[str, set[str]] = {}
+    for a, b in pairs:
+        owners.setdefault(b, set()).add(a)
+
+    def above(node: str) -> set[str]:
+        seen: set[str] = set()
+        stack = [node]
+        while stack:
+            for a in owners.get(stack.pop(), ()):
+                if a not in seen:
+                    seen.add(a)
+                    stack.append(a)
+        return seen
+
+    depth = {owned: len(above(owned)) for _, owned in indirect}
+    chains: dict[tuple[str, str], tuple[float, float]] = {}
+    for key in sorted(indirect, key=lambda k: (depth[k[1]], k)):
+        owner, owned = key
+        if owner == owned:
+            continue
+        low = _chain_share(pairs, owner, owned, high=False)
+        high = _chain_share(pairs, owner, owned, high=True)
+        if low <= 0.0 and high <= 0.0:
+            continue
+        chains[key] = (low, high)
+        rest = _less(indirect[key], low, high)
+        own = direct.get(key)
+        if rest is not None:
+            pairs[key] = _widest(own, rest)
+        elif own is not None and not _unstated(own):
+            pairs[key] = own
+        else:
+            del pairs[key]
+    return list(pairs.values()), chains
+
+
+def _less(e: Edge, low: float, high: float) -> Edge | None:
+    """``e`` less what is counted elsewhere at each end; None when nothing is
+    left. An indirect stake with no share adds nothing to a chain that has one."""
+    if _unstated(e):
+        return None if low > 0.0 else e
+    lo = max(0.0, e.low - low)
+    hi = None if e.high is None else max(0.0, e.high - high)
+    lo = lo if lo > _EXPLAINED else 0.0
+    if hi is not None and hi <= _EXPLAINED:
+        hi = 0.0
+    if lo == 0.0 and hi == 0.0:
+        return None
+    return Edge(e.owner, e.owned, lo, hi, True)
+
+
 def integrated_ownership(
     edges: Iterable[Edge], group: Iterable[str], target: str
 ) -> Integrated:
@@ -269,21 +380,12 @@ def integrated_ownership(
     two statements of one pair are one holding reported twice. A reading
     that states no share at all gives way to one that does: MARMINT OÜ's
     beneficial-owner entry (no share) beside its 100% shareholding is one
-    holding of 100%, not "at least 100%"."""
+    holding of 100%, not "at least 100%". Pass the edges through
+    ``resolve_indirect`` first when the source marks indirect stakes."""
     members = frozenset(group)
     pairs: dict[tuple[str, str], Edge] = {}
     for e in edges:
-        key = (e.owner, e.owned)
-        prev = pairs.get(key)
-        if prev is None or _unstated(prev):
-            pairs[key] = e if prev is None or not _unstated(e) else prev
-            continue
-        if _unstated(e):
-            continue
-        widest: float | None = (
-            None if prev.high is None or e.high is None else max(prev.high, e.high)
-        )
-        pairs[key] = Edge(e.owner, e.owned, max(prev.low, e.low), widest)
+        pairs[(e.owner, e.owned)] = _widest(pairs.get((e.owner, e.owned)), e)
     if not members or target in members:
         return Integrated(reason=REASON_NO_PATH)
 
