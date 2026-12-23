@@ -84,6 +84,9 @@ describe("OwnershipDiagram", () => {
     expect(screen.getByRole("heading", { name: "Ownership diagram" })).toBeInTheDocument();
     expect(screen.getByRole("listitem")).toHaveTextContent("Alpha Bank holds 50–75% of Target Ltd.");
     expect(within(screen.getByTestId("ownership-diagram-drawing")).getAllByText("Sanctioned")).toHaveLength(1);
+    // In the phone's column, an unprefixed flex-1 overrides the height and the
+    // drawing collapses over the section below.
+    expect(screen.getByTestId("ownership-diagram-drawing").className.split(" ")).not.toContain("flex-1");
     fireEvent.click(screen.getByRole("button", { name: "Open the full network in FullCheck" }));
     expect(open).toHaveBeenCalled();
   });

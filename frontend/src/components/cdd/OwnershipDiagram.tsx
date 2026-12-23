@@ -63,7 +63,7 @@ export function OwnershipDiagram({
             <li key={line}>{line}</li>
           ))}
         </ul>
-        <div aria-hidden="true" className="relative w-full min-w-0 max-w-[640px] flex-1 lg:mx-auto" style={{ height }} data-testid="ownership-diagram-drawing">
+        <div aria-hidden="true" className="relative w-full min-w-0 max-w-[640px] shrink-0 lg:mx-auto lg:flex-1 lg:shrink" style={{ height }} data-testid="ownership-diagram-drawing">
           <svg
             viewBox={`0 0 100 ${height}`}
             preserveAspectRatio="none"
@@ -94,7 +94,7 @@ export function OwnershipDiagram({
           {nodes.map((n) => (
             <div
               key={n.id}
-              className={`absolute flex -translate-x-1/2 flex-col items-center justify-center border px-2 text-center ${
+              className={`absolute flex -translate-x-1/2 flex-col items-center justify-center border px-2 text-center ${sanctioned.has(n.id) ? "pt-2" : ""} ${
                 n.kind === "subject"
                   ? "rounded-oo border-oo-navy bg-oo-navy text-white"
                   : n.kind === "person"

@@ -224,13 +224,14 @@ export function strokeFor(minimum: number | null): number {
  *  a box so that two of them never share one path. */
 export function layoutDiagram(diagram: AnswerDiagram): { nodes: PlacedNode[]; edges: PlacedEdge[]; height: number } {
   const deepest = Math.max(...diagram.nodes.map((n) => n.layer));
-  const across = Math.max(1, ...diagram.nodes.map((a) => diagram.nodes.filter((b) => b.layer === a.layer).length));
-  const w = across === 1 ? 64 : across === 2 ? 46 : 31;
   const placed = new Map<string, PlacedNode>();
   // From the company upwards, each layer in the order of what it owns, so
   // that lines cross as little as they can.
   for (let layer = 0; layer <= deepest; layer += 1) {
     const row = diagram.nodes.filter((n) => n.layer === layer);
+    // Each layer takes the width it has, so a long name is cut only where
+    // three boxes share a phone's width.
+    const w = row.length === 1 ? 64 : row.length === 2 ? 46 : 31;
     const pull = (n: DiagramNode) => {
       const xs = diagram.edges.filter((e) => e.owner === n.id).map((e) => placed.get(e.owned)?.x ?? 50);
       return xs.length > 0 ? xs.reduce((a, b) => a + b, 0) / xs.length : 50;
@@ -240,7 +241,7 @@ export function layoutDiagram(diagram: AnswerDiagram): { nodes: PlacedNode[]; ed
       placed.set(n.id, { ...n, w, x: (100 * (i + 0.5)) / ordered.length, y: TOP_PAD + (deepest - layer) * STEP_HEIGHT });
     });
   }
-  const spread = (ids: string[], id: string) => (ids.indexOf(id) - (ids.length - 1) / 2) * Math.min(8, (w * 0.7) / ids.length);
+  const spread = (ids: string[], id: string) => (ids.indexOf(id) - (ids.length - 1) / 2) * Math.min(8, 21 / ids.length);
   const xOf = (id: string) => placed.get(id)?.x ?? 0;
   const edges: PlacedEdge[] = [];
   for (const e of diagram.edges) {
