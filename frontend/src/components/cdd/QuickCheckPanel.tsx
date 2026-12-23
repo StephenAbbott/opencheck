@@ -32,6 +32,7 @@ import { Chip, SectionHeading, SectionLabel as Eyebrow } from "../ui";
 import ConfidenceLegend from "../ui/ConfidenceLegend";
 import { Explain } from "../ui/Explain";
 import PanelSection, { PanelCard } from "../ui/PanelSection";
+import { BackToComparison, type ArrivedSource } from "./BackToComparison";
 import { CrossSourceIdentifiersTable } from "./CrossSourceIdentifiersTable";
 import { ModeBlurb } from "./ModeTabs";
 import { NarrativePanel, type ReportExportPayload } from "./NarrativePanel";
@@ -92,6 +93,8 @@ export default function QuickCheckPanel({
   form13f = null,
   disclosureStatus = null,
   esgSourceIds,
+  arrivedSource = null,
+  onBackToOwners,
   savedReport,
   savedNarrative,
   onExportPayload,
@@ -148,6 +151,9 @@ export default function QuickCheckPanel({
   /** Sources whose card is on the Climate & ESG tab, not here. Their
    *  disclosure status is said on one line under the cards. */
   esgSourceIds?: ReadonlySet<string>;
+  /** The source the owners table sent the reader to, and the way back. */
+  arrivedSource?: ArrivedSource | null;
+  onBackToOwners?: () => void;
   savedReport: SavedReport | null;
   savedNarrative: ReportExportPayload | null;
   onExportPayload: (payload: ReportExportPayload) => void;
@@ -635,6 +641,7 @@ export default function QuickCheckPanel({
           <div className="space-y-4">
             {cddBuckets.map((b) => (
               <div key={b.sourceId} id={`source-${b.sourceId}`} className="scroll-mt-4">
+                {arrivedSource?.id === b.sourceId && onBackToOwners && <BackToComparison onBack={onBackToOwners} />}
                 <SourceBucketCard
                   bucket={b}
                   riskByHit={riskByHit}

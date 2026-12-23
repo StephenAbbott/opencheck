@@ -809,7 +809,186 @@
    "companies_house",
    "opencorporates"
   ],
-  "run_completed_at": "2026-11-25T16:59:18+00:00"
+  "run_completed_at": "2026-11-25T16:59:18+00:00",
+  "ownership_answer": {
+   "template": 1,
+   "as_of": "2026-11-25",
+   "case": "holders",
+   "sentence": "The Abu Dhabi Government controls it. The source gives no share.",
+   "said_by": "companies_house",
+   "source": {
+    "id": "companies_house",
+    "label": "UK Companies House",
+    "official": true,
+    "dated": "since 6 Apr 2016"
+   },
+   "holders": [
+    {
+     "party": "396db76a-c7bf-2ef4-65fa-9f368563db93",
+     "name": "The Abu Dhabi Government",
+     "kind": "entity",
+     "country": "AE",
+     "text": null,
+     "minimum": null,
+     "maximum": null,
+     "route": null,
+     "nominee": null,
+     "declared": false,
+     "ids": [
+      "396db76a-c7bf-2ef4-65fa-9f368563db93",
+      "GB-COH-ENT-05975475-2mGe9FZ-sRjQU0FY0UQem8qLiI4"
+     ]
+    }
+   ],
+   "more_holders": 0,
+   "bar": [],
+   "diagram": {
+    "nodes": [
+     {
+      "id": "subject",
+      "name": "TAQA BRATANI LIMITED",
+      "kind": "subject",
+      "layer": 0,
+      "country": "the United Kingdom",
+      "text": null,
+      "ids": []
+     },
+     {
+      "id": "396db76a-c7bf-2ef4-65fa-9f368563db93",
+      "name": "The Abu Dhabi Government",
+      "layer": 1,
+      "ids": [
+       "396db76a-c7bf-2ef4-65fa-9f368563db93",
+       "GB-COH-ENT-05975475-2mGe9FZ-sRjQU0FY0UQem8qLiI4"
+      ],
+      "kind": "entity",
+      "country": "the United Arab Emirates",
+      "text": null
+     }
+    ],
+    "edges": [
+     {
+      "owner": "396db76a-c7bf-2ef4-65fa-9f368563db93",
+      "owned": "subject",
+      "text": null,
+      "minimum": null
+     }
+    ]
+   },
+   "unnamed": [],
+   "people": "No source read names a beneficial owner.",
+   "reach": {
+    "complete": false,
+    "text": "Stops at The Abu Dhabi Government: no source read names its owners.",
+    "layers": 1,
+    "stops": [
+     "The Abu Dhabi Government"
+    ],
+    "tops": []
+   },
+   "notes": [
+    {
+     "source_id": "gleif",
+     "text": "GLEIF names شركة أبوظبى الوطنية للطاقة - ش م ع as its ultimate parent."
+    }
+   ],
+   "comparison": {
+    "columns": [
+     {
+      "id": "companies_house",
+      "label": "UK Companies House",
+      "short": "UK Companies House",
+      "official": true,
+      "dated": "since 6 Apr 2016"
+     }
+    ],
+    "rows": [
+     {
+      "key": "396db76a-c7bf-2ef4-65fa-9f368563db93",
+      "party": "396db76a-c7bf-2ef4-65fa-9f368563db93",
+      "kind": "entity",
+      "label": "The Abu Dhabi Government",
+      "country": "AE",
+      "nominee": null,
+      "matched_by": null,
+      "differs": false,
+      "ids": [
+       "396db76a-c7bf-2ef4-65fa-9f368563db93",
+       "GB-COH-ENT-05975475-2mGe9FZ-sRjQU0FY0UQem8qLiI4"
+      ],
+      "cells": [
+       {
+        "source_id": "companies_house",
+        "named": true,
+        "name": "The Abu Dhabi Government",
+        "sentence": "The Abu Dhabi Government controls it. The source gives no share.",
+        "text": "named, no figure",
+        "measure": null,
+        "minimum": null,
+        "maximum": null,
+        "since": "2016-04-06",
+        "record_date": "2016-04-06",
+        "statement_ids": [
+         "2e01f834-f511-b600-d7cf-16f8ff4076e2"
+        ],
+        "cites": []
+       }
+      ]
+     }
+    ],
+    "more_rows": 0,
+    "others": [
+     {
+      "source_id": "climatetrace",
+      "label": "Global Energy Monitor",
+      "text": "names no owner"
+     }
+    ],
+    "summary": null,
+    "difference": null,
+    "why": null,
+    "statements": {
+     "2e01f834-f511-b600-d7cf-16f8ff4076e2": {
+      "statementId": "2e01f834-f511-b600-d7cf-16f8ff4076e2",
+      "recordId": "GB-COH-REL-05975475-2mGe9FZ-sRjQU0FY0UQem8qLiI4",
+      "declarationSubject": "GB-COH-05975475",
+      "recordType": "relationship",
+      "recordStatus": "new",
+      "statementDate": "2016-04-06",
+      "recordDetails": {
+       "isComponent": false,
+       "subject": "GB-COH-05975475",
+       "interestedParty": "GB-COH-ENT-05975475-2mGe9FZ-sRjQU0FY0UQem8qLiI4",
+       "interests": [
+        {
+         "type": "otherInfluenceOrControl",
+         "directOrIndirect": "unknown",
+         "beneficialOwnershipOrControl": false,
+         "details": "Relationship Type: ['significant-influence-or-control']",
+         "startDate": "2016-04-06"
+        }
+       ]
+      },
+      "publicationDetails": {
+       "publicationDate": "2025-03-05",
+       "bodsVersion": "0.4",
+       "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+       "publisher": {
+        "name": "Open Ownership",
+        "url": "https://www.openownership.org"
+       }
+      },
+      "source": {
+       "type": [
+        "officialRegister"
+       ],
+       "url": "https://download.companieshouse.gov.uk/en_output.html",
+       "description": "UK Companies House"
+      }
+     }
+    }
+   }
+  }
  },
  "GET /search": {
   "query": "TAQA Bratani",
@@ -830,22 +1009,9 @@
     "raw": {},
     "is_stub": false,
     "liveness": "stub",
-    "retrieved_at": null
-   },
-   {
-    "source_id": "climatetrace",
-    "hit_id": "E100001014306",
-    "kind": "entity",
-    "name": "TAQA Bratani Ltd",
-    "summary": "GEM/Climate TRACE entity · ID E100001014306",
-    "finding": null,
-    "identifiers": {
-     "gem_entity_id": "E100001014306"
-    },
-    "raw": {},
-    "is_stub": false,
-    "liveness": "stub",
-    "retrieved_at": null
+    "retrieved_at": null,
+    "documents": [],
+    "documents_total": 0
    },
    {
     "source_id": "companies_house",
@@ -860,11 +1026,48 @@
     "raw": {},
     "is_stub": false,
     "liveness": "stub",
-    "retrieved_at": null
+    "retrieved_at": null,
+    "documents": [],
+    "documents_total": 0
+   },
+   {
+    "source_id": "climatetrace",
+    "hit_id": "E100001014306",
+    "kind": "entity",
+    "name": "TAQA Bratani Ltd",
+    "summary": "GEM/Climate TRACE entity · ID E100001014306",
+    "finding": null,
+    "identifiers": {
+     "gem_entity_id": "E100001014306"
+    },
+    "raw": {},
+    "is_stub": false,
+    "liveness": "stub",
+    "retrieved_at": null,
+    "documents": [],
+    "documents_total": 0
    }
   ],
   "errors": {},
   "cross_source_links": [
+   {
+    "key": "lei",
+    "key_value": "213800E11LI1SCETU492",
+    "confidence": "strong",
+    "independent_source_count": 1,
+    "hits": [
+     {
+      "source_id": "opensanctions",
+      "hit_id": "gem-own-e100001014306",
+      "name": "TAQA Bratani"
+     },
+     {
+      "source_id": "gleif",
+      "hit_id": "213800E11LI1SCETU492",
+      "name": "TAQA BRATANI LIMITED"
+     }
+    ]
+   },
    {
     "key": "gb_coh",
     "key_value": "05975475",
@@ -885,7 +1088,30 @@
    }
   ],
   "risk_signals": [],
-  "filters": null
+  "filters": null,
+  "register_leis": [
+   {
+    "source_id": "abr_australia",
+    "hit_id": "45634337778",
+    "scheme": "AU-ABN",
+    "id": "45634337778",
+    "lei": null
+   },
+   {
+    "source_id": "abr_australia",
+    "hit_id": "83688096488",
+    "scheme": "AU-ABN",
+    "id": "83688096488",
+    "lei": null
+   },
+   {
+    "source_id": "abr_australia",
+    "hit_id": "65113733923",
+    "scheme": "AU-ABN",
+    "id": "65113733923",
+    "lei": null
+   }
+  ]
  },
  "GET /resolve-national-id": {
   "number": "05975475",
@@ -939,6 +1165,19 @@
       "public": null,
       "discrepancy_route": "https://www.gov.uk/contact-companies-house"
      },
+     "trust_register": {
+      "name": "Trust Registration Service (TRS)",
+      "url": "https://www.gov.uk/guidance/register-a-trust",
+      "held_by": "tax_authority",
+      "access": "legitimate_interest",
+      "access_since": "2022-09-01",
+      "covers": [
+       "express_trusts",
+       "foreign_trusts_with_local_nexus"
+      ],
+      "legal_basis": "Money Laundering, Terrorist Financing and Transfer of Funds (Information on the Payer) Regulations 2017 (SI 2017/692), Part 5, regs 45–45ZB (as amended in 2020); trust data requests under reg 45ZB",
+      "note": "Kept by HMRC. Most UK express trusts, and non-UK trusts with UK links (a UK business relationship, UK land, a UK tax liability), must register; 23 kinds of express trust are excluded (Schedule 3A). From 30 Jun 2026 non-UK trusts that acquired UK land before 6 Oct 2020 and still held it on that date must also register, by 1 Sep 2027. Since 1 Sep 2022 anyone can make a trust data request about a specific trust in two cases: legitimate interest (the requester is investigating a specified suspected instance of money laundering or terrorist financing and shows why the trust may be involved) or the trust holds a controlling interest (more than 50 %) in a non-UK, non-EEA entity, where HMRC must release. A release gives each beneficial owner's full name, month and year of birth, country of residence, nationality and role (settlor, trustee, beneficiary), not the trust's name; bulk requests are refused and trustees are not told. Obliged entities rely on proof of registration or an extract from the trustee rather than direct access."
+     },
      "fatf": {
       "body": "FATF",
       "onsite": "2027-06-01",
@@ -951,6 +1190,20 @@
      "notes": null
     },
     "opencheck_reads": [
+     {
+      "source_id": "ccew",
+      "name": "Charity Commission for England and Wales — Register of Charities",
+      "requires_api_key": false,
+      "reads_beneficial_owners": false,
+      "reads_people": true
+     },
+     {
+      "source_id": "ccni",
+      "name": "Charity Commission for Northern Ireland — Register of Charities",
+      "requires_api_key": false,
+      "reads_beneficial_owners": false,
+      "reads_people": true
+     },
      {
       "source_id": "companies_house",
       "name": "UK Companies House",
@@ -968,88 +1221,227 @@
    }
   ],
   "known_codes": [
+   "AD",
+   "AE",
+   "AF",
+   "AG",
    "AI",
+   "AL",
+   "AM",
+   "AO",
    "AR",
    "AT",
    "AU",
+   "AW",
+   "AZ",
+   "BA",
+   "BB",
+   "BD",
    "BE",
+   "BF",
    "BG",
+   "BH",
+   "BI",
+   "BJ",
    "BM",
+   "BN",
    "BO",
    "BR",
+   "BS",
+   "BT",
    "BW",
+   "BY",
    "BZ",
    "CA",
+   "CD",
+   "CF",
+   "CG",
    "CH",
+   "CI",
+   "CK",
    "CL",
+   "CM",
+   "CN",
    "CO",
    "CR",
+   "CU",
+   "CV",
+   "CW",
    "CY",
    "CZ",
    "DE",
+   "DJ",
    "DK",
+   "DM",
+   "DO",
+   "DZ",
    "EC",
    "EE",
+   "EG",
+   "ER",
    "ES",
+   "ET",
    "FI",
+   "FJ",
+   "FM",
    "FR",
+   "GA",
    "GB",
+   "GD",
+   "GE",
    "GG",
+   "GH",
    "GI",
+   "GM",
+   "GN",
+   "GQ",
    "GR",
    "GT",
+   "GW",
+   "GY",
    "HK",
    "HN",
    "HR",
+   "HT",
    "HU",
+   "ID",
    "IE",
    "IL",
    "IM",
    "IN",
+   "IQ",
+   "IR",
    "IS",
    "IT",
    "JE",
+   "JM",
+   "JO",
    "JP",
+   "KE",
+   "KG",
+   "KH",
+   "KI",
+   "KM",
+   "KN",
+   "KP",
    "KR",
+   "KW",
    "KY",
+   "KZ",
+   "LA",
+   "LB",
+   "LC",
    "LI",
+   "LK",
+   "LR",
+   "LS",
    "LT",
    "LU",
    "LV",
+   "LY",
+   "MA",
+   "MC",
    "MD",
+   "ME",
+   "MG",
+   "MH",
+   "MK",
+   "ML",
+   "MM",
+   "MN",
+   "MO",
+   "MR",
+   "MS",
    "MT",
+   "MU",
+   "MV",
+   "MW",
    "MX",
+   "MY",
+   "MZ",
+   "NA",
+   "NE",
    "NG",
    "NI",
    "NL",
    "NO",
+   "NP",
+   "NR",
+   "NU",
    "NZ",
+   "OM",
    "PA",
    "PE",
+   "PG",
+   "PH",
+   "PK",
    "PL",
+   "PS",
    "PT",
+   "PW",
    "PY",
+   "QA",
    "RO",
    "RS",
+   "RU",
+   "RW",
+   "SA",
+   "SB",
+   "SC",
+   "SD",
    "SE",
    "SG",
    "SH",
    "SI",
    "SK",
+   "SL",
+   "SM",
+   "SN",
+   "SO",
+   "SR",
+   "SS",
+   "ST",
    "SV",
+   "SX",
+   "SY",
+   "SZ",
    "TC",
+   "TD",
+   "TG",
+   "TH",
+   "TJ",
+   "TL",
+   "TM",
+   "TN",
+   "TO",
+   "TR",
+   "TT",
+   "TV",
    "TW",
+   "TZ",
    "UA",
+   "UG",
    "US",
    "UY",
-   "VG"
+   "UZ",
+   "VA",
+   "VC",
+   "VE",
+   "VG",
+   "VN",
+   "VU",
+   "WS",
+   "YE",
+   "ZA",
+   "ZM",
+   "ZW"
   ],
-  "generated_at": "2026-11-25T09:03:42+00:00",
-  "as_of": "2026-11-25"
+  "generated_at": "2026-12-23T14:31:24+00:00",
+  "as_of": "2026-12-23"
  },
  "GET /health": {
   "status": "ok",
-  "version": "0.1.0",
+  "version": "2026.12.1",
   "allow_live": true
  },
  "GET /sources": {

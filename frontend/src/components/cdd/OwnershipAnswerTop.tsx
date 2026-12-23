@@ -1,12 +1,16 @@
+import { useState, type ReactNode } from "react";
 import type { DegradedSource, GraphShape, KnowabilityChain, KnowabilityStatement, RiskSignal } from "../../lib/api";
 import { networkSummary } from "../../lib/graphShape";
 import { coverageCopy } from "../../lib/lookupProgress";
 import { answerRows, riskBox, sourceLine, type AnswerRow, type OwnershipAnswer } from "../../lib/ownershipAnswer";
+import { tableRows } from "../../lib/ownerComparison";
 import { leadPhrase } from "../../lib/signalTally";
 import { RISK_PRESENTATION } from "../risk/RiskChip";
-import { Icon, SectionLabel } from "../ui";
+import { Button, Icon, SectionLabel } from "../ui";
 import { gapCopy } from "../../lib/gapCopy";
+import { useIsPhone } from "../../lib/viewport";
 import { KnowabilityBand } from "./KnowabilityBand";
+import { OwnerComparisonTable, SourceLink, type OpenedPairs } from "./OwnerComparisonTable";
 
 /**
  * The top of every report: "Who owns and controls it?" (the ownership-answer
@@ -16,7 +20,9 @@ import { KnowabilityBand } from "./KnowabilityBand";
  * chain goes. Every word of it is the backend's (`ownership_answer.py`): fixed
  * templates filled from one named source, never a model. Under it, what the
  * country's register publishes and to whom (`KnowabilityBand`), so the answer
- * is never read without its limits. Beside it, one line
+ * is never read without its limits. When a second source names owners, the
+ * list is a table with a column for each (`OwnerComparisonTable`); on a phone
+ * one line says how they compare and opens it. Beside it, one line
  * each for risk signals and coverage, which are read in full further down.
  * The verdict sentence and the structural signals moved to the start of Risk
  * signals. A report saved before the answer existed has none, and keeps
@@ -36,6 +42,8 @@ export function OwnershipAnswerTop({
   onOpenNetwork,
   onShowSignals,
   onShowDegraded,
+  onShowSource,
+  sourceCards,
   screening = false,
   gleifAnchor = true,
 }: {
@@ -60,11 +68,18 @@ export function OwnershipAnswerTop({
   onOpenNetwork?: () => void;
   onShowSignals: () => void;
   onShowDegraded: () => void;
+  /** Goes to a source's own card, on whichever tab it is. */
+  onShowSource?: (sourceId: string) => void;
+  /** The sources that have a card to go to. */
+  sourceCards?: ReadonlySet<string>;
   screening?: boolean;
   gleifAnchor?: boolean;
 }) {
   const rows = answer ? answerRows(answer, riskSignals) : [];
   const barred = rows.some((r) => r.width > 0);
+  // What another source says is in its column; the note would say it twice.
+  const columns = new Set((answer?.comparison?.columns ?? []).slice(1).map((c) => c.id));
+  const notes = (answer?.notes ?? []).filter((n) => !n.source_id || !columns.has(n.source_id));
   const gap = gapCopy(
     new Set(degraded.filter((d) => d.reason !== "truncated").map((d) => d.source_id)).size,
     new Set(degraded.filter((d) => d.reason === "truncated").map((d) => d.check)).size,
@@ -81,8 +96,9 @@ export function OwnershipAnswerTop({
 
   return (
     <section
+      id="ownership-answer"
       aria-label="What this check found"
-      className="grid grid-cols-1 border-t border-oo-rule lg:grid-cols-[minmax(0,5fr)_minmax(0,3fr)]"
+      className="grid scroll-mt-4 grid-cols-1 border-t border-oo-rule lg:grid-cols-[minmax(0,5fr)_minmax(0,3fr)]"
     >
       <div className="flex min-w-0 flex-col gap-2.5 px-4 pt-4 sm:px-7 sm:py-5">
         <SectionLabel as="h2" tone="accent">
@@ -98,15 +114,15 @@ export function OwnershipAnswerTop({
                 ))}
               </div>
             )}
-            {rows.length > 0 && (
-              <ul className="flex flex-col gap-1.5">
-                {rows.map((r) => (
-                  <HolderRow key={r.key} row={r} swatch={barred} />
-                ))}
-              </ul>
-            )}
-            {answer.source && <p className="text-oo-meta text-oo-muted">{sourceLine(answer)}</p>}
-            {answer.notes.map((note) => (
+            <Holders
+              answer={answer}
+              rows={rows}
+              barred={barred}
+              riskSignals={riskSignals}
+              hasCard={(id) => sourceCards?.has(id) ?? false}
+              onShowSource={onShowSource}
+            />
+            {notes.map((note) => (
               <p key={note.text} className="flex items-start gap-2 text-oo-meta text-oo-muted">
                 <Icon name="warning" size={15} className="mt-px shrink-0 text-oo-warn-text" />
                 <span>{note.text}</span>
@@ -182,12 +198,143 @@ export function OwnershipAnswerTop({
   );
 }
 
+/**
+ * The bar's key: the holders of the source that wrote the sentence, or, when
+ * another source names owners too, a table with a column for each. On a phone
+ * the table waits behind one line, so the tabs stay near the first screen.
+ */
+function Holders({
+  answer,
+  rows,
+  barred,
+  riskSignals,
+  hasCard,
+  onShowSource,
+}: {
+  answer: OwnershipAnswer;
+  rows: AnswerRow[];
+  barred: boolean;
+  riskSignals: RiskSignal[];
+  hasCard: (id: string) => boolean;
+  onShowSource?: (id: string) => void;
+}) {
+  const phone = useIsPhone();
+  const [comparing, setComparing] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const [opened, setOpened] = useState<OpenedPairs>(null);
+  const comparison = answer.comparison ?? null;
+  const several = (comparison?.columns.length ?? 0) > 1;
+  const others = comparison?.others ?? [];
+  const table = comparison && several && (!phone || comparing);
+  // Behind the phone's one line with the table: each line above the tabs
+  // pushes them off the first screen.
+  const othersShown = several && !table ? [] : others;
+  const otherSources = (
+    <span data-testid="other-sources">
+      {othersShown.map((o) => (
+        <span key={o.source_id}>
+          <SourceLink id={o.source_id} hasCard={hasCard} onShowSource={onShowSource}>
+            {o.label}
+          </SourceLink>
+          : {o.text}.{" "}
+        </span>
+      ))}
+    </span>
+  );
+
+  return (
+    <>
+      {table ? (
+        <OwnerComparisonTable
+          comparison={comparison}
+          {...tableRows(comparison, rows, riskSignals)}
+          swatches={barred}
+          moreOpen={moreOpen}
+          onMore={() => setMoreOpen((v) => !v)}
+          opened={opened}
+          onOpen={(pairs) => setOpened((was) => (JSON.stringify(was) === JSON.stringify(pairs) ? null : pairs))}
+          renderOwner={(r, swatch) => <HolderName row={r} swatch={swatch} />}
+          hasCard={hasCard}
+          onShowSource={onShowSource}
+        />
+      ) : (
+        rows.length > 0 && (
+          <ul className="flex flex-col gap-1.5">
+            {rows.map((r) => (
+              <HolderRow key={r.key} row={r} swatch={barred} />
+            ))}
+          </ul>
+        )
+      )}
+      {!table && (answer.source || othersShown.length > 0) && (
+        <p className="text-oo-meta text-oo-muted">
+          {answer.source && <SourceLine answer={answer} hasCard={hasCard} onShowSource={onShowSource} />}
+          {othersShown.length > 0 && <>{answer.source && ". "}{otherSources}</>}
+        </p>
+      )}
+      {comparison && several && phone && (
+        <Button
+          variant="secondary"
+          aria-expanded={comparing}
+          onClick={() => setComparing((v) => !v)}
+          className="w-full !justify-between !px-3 text-left !text-oo-small"
+        >
+          <span className="min-w-0 text-oo-ink">{comparing ? "Every source is shown" : comparison.summary}</span>
+          <span className="flex shrink-0 items-center gap-1 font-semibold">
+            {comparing ? "Show one source" : "Compare"}
+            <Icon name="chevronDown" size={14} className={comparing ? "rotate-180" : ""} />
+          </span>
+        </Button>
+      )}
+      {table && othersShown.length > 0 && <p className="text-oo-meta text-oo-muted">{otherSources}</p>}
+    </>
+  );
+}
+
+/** "UK Companies House, record dated 16 May 2016", its name the way to its card. */
+function SourceLine({
+  answer,
+  hasCard,
+  onShowSource,
+}: {
+  answer: OwnershipAnswer;
+  hasCard: (id: string) => boolean;
+  onShowSource?: (id: string) => void;
+}) {
+  const src = answer.source;
+  if (!src) return null;
+  const [before, after] = sourceLine(answer).split(src.label);
+  return (
+    <>
+      {before}
+      <SourceLink id={src.id} hasCard={hasCard} onShowSource={onShowSource} className="font-semibold">
+        {src.label}
+      </SourceLink>
+      {after}
+    </>
+  );
+}
+
 /** One line of the bar's key: the holder, what is known of them, the share. */
 function HolderRow({ row, swatch }: { row: AnswerRow; swatch: boolean }) {
   return (
     <li className="flex items-start gap-2.5 text-oo-small text-oo-ink">
+      <HolderName row={row} swatch={swatch} />
+      {row.text && <span className="shrink-0 font-semibold tabular-nums">{row.text}</span>}
+    </li>
+  );
+}
+
+/** The holder and what is known of them, beside the bar's colour for them. A
+ *  holder the bar does not draw has an empty square. */
+function HolderName({ row, swatch }: { row: Omit<AnswerRow, "text" | "width">; swatch: boolean }): ReactNode {
+  return (
+    <span className="flex min-w-0 flex-1 items-start gap-2.5 text-oo-small text-oo-ink">
       {swatch && (
-        <span aria-hidden="true" className={`mt-1 h-3 w-3 shrink-0 rounded-[3px] border border-oo-ink/15 ${row.fill}`} />
+        <span
+          aria-hidden="true"
+          className={`mt-1 h-3 w-3 shrink-0 rounded-[3px] border ${row.fill ? `border-oo-ink/15 ${row.fill}` : "border-dashed border-oo-muted"}`}
+        />
       )}
       <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2">
         <span className={`min-w-0 break-words ${row.holder ? "font-semibold" : ""}`}>{row.label}</span>
@@ -195,8 +342,7 @@ function HolderRow({ row, swatch }: { row: AnswerRow; swatch: boolean }) {
         {row.sanctioned && <SanctionedTag />}
         {row.detail && <span className="text-oo-meta text-oo-muted">{row.detail}</span>}
       </span>
-      {row.text && <span className="shrink-0 font-semibold tabular-nums">{row.text}</span>}
-    </li>
+    </span>
   );
 }
 

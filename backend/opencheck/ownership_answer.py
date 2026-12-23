@@ -286,7 +286,7 @@ def _rows_by_source(run: _Run, payload: Mapping[str, Any] | None) -> dict[str, d
             "state_code": state[0].removeprefix("state:") if state else None,
             "country": None if person else run.country_code(owner),
             "shares": None, "votes": None, "holds_shares": False,
-            "control": False, "declared": False, "nominee": None, "route": [], "dates": set(),
+            "control": False, "declared": False, "nominee": None, "route": [], "dates": set(), "statements": [],
         })
         row["shares"] = _larger(row["shares"], _bounds(interests, io.SHAREHOLDING))
         row["votes"] = _larger(row["votes"], _bounds(interests, io.VOTING_RIGHTS))
@@ -299,6 +299,7 @@ def _rows_by_source(run: _Run, payload: Mapping[str, Any] | None) -> dict[str, d
         elif not person and row["nominee"] is None and "nominee" in row["name"].lower():
             row["nominee"] = NOMINEE_NAME_NOTE
         row["dates"].add((link.get("since"), link.get("record_date")))
+        row["statements"].append(stmt)
 
     for sid, source in out.items():
         for row in source["rows"].values():
@@ -882,14 +883,16 @@ def compute(
     disclosure: Mapping[str, Any] | None,
     as_of: str | None = None,
 ) -> dict[str, Any]:
+    from .owner_comparison import compare  # local: it reads this module's rows
+
     as_of = as_of or today_iso()
     subject_ids = [s for s in subject_ids if s]
     run = _Run(bods, subject_ids, as_of)
     sources = _rows_by_source(run, integrated)
     lead = _choose(sources)
     rows = _lead_rows(lead) if lead else []
-    unnamed = [u for u in unnamed_holdings(bods, subject_ids, as_of)
-               if lead and u["source_id"] == lead["id"]]
+    all_unnamed = unnamed_holdings(bods, subject_ids, as_of)
+    unnamed = [u for u in all_unnamed if lead and u["source_id"] == lead["id"]]
     exempt = _exemption(disclosure)
 
     about = 0
@@ -931,6 +934,7 @@ def compute(
         "people": _people_line(lead, rows, disclosure, jurisdiction),
         "reach": _reach(run, lead, [r for r in rows[:about] if case not in ("small_holders", "exempt")]),
         "notes": _notes(run, sources, lead, rows, disclosure),
+        "comparison": compare(run, sources, lead, rows, all_unnamed, disclosure) if lead else None,
     }
 
 
