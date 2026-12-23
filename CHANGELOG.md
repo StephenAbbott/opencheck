@@ -16,6 +16,7 @@ Everything else that changed is in [docs/status.md](docs/status.md).
 - Phase 797: A new index source, audiencias_argentina, downloads the audiencias-argentina-index release asset at boot (AUDIENCIAS_ARGENTINA_DB_URL; AUDIENCIAS_ARGENTINA_DB_FILE to place it); run refresh-audiencias-argentina-index.yml once to publish it.
 - Phase 802: A new index source, grants_canada, downloads the grants-canada-index release asset at boot (GRANTS_CANADA_DB_URL; GRANTS_CANADA_DB_FILE to place it); run refresh-grants-canada-index.yml once to publish it.
 - Phase 806: A new index source, fintrac_msb, downloads the fintrac-msb-index release asset at boot (FINTRAC_MSB_DB_URL; FINTRAC_MSB_DB_FILE to place it); run refresh-fintrac-msb-index.yml once to publish it.
+- Phase 832: The statementId of an OpenSanctions, EveryPolitician or OpenAleph statement changes once where its name changes; its recordId does not.
 
 ## v2026.12.1 (12 December 2026)
 

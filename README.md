@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 831** — An owner whose single holding a register files twice, as beneficial owner and as founder or as an indirect stake beside the chain it runs through, is now one holder with one share, in the ownership figures and in the sanctions 50% test.
+**Latest: Phase 832** — owners read from OpenSanctions are shown under the name OpenSanctions displays, not the first spelling in its list, so Persia International Bank's largest owner reads "Bank Mellat" instead of its Hebrew name, and an owner several sources describe takes an official register's name.
 
 → [Full development history](docs/status.md)
 
