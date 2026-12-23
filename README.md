@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 835** — A Wikidata or OpenCorporates role is now read against Companies House, so a director the register says has resigned is shown as former and a PEP match on them stays out of the headline.
+**Latest: Phase 836** — Companies that sit on a board or act as a secretary in Taiwan's register, OpenCorporates and New York's register are now published as entities, read from the legal form at the end of the name where the source does not say.
 
 → [Full development history](docs/status.md)
 
