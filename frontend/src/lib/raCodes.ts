@@ -1,5 +1,5 @@
 /**
- * GLEIF Registration Authority codes for the 31 countries that have
+ * GLEIF Registration Authority codes for the 32 countries that have
  * OpenCheck adapters. Used to scope the national-ID reverse lookup to
  * a single registry and avoid false matches from coincidental ID
  * collisions across registries.
@@ -76,6 +76,90 @@ export interface RaEntry {
    * both plain and grouped in threes. Absent: the number as typed.
    */
   spellings?: (value: string) => string[];
+  /**
+   * The register's fixed length, for a number of digits only. Spreadsheets
+   * drop leading zeros and GLEIF matches the stored string, so "102498" found
+   * nothing while "00102498" is BP. For GB the width includes the prefix.
+   *
+   * Mirrors each register's own normaliser in the backend —
+   * backend/tests/test_national_numbers.py parses this file and fails if they
+   * diverge.
+   */
+  padTo?: number;
+}
+
+/** The digits of a number written with separators; "" if it holds letters. */
+function digitsOf(value: string): string {
+  const digits = value.replace(/[\s.\-/]+/g, "");
+  return /^[0-9]+$/.test(digits) ? digits : "";
+}
+
+/** A typed number as its register writes it, or as typed. Mirrors
+ * `canonical_number` in national_numbers.py. */
+function canonicalNumber(entry: RaEntry, value: string): string {
+  const typed = value.trim();
+  if (!entry.padTo) return typed;
+  const digits = digitsOf(typed);
+  if (digits) return digits.padStart(entry.padTo, "0");
+  if (!entry.subRegistries) return typed;
+  const m = /^([A-Z]{1,2})([0-9]+)$/.exec(typed.toUpperCase().replace(/\s+/g, ""));
+  if (!m || m[1].length + m[2].length > entry.padTo) return typed;
+  return m[1] + m[2].padStart(entry.padTo - m[1].length, "0");
+}
+
+// The spellings below mirror `_NUMBER_SPELLINGS`, `enterprise_number_spellings`
+// and `he_number_spellings` in the backend. Both sides are tested on
+// nationalNumberCases.json.
+
+function norwaySpellings(value: string): string[] {
+  const d = digitsOf(value);
+  return d.length === 9 ? [`${d.slice(0, 3)} ${d.slice(3, 6)} ${d.slice(6)}`, d] : [value.trim()];
+}
+
+function swedenSpellings(value: string): string[] {
+  const d = digitsOf(value);
+  return d.length === 10 ? [`${d.slice(0, 6)}-${d.slice(6)}`, d] : [value.trim()];
+}
+
+function brazilSpellings(value: string): string[] {
+  const d = digitsOf(value);
+  if (d.length !== 14) return [value.trim()];
+  return [`${d.slice(0, 2)}.${d.slice(2, 5)}.${d.slice(5, 8)}/${d.slice(8, 12)}-${d.slice(12)}`, d];
+}
+
+function belgiumSpellings(value: string): string[] {
+  const d = digitsOf(value);
+  return d.length === 10 ? [`${d.slice(0, 4)}.${d.slice(4, 7)}.${d.slice(7)}`, d] : [value.trim()];
+}
+
+function canadaSpellings(value: string): string[] {
+  const d = digitsOf(value).replace(/^0+/, "");
+  if (d.length < 2 || d.length > 9) return [value.trim()];
+  const [body, check] = [d.slice(0, -1), d.slice(-1)];
+  return [...new Set([`${body.padStart(6, "0")}-${check}`, `${body}-${check}`, d])];
+}
+
+function irelandSpellings(value: string): string[] {
+  const d = digitsOf(value).replace(/^0+/, "");
+  return d ? [...new Set([d.padStart(6, "0"), d])] : [value.trim()];
+}
+
+function maltaSpellings(value: string): string[] {
+  const m = /^([A-Z]{1,3})\s*([0-9]+)$/.exec(value.trim().toUpperCase());
+  return m ? [`${m[1]} ${m[2]}`, `${m[1]}${m[2]}`] : [value.trim()];
+}
+
+function austriaSpellings(value: string): string[] {
+  const m = /^(?:FN\s*)?([0-9]+)\s*([A-Z])$/.exec(value.trim().toUpperCase());
+  return m ? [`${m[1]}${m[2].toLowerCase()}`] : [value.trim()];
+}
+
+/** GLEIF files the Cypriot prefix in Greek letters; a caller types Latin. */
+function cyprusSpellings(value: string): string[] {
+  const m = /^(?:HE|ΗΕ)?\s*([0-9]+)$/i.exec(value.trim());
+  if (!m) return [value.trim()];
+  const d = m[1].replace(/^0+/, "") || m[1];
+  return [`ΗΕ ${d}`, `ΗΕ${d}`, `HE ${d}`, `HE${d}`, d];
 }
 
 /** Both ways GLEIF writes a SIREN — mirrors `siren_spellings` in inpi.py. */
@@ -125,6 +209,7 @@ function corporateNumberSpellings(value: string): string[] {
 export const RA_CODES: Record<string, RaEntry> = {
   GB: {
     raCode: "RA000585",
+    padTo: 8,
     countryName: "United Kingdom",
     idLabel: "Companies House number",
     placeholder: "02000048",
@@ -142,6 +227,7 @@ export const RA_CODES: Record<string, RaEntry> = {
   },
   NL: {
     raCode: "RA000463",
+    padTo: 8,
     countryName: "Netherlands",
     idLabel: "KvK number",
     placeholder: "34362985",
@@ -150,6 +236,7 @@ export const RA_CODES: Record<string, RaEntry> = {
   },
   NO: {
     raCode: "RA000472",
+    spellings: norwaySpellings,
     countryName: "Norway",
     idLabel: "Organisation number (orgnr)",
     placeholder: "923609016",
@@ -166,6 +253,7 @@ export const RA_CODES: Record<string, RaEntry> = {
   },
   DK: {
     raCode: "RA000170",
+    padTo: 8,
     countryName: "Denmark",
     idLabel: "CVR number",
     placeholder: "36213728",
@@ -174,6 +262,7 @@ export const RA_CODES: Record<string, RaEntry> = {
   },
   SE: {
     raCode: "RA000544",
+    spellings: swedenSpellings,
     countryName: "Sweden",
     idLabel: "Organisation number",
     placeholder: "5560985801",
@@ -193,6 +282,8 @@ export const RA_CODES: Record<string, RaEntry> = {
   },
   BE: {
     raCode: "RA000025",
+    spellings: belgiumSpellings,
+    padTo: 10,
     countryName: "Belgium",
     idLabel: "CBE / KBO number",
     placeholder: "0403.838.524",
@@ -202,6 +293,8 @@ export const RA_CODES: Record<string, RaEntry> = {
   },
   BR: {
     raCode: "RA000681",
+    spellings: brazilSpellings,
+    padTo: 14,
     countryName: "Brazil",
     idLabel: "CNPJ",
     placeholder: "33.000.167/0001-01",
@@ -211,6 +304,7 @@ export const RA_CODES: Record<string, RaEntry> = {
   },
   IE: {
     raCode: "RA000402",
+    spellings: irelandSpellings,
     countryName: "Ireland",
     idLabel: "CRO number",
     placeholder: "012345",
@@ -219,6 +313,7 @@ export const RA_CODES: Record<string, RaEntry> = {
   },
   PL: {
     raCode: "RA000484",
+    padTo: 10,
     countryName: "Poland",
     idLabel: "KRS number",
     placeholder: "0000037171",
@@ -227,6 +322,7 @@ export const RA_CODES: Record<string, RaEntry> = {
   },
   AT: {
     raCode: "RA000017",
+    spellings: austriaSpellings,
     countryName: "Austria",
     idLabel: "Firmenbuchnummer",
     placeholder: "FN123456a",
@@ -236,6 +332,7 @@ export const RA_CODES: Record<string, RaEntry> = {
   },
   EE: {
     raCode: "RA000181",
+    padTo: 8,
     countryName: "Estonia",
     idLabel: "Registration code",
     placeholder: "10138896",
@@ -244,6 +341,7 @@ export const RA_CODES: Record<string, RaEntry> = {
   },
   LV: {
     raCode: "RA000423",
+    padTo: 11,
     countryName: "Latvia",
     idLabel: "Registration number",
     placeholder: "40003571815",
@@ -252,6 +350,7 @@ export const RA_CODES: Record<string, RaEntry> = {
   },
   LT: {
     raCode: "RA000430",
+    padTo: 9,
     countryName: "Lithuania",
     idLabel: "JAR code",
     placeholder: "302511363",
@@ -260,6 +359,7 @@ export const RA_CODES: Record<string, RaEntry> = {
   },
   CY: {
     raCode: "RA000161",
+    spellings: cyprusSpellings,
     countryName: "Cyprus",
     idLabel: "Registration number (HE number)",
     placeholder: "HE 449149",
@@ -289,6 +389,7 @@ export const RA_CODES: Record<string, RaEntry> = {
   },
   MT: {
     raCode: "RA000443",
+    spellings: maltaSpellings,
     countryName: "Malta",
     idLabel: "Registration number (C-number)",
     placeholder: "C 113927",
@@ -296,8 +397,20 @@ export const RA_CODES: Record<string, RaEntry> = {
     // Short letter prefix (commonly C) + digits, with or without a space.
     formatPattern: /^[A-Z]{1,3}\s*\d+$/i,
   },
+  CZ: {
+    raCode: "RA000163",
+    padTo: 8,
+    // 30,167 records under RA000163, 400 of 400 sampled a bare 8-digit IČO,
+    // 2026-12-23.
+    countryName: "Czechia",
+    idLabel: "IČO number",
+    placeholder: "45274649",
+    formatHint: "8 digits",
+    formatPattern: /^\d{8}$/,
+  },
   SK: {
     raCode: "RA000526",
+    padTo: 8,
     countryName: "Slovakia",
     idLabel: "IČO number",
     placeholder: "31320155",
@@ -306,11 +419,14 @@ export const RA_CODES: Record<string, RaEntry> = {
   },
   HR: {
     raCode: "RA000156",
+    padTo: 9,
     countryName: "Croatia",
-    idLabel: "OIB",
-    placeholder: "30420566661",
-    formatHint: "11 digits",
-    formatPattern: /^\d{11}$/,
+    // GLEIF files the court register's MBS (400 of 400 sampled, 23 Dec 2026),
+    // never the 11-digit OIB this entry used to ask for.
+    idLabel: "MBS (court register number)",
+    placeholder: "080000604",
+    formatHint: "9 digits",
+    formatPattern: /^\d{9}$/,
   },
   SG: {
     raCode: "RA000523",
@@ -324,6 +440,7 @@ export const RA_CODES: Record<string, RaEntry> = {
   },
   CA: {
     raCode: "RA000072",
+    spellings: canadaSpellings,
     countryName: "Canada",
     idLabel: "Corporation number",
     placeholder: "1234567",
@@ -412,6 +529,7 @@ export const RA_CODES: Record<string, RaEntry> = {
   UA: {
     raCode: "RA000567",
     sameNumberAuthorities: ["RA001026", "RA001027"],
+    padTo: 8,
     // The National Securities and Stock Market Commission and the National
     // Bank file the same EDRPOU for the companies they register — 15 % of
     // Ukrainian LEIs, read off all 303 UA records on 2026-09-14.
@@ -447,9 +565,12 @@ export const COUNTRY_OPTIONS: { code: string; entry: RaEntry }[] = Object.entrie
 export function validateNationalId(countryCode: string, value: string): boolean {
   const trimmed = value.trim();
   if (!trimmed) return true;
-  const pattern = RA_CODES[countryCode]?.formatPattern;
+  const entry = RA_CODES[countryCode];
+  const pattern = entry?.formatPattern;
   if (!pattern) return true;
-  return pattern.test(trimmed);
+  // A number missing only its leading zeros is searched with them, so it is
+  // not an unexpected format.
+  return pattern.test(trimmed) || pattern.test(canonicalNumber(entry, trimmed));
 }
 
 /**
@@ -483,20 +604,24 @@ export function raCodeFor(countryCode: string, value = ""): string {
  *
  * `raCode` is the one `raCodeFor()` chose. Where it belongs to an entry with
  * `sameNumberAuthorities`, the scope widens to all of them (sorted, so the
- * request is stable); anywhere else the query is exactly what it was.
+ * request is stable).
  */
 export function nationalIdQuery(
   raCode: string,
   value: string,
 ): { values: string[]; raCodes: string[] } {
   const entry = Object.values(RA_CODES).find(
-    (e) => e.raCode === raCode || (e.sameNumberAuthorities ?? []).includes(raCode),
+    (e) =>
+      e.raCode === raCode ||
+      (e.sameNumberAuthorities ?? []).includes(raCode) ||
+      (e.subRegistries ?? []).some((r) => r.raCode === raCode),
   );
-  if (!entry || !entry.sameNumberAuthorities) {
-    return { values: [value.trim()], raCodes: raCode ? [raCode] : [] };
-  }
+  if (!entry) return { values: [value.trim()], raCodes: raCode ? [raCode] : [] };
+  const number = canonicalNumber(entry, value);
   return {
-    values: entry.spellings ? entry.spellings(value) : [value.trim()],
-    raCodes: [entry.raCode, ...entry.sameNumberAuthorities].sort(),
+    values: entry.spellings ? entry.spellings(number) : [number],
+    raCodes: entry.sameNumberAuthorities
+      ? [entry.raCode, ...entry.sameNumberAuthorities].sort()
+      : [raCode],
   };
 }

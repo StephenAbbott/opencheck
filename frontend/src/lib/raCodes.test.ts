@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import cases from "./nationalNumberCases.json";
 import {
   COUNTRY_OPTIONS,
   RA_CODES,
@@ -124,6 +125,12 @@ describe("validateNationalId", () => {
     }
   });
 
+  it("does not warn about a number missing only its leading zeros", () => {
+    expect(validateNationalId("GB", "102498")).toBe(true);
+    expect(validateNationalId("GB", "sc 45551")).toBe(true);
+    expect(validateNationalId("GB", "123456789")).toBe(false);
+  });
+
   it("stays advisory for empty input and unknown countries", () => {
     expect(validateNationalId("GB", "")).toBe(true);
     expect(validateNationalId("ZZ", "whatever")).toBe(true);
@@ -212,7 +219,12 @@ describe("nationalIdQuery", () => {
     expect(nationalIdQuery("RA001075", "1021001021865").values).toEqual(["1021001021865"]);
   });
 
-  it("leaves every other country exactly as it was", () => {
+  // The same cases run against the backend (test_national_numbers.py).
+  it.each(cases)("searches $country $typed as GLEIF files it", ({ country, typed, values }) => {
+    expect(nationalIdQuery(raCodeFor(country, typed), typed).values).toEqual(values);
+  });
+
+  it("scopes a Scottish number to Scotland only", () => {
     expect(nationalIdQuery("RA000587", " SC651281 ")).toEqual({
       values: ["SC651281"],
       raCodes: ["RA000587"],

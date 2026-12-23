@@ -24,19 +24,22 @@ the UI can display "showing X of N".
 from __future__ import annotations
 
 import asyncio
-import logging
 import hashlib
+import logging
+import re
+from collections.abc import Callable
 from typing import Any
 from urllib.parse import quote
 
 import httpx
 
-from .. import mirrorstats, provenance
+from .. import degradation, mirrorstats, provenance
 from ..cache import Cache
 from ..config import get_settings
 from ..gleif_throttle import GleifRateLimitedError, get_throttle
 from ..gleif_throttle import discretionary as gleif_discretionary
 from ..http import build_client
+from ..ra_codes import RA_BY_COUNTRY
 from .base import SearchKind, SourceAdapter, SourceHit, SourceInfo
 from .schemas import validate_raw
 from .schemas.gleif import GLEIFBundle
@@ -281,6 +284,110 @@ _LOCAL_ID_FILTER_FIELDS = [
 
 def _slug(text: str) -> str:
     return hashlib.sha256(text.lower().strip().encode("utf-8")).hexdigest()[:16]
+
+
+# GLEIF files these countries' numbers punctuated, and a caller types the
+# digits (sampled live, 400 records an authority, 23 Dec 2026). Each function
+# gives every spelling seen, the commonest first, and the input alone when it
+# is not a number of that register's shape. Mirrored in the website's
+# ``raCodes.ts``; ``nationalNumberCases.json`` beside it pins both.
+
+
+def _digits_of(value: str) -> str:
+    """The digits of a number written with separators; "" if it holds letters."""
+    digits = re.sub(r"[\s.\-/]+", "", value)
+    return digits if re.fullmatch(r"[0-9]+", digits) else ""
+
+
+def _no_spellings(value: str) -> tuple[str, ...]:
+    d = _digits_of(value)
+    return (f"{d[:3]} {d[3:6]} {d[6:]}", d) if len(d) == 9 else (value.strip(),)
+
+
+def _se_spellings(value: str) -> tuple[str, ...]:
+    d = _digits_of(value)
+    return (f"{d[:6]}-{d[6:]}", d) if len(d) == 10 else (value.strip(),)
+
+
+def _br_spellings(value: str) -> tuple[str, ...]:
+    d = _digits_of(value)
+    if len(d) != 14:
+        return (value.strip(),)
+    return (f"{d[:2]}.{d[2:5]}.{d[5:8]}/{d[8:12]}-{d[12:]}", d)
+
+
+def _ca_spellings(value: str) -> tuple[str, ...]:
+    """``1020522-2``, and ``035818-5`` with its zero (FCA Canada)."""
+    d = _digits_of(value).lstrip("0")
+    if not 2 <= len(d) <= 9:
+        return (value.strip(),)
+    return tuple(dict.fromkeys((f"{d[:-1].zfill(6)}-{d[-1]}", f"{d[:-1]}-{d[-1]}", d)))
+
+
+def _ie_spellings(value: str) -> tuple[str, ...]:
+    d = _digits_of(value).lstrip("0")
+    return tuple(dict.fromkeys((d.zfill(6), d))) if d else (value.strip(),)
+
+
+def _mt_spellings(value: str) -> tuple[str, ...]:
+    m = re.fullmatch(r"([A-Z]{1,3})\s*([0-9]+)", value.strip().upper())
+    return (f"{m[1]} {m[2]}", f"{m[1]}{m[2]}") if m else (value.strip(),)
+
+
+def _at_spellings(value: str) -> tuple[str, ...]:
+    m = re.fullmatch(r"(?:FN\s*)?([0-9]+)\s*([A-Z])", value.strip().upper())
+    return (f"{m[1]}{m[2].lower()}",) if m else (value.strip(),)
+
+
+_NUMBER_SPELLINGS: dict[str, Callable[[str], tuple[str, ...]]] = {
+    _BRREG_RA_CODE: _no_spellings,
+    _BV_RA_CODE: _se_spellings,
+    _BR_RA_CODE: _br_spellings,
+    _CA_CORP_RA_CODE: _ca_spellings,
+    _CRO_RA_CODE: _ie_spellings,
+    _MT_RA_CODE: _mt_spellings,
+    RA_BY_COUNTRY["AT"]: _at_spellings,
+}
+
+
+def local_id_query(local_id: str, ra_code: str) -> tuple[tuple[str, ...], tuple[str, ...]]:
+    """What a reverse lookup sends GLEIF: every spelling of the number, and
+    every authority that files it."""
+    values: tuple[str, ...] = (local_id,)
+    ra_codes: tuple[str, ...] = (ra_code,) if ra_code else ()
+    if ra_code in _INPI_RA_CODES:
+        values = _siren_spellings(local_id)
+        ra_codes = tuple(sorted(_INPI_RA_CODES))
+    elif ra_code in _UA_RA_CODES:
+        # Three Ukrainian authorities file the EDRPOU (the French shape).
+        ra_codes = tuple(sorted(_UA_RA_CODES))
+    elif ra_code in _BG_RA_CODES:
+        # The Commercial Register, BULSTAT and the public-benefit
+        # non-profit register all file the bare 9-digit ЕИК.
+        ra_codes = tuple(sorted(_BG_RA_CODES))
+    elif ra_code in _AR_RA_CODES:
+        # Three Argentine authorities file the CUIT, bare or hyphenated.
+        ra_codes = tuple(sorted(_AR_RA_CODES))
+        values = _cuit_spellings(local_id)
+    elif ra_code in _PE_RA_CODES:
+        # Four Peruvian authorities file the RUC, always bare (the Peru
+        # RNP wiring, read off all 654 PE records on 12 Nov 2026).
+        ra_codes = tuple(sorted(_PE_RA_CODES))
+    elif ra_code in _JP_RA_CODES:
+        # RA000412 files the 12-digit 会社法人等番号 (mostly hyphenated),
+        # RA001075 the 13-digit corporate number: one body, two authorities
+        # (the NTA Japan wiring). RA000413 (FSA funds) stays out.
+        ra_codes = tuple(sorted(_JP_RA_CODES))
+        values = _jcn_spellings(local_id)
+    elif ra_code == _BCE_RA_CODE:
+        # GLEIF files the Belgian number dotted; the picker asked for digits.
+        values = _enterprise_number_spellings(local_id)
+    elif ra_code == _CY_DRCOR_RA_CODE:
+        # GLEIF files ``ΗΕ 449149`` in Greek letters; a caller types Latin.
+        values = _he_number_spellings(local_id)
+    elif spell := _NUMBER_SPELLINGS.get(ra_code):
+        values = spell(local_id)
+    return values, ra_codes
 
 
 class GleifAdapter(SourceAdapter):
@@ -1435,6 +1542,7 @@ class GleifAdapter(SourceAdapter):
         covers Belgium (RA000025, dotted ``0202.239.951`` beside the ten
         digits) and Cyprus (RA000161, Greek ``ΗΕ 449149`` beside the Latin
         and bare spellings) — found by the post-deploy tests of 30 Oct 2026.
+        :func:`local_id_query` holds every country's spellings.
 
         Returns an empty list when live mode is disabled.
         """
@@ -1444,38 +1552,7 @@ class GleifAdapter(SourceAdapter):
         seen_leis: set[str] = set()
         hits: list[SourceHit] = []
 
-        values: tuple[str, ...] = (local_id,)
-        ra_codes: tuple[str, ...] = (ra_code,) if ra_code else ()
-        if ra_code in _INPI_RA_CODES:
-            values = _siren_spellings(local_id)
-            ra_codes = tuple(sorted(_INPI_RA_CODES))
-        elif ra_code in _UA_RA_CODES:
-            # Three Ukrainian authorities file the EDRPOU (the French shape).
-            ra_codes = tuple(sorted(_UA_RA_CODES))
-        elif ra_code in _BG_RA_CODES:
-            # The Commercial Register, BULSTAT and the public-benefit
-            # non-profit register all file the bare 9-digit ЕИК.
-            ra_codes = tuple(sorted(_BG_RA_CODES))
-        elif ra_code in _AR_RA_CODES:
-            # Three Argentine authorities file the CUIT, bare or hyphenated.
-            ra_codes = tuple(sorted(_AR_RA_CODES))
-            values = _cuit_spellings(local_id)
-        elif ra_code in _PE_RA_CODES:
-            # Four Peruvian authorities file the RUC, always bare (the Peru
-            # RNP wiring, read off all 654 PE records on 12 Nov 2026).
-            ra_codes = tuple(sorted(_PE_RA_CODES))
-        elif ra_code in _JP_RA_CODES:
-            # RA000412 files the 12-digit 会社法人等番号 (mostly hyphenated),
-            # RA001075 the 13-digit corporate number: one body, two authorities
-            # (the NTA Japan wiring). RA000413 (FSA funds) stays out.
-            ra_codes = tuple(sorted(_JP_RA_CODES))
-            values = _jcn_spellings(local_id)
-        elif ra_code == _BCE_RA_CODE:
-            # GLEIF files the Belgian number dotted; the picker asked for digits.
-            values = _enterprise_number_spellings(local_id)
-        elif ra_code == _CY_DRCOR_RA_CODE:
-            # GLEIF files ``ΗΕ 449149`` in Greek letters; a caller types Latin.
-            values = _he_number_spellings(local_id)
+        values, ra_codes = local_id_query(local_id, ra_code)
         value_param = ",".join(quote(v, safe="") for v in values)
 
         for field in _LOCAL_ID_FILTER_FIELDS:
@@ -1494,8 +1571,19 @@ class GleifAdapter(SourceAdapter):
                     if lei and lei not in seen_leis:
                         seen_leis.add(lei)
                         hits.append(self._entity_hit(item))
-            except Exception:  # noqa: BLE001
-                pass
+            except Exception as exc:  # noqa: BLE001
+                # Recorded, so that a caller never reads a refusal as "no
+                # LEI is filed with this number" (/resolve-national-id).
+                limited = isinstance(exc, GleifRateLimitedError)
+                degradation.record(
+                    self.id,
+                    "GLEIF did not answer a reverse lookup by register number.",
+                    reason=(
+                        degradation.REASON_RATE_LIMITED
+                        if limited
+                        else degradation.REASON_UPSTREAM_ERROR
+                    ),
+                )
 
         return hits
 

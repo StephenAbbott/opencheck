@@ -74,6 +74,8 @@ VERIFIED: dict[str, str] = {
     "RS": "RA000517",  # APR — verified 2026-09-17, 295 of 304 RS records
     "SE": "RA000544",  # Bolagsverket
     "SG": "RA000523",  # ACRA
+    "CZ": "RA000163",  # Commercial Register — verified 2026-12-23, 30,167
+    # records, 400 of 400 sampled a bare 8-digit IČO
     "SK": "RA000526",  # Business Register
     "TW": "RA000551",  # Ministry of Economic Affairs — verified 2026-10-29,
     # 504 ISSUED records, every one a bare 8-digit Unified Business Number

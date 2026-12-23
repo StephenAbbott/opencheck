@@ -58,9 +58,10 @@ export function parseOtherNames(raw: any): { name: string; type: string }[] {
   return out;
 }
 
+/** One GLEIF filter request; null when GLEIF did not answer it. */
 async function gleifFilter(
   filterParams: Record<string, string>,
-): Promise<GleifSearchResult[]> {
+): Promise<GleifSearchResult[] | null> {
   const params = new URLSearchParams({
     ...filterParams,
     "page[size]": "10",
@@ -70,18 +71,22 @@ async function gleifFilter(
       `https://api.gleif.org/api/v1/lei-records?${params.toString()}`,
       { headers: { Accept: "application/vnd.api+json" } },
     );
-    if (!resp.ok) return [];
+    if (!resp.ok) return null;
     const json = await resp.json();
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     return (json.data ?? []).map((item: any) => parseRecord(item));
   } catch {
-    return [];
+    return null;
   }
 }
 
 /**
  * Query all three GLEIF registration-ID filter fields in parallel,
  * deduplicate by LEI, and return a list of matching entities.
+ *
+ * The number is searched as its register writes it ("102498" → "00102498"),
+ * then as typed when that finds nothing. Throws when nothing was found and
+ * GLEIF left a question unanswered: that is not "no LEI".
  *
  * @param raCode  GLEIF Registration Authority code, e.g. "RA000585"
  * @param registrationId  The national company registration number
@@ -93,28 +98,34 @@ export async function searchByNationalId(
   // Every spelling and every authority that files the same number (France:
   // three authorities, two spellings — Phase 265). Comma = OR in GLEIF filters.
   const { values, raCodes } = nationalIdQuery(raCode, registrationId);
-  const id = values.join(",");
   const scope: Record<string, string> = raCodes.length
     ? { "filter[entity.registeredAt]": raCodes.join(",") }
     : {};
+  const typed = registrationId.trim();
+  const attempts = values.includes(typed) ? [values] : [values, [typed]];
 
-  const [r1, r2, r3] = await Promise.all([
-    gleifFilter({ "filter[entity.registeredAs]": id, ...scope }),
-    gleifFilter({ "filter[registration.validatedAs]": id, ...scope }),
-    gleifFilter({
-      "filter[registration.otherValidationAuthorities.validatedAs]": id,
-      ...scope,
-    }),
-  ]);
+  let unanswered = false;
+  for (const attempt of attempts) {
+    const id = attempt.join(",");
+    const answers = await Promise.all([
+      gleifFilter({ "filter[entity.registeredAs]": id, ...scope }),
+      gleifFilter({ "filter[registration.validatedAs]": id, ...scope }),
+      gleifFilter({
+        "filter[registration.otherValidationAuthorities.validatedAs]": id,
+        ...scope,
+      }),
+    ]);
+    unanswered ||= answers.includes(null);
 
-  // Deduplicate by LEI — the same entity can appear in multiple filter results.
-  const seen = new Set<string>();
-  const results: GleifSearchResult[] = [];
-  for (const record of [...r1, ...r2, ...r3]) {
-    if (!seen.has(record.lei)) {
-      seen.add(record.lei);
-      results.push(record);
+    // Deduplicate by LEI — the same entity can appear in multiple filter results.
+    const byLei = new Map<string, GleifSearchResult>();
+    for (const record of answers.flatMap((a) => a ?? [])) {
+      if (!byLei.has(record.lei)) byLei.set(record.lei, record);
     }
+    if (byLei.size > 0) return [...byLei.values()];
   }
-  return results;
+  if (unanswered) {
+    throw new Error("GLEIF did not answer, so this number could not be checked. Try again shortly.");
+  }
+  return [];
 }

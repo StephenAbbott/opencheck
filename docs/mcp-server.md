@@ -464,7 +464,9 @@ filter fields, de-duplicated by LEI) — the inverse of the normal LEI-first flo
 The `country → RA code` map (`RA_BY_COUNTRY` in `opencheck/ra_codes.py`, with
 the endpoint in `routers/national_id.py` since Phase 246) mirrors
 `frontend/src/lib/raCodes.ts` and the RA table in `CLAUDE.md`; keep them in sync
-when adding a register.
+when adding a register. The number is searched as its register writes it
+(`102498` as `00102498`) and then as typed; `number_searched` says which, and
+an empty answer carries a `note`. A GLEIF failure is a 503, never an empty list.
 
 ## Local testing
 
