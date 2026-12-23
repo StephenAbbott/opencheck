@@ -7,28 +7,33 @@ tags: [glossary, terminology, beneficial-ownership, risk-signals]
 status: stable
 generated:
   by: process:generate_okf
-  at: 2026-12-23T16:18:25Z
+  at: 2026-12-23T23:01:56Z
 sources:
 - id: risk-signals
   resource: https://github.com/StephenAbbott/opencheck/blob/main/docs/risk-signals.md
   title: 'OpenCheck risk signals: the codes and their rules'
   author: team:opencheck
+  last_modified: 2026-12-23T23:01:56Z
 - id: signal-tally
   resource: https://github.com/StephenAbbott/opencheck/blob/main/backend/opencheck/signal_tally.py
   title: How OpenCheck counts signals (opencheck.signal_tally)
   author: team:opencheck
+  last_modified: 2026-12-07T12:48:17Z
 - id: degradation
   resource: https://github.com/StephenAbbott/opencheck/blob/main/backend/opencheck/degradation.py
   title: Sources that did not answer (opencheck.degradation)
   author: team:opencheck
+  last_modified: 2026-12-11T18:30:30Z
 - id: coverage
   resource: https://github.com/StephenAbbott/opencheck/blob/main/backend/opencheck/coverage.py
   title: Which sources applied to a lookup (opencheck.coverage)
   author: team:opencheck
+  last_modified: 2026-12-01T14:37:25Z
 - id: disclosure
   resource: https://github.com/StephenAbbott/opencheck/blob/main/docs/disclosure-status.md
   title: What each source says about owners (docs/disclosure-status.md)
   author: team:opencheck
+  last_modified: 2026-12-22T15:14:57Z
 - id: knowability
   resource: https://opencheck.world/knowability
   title: What can be known, by country
@@ -37,34 +42,42 @@ sources:
   resource: https://github.com/StephenAbbott/opencheck/blob/main/backend/opencheck/integrated_ownership.py
   title: Integrated ownership along the path (opencheck.integrated_ownership)
   author: team:opencheck
+  last_modified: 2026-12-23T13:56:25Z
 - id: consistency
   resource: https://github.com/StephenAbbott/opencheck/blob/main/backend/opencheck/consistency.py
   title: Records compared (opencheck.consistency)
   author: team:opencheck
+  last_modified: 2026-12-21T11:55:52Z
 - id: discrepancy-note
   resource: https://github.com/StephenAbbott/opencheck/blob/main/backend/opencheck/discrepancy_note.py
   title: The discrepancy note (opencheck.discrepancy_note)
   author: team:opencheck
+  last_modified: 2026-12-04T17:05:13Z
 - id: dates
   resource: https://github.com/StephenAbbott/opencheck/blob/main/docs/dates.md
   title: Dates in OpenCheck (docs/dates.md)
   author: team:opencheck
+  last_modified: 2026-12-23T08:00:39Z
 - id: data-dictionary
   resource: https://github.com/StephenAbbott/opencheck/blob/main/docs/data-dictionary.md
   title: The OpenCheck output data dictionary
   author: team:opencheck
+  last_modified: 2026-12-23T18:14:31Z
 - id: check-modes
   resource: https://github.com/StephenAbbott/opencheck/blob/main/frontend/src/lib/checkMode.ts
   title: The check modes (frontend/src/lib/checkMode.ts)
   author: team:opencheck
+  last_modified: 2026-09-24T10:50:53Z
 - id: saved-reports
   resource: https://github.com/StephenAbbott/opencheck/blob/main/backend/opencheck/saved_reports.py
   title: Saved reports (opencheck.saved_reports)
   author: team:opencheck
+  last_modified: 2026-12-23T08:31:01Z
 - id: nominees
   resource: https://github.com/StephenAbbott/opencheck/blob/main/backend/opencheck/bods/nominees.py
   title: Nominee arrangements a register states (opencheck.bods.nominees)
   author: team:opencheck
+  last_modified: 2026-08-15T09:38:06Z
 - id: bods
   resource: https://standard.openownership.org/en/0.4.0/
   title: Beneficial Ownership Data Standard v0.4

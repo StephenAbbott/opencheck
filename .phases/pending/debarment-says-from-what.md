@@ -1,7 +1,7 @@
 ---
 title: A debarment says what the party is excluded from, and an investor's exclusion is context.
 readme: Exclusion-list findings now say whether a party is barred from public contracts, development bank funding or a US health programme, and an investor's decision not to hold a company is shown as context instead of a debarment.
-tests: backend +17
+tests: backend +15
 ---
 From the 22 Dec 2026 project check. Glencore's report said it was "debarred from public contracts" and its verdict opened with "procurement debarment findings", because Norway's sovereign wealth fund will not hold coal companies. OpenSanctions files several kinds of exclusion list under one `debarment` topic, and OpenCheck worded them all as procurement bans, US state Medicaid exclusions included.
 
