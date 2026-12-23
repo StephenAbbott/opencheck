@@ -2004,9 +2004,13 @@ export function search(
 
 export function deepen(
   source: string,
-  hitId: string
+  hitId: string,
+  /** The company's Companies House number: a Wikidata or OpenCorporates role
+   *  is then read against the register's own officers, as the lookup read it. */
+  gbCoh?: string
 ): Promise<DeepenResponse> {
   const params = new URLSearchParams({ source, hit_id: hitId });
+  if (gbCoh) params.set("gb_coh", gbCoh);
   return getJson(`/deepen?${params.toString()}`);
 }
 

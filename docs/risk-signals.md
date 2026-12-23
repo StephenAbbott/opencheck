@@ -215,7 +215,7 @@ The draft (18 December 2026) brings seven AMLR mandates into one set of risk fac
 
 | OpenCheck signal | AMLA Guidelines on risk factors, consultation draft (18 Dec 2026) | How they line up |
 |---|---|---|
-| `PEP`, `RELATED_PEP`, `RELATED_PEP_SUBJECT_ROLE` | Part I 23(a), 21 (the customer includes its beneficial owner); Part III §6 (close associates by joint beneficial ownership, paras 6–7; higher-risk categories, para 14; former PEPs, para 4) | Detection lines up. OpenCheck does not sort PEPs into the para 14 categories or name joint beneficial owners (tickets open) |
+| `PEP`, `RELATED_PEP`, `RELATED_PEP_SUBJECT_ROLE`, `RELATED_PEP_NOT_CURRENT` | Part I 23(a), 21 (the customer includes its beneficial owner); Part III §6 (close associates by joint beneficial ownership, paras 6–7; higher-risk categories, para 14; former PEPs, para 4) | Detection lines up. OpenCheck does not sort PEPs into the para 14 categories or name joint beneficial owners (tickets open) |
 | `SANCTIONED`, `SANCTIONS_CONTROLLED`, `SANCTIONS_LINKED`, `RELATED_SANCTIONED` and kin | 23(n) links to jurisdictions under targeted financial sanctions; 36(c), 36(h); Part III §8 11(b) "complex ownership structures involving front companies or nominees to obscure the involvement, ownership or control of a sanctioned person" | Lines up |
 | `SANCTIONS_OWNERSHIP_TEST`, `SANCTIONS_OWNERSHIP_TEST_POSSIBLE` | Part III §8 11(b) | The draft names the method, not a test; OpenCheck computes each regime's own |
 | `FATF_BLACK_LIST`, `FATF_GREY_LIST`, `EU_HIGH_RISK_THIRD_COUNTRY` | 33 (lists from the Commission, AMLA and FATF may be relied on); 34(a), 34(b), 34(d) | Lines up with the standing rule: a dated, external list |
@@ -263,14 +263,22 @@ Nationality is compared on the ISO code only (`nationalities[].code`), never on 
 
 Person signals are then capped when nothing but the name agrees — never `high`, since "high confidence this is the same person" is the one claim a name alone cannot support:
 
-| | corroborated | name only |
+| | corroborated | same name only |
 |---|---|---|
 | score ≥ 0.95 | `high` | `medium` |
 | 0.88 ≤ score < 0.95 | `medium` | `low` |
 
+A match whose names differ is `low` at any score (below).
+
 The cap is two-tier rather than a flat `low` on purpose. Sanctions screening *is* name-based: an exact match against a designated person is something a reviewer must adjudicate, and filing every such hit under `low` would misreport standard practice as a weak lead. Either way the summary opens with **"Possible name match only"** and names what is missing, so the prose never asserts identity regardless of the rung. `evidence.corroboration` lists the agreeing attributes and `evidence.name_match_only` is the boolean.
 
 **Entities keep the score-only ladder.** An organisation name is distinctive in a way a personal name is not — "Gazprom PJSC" matching "Gazprom" is a finding on its own.
+
+**A shared birth year confirms a name; it never rescues a different one** (the Ahrens / Åhrén ticket, 23 Dec 2026). DZ Bank's "Thomas Ahrens" and "Thomas Arendt" were both reported as matching Thomas Åhrén of the Sami Parliament of Norway, and BPCE's "Benoit Pellerin" as matching Benoît Pellegrin, mayor of Terminiers, because the birth year agreed. Now, when no name the record carries is the person's name in another spelling, nothing they share counts as corroboration: the match is `low` and `name_match_only` whatever its score, so it is a lead and never in the verdict. `names.person_name_differs` decides, after a fixed set of spelling folds: accents, umlauts written out (Müller / Mueller), transliteration pairs (Sikorski / Sikorsky, Medvedev / Medvedyev), doubled letters, the common Latin spellings of Arabic names. One consonant more or less is a different family name; a near given name (Alex / Alexander) is not. `evidence.name_differs` is true, `evidence.agrees_on` lists what the two share, and `evidence.corroboration` is empty. A shared identifier still outranks the name.
+
+**One record cannot be two people.** `shared_records.mark_contested` reads the matches of all the screens together. Two people whose names both agree with one record (Michael R. and Michael E. Gordon against "Michael Gordon") both become leads, unless exactly one of them is confirmed by an identifier, birth year or nationality. A near miss never weakens a match whose own name agrees. Each contested match names the other person, in the summary and in `evidence.record_also_matches`.
+
+**The record's own name is printed when it is written differently**, accents included: "matches a record on OpenSanctions under the name 'Thomas Müller' (birth year also agrees)". BackgroundCheck follows the same rule for a name that differs.
 
 **A person match with a different father is not a match.** The Ukrainian ЄДР (`edr_ukraine`) publishes no birth date, so its beneficial owners and founders reach the screens with a name alone — the largest pool of person names any source contributes. A Ukrainian, Russian or Belarusian name carries a patronymic, and two people who share a surname and a given name but not a father are different people. So a person match is dropped when both names carry a patronymic and none of the record's forms — caption, aliases, previous names, the FtM `fatherName` field — names the same father (`names.patronymics_conflict`; the ЄДР name-gate ticket, 31 Oct 2026). Only a *clear* conflict counts: OpenSanctions often spells a Ukrainian person's patronymic in its Russian form ("Vladimirovich" for ВОЛОДИМИРОВИЧ is 0.59 similar), so the Ukrainian and Russian spellings of one given name are folded together first (Volodymyr / Vladimir, Serhii / Sergei, Mykola / Nikolai, Yevhen / Evgenii, the h/g and y/i letter pairs), and a record with no patronymic keeps the match. Agreeing patronymics are part of the name, not corroboration: the match still reads "Possible name match only". The rule applies to every person target, on the OpenSanctions, EveryPolitician and OpenAleph screens; the ICIJ screen's person-token rule (Phase 282) folds the same spellings, so it no longer rejects a Russian-spelt patronymic as a different token.
 
@@ -282,6 +290,7 @@ The OpenAleph percolation screen shares all of this: it matches on names for the
 
 - `RELATED_PEP` — a related person matches an OpenSanctions PEP record or appears in EveryPolitician. The EveryPolitician summary names the record's own position ("PEP (Member of the Storting)"), or just "PEP" — never "political office-holder", which it used to say of employee-elected directors of state companies.
 - `RELATED_PEP_SUBJECT_ROLE` (`kind: "context"`, Phase 247) — a related person who is a PEP **only by virtue of a role at the looked-up company itself**. See below.
+- `RELATED_PEP_NOT_CURRENT` (`kind: "context"`) — a related person who matches a PEP record, but whose only link to the company is a role its register has ended, or a board seat its register does not name them in. See "Roles read against the register" in [Dates and provenance](dates.md).
 - `RELATED_SANCTIONED` — a related person or entity matches an OpenSanctions record carrying `sanction`. It carries the same listing dates as `SANCTIONED`: `describe_sanction_signals` reads each matched record once through the adapter's cached `fetch` (at most 25, the debarment cap), and a record that cannot be read leaves the signal undated.
 - `RELATED_COUNTER_SANCTIONED` — the match carries `sanction.counter`: a related party designated under a counter-sanctions regime. Emitted **last** in the ladder despite being a direct listing, so it is never the headline finding a consumer takes from `[0]`.
 - `RELATED_SANCTIONS_CONTROLLED` — the match carries `sanction.control`: a related party inside a designated party's ownership chain.

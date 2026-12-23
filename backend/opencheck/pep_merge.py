@@ -556,8 +556,12 @@ async def consolidate_pep_signals(
     subject_names: Iterable[str],
     subject_record_ids: Iterable[str] = (),
 ) -> list[dict[str, Any]]:
-    """Merge, then label. The one entry point the pipeline calls."""
-    merged = merge_derived_pep(signals)
+    """Mark the records matched to two people (every code, not only PEP:
+    ``shared_records``), merge, then label. The one entry point the pipeline
+    calls."""
+    from .shared_records import mark_contested  # local: it reads upstream ids from here
+
+    merged = merge_derived_pep(mark_contested(signals))
     return await label_subject_role_peps(
         merged, subject_names=subject_names, subject_record_ids=subject_record_ids
     )

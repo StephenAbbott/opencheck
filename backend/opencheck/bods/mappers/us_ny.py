@@ -8,6 +8,8 @@ from __future__ import annotations
 from typing import Any, Iterable
 
 from .. import liveness as _liveness
+from ..annotations import annotate
+from ..company_names import company_name_note, names_a_company
 from ..oor import mark_role
 from ..statements import (
     content_addressed,
@@ -158,14 +160,28 @@ def map_ny_dos(bundle: dict[str, Any]) -> Iterable[dict[str, Any]]:
     company_elf = NY_TYPE_ELF.get(str(summary.get("entity_type") or "").strip().upper())
     for person in summary.get("ceos") or []:
         local_id = ny_ceo_local_id(dos_id, person)
-        yield make_person_statement(
-            source_id="ny_dos",
-            local_id=local_id,
-            # The filing that names the current CEO declares them (Phase 315).
-            statement_date=summary.get("ceos_filed_on"),
-            full_name=person,
-            source_url=ceo_url,
-        )
+        # The field holds a bare name. Filers put a company in it about once
+        # in 700 rows (BROWN HARRIS STEVENS RESIDENTIAL MANAGEMENT LLC).
+        is_company = names_a_company(person)
+        if is_company:
+            party = make_entity_statement(
+                source_id="ny_dos",
+                local_id=local_id,
+                statement_date=summary.get("ceos_filed_on"),
+                name=person,
+                source_url=ceo_url,
+            )
+            annotate(party, company_name_note(SOURCE_NAMES["ny_dos"]))
+        else:
+            party = make_person_statement(
+                source_id="ny_dos",
+                local_id=local_id,
+                # The filing that names the current CEO declares them (Phase 315).
+                statement_date=summary.get("ceos_filed_on"),
+                full_name=person,
+                source_url=ceo_url,
+            )
+        yield party
         interest = set_beneficial_ownership(
             {
                 "type": "seniorManagingOfficial",
@@ -180,17 +196,17 @@ def map_ny_dos(bundle: dict[str, Any]) -> Iterable[dict[str, Any]]:
             local_id=local_id,
             statement_date=summary.get("ceos_filed_on"),
             subject_statement_id=subject_id,
-            interested_party_statement_id=_stable_id("ny_dos", "person", local_id),
-            interested_party_type="person",
+            interested_party_statement_id=party["recordId"],
+            interested_party_type="entity" if is_company else "person",
             interests=[interest],
             source_url=ceo_url,
         )
 
 
 def ny_ceo_local_id(dos_id: str, person: str) -> str:
-    """The local id a CEO's person statement is built on.
+    """The local id a CEO's party statement is built on.
 
-    Public because the History tab's board rows point at the same person
+    Public because the History tab's board rows point at the same party
     statement the graph draws (``timeline/ny_dos.py``).
     """
     from ... import names as _names_mod
@@ -200,4 +216,5 @@ def ny_ceo_local_id(dos_id: str, person: str) -> str:
 
 def ny_ceo_statement_id(dos_id: str, person: str) -> str:
     """The ``statementId`` :func:`map_ny_dos` gives this CEO."""
-    return _stable_id("ny_dos", "person", ny_ceo_local_id(dos_id, person))
+    kind = "entity" if names_a_company(person) else "person"
+    return _stable_id("ny_dos", kind, ny_ceo_local_id(dos_id, person))

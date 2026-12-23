@@ -42,6 +42,7 @@ from ..secret_scrub import describe_exception
 from ..sources import REGISTRY
 from . import lookup as _lookup
 from ..pep_merge import merge_derived_pep
+from ..shared_records import mark_contested
 from .lookup import _LEI_SHAPE, _fetch_with_provenance, _mapper_for, _merge_signals
 
 router = APIRouter()
@@ -319,7 +320,7 @@ async def _register_one_layer(
     # Phase 247: one PEP chip per upstream record here too. The own-role label
     # is left to the lookup, which knows its subject.
     signals = _merge_signals(
-        bundle_signals, merge_derived_pep([s.to_dict() for s in cross]), bods=bods
+        bundle_signals, merge_derived_pep(mark_contested([s.to_dict() for s in cross])), bods=bods
     )
     repl = _anchor_replacements(bods, local_id, anchor)
     return (

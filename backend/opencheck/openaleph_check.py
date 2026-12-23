@@ -92,10 +92,10 @@ from .cross_check import (
     _collect_targets,
     _given_names_compatible,
     _patronymic_compatible,
-    corroborating_attributes,
     former_evidence,
     match_confidence,
     match_summary,
+    person_match_basis,
     _dedupe,
     _extract_topics,
 )
@@ -568,7 +568,10 @@ def _signals_from_percolate(
     # Same corroboration rule as cross_check: percolation matches on names,
     # so an uncorroborated person hit is a name collision candidate here for
     # exactly the same reason. One rule, two screens.
-    corroboration = corroborating_attributes(target, item)
+    basis = person_match_basis(
+        target, item, caption=item.get("caption"), matched_name=matched_name
+    )
+    corroboration = basis.corroboration
 
     out: list[RiskSignal] = []
 
@@ -576,12 +579,17 @@ def _signals_from_percolate(
         out.append(
             RiskSignal(
                 code=code,
-                confidence=match_confidence(target, score, corroboration),
+                confidence=match_confidence(
+                    target, score, corroboration, name_differs=basis.name_differs
+                ),
                 summary=match_summary(
                     target=target,
                     source_id="openaleph",
                     summary_extra=extra,
                     corroboration=corroboration,
+                    matched_name=matched_name,
+                    name_differs=basis.name_differs,
+                    agrees_on=basis.agrees_on,
                 ),
                 source_id="openaleph",
                 hit_id=str(item.get("id") or ""),
@@ -600,6 +608,7 @@ def _signals_from_percolate(
                     "name_match_only": bool(
                         target["kind"] == _KIND_PERSON and not corroboration
                     ),
+                    **basis.evidence(),
                     **former_evidence(target),
                 },
             )

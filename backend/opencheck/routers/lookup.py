@@ -77,6 +77,7 @@ from .. import debarment as _debarment
 from .. import sanction_dates as _sanction_dates
 from .. import pep_merge as _pep_merge
 from .. import joint_bo as _joint_bo
+from .. import register_roles as _register_roles
 from .. import sector_exposure as _sector_exposure
 from ..subject_identity import subject_identity
 from ..verdict import build_verdict
@@ -720,6 +721,16 @@ async def deepen(
             "register's own name. Applies to this response only."
         ),
     ),
+    gb_coh: str | None = Query(
+        None,
+        pattern=r"^[A-Za-z0-9]{8}$",
+        description=(
+            "The company's Companies House number, as a lookup derived it. With "
+            "it, a role in a Wikidata or OpenCorporates record is read against "
+            "the officers Companies House lists, as the lookup reads it: closed "
+            "on the resignation date, or marked not confirmed as current."
+        ),
+    ),
 ) -> DeepenResponse:
     """Fetch the full record for a single hit and map to BODS v0.4."""
 
@@ -779,6 +790,10 @@ async def deepen(
     # subject. The drawer knows no LEI — the hit id and the bundle's own
     # identifiers are what name it here.
     bods = stamp_bundle(bods, source_id=source, hit_id=hit_id)
+    if gb_coh and source in _register_roles.CHECKED_SOURCES:
+        bods = _register_roles.reconcile_roles(
+            bods, source_id=source, register=await _companies_house_officers(gb_coh)
+        )
     info = adapter.info
     license_notice = _license_notice_for(info, raw)
     signals = resolve_signal_references(
@@ -799,6 +814,21 @@ async def deepen(
         license_notice=license_notice,
         risk_signals=signals,
     )
+
+
+async def _companies_house_officers(number: str) -> _register_roles.OfficerList | None:
+    """The register's officers for ``/deepen``'s ``gb_coh``, normally from the
+    cache the lookup filled. A register that does not answer changes nothing:
+    the drawer then shows the source's record as it is."""
+    adapter = REGISTRY.get("companies_house")
+    if adapter is None:
+        return None
+    try:
+        raw = await adapter.fetch(number.upper())
+    except Exception as exc:  # noqa: BLE001 — a refinement; never fail the drawer
+        _LOG.info("deepen: no Companies House officers: %s", describe_exception(exc))
+        return None
+    return _register_roles.officer_list("companies_house", raw)
 
 
 @router.get("/report", response_model=ReportResponse)
@@ -2019,6 +2049,7 @@ _STRUCTURAL_SIGNAL_CODES = {
 _STATEMENT_SCOPED_SIGNAL_CODES = {
     "RELATED_PEP",
     "RELATED_PEP_SUBJECT_ROLE",
+    "RELATED_PEP_NOT_CURRENT",
     "JOINT_BO_WITH_PEP",
     "RELATED_SANCTIONED",
     "RELATED_COUNTER_SANCTIONED",
@@ -2615,6 +2646,24 @@ async def _lookup_pipeline(
         ],
         return_exceptions=True,
     )
+    # A role the company's register has ended is not current, whoever else
+    # lists it (``register_roles``). Done before a bundle is read or recorded,
+    # so the screens, the export and a saved report all see the same role.
+    register_officers = next(
+        (
+            _register_roles.officer_list(dsrc, deep.get("raw"))
+            for (dsrc, dhit), deep in zip(deepen_pairs, deepen_raw)
+            if isinstance(deep, dict)
+            and dsrc == "companies_house"
+            and dhit == ctx.derived.get("gb_coh")
+        ),
+        None,
+    )
+    for (dsrc, _), deep in zip(deepen_pairs, deepen_raw):
+        if isinstance(deep, dict):
+            deep["bods"] = _register_roles.reconcile_roles(
+                deep["bods"], source_id=dsrc, register=register_officers
+            )
     for (dsrc, dhit), deep in zip(deepen_pairs, deepen_raw):
         if isinstance(deep, Exception):
             deepen_errors.setdefault(dsrc, _fmt_source_error(deep))
@@ -2889,6 +2938,9 @@ async def _lookup_pipeline(
             h.hit_id for h in hits if h.source_id == "opensanctions" and not h.is_stub
         ],
     )
+    # People the register no longer has as officers: said on every signal, and
+    # a PEP match on one is context (``register_roles``).
+    related = _register_roles.label_departed_signals(related, bods_all)
     # The ban's authority, decision, reason and dates (``debarment``).
     related = await _debarment.describe_debarment_signals(related)
     # When each sanctions listing was made and last changed (``sanction_dates``).
@@ -2934,7 +2986,9 @@ async def _lookup_pipeline(
         search_signals,
         deepen_signals,
         related,
-        [s.to_dict() for s in icij_raw],
+        _register_roles.label_departed_signals(
+            [s.to_dict() for s in icij_raw], bods_all
+        ),
         sec_signals,
         [consistency_signal] if consistency_signal else [],
         [sanctions_ownership_signal] if sanctions_ownership_signal else [],
