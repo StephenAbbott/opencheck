@@ -7,13 +7,13 @@ tags: [glossary, terminology, beneficial-ownership, risk-signals]
 status: stable
 generated:
   by: process:generate_okf
-  at: 2026-12-22T15:14:57Z
+  at: 2026-12-23T07:54:06Z
 sources:
 - id: risk-signals
   resource: https://github.com/StephenAbbott/opencheck/blob/main/docs/risk-signals.md
   title: 'OpenCheck risk signals: the codes and their rules'
   author: team:opencheck
-  last_modified: 2026-12-22T15:11:39Z
+  last_modified: 2026-12-23T07:54:06Z
 - id: signal-tally
   resource: https://github.com/StephenAbbott/opencheck/blob/main/backend/opencheck/signal_tally.py
   title: How OpenCheck counts signals (opencheck.signal_tally)
@@ -38,7 +38,7 @@ sources:
   resource: https://github.com/StephenAbbott/opencheck/blob/main/docs/knowability.md
   title: What is knowable per jurisdiction (docs/knowability.md)
   author: team:opencheck
-  last_modified: 2026-12-21T13:34:19Z
+  last_modified: 2026-12-22T19:30:37Z
 - id: integrated-ownership
   resource: https://github.com/StephenAbbott/opencheck/blob/main/backend/opencheck/integrated_ownership.py
   title: Integrated ownership along the path (opencheck.integrated_ownership)
@@ -63,7 +63,7 @@ sources:
   resource: https://github.com/StephenAbbott/opencheck/blob/main/docs/data-dictionary.md
   title: The OpenCheck output data dictionary
   author: team:opencheck
-  last_modified: 2026-12-22T17:21:04Z
+  last_modified: 2026-12-22T18:53:07Z
 - id: check-modes
   resource: https://github.com/StephenAbbott/opencheck/blob/main/frontend/src/lib/checkMode.ts
   title: The check modes (frontend/src/lib/checkMode.ts)
@@ -381,7 +381,7 @@ Every code a check can return, with the label the results page gives it and its 
 | `REGULATORY_WARNING` | Regulator warning | context | The company's own record carries a supervisor's warning or notice. |
 | `EXPORT_CONTROLLED` | Export controlled | risk | The record is itself subject to export-control restrictions. |
 | `EXPORT_CONTROL_LINKED` | Export control-linked | risk | The record is adjacent to an export-controlled party and is not itself restricted. |
-| `EXPORT_RISK` | Trade risk | risk | The record is flagged for trade-diversion risk, short of a listing. |
+| `EXPORT_RISK` | Trade risk | risk | OpenSanctions tags the record for trade risk because it is on a list such as the Iran UANI Business Registry. The signal names the list and its publisher, which may be a campaign group. It is not an export-control listing. |
 | `OFFSHORE_LEAKS` | Offshore leaks | risk | A name on the ownership path matches a record in the ICIJ Offshore Leaks database. |
 | `OPAQUE_OWNERSHIP` | Opaque ownership | risk | A source states that an owner exists whose identity is withheld or could not be obtained. |
 | `GLEIF_REPORTING_EXCEPTION` | GLEIF parent exception | context | The company gave GLEIF a permitted reason for reporting no consolidating parent, such as control by natural persons. |
@@ -409,7 +409,7 @@ Every code a check can return, with the label the results page gives it and its 
 | `RELATED_DEBARMENT` | Related debarred | risk | A related party matches a record excluded from public contracts. |
 | `RELATED_EXPORT_CONTROLLED` | Related export controlled | risk | A related party matches a record subject to export-control restrictions. |
 | `RELATED_EXPORT_CONTROL_LINKED` | Related export control-linked | risk | A related party matches a record adjacent to an export-controlled party. |
-| `RELATED_EXPORT_RISK` | Related trade risk | risk | A related party matches a record flagged for trade-diversion risk. |
+| `RELATED_EXPORT_RISK` | Related trade risk | risk | A related party matches a record tagged for trade risk. It is not an export-control listing. |
 
 [^risk-signals]: OpenCheck risk signals: the codes and their rules
 [^signal-tally]: How OpenCheck counts signals (opencheck.signal_tally)

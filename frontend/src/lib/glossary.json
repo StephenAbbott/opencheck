@@ -864,7 +864,7 @@
         "code": "EXPORT_RISK",
         "label": "Trade risk",
         "kind": "risk",
-        "meaning": "The record is flagged for trade-diversion risk, short of a listing.",
+        "meaning": "OpenSanctions tags the record for trade risk because it is on a list such as the Iran UANI Business Registry. The signal names the list and its publisher, which may be a campaign group. It is not an export-control listing.",
         "retired": false
       },
       {
@@ -1060,7 +1060,7 @@
         "code": "RELATED_EXPORT_RISK",
         "label": "Related trade risk",
         "kind": "risk",
-        "meaning": "A related party matches a record flagged for trade-diversion risk.",
+        "meaning": "A related party matches a record tagged for trade risk. It is not an export-control listing.",
         "retired": false
       }
     ]

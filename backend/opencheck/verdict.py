@@ -33,6 +33,7 @@ import re
 
 from typing import Any
 
+from . import trade_risk
 from .risk import INCLUDING_ENDED
 
 # Signal codes, grouped by the clause they contribute to. Kept as literal
@@ -61,12 +62,17 @@ _SANCTIONS_OWNERSHIP = ("SANCTIONS_OWNERSHIP_TEST",)
 #: exact misreading the counter-sanctions split exists to prevent. They get a
 #: clause of their own, read last, that names what the record is.
 _COUNTER_SANCTIONS = ("COUNTER_SANCTIONED", "RELATED_COUNTER_SANCTIONED")
-_SUBJECT_EXPORT = ("EXPORT_CONTROLLED", "EXPORT_CONTROL_LINKED", "EXPORT_RISK")
-_RELATED_EXPORT = (
-    "RELATED_EXPORT_CONTROLLED",
-    "RELATED_EXPORT_CONTROL_LINKED",
-    "RELATED_EXPORT_RISK",
-)
+_SUBJECT_EXPORT = ("EXPORT_CONTROLLED", "EXPORT_CONTROL_LINKED")
+_RELATED_EXPORT = ("RELATED_EXPORT_CONTROLLED", "RELATED_EXPORT_CONTROL_LINKED")
+#: OpenSanctions' ``export.risk`` ("Trade risk") is not an export-control
+#: listing, so it is never read as one: until 23 Dec 2026 it shared the two
+#: clauses above, and Volkswagen, Glencore and SEB opened "export-control
+#: findings on the company itself" over a campaign group's register of
+#: companies said to do business with Iran. It has clauses of its own, which
+#: name the list and its publisher (``_trade_risk_source``) and are read after
+#: every listing and PEP clause, so it never crowds a firmer finding out.
+_SUBJECT_TRADE_RISK = ("EXPORT_RISK",)
+_RELATED_TRADE_RISK = ("RELATED_EXPORT_RISK",)
 _DEBARMENT = ("DEBARMENT", "RELATED_DEBARMENT")
 #: A crime topic on the company's own OpenSanctions record, matched on its
 #: LEI. The regulatory action and warning codes are context and never reach
@@ -138,6 +144,12 @@ _RISK_CLAUSES: tuple[tuple[tuple[str, ...], str, str | None], ...] = (
         "a politically exposed person among the parties named",
         "a possible politically exposed person among the parties named",
     ),
+    (_SUBJECT_TRADE_RISK, "a trade-risk listing on the company itself", None),
+    (
+        _RELATED_TRADE_RISK,
+        "trade-risk listings on parties connected to it",
+        "possible trade-risk listings on parties connected to it",
+    ),
     (_JURISDICTION, "a jurisdiction on an international watch list", None),
     (
         _LEAKS,
@@ -158,6 +170,8 @@ _RISK_CLAUSES: tuple[tuple[tuple[str, ...], str, str | None], ...] = (
 _TENTATIVE = frozenset({"medium", "low"})
 
 _MAX_RISK_CLAUSES = 2
+#: Lists named in one trade-risk clause; the signals carry the rest.
+_MAX_TRADE_RISK_LISTS = 2
 
 
 def _codes(signals: list[dict[str, Any]], kind: str | None = None) -> set[str]:
@@ -194,6 +208,32 @@ def _all_include_ended(signals: list[dict[str, Any]], codes: tuple[str, ...]) ->
         if s.get("code") in codes and (s.get("kind") or "risk") == "risk"
     ]
     return bool(behind) and all(_includes_ended(s) for s in behind)
+
+
+def _trade_risk_source(signals: list[dict[str, Any]], codes: tuple[str, ...]) -> str | None:
+    """The lists behind a trade-risk clause, with their publishers, or None
+    when no signal names one (an OpenAleph match, a report saved before the
+    lists were recorded). "including" when some signals name none, so the
+    clause never says every listing is on the lists it names."""
+    behind = [
+        s for s in signals
+        if s.get("code") in codes and (s.get("kind") or "risk") == "risk"
+    ]
+    found: dict[str, str] = {}
+    unnamed = False
+    for s in behind:
+        lists = (s.get("evidence") or {}).get("trade_risk_lists") or []
+        unnamed = unnamed or not lists
+        for item in lists:
+            found[str(item["dataset"])] = trade_risk.list_phrase(item)
+    if not found:
+        return None
+    phrases = [found[k] for k in sorted(found)]
+    text = "; ".join(phrases[:_MAX_TRADE_RISK_LISTS])
+    more = len(phrases) - _MAX_TRADE_RISK_LISTS
+    if more > 0:
+        text += f"; and {more} more"
+    return f"including the {text}" if unnamed else text
 
 
 def _intermediate_layers(signals: list[dict[str, Any]]) -> tuple[int, bool] | None:
@@ -334,7 +374,7 @@ _LEAD_FAMILY = (
     ("RELATED_SANCTIONS_LINKED", "sanctions"),
     ("RELATED_EXPORT_CONTROLLED", "export-control"),
     ("RELATED_EXPORT_CONTROL_LINKED", "export-control"),
-    ("RELATED_EXPORT_RISK", "export-control"),
+    ("RELATED_EXPORT_RISK", "trade-risk"),
     ("RELATED_DEBARMENT", "debarment"),
     ("RELATED_COUNTER_SANCTIONED", "counter-sanctions"),
 )
@@ -442,8 +482,11 @@ def _lead_sentence(leads: list[dict[str, Any]]) -> str | None:
 #: whose every signal counted an ended relationship, say "including ended
 #: relationships", as the signal's own summary does),
 #: 12 = the incomplete-screen ticket (22 Dec 2026: a verdict that states a
-#: finding also says when a check did not run or answered only in part).
-VERDICT_TEMPLATE = 12
+#: finding also says when a check did not run or answered only in part),
+#: 13 = the trade-risk ticket (23 Dec 2026: OpenSanctions' trade-risk tag has
+#: its own clause, naming the list and its publisher, and is never called an
+#: export-control finding).
+VERDICT_TEMPLATE = 13
 
 
 def _human_day(iso: str | None) -> str | None:
@@ -541,11 +584,17 @@ def _build_verdict(signals: list[dict[str, Any]], degraded: list[dict[str, Any]]
     risk_codes = _codes(signals, kind="risk")
 
     clauses: list[str] = []
+    named_source: str | None = None
     for codes, phrase, possible in _RISK_CLAUSES:
         if risk_codes.intersection(codes):
             clause = possible if possible and _all_tentative(signals, codes) else phrase
             if _all_include_ended(signals, codes):
                 clause += f" ({INCLUDING_ENDED})"
+            if codes in (_SUBJECT_TRADE_RISK, _RELATED_TRADE_RISK):
+                source = _trade_risk_source(signals, codes)
+                if source:
+                    clause += " (the same list)" if source == named_source else f" ({source})"
+                    named_source = source
             clauses.append(clause)
         if len(clauses) == _MAX_RISK_CLAUSES:
             break
