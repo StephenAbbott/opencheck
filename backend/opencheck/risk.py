@@ -2658,6 +2658,16 @@ def _share_of(stmt: dict[str, Any]) -> dict[str, Any] | None:
     return {k: share[k] for k in _SHARE_KEYS if share.get(k) is not None}
 
 
+def _held_indirectly(stmt: dict[str, Any]) -> bool:
+    """Does the interest ``_share_of`` reads say it is held indirectly?"""
+    stated = [
+        i for i in _interests(stmt)
+        if _ownership_math.share_bounds(i.get("share")) is not None
+    ]
+    stated.sort(key=lambda i: i.get("type") != "shareholding")
+    return bool(stated) and stated[0].get("directOrIndirect") == "indirect"
+
+
 def _share_text(share: dict[str, Any] | None) -> str | None:
     """A published share in words: "67%", "75–100%", "at least 10%"."""
     bounds = _ownership_math.share_bounds(share)
@@ -2702,7 +2712,9 @@ def _state_accumulated(
             continue
         bounds = _ownership_math.share_bounds(_share_of(stmt))
         lo, hi = bounds if bounds is not None else (0.0, None)
-        edges.append(_ownership_math.Edge(ip, subj, lo, hi))
+        edges.append(_ownership_math.Edge(ip, subj, lo, hi, _held_indirectly(stmt)))
+    # An indirect stake beside the chain it is held through counts once.
+    edges, _ = _ownership_math.resolve_indirect(edges)
     groups: dict[str, set[str]] = {}
     for party_id, m in by_party.items():
         if m["current"]:
