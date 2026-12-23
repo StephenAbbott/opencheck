@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 844** — Looking up a company by register number now works without leading zeros (102498 is BP) and whichever way the number is punctuated.
+**Latest: Phase 845** — The beneficial ownership access data now records that anyone can ask Morocco's OMPIC for a beneficial owner sheet on a named company, for a fee.
 
 → [Full development history](docs/status.md)
 
