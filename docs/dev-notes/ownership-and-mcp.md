@@ -213,6 +213,16 @@ otherwise:
   It is not a claim that there is none, and the table is not described as
   meeting Article 11(2): nominees, governing law, share class and an
   intermediate's listing are not in it.
+- **A source's field names are not words for a reader.** `interest_words`
+  (`reporting/diagram.py`) says a Wikidata property number, the OECD's
+  hierarchy grading and an "FtM …" fallback plainly, for this table and the
+  ownership tables in the reports. The statements keep the original `details`:
+  changing a mapper's text would change what the BODS export publishes and
+  leave saved reports as they were.
+- **One name per register and country.** GB-COH prints as "UK Companies House"
+  whichever `schemeName` a source gave, and a two-letter country code prints as
+  its ISO name. `_source_words` prefers a source's name to its abbreviation;
+  the drawn map keeps `owners.short_source`, where a label has to be short.
 - **Isolation:** `risk.py`, `verdict.py`, `signalstats.py` and `narrative/`
   must not import it (the Phase 340 guard names it).
 

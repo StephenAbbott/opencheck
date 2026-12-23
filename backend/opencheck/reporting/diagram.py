@@ -30,6 +30,7 @@ from __future__ import annotations
 
 import re
 import textwrap
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import Any
 from xml.sax.saxutils import escape
@@ -550,7 +551,7 @@ def _row_interest(interests: list[dict[str, Any]]) -> str:
         return "Relationship"
     parts = []
     for i in interests:
-        detail = ui_dates_in(i.get("details")) or _interest_type_words(i.get("type")) or "Interest"
+        detail = ui_dates_in(interest_words(i))
         share = i.get("share") or {}
         smin = share.get("exclusiveMinimum", share.get("minimum"))
         smax = share.get("maximum")
@@ -569,6 +570,38 @@ def _row_interest(interests: list[dict[str, Any]]) -> str:
         d = f", {', '.join(dates)}" if dates else ""
         parts.append(f"{detail}{band}{d}")
     return "; ".join(parts)
+
+
+#: What the Wikidata mapper writes for the property an owner was read from.
+_WIKIDATA_PROPERTY = re.compile(
+    r"^(?:Controlling owner|Ownership|Parent organisation) declared on Wikidata \((P[\dP/]+)\)"
+)
+_WIKIDATA_WORDS = {
+    "P127": "Owner on Wikidata",
+    "P749": "Parent organisation on Wikidata",
+    "P127/P749": "Owner and parent organisation on Wikidata",
+    # The older mapping, which did not record which of the two it read.
+    "P749/P127": "Owner or parent organisation on Wikidata",
+}
+#: The OECD's grading of how well it knows a group's structure. The link itself
+#: is from a group member to the head of its group (``meip.py``).
+_MEIP_GRADE = "OECD-UNSD MEIP Hierarchy classification"
+
+
+def interest_words(interest: Mapping[str, Any]) -> str:
+    """What an interest is, for a reader: the source's own words where it gives
+    some, else its BODS type in words. Wording that names a field of the
+    source's database (a Wikidata property number, an FtM property, the OECD's
+    grading) is said plainly; the BODS export keeps it as the source has it."""
+    text = str(interest.get("details") or "").strip()
+    if text.startswith(_MEIP_GRADE):
+        return "Head of its multinational group"
+    if text.startswith("FtM "):
+        text = ""
+    m = _WIKIDATA_PROPERTY.match(text)
+    if m and m.group(1) in _WIKIDATA_WORDS:
+        text = _WIKIDATA_WORDS[m.group(1)] + text[m.end():]
+    return text or _interest_type_words(interest.get("type")) or "Interest"
 
 
 def _interest_type_words(code: object) -> str:

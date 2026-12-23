@@ -3,11 +3,14 @@ what is listed, where each field comes from, and that an empty one is said."""
 
 from __future__ import annotations
 
+import pytest
+
 from opencheck import chain_entities as ce
 from opencheck import integrated_ownership as io
 from opencheck import owners as O
 from opencheck.bods.mapper import _gleif_exception_statements
 from opencheck.reporting import build_report_html
+from opencheck.reporting.diagram import _row_interest, interest_words
 from opencheck.reporting.markdown_report import build_report_markdown
 
 from .test_owners_phase340 import AS_OF, BAND, X, ent, net_for, per, rel
@@ -56,7 +59,7 @@ def test_each_company_above_the_subject_once_nearest_first():
     a = got[0]
     assert a["legal_form"] == "Private limited company"
     assert (a["jurisdiction"], a["jurisdiction_code"]) == ("United Kingdom", "GB")
-    assert a["register_numbers"] == [{"id": "2", "scheme": "GB-COH", "register": "Companies House"}]
+    assert a["register_numbers"] == [{"id": "2", "scheme": "GB-COH", "register": "UK Companies House"}]
     (h,) = a["holdings"]
     assert (h["in"], h["shares"], h["votes"]) == ("Target Ltd", "75–100%", "80%")
     assert h["other"] == ["Right to appoint or remove directors"]
@@ -193,3 +196,67 @@ def test_a_report_says_a_register_code_and_a_long_source_in_short():
     ((cells, holdings),) = ce.report_groups(rows(bods))
     assert "A39000013 (GLEIF register code RA000535)" in cells[0]
     assert holdings[0][3].startswith("OECD-UNSD MEIP, ")
+
+
+@pytest.mark.parametrize("details,words", [
+    ("Controlling owner declared on Wikidata (P749)", "Parent organisation on Wikidata"),
+    ("Controlling owner declared on Wikidata (P127); source: https://example.org/a",
+     "Owner on Wikidata"),
+    ("Controlling owner declared on Wikidata (P127/P749)", "Owner and parent organisation on Wikidata"),
+    ("Parent organisation declared on Wikidata (P749/P127)", "Owner or parent organisation on Wikidata"),
+    ("OECD-UNSD MEIP Hierarchy classification: Known.", "Head of its multinational group"),
+    ("FtM property 'parent'", "Other influence or control"),
+    ("Right to appoint or remove directors", "Right to appoint or remove directors"),
+])
+def test_a_link_is_said_in_words_not_a_sources_field_names(details, words):
+    link = rel("r1", "T", "A", None, CH)
+    link["recordDetails"]["interests"] = [{"type": "otherInfluenceOrControl", "details": details}]
+    (row,) = rows([company("T", "Target Ltd"), company("A", "Holding Ltd"), link])
+    assert row["holdings"][0]["other"] == [words]
+    # The other table in the same report says it the same way.
+    assert _row_interest(link["recordDetails"]["interests"]).startswith(words)
+    assert link["recordDetails"]["interests"][0]["details"] == details
+
+
+def test_the_wikidata_mappers_wording_is_the_wording_the_table_rewrites():
+    from opencheck.bods import map_wikidata
+
+    for via in (["P127"], ["P749"], ["P127", "P749"]):
+        out = list(map_wikidata({"qid": "Q1", "summary": {
+            "qid": "Q1", "label": "Target", "is_entity": True,
+            "controlling_owners": [{"qid": "Q2", "label": "Parent", "bods_kind": "entity",
+                                    "entity_type": "registeredEntity", "via": via}],
+        }}).statements)
+        (link,) = [s for s in out if s["recordType"] == "relationship"]
+        words = interest_words(link["recordDetails"]["interests"][0])
+        assert words.endswith("on Wikidata") and "P" not in words.replace("Parent", "")
+
+
+def test_one_register_and_one_country_have_one_name():
+    bods = chain()
+    a = next(s for s in bods if s["statementId"] == "A")["recordDetails"]
+    for filed_register, filed_country in (("Companies House", "England"),
+                                          ("UK Companies House", "United Kingdom (England & Wales)")):
+        a["identifiers"][0]["schemeName"] = filed_register
+        a["jurisdiction"] = {"name": filed_country, "code": "GB"}
+        got = rows(bods)[0]
+        assert got["register_numbers"][0]["register"] == "UK Companies House"
+        assert got["jurisdiction"] == "United Kingdom"
+    # A country with no code, and a subdivision, stay as filed.
+    a["jurisdiction"] = {"name": "Kosovo"}
+    assert rows(bods)[0]["jurisdiction"] == "Kosovo"
+    a["jurisdiction"] = {"name": "Delaware", "code": "US-DE"}
+    assert rows(bods)[0]["jurisdiction"] == "Delaware"
+
+
+@pytest.mark.parametrize("label,said", [
+    ("UR — Latvian Register of Enterprises (data.gov.lv)", "Latvian Register of Enterprises"),
+    ("ACRA — Accounting and Corporate Regulatory Authority (Singapore)",
+     "Accounting and Corporate Regulatory Authority (Singapore)"),
+    ("SEC EDGAR — U.S. Securities and Exchange Commission", "SEC EDGAR"),
+    ("GLEIF — Global LEI Foundation (BODS bulk dataset)", "GLEIF"),
+    ("Mongolia — General Authority for State Registration", "Mongolia"),
+    ("UK Companies House", "UK Companies House"),
+])
+def test_a_source_is_named_not_abbreviated_in_the_table(label, said):
+    assert ce._source_words(label) == said

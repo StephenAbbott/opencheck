@@ -31,6 +31,7 @@ Figures are one source's, never added or merged across sources.
 
 from __future__ import annotations
 
+import re
 from collections.abc import Iterable, Mapping, Sequence
 from typing import Any
 
@@ -50,6 +51,7 @@ SIZE_NOT_PUBLISHED = "held, size not published"
 NO_DATE = "no date given"
 #: A source's own words for an interest, up to this length.
 _OTHER_MAX = 90
+_COMPANIES_HOUSE = "UK Companies House"
 
 #: Entity types that are not an intermediate: an owner at the top of its
 #: chain, or nobody the source names.
@@ -109,9 +111,13 @@ def _jurisdiction(stmt: Mapping[str, Any]) -> tuple[str, str] | None:
     if not isinstance(jur, Mapping):
         return None
     code = str(jur.get("code") or "").strip().upper()
+    # The country's one name where its code is known: registers file the same
+    # country as "England", "United Kingdom (England & Wales)" and more.
     name = str(jur.get("name") or "").strip()
-    if not name or name.upper() == code:
-        name = country_name(code) or code
+    known = country_name(code) if len(code) == 2 else None
+    if known and known != code:
+        name = known
+    name = name or code
     return (name, code) if name else None
 
 
@@ -140,7 +146,9 @@ def _numbers(stmts: Iterable[Mapping[str, Any]]) -> tuple[str | None, list[dict[
             seen.add(key)
             found[kind].append({
                 "id": value, "scheme": scheme,
-                "register": str(i.get("schemeName") or "").strip() or scheme,
+                # Sources name this one register two ways.
+                "register": _COMPANIES_HOUSE if scheme.upper() == "GB-COH"
+                else str(i.get("schemeName") or "").strip() or scheme,
             })
     # The same number under a named register makes GLEIF's or a filing's
     # unnamed "REG-<country>" copy of it redundant.
@@ -228,11 +236,12 @@ def _other_words(interest: Mapping[str, Any]) -> str:
     """An interest that is neither shares nor votes, in the source's words
     where they are short ("Right to appoint or remove directors"), else its
     BODS type in words; its size where it has one."""
-    from .reporting.diagram import _interest_type_words
+    from .reporting.diagram import interest_words
 
-    words = str(interest.get("details") or "").strip()
-    if not words or len(words) > _OTHER_MAX:
-        words = _interest_type_words(interest.get("type")) or "Interest"
+    # The reference behind a Wikidata claim is in the BODS, not in a cell.
+    words = interest_words(interest).split("; source: ")[0]
+    if len(words) > _OTHER_MAX:
+        words = interest_words({"type": interest.get("type")})
     size = _size([interest], str(interest.get("type")))
     if size and size != SIZE_NOT_PUBLISHED and "%" not in words:
         words = f"{words}, {size}"
@@ -382,12 +391,28 @@ def _register_words(register: str) -> str:
     return f"GLEIF register code {code}" if found and code else register
 
 
+_WEB_ADDRESS = re.compile(r"\s*\([\w-]+(?:\.[\w-]+)+\)$")
+
+
+def _source_words(label: str) -> str:
+    """A source's name in a cell. The drawn map says "UR" for "UR — Latvian
+    Register of Enterprises (data.gov.lv)" because a line label is short; a
+    table has room for the name, so an abbreviation or a local name gives way
+    to what follows it. GLEIF is known by its own, and a country name
+    ("Mongolia — General Authority…") is not an abbreviation."""
+    from .bods.countries import country_code
+    from .owners import short_source
+
+    head, dash, rest = label.strip().partition(" — ")
+    if dash and rest and " " not in head and head != "GLEIF" and not country_code(head):
+        return _WEB_ADDRESS.sub("", rest)
+    return short_source(label)
+
+
 def report_groups(rows: list[dict[str, Any]]) -> list[tuple[list[str], list[tuple[str, ...]]]]:
     """Per entity: its three cells (the first in lines: name, register
     number, LEI; then legal form and jurisdiction), and one (holds in,
     shares, votes, source and date) for each holding."""
-    from .owners import short_source
-
     out: list[tuple[list[str], list[tuple[str, ...]]]] = []
     for r in rows[:LIMIT]:
         empty = NOT_PUBLISHED if len(r["described_by"]) < 2 else NOT_PUBLISHED_PLURAL
@@ -407,7 +432,7 @@ def report_groups(rows: list[dict[str, Any]]) -> list[tuple[list[str], list[tupl
             )
             holdings.append((
                 held_in, h["shares"] or NOT_PUBLISHED, h["votes"] or NOT_PUBLISHED,
-                f"{short_source(h['source'])}, {when}",
+                f"{_source_words(h['source'])}, {when}",
             ))
         out.append(([entity, r["legal_form"] or empty, r["jurisdiction"] or empty], holdings))
     return out
