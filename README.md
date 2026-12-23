@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 845** — The beneficial ownership access data now records that anyone can ask Morocco's OMPIC for a beneficial owner sheet on a named company, for a fee.
+**Latest: Phase 846** — The sanctions 50% test now adds a "may meet" note, as context, when a sanctioned person may control a company under EU or UK rules through voting rights or power to appoint the board.
 
 → [Full development history](docs/status.md)
 
