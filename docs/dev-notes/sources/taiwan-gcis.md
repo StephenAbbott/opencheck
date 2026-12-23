@@ -94,3 +94,11 @@ will be re-derived otherwise:
   Measured over the 503 ISSUED RA000551 LEIs: 563 holders, 365 resolve, 0
   several, 42 none, 156 foreign. `TW_FOREIGN_PREFIXES` gained 荷商,
   英屬安吉拉商 and 英屬蓋曼群島商 / 蓋曼群島商, spellings the register files.
+- **A company can sit in its own name (the companies-as-people ticket,
+  23 Dec 2026).** `Person_Name` is then the company and
+  `Juristic_Person_Name` is empty (three directors of `984500654668B495BD74`).
+  `tw_legal_person` decides it from the name's legal form: an entity with the
+  seat and the holding, no representative, counted as a legal person in the
+  finding and sent to the UBN search like any other. The rule is in
+  `docs/dev-notes/bods-identity.md`, "A company named as an officer is an
+  entity".

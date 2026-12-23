@@ -390,6 +390,7 @@ from .mappers.taiwan import (  # noqa: F401  (re-exported)
     tw_vacant_seat,
     tw_vacant_rows,
     tw_foreign_prefix,
+    tw_legal_person,
     tw_legal_form,
     tw_is_limited_company,
     tw_position,

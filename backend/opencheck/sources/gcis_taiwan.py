@@ -632,9 +632,11 @@ class GcisTaiwanAdapter(SourceAdapter):
         holder is left out and nothing is said. A holder that could not be
         read is ``not_read`` and the lot are said in one ``source_read``
         degradation (decision B)."""
+        from ..bods.mappers.taiwan import tw_legal_person
+
         names: list[str] = []
         for row in directors or []:
-            name = str(row.get("Juristic_Person_Name") or "").strip()
+            name = tw_legal_person(row)
             if name and name not in names and holder_is_resolvable(name):
                 names.append(name)
         if not names:

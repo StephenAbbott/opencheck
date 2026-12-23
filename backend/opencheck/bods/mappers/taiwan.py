@@ -20,6 +20,11 @@ registration open data"), which are what this module implements:
   row, so it is taken once. Each representative is a person statement whose
   one interest names the legal person it represents, never a second
   shareholding.
+  A company can also sit in its own name: ``Person_Name`` is the company and
+  ``Juristic_Person_Name`` is empty (漁仁企業股份有限公司 on 984500654668B495BD74's
+  board). :func:`tw_legal_person` reads it from the name's legal form, so it
+  is an entity with a seat and no representative (the companies-as-people
+  ticket, 23 Dec 2026).
 * **C. Supervisors and representatives are officers.** BODS has no
   supervisor role, and a 監察人 is an individual statutory auditor, not a
   board, so it is ``otherInfluenceOrControl`` with the Phase 340 officer
@@ -53,6 +58,7 @@ from typing import Any
 
 from .. import liveness as _liveness
 from ..annotations import annotate, commenting, pointer, transformation
+from ..company_names import company_name_note, names_a_company
 from ..officer_roles import mark_officer
 from ..statements import (
     BODSBundle,
@@ -253,6 +259,18 @@ def tw_vacant_rows(directors: list[dict[str, Any]]) -> list[dict[str, Any]]:
         if not str(row.get("Juristic_Person_Name") or "").strip()
         and tw_vacant_seat(str(row.get("Person_Name") or ""))
     ]
+
+
+def tw_legal_person(row: dict[str, Any]) -> str:
+    """The legal person holding this row's seat, or ``""`` for a natural
+    person's. ``Juristic_Person_Name`` where the register fills it; else the
+    ``Person_Name`` itself when it is a company's, sitting in its own name.
+    The one place that decides it."""
+    juristic = str(row.get("Juristic_Person_Name") or "").strip()
+    if juristic:
+        return juristic
+    name = str(row.get("Person_Name") or "").strip()
+    return name if names_a_company(name) else ""
 
 
 def tw_foreign_prefix(name: str) -> tuple[str, str, str] | None:
@@ -531,7 +549,7 @@ def map_gcis_taiwan(bundle: dict[str, Any]) -> BODSBundle:
     natural: dict[str, list[dict[str, Any]]] = {}
     for row in directors:
         person_name = str(row.get("Person_Name") or "").strip()
-        juristic = str(row.get("Juristic_Person_Name") or "").strip()
+        juristic = tw_legal_person(row)
         if juristic:
             legal_persons.setdefault(juristic, []).append(row)
         elif person_name and not tw_vacant_seat(person_name):
@@ -550,6 +568,11 @@ def map_gcis_taiwan(bundle: dict[str, Any]) -> BODSBundle:
         ))
 
     people: dict[str, dict[str, Any]] = {}
+
+    def _representative(row: dict[str, Any], legal_person: str) -> str:
+        """Who fills the legal person's seat; ``""`` when it sits itself."""
+        named = str(row.get("Person_Name") or "").strip()
+        return "" if named == legal_person else named
 
     def _person(person_name: str) -> dict[str, Any]:
         if person_name not in people:
@@ -596,6 +619,8 @@ def map_gcis_taiwan(bundle: dict[str, Any]) -> BODSBundle:
             source_url=directors_url,
             statement_date=as_of,
         )
+        if not any(str(row.get("Juristic_Person_Name") or "").strip() for row in rows):
+            annotate(party, company_name_note(SOURCE_NAMES["gcis_taiwan"]))
         if resolved:
             annotate(party, tw_holder_ubn_note(juristic, resolved))
         statements.extend([party])
@@ -603,7 +628,7 @@ def map_gcis_taiwan(bundle: dict[str, Any]) -> BODSBundle:
             _tw_seat_interest(
                 str(row.get("Person_Position_Name") or ""),
                 source_id,
-                through=str(row.get("Person_Name") or "").strip() or None,
+                through=_representative(row, juristic) or None,
             )
             for row in rows
         ]
@@ -625,7 +650,7 @@ def map_gcis_taiwan(bundle: dict[str, Any]) -> BODSBundle:
         statements.extend([rel])
 
         for row in rows:
-            rep_name = str(row.get("Person_Name") or "").strip()
+            rep_name = _representative(row, juristic)
             if not rep_name or tw_vacant_seat(rep_name):
                 continue
             rep = _person(rep_name)
