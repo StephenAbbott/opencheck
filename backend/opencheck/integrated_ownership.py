@@ -157,6 +157,32 @@ def party_name(stmt: Mapping[str, Any] | None) -> str:
     return ""
 
 
+def canonical_names(
+    statements: Iterable[Mapping[str, Any]], canon: Callable[[str], str]
+) -> dict[str, str]:
+    """Canonical node id → the one name it is shown under.
+
+    A party several sources describe takes an official register's name, else
+    the first name met. Bank Mellat's 50–75% is credited to Companies House,
+    so the row reads as Companies House filed it, whatever order the sources
+    answered in."""
+    first: dict[str, str] = {}
+    official: dict[str, str] = {}
+    for s in statements:
+        sid = s.get("statementId")
+        if s.get("recordType") not in ("entity", "person") or not isinstance(sid, str):
+            continue
+        name = party_name(s)
+        if not name:
+            continue
+        node = canon(sid)
+        first.setdefault(node, name)
+        src = s.get("source")
+        if isinstance(src, Mapping) and "officialRegister" in (src.get("type") or ()):
+            official.setdefault(node, name)
+    return {**first, **official}
+
+
 def _is_indirect(interest: Mapping[str, Any]) -> bool:
     return interest.get("directOrIndirect") == "indirect"
 
@@ -485,6 +511,7 @@ def compute(
         else:
             ended.setdefault(key, []).append((owner, owned))
 
+    names = canonical_names(statements, party)
     holders: dict[str, dict[str, Any]] = {}
 
     def holder(pid: str) -> dict[str, Any]:
@@ -493,7 +520,7 @@ def compute(
             stmt = by_canon.get(pid)
             h = {
                 "party": pid,
-                "name": party_name(stmt) or pid,
+                "name": names.get(pid) or pid,
                 "kind": "person" if (stmt or {}).get("recordType") == "person" else "entity",
                 "figures": [],
                 "_voting": [],
@@ -523,12 +550,12 @@ def compute(
                 fig["via"] = [v for v in fig["via"] if v != _SUBJECT]
             fig["direct"] = any(e.owner == pid and e.owned == _SUBJECT for e in sedges)
             fig["via_names"] = [
-                party_name(by_canon.get(v)) or v for v in fig.get("via", [])
+                names.get(v) or v for v in fig.get("via", [])
             ]
             own_reach = _downstream(around_subject, pid)
             treasury = [v for v in fig.get("via", []) if v not in own_reach]
             if treasury:
-                fig["treasury_names"] = [party_name(by_canon.get(v)) or v for v in treasury]
+                fig["treasury_names"] = [names.get(v) or v for v in treasury]
             on_path = _downstream(spairs, pid) | {pid}
             if any(
                 a in on_path and b in reaches_subject for a, b in undated.get(key, ())

@@ -230,8 +230,10 @@ def test_ownership_asset_emits_owner_entity_statements():
         for s in entity_stmts
         if isinstance(s.get("recordDetails"), dict)
     }
-    assert "BlackRock Inc" in names
-    assert "Guaranty Nominees Ltd" in names
+    # The caption OpenSanctions shows; the fuller ``name`` is an alternate.
+    assert {"BlackRock", "Guaranty Nominees"} <= names
+    alternates = {n for s in entity_stmts for n in s["recordDetails"].get("alternateNames", [])}
+    assert {"BlackRock Inc", "Guaranty Nominees Ltd"} <= alternates
 
 
 def test_ownership_asset_emits_two_relationship_statements():

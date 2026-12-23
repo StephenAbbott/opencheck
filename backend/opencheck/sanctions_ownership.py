@@ -76,8 +76,8 @@ from .bods.refs import resolver
 from .integrated_ownership import (
     EXCLUDED_DESCRIPTIONS,
     EXCLUDED_SOURCES,
+    canonical_names,
     holder_canon,
-    party_name,
     source_key,
 )
 from .ownership_math import Edge, percent_text, resolve_indirect
@@ -871,13 +871,7 @@ def assess(
     Canada, voting rights or board power."""
     subject_ids = [s for s in subject_ids if s]
     canon = holder_canon(statements, dict(canon or {}), as_of)
-    names: dict[str, str] = {}
-    for s in statements:
-        sid = s.get("statementId")
-        if s.get("recordType") in ("entity", "person") and isinstance(sid, str):
-            c = canon.get(sid, sid)
-            if not names.get(c):
-                names[c] = party_name(s)
+    names = canonical_names(statements, lambda sid: canon.get(sid, sid))
     subject_nodes = {canon.get(s, s) for s in subject_ids}
     designated = {
         n: d for n, d in designated_parties(signals, canon, names).items()

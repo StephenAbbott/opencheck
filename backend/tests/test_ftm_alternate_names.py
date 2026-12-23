@@ -114,6 +114,31 @@ def test_entity_keeps_extra_primary_names_as_alternates() -> None:
     assert rd["alternateNames"] == ["Test Company Limited"]
 
 
+def test_the_caption_names_the_entity_not_the_first_name() -> None:
+    """Bank Mellat's OpenSanctions record opens its ``name`` list with the
+    Hebrew spelling; the caption is the one the publisher shows."""
+    payload = _entity_payload(name=["בנק מלת", "Bank Mellat", "بانک ملت"])
+    rd = _map({**payload, "caption": "Bank Mellat"})
+    assert rd["name"] == "Bank Mellat"
+    assert rd["alternateNames"] == ["בנק מלת", "بانک ملت"]
+
+
+@pytest.mark.parametrize("caption", [None, "", "  "])
+def test_a_record_without_a_caption_uses_its_first_usable_name(caption) -> None:
+    payload = _entity_payload(name=["", "Test Co", "Testco"])
+    rd = _map({**payload, "caption": caption})
+    assert rd["name"] == "Test Co"
+    assert rd["alternateNames"] == ["Testco"]
+
+
+def test_the_caption_names_the_person_and_the_rest_are_alternatives() -> None:
+    payload = _person_payload(name=["ایگور سچین", "Igor Sechin"])
+    rd = _map({**payload, "caption": "Igor Sechin"})
+    assert [(n["type"], n["fullName"]) for n in rd["names"]] == [
+        ("legal", "Igor Sechin"), ("alternative", "ایگور سچین"),
+    ]
+
+
 def test_entity_dedupes_on_the_comparable_form_keeping_the_source_spelling() -> None:
     rd = _map(_entity_payload(name=["Test Co", "TEST  CO"], alias=["test co", "Testco"]))
     assert rd["alternateNames"] == ["Testco"]
@@ -255,9 +280,8 @@ def test_a_latin_alias_of_a_cyrillic_name_survives() -> None:
     transliteration, an ABR trading name); ``names.display_name_key`` folds
     case and spacing only.
     """
-    rd = _map(
-        _entity_payload(name=["Газпром"], alias=["Gazprom", "Γκαζπρόμ", "GAZPROM"])
-    )
+    payload = _entity_payload(name=["Газпром"], alias=["Gazprom", "Γκαζπρόμ", "GAZPROM"])
+    rd = _map({**payload, "caption": "Газпром"})
     assert rd["alternateNames"] == ["Gazprom", "Γκαζπρόμ"]
 
 

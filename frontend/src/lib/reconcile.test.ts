@@ -192,6 +192,21 @@ describe("reconcileBods", () => {
     expect(officerOnly.remap["ch-officer"]).not.toBe(officerOnly.remap["ch-saderat"]);
   });
 
+  it("names a merged company as the official register does, whatever the order", () => {
+    const party = (statementId: string, name: string, type: string): Stmt => ({
+      statementId,
+      recordType: "entity",
+      recordDetails: { name, identifiers: [{ scheme: "REG-IR", id: "38077" }] },
+      source: { type: [type], description: statementId },
+    });
+    const os = party("os", "בנק מלת", "thirdParty");
+    const ch = party("ch", "Bank Mellat", "officialRegister");
+    for (const bundle of [[os, ch], [ch, os]]) {
+      const [merged] = reconcileBods(bundle).statements;
+      expect((merged.recordDetails as Stmt).name).toBe("Bank Mellat");
+    }
+  });
+
   it("produces a graph where the merged node carries both sources", () => {
     const { statements } = reconcileBods(twoSourceBundle());
     const model = bodsToGraph(statements);

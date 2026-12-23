@@ -313,8 +313,10 @@ def compute(
         if link is not None:
             above.setdefault(c(owned), []).append((c(party), link))
 
+    names = io.canonical_names(bods, c)
+
     def name_of(node: str) -> str:
-        return next((n for n in map(io.party_name, described.get(node) or []) if n), "")
+        return names.get(node, "")
 
     def listed(node: str) -> bool:
         types = {

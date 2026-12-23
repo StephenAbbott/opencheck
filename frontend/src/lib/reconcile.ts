@@ -51,6 +51,12 @@ export interface ReconcileResult {
   remap: Record<string, string>;
 }
 
+/** The statement says it comes from an official register (BODS `source.type`). */
+function isOfficialRegister(s: Stmt): boolean {
+  const type = (s.source as Stmt | undefined)?.type;
+  return Array.isArray(type) && type.includes("officialRegister");
+}
+
 const rd = (s: Stmt): Stmt => (s.recordDetails ?? {}) as Stmt;
 const sourceOf = (s: Stmt): string =>
   String(((s.source ?? {}) as Stmt).description ?? "").trim();
@@ -435,7 +441,6 @@ export function reconcileBods(statements: Stmt[]): ReconcileResult {
     const seenIdent = new Set<string>();
     const sources = new Set<string>();
     const matchedSources = new Set<string>();
-    let name = "";
     let jurisdiction: unknown;
     let entityType: unknown;
     let foundingDate = "";
@@ -445,10 +450,14 @@ export function reconcileBods(statements: Stmt[]): ReconcileResult {
       ...members.filter((m) => !matched.has(m)),
       ...members.filter((m) => matched.has(m)),
     ];
+    // An official register's name before anyone else's, as the backend names a
+    // merged party (`integrated_ownership.canonical_names`).
+    const named = ordered.filter((m) => rd(byId.get(m)!).name);
+    const official = named.find((m) => !matched.has(m) && isOfficialRegister(byId.get(m)!));
+    const name = rd(byId.get(official ?? named[0]) ?? {}).name as string | undefined;
     for (const m of ordered) {
       remap[m] = canonicalId;
       const d = rd(byId.get(m)!);
-      if (!name && d.name) name = d.name as string;
       if (!jurisdiction && d.jurisdiction) jurisdiction = d.jurisdiction;
       if (!entityType && d.entityType) entityType = d.entityType;
       if (!foundingDate && d.foundingDate) foundingDate = d.foundingDate as string;

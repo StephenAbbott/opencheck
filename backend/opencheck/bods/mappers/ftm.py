@@ -750,6 +750,25 @@ def _ftm_statement(
     return _ftm_entity_statement(payload, source_id, source_url)
 
 
+def ftm_display_name(record: dict[str, Any]) -> str | None:
+    """The name an FtM record is shown under: its ``caption``, else the first
+    ``name``, else None.
+
+    The publisher picks the caption for display. ``name`` is an unordered
+    list of every spelling in every script, so its first entry is no one's
+    choice: OpenSanctions' Bank Mellat record opens with the Hebrew one, and
+    OpenCheck showed the bank to every reader as "בנק מלת". The names not
+    chosen are kept by ``_ftm_other_names``.
+    """
+    caption = str(record.get("caption") or "").strip()
+    if caption:
+        return caption
+    names = (record.get("properties") or {}).get("name") or []
+    if isinstance(names, str):
+        names = [names]
+    return next((str(n).strip() for n in names if str(n or "").strip()), None)
+
+
 def _ftm_other_names(
     props: dict[str, Any], primary: str
 ) -> list[tuple[str, str]]:
@@ -799,11 +818,7 @@ def _ftm_entity_statement(
 ) -> dict[str, Any]:
     ftm_id = payload.get("id") or ""
     props = payload.get("properties") or {}
-    name = (
-        (props.get("name") or [None])[0]
-        or payload.get("caption")
-        or f"Entity {ftm_id}"
-    )
+    name = ftm_display_name(payload) or f"Entity {ftm_id}"
 
     jurisdiction = _ftm_jurisdiction(props)
     identifiers = _ftm_identifiers(ftm_id, source_id, props, read_address=True)
@@ -888,11 +903,7 @@ def _ftm_person_statement(
 ) -> dict[str, Any]:
     ftm_id = payload.get("id") or ""
     props = payload.get("properties") or {}
-    full_name = (
-        (props.get("name") or [None])[0]
-        or payload.get("caption")
-        or f"Person {ftm_id}"
-    )
+    full_name = ftm_display_name(payload) or f"Person {ftm_id}"
     nationalities, from_citizenship = ftm_person_nationalities(props)
     birth_date = (props.get("birthDate") or [None])[0]
     addresses = _ftm_addresses(props)
