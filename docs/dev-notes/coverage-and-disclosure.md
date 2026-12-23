@@ -321,7 +321,9 @@ otherwise:
   entry can be withheld for a person at risk).
 - **`restricted` only for a register in the subject's country** (`SourceInfo.country`
   == the knowability code, access in `RESTRICTED_ACCESS` = `bo_access._RESTRICTED_NOW`,
-  pinned). `unreachable` from `source_fetch` (alone) or `source_read` (beside
+  pinned). A closed register that fails is still `restricted`, never
+  `unreachable`: its failure hid no owner (ICA Gruppen, 23 Dec 2026).
+  `unreachable`, for what the source offers, from `source_fetch` (alone) or `source_read` (beside
   what was read).
 - **One event, folded as recorded**: `disclosure_status`, yielded just before
   `risk_signals` in both pipelines, in `LOOKUP_EVENT_HANDLERS`, folded into

@@ -587,7 +587,14 @@ def for_lookup(
         about = offered or (("beneficial_owners",) if restricted_here else ())
         entries: list[dict[str, Any]] = []
         if sid in fetch_failed or sid in failed_ids:
-            entries.append(_entry("unreachable", about[0]) if about else _entry("not_covered", None))
+            # "Not read" only for what the source offers. A closed register is
+            # closed whether or not it answered, so its failure hid no owner.
+            if offered:
+                entries.append(_entry("unreachable", offered[0]))
+            if restricted_here and "beneficial_owners" not in offered:
+                entries.append(_entry("restricted", "beneficial_owners"))
+            if not entries:
+                entries.append(_entry("not_covered", None))
         elif sid in no_record_ids and sid not in by_source:
             entries.append(_entry("no_record" if about else "not_covered", None))
         else:
