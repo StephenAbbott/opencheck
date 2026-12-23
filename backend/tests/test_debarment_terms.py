@@ -177,6 +177,7 @@ async def test_signals_that_already_carry_terms_are_not_read_again(record, monke
     assert adapter.calls == []
 
 
-def test_the_debarment_dataset_list_includes_moldova():
-    assert "md_interdictie" in debarment.DEBARMENT_DATASETS
-    assert len(debarment.DEBARMENT_DATASETS) == 61
+def test_the_list_kinds_cover_moldova_and_a_state_added_later():
+    assert debarment.list_kind("md_interdictie") == debarment.PUBLIC_CONTRACTS
+    assert debarment.list_kind("us_ct_med_exclusions") == debarment.HEALTH_PROGRAMME
+    assert debarment.list_kind("us_ofac_sdn") is None

@@ -13,27 +13,22 @@ sources:
   resource: https://github.com/StephenAbbott/opencheck/blob/main/docs/risk-signals.md
   title: 'OpenCheck risk signals: the codes and their rules'
   author: team:opencheck
-  last_modified: 2026-12-23T15:22:22Z
 - id: signal-tally
   resource: https://github.com/StephenAbbott/opencheck/blob/main/backend/opencheck/signal_tally.py
   title: How OpenCheck counts signals (opencheck.signal_tally)
   author: team:opencheck
-  last_modified: 2026-12-07T12:48:17Z
 - id: degradation
   resource: https://github.com/StephenAbbott/opencheck/blob/main/backend/opencheck/degradation.py
   title: Sources that did not answer (opencheck.degradation)
   author: team:opencheck
-  last_modified: 2026-12-11T18:30:30Z
 - id: coverage
   resource: https://github.com/StephenAbbott/opencheck/blob/main/backend/opencheck/coverage.py
   title: Which sources applied to a lookup (opencheck.coverage)
   author: team:opencheck
-  last_modified: 2026-12-01T14:37:25Z
 - id: disclosure
   resource: https://github.com/StephenAbbott/opencheck/blob/main/docs/disclosure-status.md
   title: What each source says about owners (docs/disclosure-status.md)
   author: team:opencheck
-  last_modified: 2026-12-22T15:14:57Z
 - id: knowability
   resource: https://opencheck.world/knowability
   title: What can be known, by country
@@ -42,42 +37,34 @@ sources:
   resource: https://github.com/StephenAbbott/opencheck/blob/main/backend/opencheck/integrated_ownership.py
   title: Integrated ownership along the path (opencheck.integrated_ownership)
   author: team:opencheck
-  last_modified: 2026-12-23T13:56:25Z
 - id: consistency
   resource: https://github.com/StephenAbbott/opencheck/blob/main/backend/opencheck/consistency.py
   title: Records compared (opencheck.consistency)
   author: team:opencheck
-  last_modified: 2026-12-21T11:55:52Z
 - id: discrepancy-note
   resource: https://github.com/StephenAbbott/opencheck/blob/main/backend/opencheck/discrepancy_note.py
   title: The discrepancy note (opencheck.discrepancy_note)
   author: team:opencheck
-  last_modified: 2026-12-04T17:05:13Z
 - id: dates
   resource: https://github.com/StephenAbbott/opencheck/blob/main/docs/dates.md
   title: Dates in OpenCheck (docs/dates.md)
   author: team:opencheck
-  last_modified: 2026-12-23T08:00:39Z
 - id: data-dictionary
   resource: https://github.com/StephenAbbott/opencheck/blob/main/docs/data-dictionary.md
   title: The OpenCheck output data dictionary
   author: team:opencheck
-  last_modified: 2026-12-23T16:18:25Z
 - id: check-modes
   resource: https://github.com/StephenAbbott/opencheck/blob/main/frontend/src/lib/checkMode.ts
   title: The check modes (frontend/src/lib/checkMode.ts)
   author: team:opencheck
-  last_modified: 2026-09-24T10:50:53Z
 - id: saved-reports
   resource: https://github.com/StephenAbbott/opencheck/blob/main/backend/opencheck/saved_reports.py
   title: Saved reports (opencheck.saved_reports)
   author: team:opencheck
-  last_modified: 2026-12-23T08:31:01Z
 - id: nominees
   resource: https://github.com/StephenAbbott/opencheck/blob/main/backend/opencheck/bods/nominees.py
   title: Nominee arrangements a register states (opencheck.bods.nominees)
   author: team:opencheck
-  last_modified: 2026-08-15T09:38:06Z
 - id: bods
   resource: https://standard.openownership.org/en/0.4.0/
   title: Beneficial Ownership Data Standard v0.4
@@ -374,7 +361,8 @@ Every code a check can return, with the label the results page gives it and its 
 | `SANCTIONS_OWNERSHIP_TEST` | Sanctions 50% test met | risk | Designated parties hold enough of the company, on the lowest reading of the stated shareholdings, to meet a sanctions ownership test (OFAC, EU, UK or Canada). It does not say the company is sanctioned. |
 | `SANCTIONS_OWNERSHIP_TEST_POSSIBLE` | Sanctions 50% test: may meet | context | The same computation where a test may be met: only the high ends of the stated bands reach the threshold, or a name-only match would tip it. For the EU and the UK, and in part Canada, it also covers a designated party that may control the company through voting rights or power to appoint the board. |
 | `SANCTIONS_LINKED` | Sanctions-linked | risk | The record is one step from a designated party (an owner, director, associate or family member) and is not itself designated. |
-| `DEBARMENT` | Debarred | risk | The record is excluded from public contracts or procurement. |
+| `DEBARMENT` | Debarred | risk | The record is on an exclusion list. The signal says what it is excluded from: public contracts, contracts funded by a development bank, a US health programme, or the list by name. |
+| `INVESTOR_EXCLUSION` | Investor exclusion | context | Norway's sovereign wealth fund will not invest in the company, because of what it makes or how it has acted. It is not a bar on public contracts. |
 | `CRIME_RECORD` | Crime record | risk | The company's own OpenSanctions record, matched on its LEI, carries a crime topic. The tag does not say how a case ended. |
 | `REGULATORY_ACTION` | Regulatory action | context | The company's own record carries a supervisor's enforcement action, which the record does not grade. |
 | `REGULATORY_WARNING` | Regulator warning | context | The company's own record carries a supervisor's warning or notice. |
@@ -406,7 +394,8 @@ Every code a check can return, with the label the results page gives it and its 
 | `RELATED_COUNTER_SANCTIONED` | Related counter-sanctioned | risk | A related party matches a record listed under a counter-sanctions regime. |
 | `RELATED_SANCTIONS_CONTROLLED` | Related sanction ownership or control | risk | A related party matches a record owned or controlled by a designated party. |
 | `RELATED_SANCTIONS_LINKED` | Related sanctions-linked | risk | A related party matches a record one step from a designated party. |
-| `RELATED_DEBARMENT` | Related debarred | risk | A related party matches a record excluded from public contracts. |
+| `RELATED_DEBARMENT` | Related debarred | risk | A related party matches a record on an exclusion list, and the signal says what it is excluded from. |
+| `RELATED_INVESTOR_EXCLUSION` | Related investor exclusion | context | A related party matches a record that Norway's sovereign wealth fund will not invest in. |
 | `RELATED_EXPORT_CONTROLLED` | Related export controlled | risk | A related party matches a record subject to export-control restrictions. |
 | `RELATED_EXPORT_CONTROL_LINKED` | Related export control-linked | risk | A related party matches a record adjacent to an export-controlled party. |
 | `RELATED_EXPORT_RISK` | Related trade risk | risk | A related party matches a record tagged for trade risk. It is not an export-control listing. |

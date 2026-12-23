@@ -20,16 +20,21 @@ presenting false documents, and when it ends.
 
 Rules, each of which will be re-derived otherwise:
 
-* **Describes, never decides.** No new code, no change of confidence: the
+* **The terms describe, never decide.** No change of confidence: the
   terms add a sentence to the signal's summary and ``debarment_terms`` to its
   evidence. A ban whose every term has ended is worded as ended
   (``debarment_ended: true``) and keeps its code — the listing is still on the
   record OpenSanctions serves, and dropping it is OpenSanctions' call.
-* **Which ``Sanction`` is a debarment.** On a record that carries no sanctions
-  topic, every nested ``Sanction`` is one. On a record that is also on a
-  sanctions list, only those from a dataset in OpenSanctions' ``debarment``
-  collection (``DEBARMENT_DATASETS``, read from the catalogue on 13 Nov 2026)
-  — an OFAC programme is not a ban from public contracts.
+* **What the party is excluded from is the list's to say** (the Glencore
+  ticket, 23 Dec 2026). The topic was worded "debarred from public contracts"
+  whatever list set it, so Glencore read as barred from public contracts
+  because Norway's sovereign wealth fund will not hold coal companies.
+  ``list_kind`` maps each dataset to a kind; an unmapped one reads "on an
+  exclusion list". An investor's exclusion is a signal of its own,
+  ``INVESTOR_EXCLUSION``, and context: it is about what a fund holds.
+* **Which ``Sanction`` is a debarment.** Those from a dataset known to set the
+  topic. When a record nests none, and it carries no sanctions topic, every
+  nested ``Sanction`` is one — an OFAC programme never is.
 * **Words as filed.** The authority and the reason are OpenSanctions' copy of
   the publisher's words, in the publisher's language (Moldova's reasons are
   Romanian), quoted and never translated.
@@ -44,44 +49,163 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import re
 from datetime import date, datetime, timezone
-from typing import Any, Iterable
+from typing import Any, Iterable, NamedTuple
 
 from .findings import human_date
 
 _LOG = logging.getLogger(__name__)
 
-DEBARMENT_CODES: frozenset[str] = frozenset({"DEBARMENT", "RELATED_DEBARMENT"})
-
-#: OpenSanctions' ``debarment`` collection, read from
-#: https://data.opensanctions.org/datasets/latest/index.json on 13 Nov 2026
-#: (61 datasets). Consulted only for a record that is *also* on a sanctions
-#: list; a dataset missing here leaves that record's ban undated, never
-#: misread as a sanction's dates.
-DEBARMENT_DATASETS: frozenset[str] = frozenset(
-    {
-        "adb_sanctions", "afdb_sanctions", "au_abf_sanctioned_sponsors",
-        "br_bcb_prohibited", "br_ceis", "br_tcu_debarred", "ebrd_ineligible",
-        "eu_edes", "iadb_sanctions", "li_entsg", "md_interdictie",
-        "ph_gppb_debarred", "ps_ohchr_settlement", "si_conflicts",
-        "us_ak_med_exclusions", "us_al_med_exclusions", "us_ar_med_exclusions",
-        "us_az_med_exclusions", "us_ca_med_exclusions", "us_co_med_exclusions",
-        "us_dc_exclusions", "us_ddtc_debarred", "us_de_med_exclusions",
-        "us_dod_chinese_milcorps", "us_fcc_covered_list", "us_fda_restricted",
-        "us_ga_med_exclusions", "us_hhs_exclusions", "us_hi_med_exclusions",
-        "us_ia_med_exclusions", "us_in_med_exclusions", "us_ks_med_exclusions",
-        "us_ky_med_exclusions", "us_la_med_exclusions", "us_ma_med_exclusions",
-        "us_md_med_exclusions", "us_me_med_exclusions", "us_mi_med_exclusions",
-        "us_mn_med_exclusions", "us_mo_med_exclusions", "us_ms_med_exclusions",
-        "us_mt_med_exclusions", "us_nc_med_exclusions", "us_nd_med_exclusions",
-        "us_ne_med_exclusions", "us_nh_med_exclusions", "us_nj_med_exclusions",
-        "us_nv_med_exclusions", "us_ny_med_exclusions", "us_oh_med_exclusions",
-        "us_or_med_exclusions", "us_pa_med_exclusions", "us_sam_exclusions",
-        "us_sc_med_exclusions", "us_special_leg", "us_tn_med_exclusions",
-        "us_tx_med_exclusions", "us_wa_med_exclusions", "us_wv_med_exclusions",
-        "us_wy_med_exclusions", "worldbank_debarred",
-    }
+INVESTOR_CODES: frozenset[str] = frozenset({"INVESTOR_EXCLUSION", "RELATED_INVESTOR_EXCLUSION"})
+DEBARMENT_CODES: frozenset[str] = (
+    frozenset({"DEBARMENT", "RELATED_DEBARMENT"}) | INVESTOR_CODES
 )
+
+#: What an exclusion list keeps a party out of.
+PUBLIC_CONTRACTS = "public_contracts"
+DEVELOPMENT_BANK = "development_bank"
+HEALTH_PROGRAMME = "health_programme"
+#: An investor's own choice about what it holds. Never a debarment.
+INVESTOR = "investor"
+#: A list we know that is none of the above: the sentence names the list.
+OTHER = "other"
+#: A list we do not know: "an exclusion list", never a guess.
+UNKNOWN = "unknown"
+
+#: OpenSanctions' state Medicaid lists, one dataset per state. A rule rather
+#: than fifty rows: two states were added between 13 Nov and 23 Dec 2026.
+_STATE_HEALTH_LIST = re.compile(r"us_[a-z]{2}_med_exclusions")
+
+#: Every other OpenSanctions dataset that sets the ``debarment`` topic, read
+#: from each dataset's published ``entities.ftm.json`` on 23 Dec 2026. The
+#: topic does not say what the party is debarred from; the dataset does.
+_LIST_KIND: dict[str, str] = {
+    "br_ceis": PUBLIC_CONTRACTS,
+    "br_tcu_debarred": PUBLIC_CONTRACTS,
+    "eu_edes": PUBLIC_CONTRACTS,
+    "md_interdictie": PUBLIC_CONTRACTS,
+    "ph_gppb_debarred": PUBLIC_CONTRACTS,
+    "us_dc_exclusions": PUBLIC_CONTRACTS,
+    "us_sam_exclusions": PUBLIC_CONTRACTS,
+    "adb_sanctions": DEVELOPMENT_BANK,
+    "afdb_sanctions": DEVELOPMENT_BANK,
+    "ebrd_ineligible": DEVELOPMENT_BANK,
+    "iadb_sanctions": DEVELOPMENT_BANK,
+    "worldbank_debarred": DEVELOPMENT_BANK,
+    "us_hhs_exclusions": HEALTH_PROGRAMME,
+    "no_nbim_exclusions": INVESTOR,
+}
+
+#: Lists of kind ``OTHER``, under OpenSanctions' own titles.
+_OTHER_LIST_TITLE: dict[str, str] = {
+    "ae_dfsa_prohibited": "United Arab Emirates DFSA Prohibited/Restricted Individuals",
+    "au_abf_sanctioned_sponsors": (
+        "Australian Sanctions Imposed on Sponsors of Skilled Foreign Worker Visas"
+    ),
+    "br_bcb_prohibited": "Brazil Entities Prohibited from Offering Auditing Services",
+    "in_nse_debarred": "India National Stock Exchange Debarred Entities",
+    "li_entsg": "Liechtenstein Posted Workers Act (EntsG) Sanctions",
+    "ps_ohchr_settlement": (
+        "OHCHR List of Companies Linked to Illegal Settlement in the West Bank"
+    ),
+    "si_conflicts": "Slovenia Business Restrictions",
+    "us_ddtc_debarred": "US Directorate of Defense Trade Controls AECA Debarments",
+    "us_dod_chinese_milcorps": "US DoD Chinese military companies",
+    "us_fcc_covered_list": "US FCC Covered List",
+    "us_fda_restricted": "US FDA Clinical Investigator Disqualification Proceedings",
+    "us_ori_admin_actions": "US ORI PHS Administrative Actions",
+    "us_special_leg": "US Special Legislative Exclusions",
+}
+
+_KIND_PHRASE: dict[str, str] = {
+    PUBLIC_CONTRACTS: "debarred from public contracts",
+    DEVELOPMENT_BANK: "debarred from contracts funded by a development bank",
+    HEALTH_PROGRAMME: "excluded from a US health programme",
+}
+_UNKNOWN_PHRASE = "on an exclusion list"
+_KIND_ORDER = (PUBLIC_CONTRACTS, DEVELOPMENT_BANK, HEALTH_PROGRAMME, OTHER, UNKNOWN)
+
+#: The finding of an investor's exclusion (``INVESTOR_EXCLUSION``). One list is
+#: behind it, so the fund is named here rather than per dataset.
+INVESTOR_PHRASE = (
+    "excluded from the investments of Norway's sovereign wealth fund, which "
+    "Norges Bank Investment Management runs"
+)
+INVESTOR_NOTE = (
+    "This is an investor's decision about what it holds, not a bar on public contracts."
+)
+
+
+def list_kind(dataset: str) -> str | None:
+    """What a dataset's exclusion covers; ``None`` for one that is not known
+    to set the ``debarment`` topic."""
+    if dataset in _LIST_KIND:
+        return _LIST_KIND[dataset]
+    if dataset in _OTHER_LIST_TITLE:
+        return OTHER
+    return HEALTH_PROGRAMME if _STATE_HEALTH_LIST.fullmatch(dataset) else None
+
+
+def is_debarment_list(datasets: Iterable[Any] | None) -> bool:
+    """Is any of these datasets one that sets the ``debarment`` topic?"""
+    return any(list_kind(str(d)) for d in datasets or ())
+
+
+class Exclusion(NamedTuple):
+    """What a record's ``debarment`` topic means, by the lists it is on."""
+
+    #: An investor's list excludes the party.
+    investor: bool
+    #: Another list does, or no known list explains the topic.
+    debarred: bool
+    #: The debarment's kinds, in reading order; empty when ``debarred`` is not.
+    kinds: tuple[str, ...]
+    #: "debarred from public contracts", "on an exclusion list" …
+    phrase: str
+
+
+def _nested_sanctions(entity: dict[str, Any]) -> list[dict[str, Any]]:
+    nested = (entity.get("properties") or {}).get("sanctions") or []
+    return [i for i in nested if isinstance(i, dict)] if isinstance(nested, list) else []
+
+
+def _is_observation(item: dict[str, Any]) -> bool:
+    """Norges Bank's list holds companies it only watches beside those it
+    excludes. OpenSanctions says which in ``description``."""
+    p = item.get("properties") or {}
+    return "no_nbim_exclusions" in (item.get("datasets") or []) and (
+        (_first(p, "description") or "").lower().startswith("observation")
+    )
+
+
+def classify(entity: dict[str, Any] | None) -> Exclusion:
+    """What the ``debarment`` topic on an OpenSanctions record means.
+
+    A record names every dataset it was merged from, not which one set the
+    topic, so the known lists among them are read. One that is on an investor's
+    list and no other known list is an investor's exclusion alone."""
+    entity = entity or {}
+    known = {str(d) for d in entity.get("datasets") or [] if list_kind(str(d))}
+    nested = _nested_sanctions(entity)
+    known |= {str(d) for i in nested for d in i.get("datasets") or [] if list_kind(str(d))}
+    investor = {d for d in known if list_kind(d) == INVESTOR}
+    others = known - investor
+    if investor:
+        entries = [i for i in nested if investor & {str(d) for d in i.get("datasets") or []}]
+        if entries and all(_is_observation(i) for i in entries):
+            investor = set()
+    if investor and not others:
+        return Exclusion(True, False, (), "")
+    found = {list_kind(d) or UNKNOWN for d in others} or {UNKNOWN}
+    kinds = tuple(k for k in _KIND_ORDER if k in found)
+    parts = [_KIND_PHRASE[k] for k in kinds if k in _KIND_PHRASE]
+    titles = sorted(_OTHER_LIST_TITLE[d] for d in others if d in _OTHER_LIST_TITLE)
+    if titles:
+        parts.append("on the list " + ", and the list ".join(f'"{t}"' for t in titles))
+    phrase = " and ".join(parts) if parts else _UNKNOWN_PHRASE
+    return Exclusion(bool(investor), True, kinds, phrase)
+
 
 #: Records read for related-party debarment matches, per lookup.
 MAX_READS = 25
@@ -128,26 +252,29 @@ def _on_sanctions_list(entity: dict[str, Any]) -> bool:
 
 
 def debarment_terms(
-    entity: dict[str, Any] | None, *, today: str | None = None
+    entity: dict[str, Any] | None, *, today: str | None = None, investor: bool = False
 ) -> list[dict[str, Any]]:
     """The bans an OpenSanctions record's nested ``Sanction`` entities state,
-    newest first. Empty for a search card (nothing nested) or a record with no
-    sanctions."""
+    newest first; with ``investor``, the investor's exclusions instead. Empty
+    for a search card (nothing nested) or a record with no sanctions."""
     if not isinstance(entity, dict):
         return []
-    props = entity.get("properties") or {}
-    nested = props.get("sanctions") or []
-    if not isinstance(nested, list):
-        return []
-    strict = _on_sanctions_list(entity)
+    nested = [
+        (item, sorted({str(d) for d in item.get("datasets") or [] if d}))
+        for item in _nested_sanctions(entity)
+        if not _is_observation(item)
+    ]
+    on_investor_list = [r for r in nested if any(list_kind(d) == INVESTOR for d in r[1])]
+    if investor:
+        rows = on_investor_list
+    else:
+        rest = [r for r in nested if r not in on_investor_list]
+        rows = [r for r in rest if is_debarment_list(r[1])]
+        if not rows and not _on_sanctions_list(entity):
+            rows = rest
     today = today or _today()
     out: list[dict[str, Any]] = []
-    for item in nested:
-        if not isinstance(item, dict):
-            continue
-        datasets = sorted({str(d) for d in item.get("datasets") or [] if d})
-        if strict and not set(datasets) & DEBARMENT_DATASETS:
-            continue
+    for item, datasets in rows:
         p = item.get("properties") or {}
         start = _day(_first(p, "startDate")) or _day(_first(p, "listingDate"))
         end = _day(_first(p, "endDate"))
@@ -183,6 +310,17 @@ def _clip(text: str) -> str:
     return text[: _REASON_MAX - 1].rstrip() + "…"
 
 
+def _term_words(term: dict[str, Any]) -> tuple[str, str]:
+    """The term's verb and noun. Only a list known to bar a party is said to
+    have barred it: a UN database of companies, or a list OpenCheck does not
+    know, "listed" it. A term with no dataset is a register's own debarment
+    (``risk._dgcp_debarment_signals``)."""
+    kinds = {list_kind(d) for d in term.get("datasets") or []}
+    if INVESTOR in kinds:
+        return "Excluded", "exclusion"
+    return ("Barred", "ban") if not kinds or kinds & _KIND_PHRASE.keys() else ("Listed", "listing")
+
+
 def term_sentence(term: dict[str, Any]) -> str:
     """One ban in words: ``Barred by X (decision 11/26) from 2 October 2026
     until 2 October 2029; reason given: "…".``"""
@@ -198,10 +336,11 @@ def term_sentence(term: dict[str, Any]) -> str:
         span = f" from {start}, with no end date given"
     else:
         span = ""
-    verb = "Was barred" if term.get("ended") else "Barred"
+    word, noun = _term_words(term)
+    verb = f"Was {word.lower()}" if term.get("ended") else word
     sentence = f"{verb}{by}{decision}{span}"
     if term.get("ended") and end:
-        sentence += "; the ban has ended"
+        sentence += f"; the {noun} has ended"
     if term.get("reason"):
         sentence += f'; reason given: "{_clip(term["reason"])}"'
     return sentence + "."
@@ -215,19 +354,47 @@ def terms_summary(terms: list[dict[str, Any]]) -> str:
     head = term_sentence(terms[0])
     if len(terms) == 1:
         return head
-    return f"{head} {len(terms) - 1} earlier ban{'s' if len(terms) > 2 else ''} on record."
+    noun = _term_words(terms[0])[1]
+    return f"{head} {len(terms) - 1} earlier {noun}{'s' if len(terms) > 2 else ''} on record."
+
+
+def subject_signal(record: str, entity: dict[str, Any]) -> list[tuple[bool, str, dict[str, Any]]]:
+    """``(investor, summary, evidence)`` for each signal the ``debarment``
+    topic on the subject's own record gives rise to. ``record`` is "its record
+    of X"."""
+    found = classify(entity)
+    out: list[tuple[bool, str, dict[str, Any]]] = []
+    if found.debarred:
+        terms = debarment_terms(entity)
+        as_ = "" if found.phrase.startswith("on ") else "as "
+        out.append((
+            False,
+            f"OpenSanctions lists {record} {as_}{found.phrase}. {terms_summary(terms)}".rstrip(),
+            {"debarment_kinds": list(found.kinds), **_terms_evidence(terms)},
+        ))
+    if found.investor:
+        terms = debarment_terms(entity, investor=True)
+        said = f"OpenSanctions lists {record} as {INVESTOR_PHRASE}. {terms_summary(terms)}".rstrip()
+        out.append((True, f"{said} {INVESTOR_NOTE}", _terms_evidence(terms)))
+    return out
+
+
+def _terms_evidence(terms: list[dict[str, Any]]) -> dict[str, Any]:
+    if not terms:
+        return {}
+    evidence: dict[str, Any] = {"debarment_terms": terms}
+    if all(t.get("ended") for t in terms):
+        evidence["debarment_ended"] = True
+    return evidence
 
 
 def enrich(signal: dict[str, Any], entity: dict[str, Any] | None, *, today: str | None = None) -> dict[str, Any]:
-    """A copy of a ``DEBARMENT`` / ``RELATED_DEBARMENT`` signal dict with the
+    """A copy of a debarment or investor-exclusion signal dict with the
     record's terms added; the signal itself when there are none."""
-    terms = debarment_terms(entity, today=today)
+    terms = debarment_terms(entity, today=today, investor=signal.get("code") in INVESTOR_CODES)
     if not terms:
         return signal
-    evidence = dict(signal.get("evidence") or {})
-    evidence["debarment_terms"] = terms
-    if all(t.get("ended") for t in terms):
-        evidence["debarment_ended"] = True
+    evidence = {**(signal.get("evidence") or {}), **_terms_evidence(terms)}
     summary = str(signal.get("summary") or "").rstrip()
     return {**signal, "summary": f"{summary} {terms_summary(terms)}".strip(), "evidence": evidence}
 
@@ -259,7 +426,9 @@ async def describe_debarment_signals(
 
     Reads each distinct OpenSanctions record once (cached ``fetch``), at most
     ``MAX_READS`` per call. A signal that already carries terms, or whose
-    record cannot be read, is returned unchanged.
+    record cannot be read, is returned unchanged. An investor's exclusion is
+    dropped when the record read shows the investor only watches the party,
+    which a search card does not say.
     """
     from .pep_merge import upstream_record_id
 
@@ -284,21 +453,30 @@ async def describe_debarment_signals(
             return await _read_record(uid)
 
     records = await asyncio.gather(*(read(u) for u in ids))
+    watched_only: set[int] = set()
     for uid, entity in zip(ids, records):
         if entity is None:
             continue
+        excluded = classify(entity).investor
         for i in targets[uid]:
+            if out[i].get("code") in INVESTOR_CODES and not excluded:
+                watched_only.add(i)
             out[i] = enrich(out[i], entity, today=today)
-    return out
+    return [s for i, s in enumerate(out) if i not in watched_only]
 
 
 __all__ = [
     "DEBARMENT_CODES",
-    "DEBARMENT_DATASETS",
+    "Exclusion",
+    "INVESTOR_CODES",
     "MAX_READS",
+    "classify",
     "debarment_terms",
     "describe_debarment_signals",
     "enrich",
+    "is_debarment_list",
+    "list_kind",
+    "subject_signal",
     "term_sentence",
     "terms_summary",
 ]

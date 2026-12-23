@@ -50,9 +50,12 @@ Source-derived signals
   suppressed when ``SANCTIONS_CONTROLLED`` fires because upstream declares
   it a superset of ``sanction.control``.
 
-* ``DEBARMENT`` — debarred / excluded from public contracts or procurement
-  (e.g. World Bank, AfDB, EU debarment lists). Fires on the OpenSanctions
-  ``debarment`` topic. A confirmed adverse listing, distinct from sanctions.
+* ``DEBARMENT`` — on an exclusion list: public contracts, development bank
+  funding, a US health programme or another list the summary names. Fires on
+  the OpenSanctions ``debarment`` topic. A confirmed adverse listing, distinct
+  from sanctions.
+* ``INVESTOR_EXCLUSION`` — ``kind="context"``. The same topic, set by an
+  investor's list of companies it will not hold.
 
 * ``OFFSHORE_LEAKS`` — appears in an ICIJ-style leak.
   Fires for OpenAleph hits whose collection is one of the known leak
@@ -186,6 +189,9 @@ SANCTIONS_LINKED = "SANCTIONS_LINKED"
 SANCTIONS_OWNERSHIP_TEST = "SANCTIONS_OWNERSHIP_TEST"
 SANCTIONS_OWNERSHIP_TEST_POSSIBLE = "SANCTIONS_OWNERSHIP_TEST_POSSIBLE"
 DEBARMENT = "DEBARMENT"
+#: ``kind="context"``. An investor (Norway's sovereign wealth fund) will not
+#: hold the company. OpenSanctions files it under ``debarment``; it is not one.
+INVESTOR_EXCLUSION = "INVESTOR_EXCLUSION"
 #: Enforcement, regulatory and crime topics on the subject's OWN OpenSanctions
 #: record (Notion "Enforcement, regulatory-action and financial-crime
 #: OpenSanctions topics on the subject should raise a signal"). Read only
@@ -846,8 +852,8 @@ def classify_sanction_topics(topics: Iterable[str]) -> SanctionTopics:
         unknown=tuple(sorted(unknown)),
     )
 
-# Debarment: excluded from public contracts / procurement (e.g. World Bank,
-# AfDB, EU debarment lists). A confirmed adverse listing of the entity, but a
+# Debarment: on an exclusion list, of a kind ``debarment.list_kind`` reads from
+# the record's datasets. A confirmed adverse listing of the entity, but a
 # distinct category from financial sanctions — its own signal.
 # BODS person name types the nominee text heuristic does NOT read. An
 # ``alternative`` name is what a source also calls the party — an aka list,
@@ -1446,6 +1452,7 @@ def _dgcp_debarment_signals(
     )
     evidence: dict[str, Any] = {
         "register_status": supplier.get("status") or None,
+        "debarment_kinds": [_debarment.PUBLIC_CONTRACTS],
         "debarment_terms": terms,
         "rnc": raw.get("rnc") or None,
     }
@@ -1702,28 +1709,23 @@ def _opensanctions_topic_signals_from_entity(
                 evidence={"topics": linked_topics, "statement_id": stmt_id},
             )
         )
-    # Debarment ("debarment") → excluded from public contracts/procurement.
-    # A full record (``/entities/{id}``) nests its Sanction entities; their
-    # authority, decision, reason and dates are said (``debarment``).
+    # The ``debarment`` topic → DEBARMENT, worded by what the list excludes the
+    # party from, or INVESTOR_EXCLUSION (context) when the list is an
+    # investor's own. A full record (``/entities/{id}``) nests its Sanction
+    # entities; their authority, decision, reason and dates are said.
     if any(t in _DEBARMENT_TOPICS for t in topics):
-        terms = _debarment.debarment_terms(entity)
-        summary = f"OpenSanctions lists {record} as debarred from public contracts."
-        evidence: dict[str, Any] = {"topics": ["debarment"], "statement_id": stmt_id}
-        if terms:
-            summary = f"{summary} {_debarment.terms_summary(terms)}"
-            evidence["debarment_terms"] = terms
-            if all(t.get("ended") for t in terms):
-                evidence["debarment_ended"] = True
-        out.append(
-            RiskSignal(
-                code=DEBARMENT,
-                confidence="high",
-                summary=summary,
-                source_id=source_id,
-                hit_id=hit_id,
-                evidence=evidence,
+        for investor, summary, evidence in _debarment.subject_signal(record, entity):
+            out.append(
+                RiskSignal(
+                    code=INVESTOR_EXCLUSION if investor else DEBARMENT,
+                    confidence="high",
+                    kind="context" if investor else "risk",
+                    summary=summary,
+                    source_id=source_id,
+                    hit_id=hit_id,
+                    evidence={"topics": ["debarment"], "statement_id": stmt_id, **evidence},
+                )
             )
-        )
     # Export-control family — the sanction pattern minus the suppression rule:
     # upstream declares no superset relationship among the export topics
     # (model.json, 2026-08-20), so each fires on its own merit.

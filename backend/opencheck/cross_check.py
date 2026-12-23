@@ -52,7 +52,7 @@ import asyncio
 import logging
 import re
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, Literal
 
 from . import names, opensanctions_prefilter
 from .config import get_settings
@@ -73,7 +73,7 @@ from .risk import (
     former_party_ids,
     pick_degradation_reason,
 )
-from . import related_targets, risk as _risk, trade_risk
+from . import debarment, related_targets, risk as _risk, trade_risk
 from .sources import REGISTRY, SearchKind, SourceHit, source_display_name
 from .subject_identity import subject_identity
 
@@ -101,6 +101,7 @@ RELATED_COUNTER_SANCTIONED = "RELATED_COUNTER_SANCTIONED"
 RELATED_SANCTIONS_CONTROLLED = "RELATED_SANCTIONS_CONTROLLED"
 RELATED_SANCTIONS_LINKED = "RELATED_SANCTIONS_LINKED"
 RELATED_DEBARMENT = "RELATED_DEBARMENT"
+RELATED_INVESTOR_EXCLUSION = "RELATED_INVESTOR_EXCLUSION"
 RELATED_EXPORT_CONTROLLED = "RELATED_EXPORT_CONTROLLED"
 RELATED_EXPORT_CONTROL_LINKED = "RELATED_EXPORT_CONTROL_LINKED"
 RELATED_EXPORT_RISK = "RELATED_EXPORT_RISK"
@@ -118,6 +119,7 @@ _SUBJECT_CODE: dict[str, str] = {
     RELATED_SANCTIONS_CONTROLLED: _risk.SANCTIONS_CONTROLLED,
     RELATED_SANCTIONS_LINKED: _risk.SANCTIONS_LINKED,
     RELATED_DEBARMENT: _risk.DEBARMENT,
+    RELATED_INVESTOR_EXCLUSION: _risk.INVESTOR_EXCLUSION,
     RELATED_EXPORT_CONTROLLED: _risk.EXPORT_CONTROLLED,
     RELATED_EXPORT_CONTROL_LINKED: _risk.EXPORT_CONTROL_LINKED,
     RELATED_EXPORT_RISK: _risk.EXPORT_RISK,
@@ -859,7 +861,13 @@ def _signals_from_os(
     # said it twice, and the parenthetical printed FollowTheMoney slugs —
     # taxonomy keys, not words — after a sentence that had just said the same
     # thing in English. The topics ride on ``evidence["topics"]`` instead.
-    def add(code: str, extra: str, evidence: dict[str, Any] | None = None) -> None:
+    def add(
+        code: str,
+        extra: str,
+        evidence: dict[str, Any] | None = None,
+        *,
+        kind: Literal["risk", "context"] = "risk",
+    ) -> None:
         signal = _make_signal(
             code=code,
             target=target,
@@ -869,6 +877,7 @@ def _signals_from_os(
             topics=topics,
             matched_name=matched_name,
         )
+        signal.kind = kind
         signal.evidence.update(evidence or {})
         out.append(signal)
 
@@ -880,7 +889,13 @@ def _signals_from_os(
             "inside a sanctioned party's ownership chain",
         )
     if any(t in _DEBARMENT_TOPICS for t in topics):
-        add(RELATED_DEBARMENT, "debarred from public contracts")
+        excluded = debarment.classify(hit.raw)
+        if excluded.debarred:
+            add(
+                RELATED_DEBARMENT,
+                excluded.phrase,
+                {"debarment_kinds": list(excluded.kinds)},
+            )
     # Export-control listing outranks plain sanction adjacency: it is a
     # restriction on the related party itself. No suppression anywhere in the
     # export family — upstream declares no superset relationship among the
@@ -899,6 +914,10 @@ def _signals_from_os(
             trade_risk.related_finding(record_datasets),
             trade_risk.evidence_for(record_datasets),
         )
+    # An investor's exclusion is filed under the same topic and is context, so
+    # it is read after every finding.
+    if any(t in _DEBARMENT_TOPICS for t in topics) and debarment.classify(hit.raw).investor:
+        add(RELATED_INVESTOR_EXCLUSION, debarment.INVESTOR_PHRASE, kind="context")
     # Entities can never be PEPs by definition — only natural persons
     # hold political office. Skip the RELATED_PEP path for entity
     # targets even when OpenSanctions tags an entity record with a

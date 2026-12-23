@@ -73,7 +73,16 @@ _RELATED_EXPORT = ("RELATED_EXPORT_CONTROLLED", "RELATED_EXPORT_CONTROL_LINKED")
 #: every listing and PEP clause, so it never crowds a firmer finding out.
 _SUBJECT_TRADE_RISK = ("EXPORT_RISK",)
 _RELATED_TRADE_RISK = ("RELATED_EXPORT_RISK",)
+#: OpenSanctions' ``debarment`` topic covers exclusion lists of several kinds,
+#: so the clause is worded from the kinds behind it (``_debarment_words``).
+#: Until 23 Dec 2026 every one read "procurement debarment findings", Glencore's
+#: over an investor's coal exclusion, which is now context and never read here.
 _DEBARMENT = ("DEBARMENT", "RELATED_DEBARMENT")
+_DEBARMENT_WORDS = {
+    "public_contracts": "procurement debarment",
+    "development_bank": "development bank debarment",
+    "health_programme": "health programme exclusion",
+}
 #: A crime topic on the company's own OpenSanctions record, matched on its
 #: LEI. The regulatory action and warning codes are context and never reach
 #: the sentence. Stated as what the record is tagged, never as a conviction.
@@ -125,8 +134,8 @@ _RISK_CLAUSES: tuple[tuple[tuple[str, ...], str, str | None], ...] = (
     ),
     (
         _DEBARMENT,
-        "procurement debarment findings",
-        "possible procurement debarment findings",
+        "{} findings",
+        "possible {} findings",
     ),
     (
         _RELATED_SANCTIONS,
@@ -208,6 +217,19 @@ def _all_include_ended(signals: list[dict[str, Any]], codes: tuple[str, ...]) ->
         if s.get("code") in codes and (s.get("kind") or "risk") == "risk"
     ]
     return bool(behind) and all(_includes_ended(s) for s in behind)
+
+
+def _debarment_words(signals: list[dict[str, Any]]) -> str:
+    """What the debarment clause calls its findings: the one kind behind them,
+    else "exclusion-list", which is true of every kind."""
+    kinds = {
+        kind
+        for s in signals
+        if s.get("code") in _DEBARMENT and (s.get("kind") or "risk") == "risk"
+        for kind in (s.get("evidence") or {}).get("debarment_kinds") or [None]
+    }
+    only = next(iter(kinds)) if len(kinds) == 1 else None
+    return _DEBARMENT_WORDS.get(only or "", "exclusion-list")
 
 
 def _trade_risk_source(signals: list[dict[str, Any]], codes: tuple[str, ...]) -> str | None:
@@ -488,8 +510,10 @@ def _lead_sentence(leads: list[dict[str, Any]]) -> str | None:
 #: export-control finding),
 #: 14 = the Ahrens / Åhrén ticket (23 Dec 2026: a person match whose name
 #: differs from the record's is a lead whatever birth year or nationality they
-#: share, and so are two people matched to one record).
-VERDICT_TEMPLATE = 14
+#: share, and so are two people matched to one record),
+#: 15 = the Glencore ticket (23 Dec 2026: the debarment clause names the kind
+#: of exclusion, and an investor's exclusion is context, so it is not read).
+VERDICT_TEMPLATE = 15
 
 
 def _human_day(iso: str | None) -> str | None:
@@ -591,6 +615,8 @@ def _build_verdict(signals: list[dict[str, Any]], degraded: list[dict[str, Any]]
     for codes, phrase, possible in _RISK_CLAUSES:
         if risk_codes.intersection(codes):
             clause = possible if possible and _all_tentative(signals, codes) else phrase
+            if codes == _DEBARMENT:
+                clause = clause.format(_debarment_words(signals))
             if _all_include_ended(signals, codes):
                 clause += f" ({INCLUDING_ENDED})"
             if codes in (_SUBJECT_TRADE_RISK, _RELATED_TRADE_RISK):

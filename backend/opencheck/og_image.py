@@ -61,6 +61,8 @@ SIGNAL_STYLE: dict[str, tuple[str, str, str]] = {
     "SANCTIONS_CONTROLLED": ("Sanction control", "#ffe4e6", "#9f1239"),
     "SANCTIONS_LINKED": ("Sanctions-linked", "#fffbeb", "#92400e"),
     "DEBARMENT": ("Debarred", "#ffedd5", "#7c2d12"),
+    # Context — never counted on the card.
+    "INVESTOR_EXCLUSION": ("Investor exclusion", "#f8fafc", "#475569"),
     # The subject's own OpenSanctions record, matched on its LEI. The two
     # regulatory codes are context — never counted on the card.
     "CRIME_RECORD": ("Crime record", "#ffe4e6", "#9f1239"),
@@ -95,6 +97,7 @@ SIGNAL_STYLE: dict[str, tuple[str, str, str]] = {
     "RELATED_SANCTIONS_CONTROLLED": ("Related sanction control", "#ffe4e6", "#9f1239"),
     "RELATED_SANCTIONS_LINKED": ("Related sanctions-linked", "#fffbeb", "#92400e"),
     "RELATED_DEBARMENT": ("Related debarred", "#fff7ed", "#9a3412"),
+    "RELATED_INVESTOR_EXCLUSION": ("Related investor exclusion", "#f8fafc", "#475569"),
     "RELATED_EXPORT_CONTROLLED": ("Related export controlled", "#ffe4e6", "#9f1239"),
     "RELATED_EXPORT_CONTROL_LINKED": ("Related export control-linked", "#fffbeb", "#92400e"),
     "RELATED_EXPORT_RISK": ("Related trade risk", "#fff7ed", "#c2410c"),

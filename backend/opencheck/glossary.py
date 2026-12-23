@@ -687,7 +687,21 @@ SIGNALS: tuple[Signal, ...] = (
         "The record is one step from a designated party (an owner, director, associate or "
         "family member) and is not itself designated.",
     ),
-    Signal("DEBARMENT", "Debarred", RISK, "The record is excluded from public contracts or procurement."),
+    Signal(
+        "DEBARMENT",
+        "Debarred",
+        RISK,
+        "The record is on an exclusion list. The signal says what it is excluded from: public "
+        "contracts, contracts funded by a development bank, a US health programme, or the list "
+        "by name.",
+    ),
+    Signal(
+        "INVESTOR_EXCLUSION",
+        "Investor exclusion",
+        CONTEXT,
+        "Norway's sovereign wealth fund will not invest in the company, because of what it "
+        "makes or how it has acted. It is not a bar on public contracts.",
+    ),
     Signal(
         "CRIME_RECORD",
         "Crime record",
@@ -891,7 +905,14 @@ SIGNALS: tuple[Signal, ...] = (
         "RELATED_DEBARMENT",
         "Related debarred",
         RISK,
-        "A related party matches a record excluded from public contracts.",
+        "A related party matches a record on an exclusion list, and the signal says what it is "
+        "excluded from.",
+    ),
+    Signal(
+        "RELATED_INVESTOR_EXCLUSION",
+        "Related investor exclusion",
+        CONTEXT,
+        "A related party matches a record that Norway's sovereign wealth fund will not invest in.",
     ),
     Signal(
         "RELATED_EXPORT_CONTROLLED",
