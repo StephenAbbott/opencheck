@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 838** — Every report now opens with a plain sentence saying who owns and controls the company, the source and date behind it, and an ownership diagram on QuickCheck.
+**Latest: Phase 841** — The "Run again" link beside the time of the last check now starts with a capital.
 
 → [Full development history](docs/status.md)
 
