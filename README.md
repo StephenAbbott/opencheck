@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 832** — owners read from OpenSanctions are shown under the name OpenSanctions displays, not the first spelling in its list, so Persia International Bank's largest owner reads "Bank Mellat" instead of its Hebrew name, and an owner several sources describe takes an official register's name.
+**Latest: Phase 833** — Dates on the watchlist, in its feed and in the contract lists now read "22 Dec 2026", a guard stops new ones, and the watchlist says in one line whether its change feeds are up to date.
 
 → [Full development history](docs/status.md)
 
