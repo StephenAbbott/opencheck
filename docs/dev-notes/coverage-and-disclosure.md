@@ -113,10 +113,17 @@ otherwise:
   it is one entry in `LOOKUP_EVENT_HANDLERS` (`knowability: "onKnowability"`)
   so live and replay cannot drift; `lib/knowability.ts` is the pure values
   layer (badge tones `context`/`neutral` only — never `risk`/`warn`) and the
-  "What can be known" band in `VerdictStrip` renders the server sentence
-  verbatim with the per-field list behind `ui/Explain`. It is a fourth band
-  under the three columns, not a chip in "What we found": the statement is
+  "What can be known" band (`KnowabilityBand`) renders the server sentence
+  verbatim with the per-field list behind `ui/Explain`. The statement is
   never a signal and never counts.
+- **The band belongs beside the ownership answer** (Stephen, 23 Dec 2026).
+  PR #939 dropped it from the report top by accident; he wants it there
+  because the answer is a strong claim and the reader must see the limits it
+  is given within. It sits under the answer's source line in
+  `OwnershipAnswerTop`, and in `VerdictStrip` for reports saved before the
+  answer. Who can see the register is always in view (`accessLine`, from the
+  `access` code); an unrecorded `access` shows no line. On a phone the date
+  checked and the FullCheck pointer move behind the ⓘ, to save height.
 - **The chain (Phase 226) is a second event, `knowability_chain`,** yielded
   after `subject_profile` because it needs the deepened graph:
   `chain_for_lei(lei, bods_all)` walks *up* from every statement carrying
@@ -136,7 +143,7 @@ otherwise:
   only; a frozen sentence is never replaced by a fetched one (`mergeChain`),
   and a saved report fetches nothing.
 - **QuickCheck points to that panel** (the AMLA knowability ticket, 18 Dec
-  2026; Stephen: yes). The verdict strip's "What can be known" band speaks
+  2026; Stephen: yes). The "What can be known" band speaks
   for the subject's own country only; when the frozen chain names other
   countries, one line under it counts them (`lib/knowabilityChain.ts
   chainPointer`) with a "See what each country's registers publish, in

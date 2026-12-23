@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { KnowabilityStatement } from "./api";
 import {
   formatKnowabilityDate,
+  knowabilityAccessLine,
   knowabilityBadge,
   knowabilityRows,
   knowabilityView,
@@ -164,5 +165,19 @@ describe("knowabilityView", () => {
 
   it("reads no clock: no as-of line when the statement carries none", () => {
     expect(knowabilityView({ ...GB, as_of: undefined }).asOfLine).toBeNull();
+  });
+});
+
+describe("knowabilityAccessLine", () => {
+  it("says who the register is open to, for every access value the table uses", () => {
+    expect(knowabilityAccessLine(GB)).toBe("The beneficial ownership register is open to the public.");
+    expect(knowabilityAccessLine({ ...GB, access: "legitimate_interest" })).toMatch(/open only to .* legitimate interest\.$/);
+    expect(knowabilityAccessLine({ ...GB, access: "restricted_no_lia_route_yet" })).toMatch(/only to authorities and obliged entities\.$/);
+    expect(knowabilityAccessLine({ ...GB, access: "no_register" })).toBe("There is no central beneficial ownership register.");
+  });
+
+  it("says nothing where the table does not, and leaves it to the sentence", () => {
+    expect(knowabilityAccessLine({ ...GB, access: null })).toBeNull();
+    expect(knowabilityAccessLine({ ...GB, stated_absence: true })).toBeNull();
   });
 });

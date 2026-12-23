@@ -59,6 +59,31 @@ describe("OwnershipAnswerTop", () => {
     expect(screen.getByText(/2 related parties with possible name-only matches to review/)).toBeInTheDocument();
   });
 
+  const SWEDEN = {
+    code: "SE", name: "Sweden", access: "legitimate_interest", stated_absence: false, review_status: "verified",
+    last_verified: "2026-12-09", as_of: "2026-12-23", sentence: "The server's sentence.", sources: [],
+    fields: { register: "Register of Real Principals" },
+  } as never;
+  const chain = { subject: "SE", codes: ["SE", "IR"], statements: [] } as never;
+
+  it("says beside the answer what the country's register publishes, and to whom", () => {
+    const props = top({ knowability: SWEDEN, knowabilityChain: chain });
+    const band = within(screen.getByTestId("knowability-band"));
+    expect(band.getByRole("heading", { name: "What can be known" })).toBeInTheDocument();
+    expect(band.getByText(/open only to authorities, obliged entities and people with a legitimate interest/)).toBeInTheDocument();
+    fireEvent.click(band.getByRole("button", { name: /What can be known about Sweden/ }));
+    expect(band.getByText("The server's sentence.")).toBeInTheDocument();
+    expect(band.getAllByText("The ownership path also runs through 1 other country.").length).toBeGreaterThan(0);
+    fireEvent.click(band.getAllByRole("button", { name: /in FullCheck/ })[0]);
+    expect(props.onOpenNetwork).toHaveBeenCalled();
+  });
+
+  it("shows those limits while the answer is still being read, and on FullCheck without the link to it", () => {
+    top({ answer: null, screening: true, knowability: SWEDEN, knowabilityChain: chain, onOpenNetwork: undefined });
+    expect(screen.getByTestId("knowability-band")).toBeInTheDocument();
+    expect(screen.queryByTestId("knowability-chain-pointer")).toBeNull();
+  });
+
   it("offers no way to FullCheck on FullCheck itself", () => {
     top({ onOpenNetwork: undefined });
     expect(screen.queryByText("Follow the chain")).toBeNull();

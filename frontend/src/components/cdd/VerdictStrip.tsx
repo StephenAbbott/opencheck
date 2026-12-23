@@ -1,13 +1,10 @@
 import type { DegradedSource, GraphShape, KnowabilityChain, KnowabilityStatement, RiskSignal } from "../../lib/api";
 import { gapCopy } from "../../lib/gapCopy";
 import { networkSummary } from "../../lib/graphShape";
-import { knowabilityView } from "../../lib/knowability";
-import { Button } from "../ui/Button";
-import { CHAIN_POINTER_LINK, chainPointer } from "../../lib/knowabilityChain";
 import { coverageCopy } from "../../lib/lookupProgress";
 import { leadPhrase } from "../../lib/signalTally";
-import { Chip, SectionLabel } from "../ui";
-import { Explain } from "../ui/Explain";
+import { SectionLabel } from "../ui";
+import { KnowabilityBand } from "./KnowabilityBand";
 
 /**
  * VerdictStrip — the answer-first layer (Phase 122).
@@ -164,8 +161,6 @@ export function VerdictStrip({
   });
   const network = networkSummary(graphShape);
   const showNetwork = Boolean(network && onOpenNetwork);
-  const knowable = knowability ? knowabilityView(knowability) : null;
-  const pointer = onOpenNetwork ? chainPointer(knowabilityChain) : null;
   const gapLabel = gapCopy(notRunCount, cappedCount);
 
   return (
@@ -253,75 +248,13 @@ export function VerdictStrip({
             </p>
           )}
 
-          {knowable && (
-            <div
-              className="mt-1 flex w-full min-w-0 flex-wrap items-center gap-x-2 gap-y-1.5 border-t border-oo-rule pt-3"
-              data-testid="knowability-band"
-            >
-              {/* Phase 245: the band that sat full-width under the columns,
-                  folded into Coverage — it answers the same question from the
-                  other side (what could the registers have told us). The
-                  dated badge stays in view; the sentence and the register
-                  facts behind it are one press away, verbatim. */}
-              <SectionLabel as="h3">{knowable.heading}</SectionLabel>
-              <span className="text-oo-meta text-oo-muted">{knowable.subheading}</span>
-              <Chip tone={knowable.badge.tone} size="sm">
-                {knowable.badge.label}
-              </Chip>
-              <Explain
-                label={`What can be known about ${knowable.subheading}: the statement and the register facts behind it`}
-              >
-                <span className="block text-oo-small">{knowable.sentence}</span>
-                {knowable.rows.length > 0 && (
-                  // Stacked label-over-value: this column is a third of the
-                  // strip at lg, and a max-content label track pushed the
-                  // values out under the Ownership network card.
-                  <dl className="mt-1.5 flex flex-col gap-1.5">
-                    {knowable.rows.map((row) => (
-                      <div key={row.label} className="min-w-0">
-                        <dt className="font-semibold text-oo-muted">{row.label}</dt>
-                        <dd className="break-words">{row.value}</dd>
-                      </div>
-                    ))}
-                  </dl>
-                )}
-                {knowable.sources.length > 0 && (
-                  <span className="mt-1.5 block">
-                    <span className="font-semibold text-oo-muted">Sources</span>{" "}
-                    {knowable.sources.map((src, i) => (
-                      <span key={src.url}>
-                        {i > 0 && " · "}
-                        <a
-                          href={src.url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="underline underline-offset-2 hover:no-underline break-all"
-                        >
-                          {src.title}
-                        </a>
-                      </span>
-                    ))}
-                  </span>
-                )}
-                {knowable.asOfLine && (
-                  <span className="mt-1.5 block text-oo-muted">
-                    {knowable.asOfLine}. The facts are maintained by hand in OpenCheck&apos;s
-                    jurisdiction table and describe the register, not this company.
-                  </span>
-                )}
-              </Explain>
-              {pointer && onOpenNetwork && (
-                <div
-                  className="flex w-full flex-wrap items-center gap-x-2 text-oo-meta text-oo-muted"
-                  data-testid="knowability-chain-pointer"
-                >
-                  <span>{pointer}</span>
-                  <Button variant="ghost" size="sm" className="-ml-3" onClick={onOpenNetwork}>
-                    {CHAIN_POINTER_LINK}
-                  </Button>
-                </div>
-              )}
-            </div>
+          {knowability && (
+            <KnowabilityBand
+              statement={knowability}
+              chain={knowabilityChain}
+              onOpenNetwork={onOpenNetwork}
+              className="mt-1 border-t border-oo-rule pt-3"
+            />
           )}
         </div>
 
