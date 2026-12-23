@@ -47,6 +47,7 @@ import time
 from typing import TYPE_CHECKING, Any
 
 from .identifiers import normalise_ch_company_number
+from .ui_dates import ui_date
 
 if TYPE_CHECKING:
     from .psc_stream import Touched
@@ -325,7 +326,7 @@ def psc_sentence(trigger: dict[str, Any]) -> str:
     """Why a ``psc`` entry exists, in the feed's words."""
     n = int(trigger.get("events") or 0)
     number = trigger.get("company_number")
-    day = str(trigger.get("last_at") or "")[:10]
+    day = ui_date(trigger.get("last_at"))
     return (
         f"Companies House recorded {n} change{'' if n == 1 else 's'} to this company's people with significant control"
         + (f" on {day}" if day else "")

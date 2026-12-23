@@ -47,6 +47,23 @@ decisions on the Phase 339 ticket. Things that will be re-derived otherwise:
   ASDA and Equinor production bundles the two give deep-equal payloads.
 - **Isolation:** `risk.py`, `verdict.py`, `signalstats.py` and `narrative/`
   must not import the module (AST guard test). No threshold, no highlighting.
+- **One holding filed twice counts once (the double-count ticket, 23 Dec
+  2026).** Two rules, used here, in the sanctions 50% rule, in the AMLR
+  control test and (the second) in `STATE_CONTROLLED`'s figure:
+  - `same_holder_canon`: a person one source files for one company as a
+    beneficial owner (`beneficialOwnershipOrControl: true`) *and* as a founder
+    or shareholder is one holder. Same name, nothing that disagrees (birth
+    date, an identifier under one scheme), one record in one role to at most
+    one in the other, the closest share first. **Never two records in one
+    role**: they may be a father and a son. In Ukraine's ЄДР this is the
+    normal filing: of 193,966 active companies sampled, 151,092 owner records
+    had a founder of the same name, and 98% of the comparable pairs state the
+    same share. The dropped ids are in the holder's `other_records`.
+  - `ownership_math.resolve_indirect`: an interest marked `indirect` beside a
+    chain the source also states is reduced by what the chain gives, so the
+    total is the larger reading. It is **not** simply skipped: a stated 60%
+    beside a chain that explains 10% stays 60%, or a real majority would read
+    as "not met". `unknown` is not `indirect` (every PSC is `unknown`).
 
 ## Question-shaped MCP tools: opencheck_owners and opencheck_ownership_map (Phase 340)
 

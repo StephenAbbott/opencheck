@@ -59,12 +59,12 @@ describe("MTenderAwardsList", () => {
     expect(link.getAttribute("href")).toBe("https://mtender.gov.md/tenders/ocds-b3wdp1-MD-1768294585230");
     const meta = screen.getByText(/Grădinița nr\. 6/).textContent ?? "";
     expect(meta).toContain("MDL 1,000");
-    expect(meta).toContain("awarded 2026-01-20");
+    expect(meta).toContain("awarded 20 Jan 2026");
     expect(meta).toContain("Low-value purchase, reported (direct award)");
     expect(meta).toContain("3 lots");
     expect(screen.getByText(/12 procurements awarded/)).toBeTruthy();
     expect(screen.getByText(/1 in another currency not added/)).toBeTruthy();
-    expect(screen.getByText(/holds awards up to 2026-03-03/)).toBeTruthy();
+    expect(screen.getByText(/holds awards up to 3 Mar 2026/)).toBeTruthy();
   });
 
   it("says awarded, never contract", () => {

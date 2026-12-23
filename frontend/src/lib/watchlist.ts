@@ -19,7 +19,8 @@
  * wrapped, because storage can be absent or throw.
  */
 
-import { readableDate } from "./readableDate";
+import { readableDate, readableMoment } from "./readableDate";
+import { utcMillis } from "./savedReport";
 
 export const TOKEN_KEY = "opencheck.watchlist.token";
 
@@ -450,7 +451,7 @@ export function decisionChip(d: WatchDecision | null | undefined): {
 /** The one line under a decided entry. */
 export function decisionSentence(d: WatchDecision): string {
   const label = (DECISION_LABELS[d.status] ?? d.status).toLowerCase();
-  let out = `Decision: ${label} — ${d.decided_at.slice(0, 10)}`;
+  let out = `Decision: ${label} — ${readableDate(d.decided_at)}`;
   if (d.note) out += `; note: ${d.note}`;
   if (d.saved_report_id) {
     const kind = d.evidence_kind ? EVIDENCE_WORDS[d.evidence_kind] : "";
@@ -477,7 +478,7 @@ export function reviewHistoryLine(history: WatchReviewHistoryItem[] | undefined)
   if (!history || history.length === 0) return null;
   const last = history[history.length - 1];
   const n = history.length;
-  return `${n} decision${n === 1 ? "" : "s"} recorded; latest ${(DECISION_LABELS[last.status] ?? last.status).toLowerCase()} on ${last.decided_at.slice(0, 10)}.`;
+  return `${n} decision${n === 1 ? "" : "s"} recorded; latest ${(DECISION_LABELS[last.status] ?? last.status).toLowerCase()} on ${readableDate(last.decided_at)}.`;
 }
 
 export interface WatchReviewHistoryItem {
@@ -903,7 +904,7 @@ export function eventDay(value: string | null | undefined): string {
 }
 
 function eventWords(e: CorporateEvent): string {
-  const when = eventDay(e.effective);
+  const when = readableDate(eventDay(e.effective));
   return `${eventTypeWords(e.type)} (${eventStatusWords(e.status)})${when ? `, effective ${when}` : ""}`;
 }
 
@@ -924,7 +925,7 @@ export function describeEvents(oldValue: unknown, newValue: unknown): string {
     const i = removed.findIndex((r) => r.type === e.type);
     if (i >= 0) {
       const prior = removed.splice(i, 1)[0];
-      const when = eventDay(e.effective);
+      const when = readableDate(eventDay(e.effective));
       parts.push(
         `${eventTypeWords(e.type)}: ${eventStatusWords(prior.status)} → ${eventStatusWords(e.status)}${when ? `, effective ${when}` : ""}`,
       );
@@ -1320,10 +1321,10 @@ export function triggerSentence(e: WatchEntry): string {
   if (e.tier === "gleif") {
     const fields = t.fields?.length ? ` (${t.fields.map(fieldWords).join(", ")})` : "";
     if (t.resync) {
-      return `OpenCheck's GLEIF mirror was rebuilt from the ${t.publish ?? "latest"} Golden Copy and now reads legal entity events; GLEIF's record changed after this company was first watched${fields}.`;
+      return `OpenCheck's GLEIF mirror was rebuilt from the ${t.publish ? `Golden Copy of ${readableMoment(t.publish)}` : "latest Golden Copy"} and now reads legal entity events; GLEIF's record changed after this company was first watched${fields}.`;
     }
     return t.publish
-      ? `GLEIF published a change to this record in its ${t.publish} delta${fields}.`
+      ? `GLEIF published a change to this record in its delta of ${readableMoment(t.publish)}${fields}.`
       : `GLEIF published a change to this record${fields}.`;
   }
   if (e.tier === "opensanctions") {
@@ -1367,32 +1368,32 @@ export function triggerSentence(e: WatchEntry): string {
   }
   if (e.tier === "psc") {
     const n = t.events ?? 0;
-    const day = (t.last_at ?? "").slice(0, 10);
+    const day = readableDate(t.last_at);
     return `Companies House recorded ${n} change${n === 1 ? "" : "s"} to this company's people with significant control${
       day ? ` on ${day}` : ""
     }${t.company_number ? ` (company number ${t.company_number})` : ""}.`;
   }
   if (e.tier === "review") {
     return `Nobody has opened or polled this watchlist for ${t.stale_days ?? "a number of"} days. It will be deleted, with its watches and this log, after ${
-      (t.delete_after ?? "").slice(0, 10) || "the grace period"
+      readableDate(t.delete_after) || "the grace period"
     } unless it is opened or its feed is read before then. Opening it keeps it.`;
   }
   if (e.tier === "catch_up") {
     if (t.reason === "register_gap" && t.register === "companies_house") {
-      return `The Companies House PSC stream was rejoined live at ${t.before ?? "?"}, so filings before that were not seen; every watched UK company was re-checked.`;
+      return `The Companies House PSC stream was rejoined live at ${readableMoment(t.before) || "?"}, so filings before that were not seen; every watched UK company was re-checked.`;
     }
     if (t.reason === "register_gap" && t.register === "nta_japan") {
-      return `The National Tax Agency's daily changes after ${t.after ?? "?"} and before ${t.before ?? "?"} were no longer listed when the watcher came to read them, so every watched Japanese company was re-checked.`;
+      return `The National Tax Agency's daily changes after ${readableMoment(t.after) || "?"} and before ${readableMoment(t.before) || "?"} were no longer listed when the watcher came to read them, so every watched Japanese company was re-checked.`;
     }
     if (t.reason === "register_gap" && t.register === "ica_israel") {
-      return `The Israel Corporations Authority's changes between ${t.after ?? "?"} and ${t.before ?? "?"} could not be read, so every watched Israeli company was re-checked.`;
+      return `The Israel Corporations Authority's changes between ${readableMoment(t.after) || "?"} and ${readableMoment(t.before) || "?"} could not be read, so every watched Israeli company was re-checked.`;
     }
     if (t.reason === "register_gap") {
-      return `The Estonian e-Business Register's changes between ${t.after ?? "?"} and ${t.before ?? "?"} could not be read, so every watched Estonian company was re-checked.`;
+      return `The Estonian e-Business Register's changes between ${readableMoment(t.after) || "?"} and ${readableMoment(t.before) || "?"} could not be read, so every watched Estonian company was re-checked.`;
     }
     return t.reason === "delta_missing"
-      ? `OpenSanctions listed version ${t.after ?? "?"} but its delta file could not be downloaded, so every watched company was re-checked.`
-      : `OpenSanctions versions published after ${t.after ?? "?"} were no longer listed when the watcher came to read them, so every watched company was re-checked.`;
+      ? `OpenSanctions listed version ${readableMoment(t.after) || "?"} but its delta file could not be downloaded, so every watched company was re-checked.`
+      : `OpenSanctions versions published after ${readableMoment(t.after) || "?"} were no longer listed when the watcher came to read them, so every watched company was re-checked.`;
   }
   return "Re-checked by hand.";
 }
@@ -1450,13 +1451,86 @@ export function checkedSentence(checked: CheckedSource[]): string | null {
   return `${reached.length} source${reached.length === 1 ? "" : "s"} checked as a result${when}.`;
 }
 
-/** The honesty line under the list: what each tier is actually doing. */
+const HOUR = 3_600_000;
+
+/** How old a feed's own clock may be before it is called behind. GLEIF
+ *  publishes three times a day and the others are read at least daily; the
+ *  allowance covers a late or skipped publication, not an outage. */
+const FEED_MAX_AGE_H = { gleif: 48, checked: 24, index: 96 };
+
+function hoursSince(stamp: string | null | undefined, now: Date): number | null {
+  if (!stamp) return null;
+  const at = utcMillis(stamp);
+  return at === null ? null : (now.getTime() - at) / HOUR;
+}
+
+/**
+ * The one line under the list: "All 6 change feeds are up to date." — or how
+ * many are, and which is not and why. The account of each feed is
+ * `tierSentence`, behind "Show more". A feed this server has not read since it
+ * started is said to be unread, never counted as up to date.
+ */
+export function feedStatusLine(t: WatchlistTiers | null, now: Date = new Date()): string {
+  if (!t) return "";
+  const feeds: { name: string; problem: string | null }[] = [];
+  const off: string[] = [];
+  const older = (stamp: string | null | undefined, hours: number) => {
+    const age = hoursSince(stamp, now);
+    return age !== null && age > hours;
+  };
+  const polled = (f: { last_checked_at: string | null; last_error?: string | null }): string | null => {
+    if (f.last_error) return "did not answer when last read";
+    if (!f.last_checked_at) return "has not been read since this server started";
+    return older(f.last_checked_at, FEED_MAX_AGE_H.checked) ? `was last read on ${readableDate(f.last_checked_at)}` : null;
+  };
+  const indexed = (f: { index_cut: string | null; waiting: boolean }): string | null => {
+    if (older(f.index_cut, FEED_MAX_AGE_H.index)) return `is held as of ${readableDate(f.index_cut)}`;
+    return f.waiting ? "has a day still to be read" : null;
+  };
+
+  if (t.gleif.available) {
+    feeds.push({
+      name: "GLEIF",
+      problem: older(t.gleif.watermark, FEED_MAX_AGE_H.gleif) ? `is held as of ${readableDate(t.gleif.watermark)}` : null,
+    });
+  } else off.push("GLEIF");
+  if (t.opensanctions.available) {
+    const n = t.opensanctions.backlog ?? 0;
+    feeds.push({
+      name: "OpenSanctions",
+      problem: n > 0 ? `has ${n} version${n === 1 ? "" : "s"} still to be read` : polled(t.opensanctions),
+    });
+  } else off.push("OpenSanctions");
+  if (t.register?.available) feeds.push({ name: "Estonia", problem: indexed(t.register) });
+  if (t.register_il?.available) feeds.push({ name: "Israel", problem: indexed(t.register_il) });
+  if (t.register_fr?.available) feeds.push({ name: "France", problem: polled(t.register_fr) });
+  if (t.register_jp?.available) feeds.push({ name: "Japan", problem: polled(t.register_jp) });
+  if (t.psc?.available)
+    feeds.push({ name: "Companies House", problem: t.psc.connected ? null : "is not connected just now" });
+
+  const behind = feeds.filter((f) => f.problem);
+  const n = feeds.length;
+  const parts: string[] = [];
+  if (n === 0) parts.push("No change feed is read on this instance.");
+  else if (!behind.length) parts.push(n === 1 ? "The one change feed is up to date." : `All ${n} change feeds are up to date.`);
+  else
+    parts.push(
+      `${n - behind.length} of ${n} change feeds ${n - behind.length === 1 ? "is" : "are"} up to date: ${behind
+        .map((f) => `${f.name} ${f.problem}`)
+        .join("; ")}.`,
+    );
+  if (n > 0 && off.length) parts.push(`${off.join(" and ")} ${off.length === 1 ? "is" : "are"} off on this instance.`);
+  if (!t.worker.enabled) parts.push("Automatic re-checks are off on this instance.");
+  return parts.join(" ");
+}
+
+/** The honesty text behind "Show more": what each tier is actually doing. */
 export function tierSentence(t: WatchlistTiers | null): string {
   if (!t) return "";
   const parts: string[] = [];
   if (t.gleif.available) {
     const rows = t.gleif.rows_applied?.entities;
-    const wm = t.gleif.watermark ? ` as of ${t.gleif.watermark} UTC` : "";
+    const wm = t.gleif.watermark ? ` as of ${readableMoment(t.gleif.watermark)}` : "";
     const count = t.gleif.record_count ? `${t.gleif.record_count.toLocaleString("en-GB")} LEI records` : "GLEIF";
     parts.push(
       `GLEIF: OpenCheck holds ${count}${wm}; the last delta applied changed ${
@@ -1482,7 +1556,7 @@ export function tierSentence(t: WatchlistTiers | null): string {
   const gap = t.opensanctions.gaps?.length ? t.opensanctions.gaps[t.opensanctions.gaps.length - 1] : null;
   if (gap) {
     parts.push(
-      `On ${readableDate(gap.detected_at.slice(0, 10))} some OpenSanctions versions could not be read, so every watched company was re-checked instead.`,
+      `On ${readableDate(gap.detected_at)} some OpenSanctions versions could not be read, so every watched company was re-checked instead.`,
     );
   }
   const reg = t.register;
@@ -1495,7 +1569,7 @@ export function tierSentence(t: WatchlistTiers | null): string {
     const regGap = reg.gaps?.length ? reg.gaps[reg.gaps.length - 1] : null;
     if (regGap) {
       parts.push(
-        `On ${readableDate(regGap.detected_at.slice(0, 10))} some days of Estonian register changes could not be read, so every watched Estonian company was re-checked instead.`,
+        `On ${readableDate(regGap.detected_at)} some days of Estonian register changes could not be read, so every watched Estonian company was re-checked instead.`,
       );
     }
   }
@@ -1509,7 +1583,7 @@ export function tierSentence(t: WatchlistTiers | null): string {
     const ilGap = il.gaps?.length ? il.gaps[il.gaps.length - 1] : null;
     if (ilGap) {
       parts.push(
-        `On ${readableDate(ilGap.detected_at.slice(0, 10))} some days of Israeli register changes could not be read, so every watched Israeli company was re-checked instead.`,
+        `On ${readableDate(ilGap.detected_at)} some days of Israeli register changes could not be read, so every watched Israeli company was re-checked instead.`,
       );
     }
   }
@@ -1517,7 +1591,7 @@ export function tierSentence(t: WatchlistTiers | null): string {
   if (fr?.available) {
     parts.push(
       `France: BODACC, the official bulletin, is read every few hours for each watched French company${
-        fr.last_day ? ` (last read up to ${fr.last_day})` : ""
+        fr.last_day ? ` (last read up to ${readableDate(fr.last_day)})` : ""
       }. A collective procedure, a conciliation, a removal from the register or a dissolution is escalated; a change of name, a move of the registered office, a sale of a business or another change is re-run; accounts filed, a new establishment and a registration are not. No person is named.`,
     );
   }
@@ -1531,7 +1605,7 @@ export function tierSentence(t: WatchlistTiers | null): string {
     const jpGap = jp.gaps?.length ? jp.gaps[jp.gaps.length - 1] : null;
     if (jpGap) {
       parts.push(
-        `On ${readableDate(jpGap.detected_at.slice(0, 10))} some days of Japanese changes were no longer listed, so every watched Japanese company was re-checked instead.`,
+        `On ${readableDate(jpGap.detected_at)} some days of Japanese changes were no longer listed, so every watched Japanese company was re-checked instead.`,
       );
     }
   }
@@ -1540,12 +1614,12 @@ export function tierSentence(t: WatchlistTiers | null): string {
     parts.push(
       `Companies House: the register's own PSC stream is read as it publishes${
         psc.connected ? "" : " (not connected just now)"
-      }${psc.last_published_at ? `, last at ${readableDate(psc.last_published_at.slice(0, 10))} ${psc.last_published_at.slice(11, 16)} UTC` : ""}, and a watched UK company whose people with significant control were filed is re-run — counts only, never a name.`,
+      }${psc.last_published_at ? `, last at ${readableMoment(psc.last_published_at)}` : ""}, and a watched UK company whose people with significant control were filed is re-run — counts only, never a name.`,
     );
     const pscGap = psc.gaps?.length ? psc.gaps[psc.gaps.length - 1] : null;
     if (pscGap) {
       parts.push(
-        `On ${readableDate(pscGap.detected_at.slice(0, 10))} the stream was rejoined live, so filings before that were not seen and every watched UK company was re-checked instead.`,
+        `On ${readableDate(pscGap.detected_at)} the stream was rejoined live, so filings before that were not seen and every watched UK company was re-checked instead.`,
       );
     }
   }

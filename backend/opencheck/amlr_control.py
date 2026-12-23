@@ -91,6 +91,7 @@ def _without_subject_as_owner(graph: Any) -> Any:
         shares={k: v for k, v in graph.shares.items() if k[0] != so._SUBJECT},
         votes={k: v for k, v in graph.votes.items() if k[0] != so._SUBJECT},
         board={k for k in graph.board if k[0] != so._SUBJECT},
+        indirect=graph.indirect,
     )
 
 
@@ -107,7 +108,7 @@ def _without_office_holders(
     return {
         key: so._Graph(shares=g.shares, votes=g.votes, board={
             (o, x) for o, x in g.board if not (kinds.get(o) == "person" and x in state_held)
-        })
+        }, indirect=g.indirect)
         for key, g in graphs.items()
     }
 
@@ -220,15 +221,15 @@ def routes(
     """Every person **and** entity with a route, one route per source: the
     entities are the chains worth following further up."""
     subject_ids = [s for s in subject_ids if s]
+    canon = io.holder_canon(statements, canon, as_of)
     subjects = {canon.get(s, s) for s in subject_ids}
-    names: dict[str, str] = {}
+    names = io.canonical_names(statements, lambda sid: canon.get(sid, sid))
     kinds: dict[str, str] = {}
     states: set[str] = set()
     for s in statements:
         sid = s.get("statementId")
         if s.get("recordType") in ("entity", "person") and isinstance(sid, str):
             c = canon.get(sid, sid)
-            names[c] = names.get(c) or io.party_name(s)
             kinds.setdefault(c, str(s["recordType"]))
             etype = (s.get("recordDetails") or {}).get("entityType") or {}
             if etype.get("type") in ("state", "stateBody"):

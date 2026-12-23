@@ -153,6 +153,7 @@ from typing import Any
 
 from . import debarment as _debarment
 from . import sanction_dates as _sanction_dates
+from . import trade_risk as _trade_risk
 from . import identity_overdue as _identity_overdue
 from . import ownership_math as _ownership_math
 from .bods import jurisdiction as _bods_jurisdiction
@@ -868,8 +869,10 @@ _DEBARMENT_TOPICS = {"debarment"}
 #                               Military End-User List).
 #   * "export.control.linked" — adjacent to an export-controlled party; the
 #                               record is not itself restricted.
-#   * "export.risk"           — flagged for trade-diversion / trade risk
-#                               (softer than a listing).
+#   * "export.risk"           — "Trade risk": on one of the lists in
+#                               ``trade_risk``, several of them campaign
+#                               groups' or researchers'. Never an
+#                               export-control listing.
 #   * "export.control.control" — "Export control affiliate": owned or
 #                               controlled by an export-controlled party, the
 #                               export-control analogue of "sanction.control"
@@ -1765,12 +1768,17 @@ def _opensanctions_topic_signals_from_entity(
                 code=EXPORT_RISK,
                 confidence="medium",
                 summary=(
-                    f"OpenSanctions flags {record} for trade risk — e.g. "
-                    "named in export-diversion or circumvention research."
+                    f"OpenSanctions flags {record} for trade risk. "
+                    f"{_trade_risk.subject_note(entity.get('datasets'))}"
                 ),
                 source_id=source_id,
                 hit_id=hit_id,
-                evidence={"topics": risk_export, "statement_id": stmt_id},
+                evidence={
+                    "topics": risk_export,
+                    "statement_id": stmt_id,
+                    **_datasets_evidence(entity),
+                    **_trade_risk.evidence_for(entity.get("datasets")),
+                },
             )
         )
     return out
@@ -2650,6 +2658,16 @@ def _share_of(stmt: dict[str, Any]) -> dict[str, Any] | None:
     return {k: share[k] for k in _SHARE_KEYS if share.get(k) is not None}
 
 
+def _held_indirectly(stmt: dict[str, Any]) -> bool:
+    """Does the interest ``_share_of`` reads say it is held indirectly?"""
+    stated = [
+        i for i in _interests(stmt)
+        if _ownership_math.share_bounds(i.get("share")) is not None
+    ]
+    stated.sort(key=lambda i: i.get("type") != "shareholding")
+    return bool(stated) and stated[0].get("directOrIndirect") == "indirect"
+
+
 def _share_text(share: dict[str, Any] | None) -> str | None:
     """A published share in words: "67%", "75–100%", "at least 10%"."""
     bounds = _ownership_math.share_bounds(share)
@@ -2694,7 +2712,9 @@ def _state_accumulated(
             continue
         bounds = _ownership_math.share_bounds(_share_of(stmt))
         lo, hi = bounds if bounds is not None else (0.0, None)
-        edges.append(_ownership_math.Edge(ip, subj, lo, hi))
+        edges.append(_ownership_math.Edge(ip, subj, lo, hi, _held_indirectly(stmt)))
+    # An indirect stake beside the chain it is held through counts once.
+    edges, _ = _ownership_math.resolve_indirect(edges)
     groups: dict[str, set[str]] = {}
     for party_id, m in by_party.items():
         if m["current"]:

@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import json
 import re
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 
 import pytest
@@ -208,6 +208,33 @@ def test_estonia_shape_public_then_restricted_flips_on_the_date(monkeypatch) -> 
         "accessible to authorities and obliged entities, and to others on legitimate interest, "
         "since 10 July 2030"
     ) in after.sentence
+
+
+def test_an_announced_change_survives_a_long_register_name(monkeypatch) -> None:
+    """Poland's shape: the register's name and date fill the 140-character
+    sentence, so the announced change gets a sentence of its own."""
+    poland = _fixture(
+        name="Centralny Rejestr Beneficjentów Rzeczywistych (CRBR)",
+        access="public",
+        access_since=date(2019, 10, 13),
+        next_change_expected=date(2027, 10, 1),
+    )
+    monkeypatch.setitem(JURISDICTIONS, "EE", poland)
+    before = statement_for("EE", date(2027, 9, 30)).sentence
+    assert (
+        "(current arrangement since 13 Oct 2019). A change is announced for 1 Oct 2027."
+    ) in before
+    assert "change is announced" not in statement_for("EE", date(2027, 10, 1)).sentence
+
+
+def test_every_announced_change_is_stated_once() -> None:
+    """No row of the table loses its announced date, or says it twice."""
+    for code, j in JURISDICTIONS.items():
+        nxt = j.bo_register.next_change_expected
+        if nxt is None or j.bo_register.access is None:
+            continue
+        sentence = statement_for(code, nxt - timedelta(days=1)).sentence
+        assert sentence.lower().count("a change is announced for") == 1, code
 
 
 def test_lower_rungs_name_the_amld_floor(monkeypatch) -> None:

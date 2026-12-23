@@ -125,6 +125,20 @@ confidence. Things that will be re-derived otherwise:
 
 ---
 
+## Trade risk is not export control (the trade-risk headline ticket, 23 Dec 2026)
+
+- `export.risk` is OpenSanctions' "Trade risk", set mostly by campaign groups'
+  and researchers' lists. Never word it as an export-control finding; only
+  `export.control*` topics are that.
+- OpenSanctions does not say which dataset set a topic. `trade_risk.py` holds
+  the seven that set this one. **Being on a list is not carrying the tag**:
+  Shell PLC is in UANI's registry without `export.risk`, so the topic is
+  always the trigger and the list only names its origin.
+- A new upstream dataset that sets the topic reads "does not show which list"
+  until it is added to `TRADE_RISK_LISTS`.
+- Whether campaign lists count as risk or context is Stephen's open decision;
+  the `kind` is unchanged.
+
 ## Signals are counted by one rule (the signal-count ticket, 7 Dec 2026)
 
 `opencheck/signal_tally.py` + `frontend/src/lib/signalTally.ts`, cases in
@@ -412,6 +426,11 @@ repeat to a fixed point. Stephen's decisions on the Phase 342 ticket:
   Companies House, matched on its OpenSanctions id). The frontend fixture
   `lib/sanctionsOwnershipFixture.json` is pinned by the backend test — regenerate
   it from `_fixture_now()` when the evidence shape changes.
+- **One holding filed twice counts once (the double-count ticket, 23 Dec
+  2026).** The two rules are in `ownership-and-mcp.md`. Here an indirect stake
+  is also reduced by the stakes of the *caught* companies it runs through
+  (`_stakes_in`), because those count in full: every sum, figure and holder
+  row goes through that function, so never sum `graph.shares` directly.
 - `SANCTIONS_CONTROLLED` is unchanged.
 - **Canada is the fourth regime** (the Canadian sanctions 50% rule ticket,
   12 Nov 2026; Stephen's decisions on the ticket). SEMA s.2.1 / JVCFOA

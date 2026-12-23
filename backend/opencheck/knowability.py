@@ -456,20 +456,38 @@ def _register_name(j: Jurisdiction) -> str:
     return j.bo_register.name or f"{with_article(j.code, j.name)}'s beneficial ownership register"
 
 
+def _upcoming_clause(j: Jurisdiction, today: date) -> str | None:
+    """The dated change ahead, or ``None`` once its date has passed."""
+    nxt = j.bo_register.next_change_expected
+    if nxt is None or nxt <= today:
+        return None
+    return f"a change is announced for {_fmt_date(nxt)}"
+
+
 def _access_sentences(j: Jurisdiction, today: date) -> list[str]:
-    """Sentence 1 (and, for one rung, 2): who can see beneficial owners, dated.
+    """Who can see beneficial owners, dated, and any change announced.
+
+    The announced change closes the access sentence where it fits. Behind a
+    long register name the 140-character cap would drop it (Poland's CRBR
+    read as simply public, with a restriction dated in the table), so it is
+    then a sentence of its own, straight after the access one."""
+    upcoming = _upcoming_clause(j, today)
+    out = _access_rung_sentences(j, upcoming)
+    if out and upcoming and not any(upcoming in sentence for sentence in out):
+        own = clauses_to_sentence([upcoming])
+        if own:
+            out.insert(1, own)
+    return out
+
+
+def _access_rung_sentences(j: Jurisdiction, upcoming: str | None) -> list[str]:
+    """The access sentence for the row's rung (two, for one rung).
 
     A list so a rung that needs two facts can spend two sentences instead of
     losing the second clause to the 140-character cap."""
     r = j.bo_register
     reg = _register_name(j)
     since = _fmt_date(r.access_since)
-    nxt = _fmt_date(r.next_change_expected)
-    upcoming = (
-        f"a change is announced for {nxt}"
-        if r.next_change_expected and r.next_change_expected > today
-        else None
-    )
     if r.access is None:
         return [
             clauses_to_sentence(

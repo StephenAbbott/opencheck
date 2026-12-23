@@ -27,6 +27,7 @@ import {
   registerTierLine,
   registerTriggerLines,
   tierChip,
+  feedStatusLine,
   tierSentence,
   tokenFromLocation,
   triggerSentence,
@@ -138,7 +139,7 @@ describe("describeChange", () => {
 describe("triggerSentence and headline", () => {
   it("opens a GLEIF entry with the delta that fired and the fields", () => {
     expect(triggerSentence(entry())).toBe(
-      "GLEIF published a change to this record in its 2026-09-16 00:00:00 delta (LEI registration status).",
+      "GLEIF published a change to this record in its delta of 16 Sept 2026, 00:00 UTC (LEI registration status).",
     );
   });
 
@@ -187,7 +188,7 @@ describe("triggerSentence and headline", () => {
   it("opens a resync entry with the rebuild, not a delta", () => {
     const e = entry({ trigger: { tier: "gleif", publish: "2026-10-08 00:00:00", fields: ["corporate_events"], resync: true } });
     expect(triggerSentence(e)).toBe(
-      "OpenCheck's GLEIF mirror was rebuilt from the 2026-10-08 00:00:00 Golden Copy and now reads legal entity events; GLEIF's record changed after this company was first watched (legal entity events).",
+      "OpenCheck's GLEIF mirror was rebuilt from the Golden Copy of 8 Oct 2026, 00:00 UTC and now reads legal entity events; GLEIF's record changed after this company was first watched (legal entity events).",
     );
   });
 });
@@ -228,19 +229,19 @@ describe("describeEvents", () => {
   const ma = { type: "MERGERS_AND_ACQUISITIONS", status: "COMPLETED", effective: "2026-10-01T00:00:00Z", recorded: "2026-10-01T00:00:00Z" };
 
   it("words the feed's sentences, word for word", () => {
-    expect(describeEvents(null, [liq])).toBe("GLEIF recorded a legal entity event: liquidation (in progress), effective 2026-10-06.");
+    expect(describeEvents(null, [liq])).toBe("GLEIF recorded a legal entity event: liquidation (in progress), effective 6 Oct 2026.");
     expect(describeEvents([liq], [done])).toBe(
-      "GLEIF recorded a legal entity event: liquidation: in progress → completed, effective 2026-10-06.",
+      "GLEIF recorded a legal entity event: liquidation: in progress → completed, effective 6 Oct 2026.",
     );
     expect(describeEvents([], [liq, ma])).toBe(
-      "GLEIF recorded legal entity events: liquidation (in progress), effective 2026-10-06; merger or acquisition (completed), effective 2026-10-01.",
+      "GLEIF recorded legal entity events: liquidation (in progress), effective 6 Oct 2026; merger or acquisition (completed), effective 1 Oct 2026.",
     );
-    expect(describeEvents([liq], null)).toBe("GLEIF no longer lists: liquidation (in progress), effective 2026-10-06.");
+    expect(describeEvents([liq], null)).toBe("GLEIF no longer lists: liquidation (in progress), effective 6 Oct 2026.");
   });
 
   it("is what describeChange says for a corporate_events change", () => {
     expect(describeChange({ kind: "gleif_field", field: "corporate_events", old: null, new: [liq] })).toBe(
-      "GLEIF recorded a legal entity event: liquidation (in progress), effective 2026-10-06.",
+      "GLEIF recorded a legal entity event: liquidation (in progress), effective 6 Oct 2026.",
     );
     expect(fieldWords("corporate_events")).toBe("legal entity events");
   });
@@ -266,7 +267,7 @@ describe("tierSentence", () => {
       opensanctions: { available: true, last_version: "20260916065435-fec", last_checked_at: null },
       worker: { enabled: true, interval_s: 300 },
     });
-    expect(s).toContain("3,424,074 LEI records as of 2026-09-16 00:00:00 UTC");
+    expect(s).toContain("3,424,074 LEI records as of 16 Sept 2026, 00:00 UTC");
     expect(s).toContain("changed 3,903 of them");
     expect(s).toContain("last version 20260916065435-fec");
     expect(s).toContain("never polled");
@@ -302,6 +303,63 @@ describe("tierSentence", () => {
     expect(quiet).not.toContain("could not be read");
     const one = tierSentence({ ...base, opensanctions: { available: true, last_version: "v12", last_checked_at: null, backlog: 1 } });
     expect(one).toContain("1 OpenSanctions version is still to be read");
+  });
+});
+
+describe("feedStatusLine", () => {
+  const NOW = new Date("2026-12-22T18:00:00Z");
+  const all = {
+    gleif: { available: true, watermark: "2026-12-22 16:00:00", refresh_enabled: true, last_applied_at: null, last_delta: "IntraDay", rows_applied: {}, record_count: 3537029 },
+    opensanctions: { available: true, last_version: "20261222065435-fec", last_checked_at: "2026-12-22T17:00:00Z", backlog: 0, gaps: [] },
+    register: { available: true, index_cut: "2026-12-21", last_cut: "2026-12-21", waiting: false, gaps: [] },
+    register_il: { available: true, index_cut: "2026-12-21", last_cut: "2026-12-21", waiting: false, gaps: [] },
+    register_fr: { available: true, last_day: "2026-12-22", last_checked_at: "2026-12-22T15:00:00Z", last_error: null },
+    register_jp: { available: true, last_day: "2026-12-22", last_checked_at: "2026-12-22T15:00:00Z", last_error: null, gaps: [] },
+    worker: { enabled: true, interval_s: 300 },
+  };
+
+  it("says all of them in one line", () => {
+    expect(feedStatusLine(all, NOW)).toBe("All 6 change feeds are up to date.");
+    expect(feedStatusLine(null, NOW)).toBe("");
+  });
+
+  it("names each feed that is not, and why, in words", () => {
+    expect(
+      feedStatusLine(
+        {
+          ...all,
+          gleif: { ...all.gleif, watermark: "2026-12-18 08:00:00" },
+          opensanctions: { ...all.opensanctions, backlog: 2 },
+          register_fr: { ...all.register_fr, last_error: "HTTP 503" },
+        },
+        NOW,
+      ),
+    ).toBe(
+      "3 of 6 change feeds are up to date: GLEIF is held as of 18 Dec 2026; OpenSanctions has 2 versions still to be read; France did not answer when last read.",
+    );
+  });
+
+  it("never counts a feed not read since the server started, or a disconnected stream", () => {
+    const s = feedStatusLine(
+      {
+        ...all,
+        register_jp: { ...all.register_jp, last_checked_at: null },
+        psc: { available: true, connected: false, last_published_at: null, gap: false, matched: 0, queued: 0, last_match_at: null, gaps: [] },
+      },
+      NOW,
+    );
+    expect(s).toBe(
+      "5 of 7 change feeds are up to date: Japan has not been read since this server started; Companies House is not connected just now.",
+    );
+  });
+
+  it("says when a main feed or the worker is off", () => {
+    expect(
+      feedStatusLine(
+        { gleif: all.gleif, opensanctions: { available: false, last_version: null, last_checked_at: null }, worker: { enabled: false, interval_s: 0 } },
+        NOW,
+      ),
+    ).toBe("The one change feed is up to date. OpenSanctions is off on this instance. Automatic re-checks are off on this instance.");
   });
 });
 
@@ -367,7 +425,7 @@ describe("register tier entries (Israel)", () => {
       tier: "catch_up" as const, trigger: { reason: "register_gap", register: "ica_israel", after: "2026-11-10", before: "2026-11-12" },
       changes: [], checked: [], degraded: [],
     } as unknown as WatchEntry;
-    expect(triggerSentence(gap)).toContain("The Israel Corporations Authority's changes between 2026-11-10 and 2026-11-12");
+    expect(triggerSentence(gap)).toContain("The Israel Corporations Authority's changes between 10 Nov 2026 and 12 Nov 2026");
   });
 });
 
@@ -413,7 +471,7 @@ describe("register tier entries (Estonia)", () => {
   it("explains a register gap as a catch-up", () => {
     const gap = { ...entry({ reason: "register_gap", after: "2026-10-11", before: "2026-10-13" }), tier: "catch_up" as const };
     expect(triggerSentence(gap)).toBe(
-      "The Estonian e-Business Register's changes between 2026-10-11 and 2026-10-13 could not be read, so every watched Estonian company was re-checked.",
+      "The Estonian e-Business Register's changes between 11 Oct 2026 and 13 Oct 2026 could not be read, so every watched Estonian company was re-checked.",
     );
   });
 
@@ -614,7 +672,7 @@ describe("materiality (pKYC stage A)", () => {
     } as unknown as import("./watchlist").WatchEntry;
     expect(entryHeadline(entry)).toBe("This list: nobody has opened it for a while — it will be deleted unless opened");
     expect(triggerSentence(entry)).toBe(
-      "Nobody has opened or polled this watchlist for 90 days. It will be deleted, with its watches and this log, after 2026-11-17 unless it is opened or its feed is read before then. Opening it keeps it.",
+      "Nobody has opened or polled this watchlist for 90 days. It will be deleted, with its watches and this log, after 17 Nov 2026 unless it is opened or its feed is read before then. Opening it keeps it.",
     );
   });
 
@@ -632,14 +690,14 @@ describe("materiality (pKYC stage A)", () => {
     expect(decisionChip({ ...d, status: "rechecked" })?.tone).toBe("context");
     expect(decisionChip({ ...d, status: "escalated" })?.tone).toBe("warn");
     for (const s of DECISION_STATUSES) expect(decisionChip({ ...d, status: s })?.tone).not.toBe("risk");
-    expect(decisionSentence(d)).toBe("Decision: reviewed, no action — 2026-10-18.");
+    expect(decisionSentence(d)).toBe("Decision: reviewed, no action — 18 Oct 2026.");
     expect(
       decisionSentence({
         ...d, status: "escalated", note: "Sent to compliance.", saved_report_id: "r1", evidence_kind: "entry_run",
         report: { report_id: "r1", report_path: "/report/r1", available: false },
       }),
     ).toBe(
-      `Decision: escalated — 2026-10-18; note: Sent to compliance.; evidence: saved report r1 (${EVIDENCE_WORDS.entry_run}) — ${EVIDENCE_WORDS.expired}.`,
+      `Decision: escalated — 18 Oct 2026; note: Sent to compliance.; evidence: saved report r1 (${EVIDENCE_WORDS.entry_run}) — ${EVIDENCE_WORDS.expired}.`,
     );
   });
 
@@ -668,7 +726,7 @@ describe("materiality (pKYC stage A)", () => {
         { entry_id: 1, status: "reviewed_no_action", decided_at: "2026-10-01T00:00:00Z", saved_report_id: null, evidence_kind: null },
         { entry_id: 2, status: "escalated", decided_at: "2026-10-18T12:00:00Z", saved_report_id: "r", evidence_kind: "recheck" },
       ]),
-    ).toBe("2 decisions recorded; latest escalated on 2026-10-18.");
+    ).toBe("2 decisions recorded; latest escalated on 18 Oct 2026.");
     expect(undecidedSentence(0)).toBeNull();
     expect(undecidedSentence(1)).toBe("1 material entry has no decision recorded.");
     expect(undecidedSentence(3)).toBe("3 material entries have no decision recorded.");
@@ -733,7 +791,7 @@ describe("PSC tier entries (Companies House stream, pKYC stage E)", () => {
     expect(
       triggerSentence(entry({ company_number: "02999029", events: 2, last_at: "2026-10-19T09:15:00" })),
     ).toBe(
-      "Companies House recorded 2 changes to this company's people with significant control on 2026-10-19 (company number 02999029).",
+      "Companies House recorded 2 changes to this company's people with significant control on 19 Oct 2026 (company number 02999029).",
     );
     expect(triggerSentence(entry({ events: 1 }))).toBe(
       "Companies House recorded 1 change to this company's people with significant control.",
@@ -771,7 +829,7 @@ describe("PSC tier entries (Companies House stream, pKYC stage E)", () => {
   it("explains a stream gap as a catch-up of every watched UK company", () => {
     const gap = { ...entry({ reason: "register_gap", register: "companies_house", before: "2026-10-19T09:00:00Z" }), tier: "catch_up" as const };
     expect(triggerSentence(gap)).toBe(
-      "The Companies House PSC stream was rejoined live at 2026-10-19T09:00:00Z, so filings before that were not seen; every watched UK company was re-checked.",
+      "The Companies House PSC stream was rejoined live at 19 Oct 2026, 09:00 UTC, so filings before that were not seen; every watched UK company was re-checked.",
     );
   });
 
@@ -793,7 +851,7 @@ describe("PSC tier entries (Companies House stream, pKYC stage E)", () => {
         gaps: [{ since: "2026-10-19T08:00:00Z", detected_at: "2026-10-19T08:00:01Z" }] },
       worker: { enabled: true, interval_s: 300 },
     });
-    expect(s).toContain("Companies House: the register's own PSC stream is read as it publishes (not connected just now), last at 19 Oct 2026 09:14 UTC");
+    expect(s).toContain("Companies House: the register's own PSC stream is read as it publishes (not connected just now), last at 19 Oct 2026, 09:14 UTC");
     expect(s).toContain("counts only, never a name");
     expect(s).toContain("On 19 Oct 2026 the stream was rejoined live");
     expect(s).toContain("No other national register is polled");

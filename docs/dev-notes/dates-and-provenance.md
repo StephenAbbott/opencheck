@@ -352,3 +352,27 @@ There were about twenty formatters, in four styles ("Sep", "Sept",
   verdict patterns are compared with production only in the weekly findings
   regression, so METASTAR's "19 January 2016" went red after the merge, not
   in the pull request. The same test file now fails an off-style date there.
+
+### No raw date reaches the screen (the leftover-dates ticket, 23 Dec 2026)
+
+The month-style guard above looks for a *wrong* style; it could not see a date
+printed with no formatter at all ("Watching since 2026-12-22", "awarded
+2026-05-29"), which is how four tickets in a row left some behind.
+
+- **`frontend/src/lib/rawDatesOnScreen.test.ts` parses every source file** and
+  fails on a date field printed as it came: in JSX, a template string, or an
+  array joined into a line. It goes by field name (`signed`, `last_day`,
+  `retrieved_at`…), follows a variable to what it was set from, and looks
+  inside a helper of the same file that only trims. A deliberate exception
+  goes in `ALLOWED` with its reason; an unused one fails.
+- **`test_one_date_style.py` has the backend twin**, over the f-strings of
+  `routers/watch.py`, `watchlist*.py` and `saved_reports.py` only. Other
+  modules write BODS `details` and annotations, which keep the register's ISO
+  day by decision (30 Nov 2026) and are reworded on display.
+- **Where the hour matters**, use `readableMoment` / `ui_dates.ui_moment`
+  ("22 Dec 2026, 16:00 UTC"). A stamp with no zone, such as the GLEIF
+  mirror's `2026-12-22 16:00:00`, is read as UTC, not the reader's zone.
+- **The watchlist's feed paragraph is one line** (`feedStatusLine`), with
+  `tierSentence` behind "Show more". A feed that is behind, disconnected or
+  not read since the server started is named with the reason, never counted
+  as up to date.

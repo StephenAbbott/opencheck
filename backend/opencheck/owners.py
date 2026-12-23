@@ -192,10 +192,11 @@ def resolve_rule(
 # ----------------------------------------------------------------------
 # Identity: which rows are the same party
 # ----------------------------------------------------------------------
-def party_canon(bods: list[dict[str, Any]]) -> dict[str, str]:
+def party_canon(bods: list[dict[str, Any]], as_of: str | None = None) -> dict[str, str]:
     """statementId → canonical id. Entities as ``io.lookup_canon`` (a shared
     strong identifier); people when they carry the same register identifier
-    (scheme and id). Never a name."""
+    (scheme and id), or when one source files one holder of one company in
+    two roles (``io.same_holder_canon``). Never a name alone."""
     out = dict(io.lookup_canon(bods))
     parent: dict[str, str] = {}
 
@@ -229,7 +230,7 @@ def party_canon(bods: list[dict[str, Any]]) -> dict[str, str]:
         root = find(sid)
         if root != sid:
             out[sid] = root
-    return out
+    return io.holder_canon(bods, out, as_of or default_as_of())
 
 
 STATE_TYPES = frozenset({"state", "stateBody"})
@@ -697,7 +698,7 @@ def _control_routes(
 ) -> list[dict[str, Any]]:
     if not amlr_control.applies(rule):
         return []
-    return amlr_control.routes(bods, subject_ids, as_of, party_canon(bods))
+    return amlr_control.routes(bods, subject_ids, as_of, party_canon(bods, as_of))
 
 
 def _with_control_chains(
@@ -832,7 +833,7 @@ def owners_answer(
     calculated, unmeasured = calculated_owners(net.payload, rule)
     declared = declared_owners(net.bods, net.subject_ids, as_of)
     controllers = registered_controllers(net.bods, net.subject_ids, as_of)
-    canon = party_canon(net.bods)
+    canon = party_canon(net.bods, as_of)
     both = in_both(calculated, declared + controllers, canon)
     routes = _control_routes(net.bods, net.subject_ids, rule, as_of)
     control = amlr_control.block(rule, routes, calculated, declared, net.payload, canon)
@@ -1267,12 +1268,12 @@ def ownership_map(
     it, every source's edges labelled with the source; role edges (officers,
     board) are left out — this is the ownership and control structure."""
     from .bods.mapper import gleif_consolidation_levels, gleif_reporting_exception
-    from .integrated_ownership import _excluded, party_name, source_key  # noqa: F401
+    from .integrated_ownership import _excluded, canonical_names, party_name, source_key
     from .bods.consolidation import parent_words
     from .reporting.diagram import CONSOLIDATION, _edge_label, _node_kind, _node_label, _render
 
     bods = net.bods
-    canon = party_canon(bods)
+    canon = party_canon(bods, as_of)
     states = state_groups(bods)
     state_of = {canon.get(sid, sid): group for sid, group in states.items()}
 
@@ -1297,6 +1298,7 @@ def ownership_map(
     by_sid = {s.get("statementId"): s for s in bods if s.get("recordType") in ("entity", "person")}
 
     state_names = {g[0]: g[1] for g in states.values()}
+    shown_as = {**canonical_names(bods, c), **state_names}
 
     def filed_as(stmt: Mapping[str, Any], party: str) -> str | None:
         """The body a folded state's edge was filed under, else None."""
@@ -1413,7 +1415,7 @@ def ownership_map(
         lines, _cat = words(stmt, consolidation_levels(stmt))
         body = filed_as(stmt, party)
         rows.append({
-            "owner": party_name(by_canon.get(party)) or party,
+            "owner": shown_as.get(party) or party,
             **({"owner_as": body} if body else {}),
             # A folded state is typed "state", as opencheck_owners types its
             # row (the post-deploy re-test, 7 Nov 2026).
@@ -1423,7 +1425,7 @@ def ownership_map(
                 else "entity"
             ),
             "interest": " · ".join(x for line in lines for x in line),
-            "owned": party_name(by_canon.get(owned)) or owned,
+            "owned": shown_as.get(owned) or owned,
             "source": label,
             "status": "ended" if life.ended else "current",
         })
@@ -1465,7 +1467,7 @@ def ownership_map(
                 # One line per source's figure (three at most — a folded state
                 # can carry three sources), each short enough for the column.
                 sub = "\n".join(_clip(f, 56) for f in drawn_figures.get(n, [])[:3])
-                nodes[n] = {"kind": _node_kind(st), "label": _node_label(st) if st else n,
+                nodes[n] = {"kind": _node_kind(st), "label": shown_as.get(n) or (_node_label(st) if st else n),
                             "sublabel": sub}
         bodies = seen_edges.get((party, owned, label, repr(interest))) or []
         edges.append({
@@ -1504,14 +1506,14 @@ def ownership_map(
     for entry in exceptions.values():
         levels = sorted(entry["levels"], key=["direct", "ultimate"].index)
         reporting_exceptions.append({
-            "company": party_name(by_canon.get(entry["company"])) or entry["company"],
+            "company": shown_as.get(entry["company"]) or entry["company"],
             "parent_levels": levels,
             "reason": entry["reason"],
             "meaning": entry["meaning"],
         })
     undisclosed_parents = [
         {
-            "company": party_name(by_canon.get(e["company"])) or e["company"],
+            "company": shown_as.get(e["company"]) or e["company"],
             "parent_levels": sorted(e["levels"], key=["direct", "ultimate"].index),
             "reason": e["reason"],
             "meaning": e["meaning"],
@@ -1539,7 +1541,7 @@ def ownership_map(
         "edges_drawn": len(shown),
         "current_edges": len(drawable),
         "omitted_from_image": max(0, len(drawable) - len(shown)),
-        "integrated_figures": _figures_by_name(figures, by_canon),
+        "integrated_figures": _figures_by_name(figures, shown_as),
         "depth": {
             "layers_reached": net.depth_reached,
             "extra_lookups": net.hops,
@@ -1641,7 +1643,7 @@ def default_as_of() -> str:
 
 
 def _figures_by_name(
-    figures: Mapping[str, list[str]], by_canon: Mapping[str, Mapping[str, Any]]
+    figures: Mapping[str, list[str]], names: Mapping[str, str]
 ) -> dict[str, list[str]]:
     """The map's ``integrated_figures``: display name → every figure for a
     node of that name. Two nodes can share a name — Rosneft's "Rosneftegaz
@@ -1650,12 +1652,10 @@ def _figures_by_name(
     disagreed with the image (the MCP testing of 7 Nov 2026, issue 3). Each
     figure names its source, so the gathered list stays readable; nothing is
     added."""
-    from .integrated_ownership import party_name
-
     out: dict[str, list[str]] = {}
     for k, v in figures.items():
         if not v:
             continue
-        bucket = out.setdefault(party_name(by_canon.get(k)) or k, [])
+        bucket = out.setdefault(names.get(k) or k, [])
         bucket.extend(f for f in v if f not in bucket)
     return out

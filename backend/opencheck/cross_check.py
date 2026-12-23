@@ -73,7 +73,7 @@ from .risk import (
     former_party_ids,
     pick_degradation_reason,
 )
-from . import related_targets, risk as _risk
+from . import related_targets, risk as _risk, trade_risk
 from .sources import REGISTRY, SearchKind, SourceHit, source_display_name
 from .subject_identity import subject_identity
 
@@ -859,18 +859,18 @@ def _signals_from_os(
     # said it twice, and the parenthetical printed FollowTheMoney slugs —
     # taxonomy keys, not words — after a sentence that had just said the same
     # thing in English. The topics ride on ``evidence["topics"]`` instead.
-    def add(code: str, extra: str) -> None:
-        out.append(
-            _make_signal(
-                code=code,
-                target=target,
-                hit=hit,
-                score=score,
-                summary_extra=extra,
-                topics=topics,
-                matched_name=matched_name,
-            )
+    def add(code: str, extra: str, evidence: dict[str, Any] | None = None) -> None:
+        signal = _make_signal(
+            code=code,
+            target=target,
+            hit=hit,
+            score=score,
+            summary_extra=extra,
+            topics=topics,
+            matched_name=matched_name,
         )
+        signal.evidence.update(evidence or {})
+        out.append(signal)
 
     if sanctions.direct:
         add(RELATED_SANCTIONED, "sanctioned")
@@ -893,7 +893,12 @@ def _signals_from_os(
     if exports.linked or exports.unknown:
         add(RELATED_EXPORT_CONTROL_LINKED, "linked to an export-controlled party")
     if exports.risk:
-        add(RELATED_EXPORT_RISK, "flagged for trade risk")
+        record_datasets = (hit.raw or {}).get("datasets")
+        add(
+            RELATED_EXPORT_RISK,
+            trade_risk.related_finding(record_datasets),
+            trade_risk.evidence_for(record_datasets),
+        )
     # Entities can never be PEPs by definition — only natural persons
     # hold political office. Skip the RELATED_PEP path for entity
     # targets even when OpenSanctions tags an entity record with a

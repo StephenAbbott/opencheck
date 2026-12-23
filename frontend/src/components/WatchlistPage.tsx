@@ -7,7 +7,8 @@
  * OpenSanctions' entity delta or (for an Estonian company) the daily diff of
  * the e-Business Register's open data names it. Nothing here polls a
  * register. The
- * honesty line under the list (`tierSentence`) states what each tier is
+ * line under the list (`feedStatusLine`) says whether every feed is up to
+ * date, and the honesty text behind its "Show more" (`tierSentence`) states what each tier is
  * actually doing on this instance — the mirror's watermark and how many
  * records the last delta changed — so "3.5 million LEI records; 16,000
  * changed today; one of them was yours" is a description, not a slogan.
@@ -24,7 +25,7 @@
  * address with a copy button.
  */
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useState } from "react";
 
 import {
   getWatchlist,
@@ -83,6 +84,7 @@ import {
   tierChip,
   type ChangeLogFilter,
   type ListDecisions,
+  feedStatusLine,
   tierSentence,
   tokenFromLocation,
   uncomparedLines,
@@ -93,13 +95,14 @@ import {
   type WatchEntry,
   type WatchlistPayload,
 } from "../lib/watchlist";
+import { readableDate, readableMoment } from "../lib/readableDate";
 import { Button, Chip, SectionLabel, sectionLabelClasses } from "./ui";
 import { RISK_PRESENTATION } from "./risk/RiskChip";
 
 type Phase = "loading" | "ready" | "none" | "error";
 
 function day(iso: string | null | undefined): string {
-  return iso ? iso.slice(0, 10) : "—";
+  return readableDate(iso) || "—";
 }
 
 export default function WatchlistPage({
@@ -116,6 +119,8 @@ export default function WatchlistPage({
   const [busy, setBusy] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [showFeeds, setShowFeeds] = useState(false);
+  const feedsId = useId();
   const [filter, setFilter] = useState<ChangeLogFilter>(() => filterFromLocation(window.location.search));
   const chooseFilter = (next: ChangeLogFilter) => {
     setFilter(next);
@@ -347,9 +352,26 @@ export default function WatchlistPage({
               ))}
             </ul>
           )}
-          <p className="mt-5 text-oo-meta text-oo-muted" data-testid="tier-sentence">
-            {honesty}
-          </p>
+          {data.tiers && (
+            <div className="mt-5 text-oo-meta text-oo-muted">
+              <p data-testid="feed-status">
+                {feedStatusLine(data.tiers)}{" "}
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  aria-expanded={showFeeds}
+                  aria-controls={feedsId}
+                  onClick={() => setShowFeeds((v) => !v)}
+                >
+                  {showFeeds ? "Show less" : "Show more"}
+                  <span className="sr-only"> about the change feeds</span>
+                </Button>
+              </p>
+              <p id={feedsId} hidden={!showFeeds} className="mt-2" data-testid="tier-sentence">
+                {honesty}
+              </p>
+            </div>
+          )}
         </section>
       )}
 
@@ -510,7 +532,7 @@ function WatchRow({
         </div>
         <p className="mt-2 text-oo-meta text-oo-muted">
           Watching since {day(w.added_at)} · last checked {day(w.last_checked_at)}
-          {w.gleif_watermark ? ` · GLEIF record as of ${w.gleif_watermark.slice(0, 10)}` : ""}
+          {w.gleif_watermark ? ` · GLEIF record as of ${readableDate(w.gleif_watermark)}` : ""}
         </p>
         {w.review && (
           <p
@@ -617,7 +639,7 @@ function EntryView({
           <Chip tone={chip.tone} size="sm">
             {chip.label}
           </Chip>{" "}
-          {e.created_at.replace("T", " ").slice(0, 16)} UTC
+          {readableMoment(e.created_at)}
         </span>
       </div>
       {e.materiality && (

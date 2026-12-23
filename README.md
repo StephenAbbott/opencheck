@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 828** — The Features page gains Climate & ESG, daily changes, AI assistants, public contracts and grants, and the sanctions 50% test.
+**Latest: Phase 834** — The summary of what a country's beneficial ownership register shows now always states the date of an announced change, so Poland's says its public register changes on 1 October 2027.
 
 → [Full development history](docs/status.md)
 

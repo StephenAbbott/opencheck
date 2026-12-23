@@ -2845,12 +2845,12 @@ def bodacc_change_lines(changes: dict[str, Any]) -> list[str]:
     for n in changes.get("notices") or []:
         if not isinstance(n, dict):
             continue
-        when = n.get("effective") or n.get("published")
+        when = ui_date(n.get("effective") or n.get("published"))
         line = f"{n.get('label')}"
         if n.get("effective"):
-            line += f" (judgment of {when}; published in BODACC {n.get('published')})"
+            line += f" (judgment of {when}; published in BODACC {ui_date(n.get('published'))})"
         else:
-            line += f" (published in BODACC {n.get('published')})"
+            line += f" (published in BODACC {ui_date(n.get('published'))})"
         if n.get("counterparty"):
             line += f" — buyer: {n['counterparty']}"
         lines.append(line + ".")

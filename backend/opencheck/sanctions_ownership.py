@@ -73,8 +73,14 @@ from typing import Any
 from .bods.lifecycle import interest_ended, record_closed
 from .ui_dates import ui_date
 from .bods.refs import resolver
-from .integrated_ownership import EXCLUDED_DESCRIPTIONS, EXCLUDED_SOURCES, party_name, source_key
-from .ownership_math import percent_text
+from .integrated_ownership import (
+    EXCLUDED_DESCRIPTIONS,
+    EXCLUDED_SOURCES,
+    canonical_names,
+    holder_canon,
+    source_key,
+)
+from .ownership_math import Edge, percent_text, resolve_indirect
 from .risk import (
     SANCTIONS_OWNERSHIP_TEST,
     SANCTIONS_OWNERSHIP_TEST_POSSIBLE,
@@ -185,6 +191,8 @@ _DESIGNATION_CODES = frozenset({"RELATED_SANCTIONED"})
 _DESIGNATION_SOURCES = frozenset({"opensanctions"})
 
 _EPS = 1e-9
+#: Rounding of a filed percentage, as ``ownership_math`` allows it.
+_EXPLAINED = 5e-5
 
 
 @dataclass(frozen=True)
@@ -316,11 +324,16 @@ def _current_interests(stmt: Mapping[str, Any], as_of: str, itype: str) -> list[
 
 def _relationship_stake(
     stmt: Mapping[str, Any], as_of: str, itype: str = "shareholding",
+    indirect: bool | None = None,
 ) -> Stake | None:
     """The current stake of one interest type (``shareholding`` by default,
     ``votingRights`` for Canada's votes limb) one relationship states, or
-    None when it states none (roles, other interests, ended)."""
-    current = _current_interests(stmt, as_of, itype)
+    None when it states none (roles, other interests, ended). ``indirect``:
+    only the interests the source calls indirect (True), or the rest (False)."""
+    current = [
+        i for i in _current_interests(stmt, as_of, itype)
+        if indirect is None or (i.get("directOrIndirect") == "indirect") == indirect
+    ]
     if not current:
         return None
     best: Stake | None = None
@@ -433,6 +446,20 @@ def designated_parties(
 Edges = dict[tuple[str, str], Stake]  # (owner, owned) → stake, one source
 
 
+@dataclass(frozen=True)
+class _Indirect:
+    """A stake a source calls indirect, whose chain it also states: one
+    holding, never the stake and the chain added (``_stakes_in``)."""
+
+    stake: Stake
+    #: What the source states the same holder holds directly, if anything.
+    direct: Stake | None
+    #: The chain's own multiplied share, at each end.
+    chain: tuple[float, float]
+    #: The company's holders the chain passes through.
+    through: frozenset[str]
+
+
 @dataclass
 class _Graph:
     """One source's current holdings: shares, voting rights and board power.
@@ -441,6 +468,8 @@ class _Graph:
     shares: Edges = field(default_factory=dict)
     votes: Edges = field(default_factory=dict)
     board: set[tuple[str, str]] = field(default_factory=set)
+    #: limb → the indirect stakes of that limb with a stated chain.
+    indirect: dict[str, dict[tuple[str, str], _Indirect]] = field(default_factory=dict)
 
     def limbs(self, regime: Regime) -> list[tuple[str, Edges]]:
         out = [(LIMB_SHARES, self.shares)]
@@ -480,6 +509,54 @@ def _may_pass(total: float | None, strict: bool, regime: Regime) -> bool:
     return False
 
 
+def _rest(stake: Stake, low: float, high: float | None) -> Stake | None:
+    """``stake`` less what is already counted at each end (``high`` None: no
+    upper end), or None when nothing is left."""
+    if stake.lo <= _EPS and stake.hi is None and not stake.lo_strict:
+        return None if low > _EPS else stake  # no share stated: adds nothing
+    lo = max(0.0, stake.lo - low)
+    lo = lo if lo > _EXPLAINED else 0.0
+    hi = stake.hi
+    if hi is not None:
+        hi = 0.0 if high is None else max(0.0, hi - high)
+        hi = hi if hi > _EXPLAINED else 0.0
+    if lo == 0.0 and hi == 0.0:
+        return None
+    return Stake(lo, stake.lo_strict and lo > 0.0, hi, stake.hi_strict and bool(hi))
+
+
+def _stakes_in(graph: _Graph, limb: str, x: str, group: set[str]) -> Edges:
+    """What each member of ``group`` holds of ``x``, one holding counted once.
+
+    An indirect stake is the same holding as the chain it is held through, so
+    it counts only for what the chain does not already give: the larger of
+    the chain's multiplied share and the stakes of the companies on it that
+    are in the group (a caught company's stake counts in full)."""
+    edges = _limb_edges(graph, limb)
+    found = graph.indirect.get(limb, {})
+    out: Edges = {}
+    for (owner, owned), stake in edges.items():
+        if owned != x or owner not in group:
+            continue
+        i = found.get((owner, owned))
+        if i is None:
+            out[(owner, owned)] = stake
+            continue
+        counted = [
+            edges[(m, x)] if (m, x) not in found else found[(m, x)].direct
+            for m in sorted(i.through & group)
+        ]
+        lo, _ = _sum([s for s in counted if s is not None], high=False)
+        hi, _ = _sum([s for s in counted if s is not None], high=True)
+        rest = _rest(
+            i.stake, max(i.chain[0], lo or 0.0), None if hi is None else max(i.chain[1], hi)
+        )
+        parts = [s for s in (i.direct, rest) if s is not None]
+        if parts:
+            out[(owner, owned)] = parts[0] if len(parts) == 1 else _larger(*parts)
+    return out
+
+
 def _sum(stakes: list[Stake], high: bool) -> tuple[float | None, bool]:
     if high:
         if any(s.hi is None for s in stakes):
@@ -505,8 +582,8 @@ def _limb_for(
     Shares first, then votes (each summed alone — never added to each
     other); board power only on the high reading, so it can make a result
     "may meet" and never "meets"."""
-    for limb, edges in graph.limbs(regime):
-        stakes = [s for (o, y), s in edges.items() if y == x and o in caught]
+    for limb, _ in graph.limbs(regime):
+        stakes = list(_stakes_in(graph, limb, x, caught).values())
         if _crosses(stakes, regime, high):
             return limb
     if regime.board and high and any(o in caught for (o, y) in graph.board if y == x):
@@ -556,8 +633,8 @@ def _outcome(graph: _Graph, parties: set[str], subject: str, regime: Regime, hig
     # low end.
     best: tuple[float, str, set[str]] = (-1.0, LIMB_SHARES, set())
     for g in groups:
-        for limb, edges in graph.limbs(regime):
-            held = sum(s.lo for (o, x), s in edges.items() if x == subject and o in g)
+        for limb, _ in graph.limbs(regime):
+            held = sum(s.lo for s in _stakes_in(graph, limb, subject, g).values())
             if held > best[0] + _EPS:
                 best = (held, limb, g)
     return _Outcome(False, best[2], best[1])
@@ -601,6 +678,7 @@ def _source_graphs(
 ) -> tuple[dict[str, _Graph], dict[str, str]]:
     """source key → its current shares, votes and board power, and source
     key → label."""
+    canon = holder_canon(statements, canon, as_of)
     resolve = resolver(statements)
     subjects = {canon.get(s, s) for s in subject_ids if s}
 
@@ -612,6 +690,8 @@ def _source_graphs(
         return _SUBJECT if c in subjects else c
 
     by_source: dict[str, _Graph] = {}
+    # source key → limb → its readings, direct (False) and indirect (True)
+    read: dict[str, dict[str, dict[bool, Edges]]] = {}
     labels: dict[str, str] = {}
     for s in statements:
         if s.get("recordType") != "relationship":
@@ -627,22 +707,70 @@ def _source_graphs(
         owned, owner = node(rd.get("subject")), node(rd.get("interestedParty"))
         if not owned or not owner or owned == owner:
             continue
-        stake = _relationship_stake(s, as_of)
-        votes = _relationship_stake(s, as_of, "votingRights")
+        stakes = {
+            (limb, side): _relationship_stake(s, as_of, itype, side)
+            for limb, itype in ((LIMB_SHARES, "shareholding"), (LIMB_VOTES, "votingRights"))
+            for side in (False, True)
+        }
         board = bool(_current_interests(s, as_of, "appointmentOfBoard"))
-        if stake is None and votes is None and not board:
+        if not board and all(v is None for v in stakes.values()):
             continue
         key, label = source_key(s)
         labels.setdefault(key, label)
         graph = by_source.setdefault(key, _Graph())
-        for edges, value in ((graph.shares, stake), (graph.votes, votes)):
+        for (limb, side), value in stakes.items():
             if value is None:
                 continue
+            edges = read.setdefault(key, {}).setdefault(limb, {}).setdefault(side, {})
             prev = edges.get((owner, owned))
-            edges[(owner, owned)] = value if prev is None else _larger(prev, value)
+            edges[(owner, owned)] = value if prev is None else _one_reading(prev, value)
         if board:
             graph.board.add((owner, owned))
+    for key, limbs in read.items():
+        for limb, sides in limbs.items():
+            _fill(by_source[key], limb, sides.get(False, {}), sides.get(True, {}))
     return by_source, labels
+
+
+def _one_reading(a: Stake, b: Stake) -> Stake:
+    """Two readings of one holding: the larger, a reading with no share giving
+    way to one that states it."""
+    if a == _UNSTATED:
+        return b
+    return a if b == _UNSTATED else _larger(a, b)
+
+
+def _fill(graph: _Graph, limb: str, direct: Edges, indirect: Edges) -> None:
+    """One limb of one source: every stake, and which of the indirect ones
+    the source also states a chain for."""
+    edges = _limb_edges(graph, limb)
+    edges.update(direct)
+    for pair, stake in indirect.items():
+        edges[pair] = _one_reading(direct[pair], stake) if pair in direct else stake
+    if not indirect:
+        return
+    _, chains = resolve_indirect([
+        Edge(o, x, s.lo, s.hi, side)
+        for side, stakes in ((False, direct), (True, indirect))
+        for (o, x), s in stakes.items()
+    ])
+    holds: dict[str, set[str]] = {}
+    for o, x in edges:
+        holds.setdefault(o, set()).add(x)
+    found = graph.indirect.setdefault(limb, {})
+    for (owner, owned), stake in indirect.items():
+        reached: set[str] = set()
+        stack = [owner]
+        while stack:
+            for y in holds.get(stack.pop(), ()):
+                if y != owned and y != owner and y not in reached:
+                    reached.add(y)
+                    stack.append(y)
+        through = frozenset(y for y in reached if (y, owned) in edges)
+        if through:
+            found[(owner, owned)] = _Indirect(
+                stake, direct.get((owner, owned)), chains.get((owner, owned), (0.0, 0.0)), through
+            )
 
 
 # ----------------------------------------------------------------------
@@ -676,6 +804,8 @@ def _holders(
     rests on, with why each counts."""
     edges = _limb_edges(graph, limb)
     rows: list[dict[str, Any]] = []
+    if limb != LIMB_BOARD:
+        edges = _stakes_in(graph, limb, _SUBJECT, group)
     for (owner, owned), stake in sorted(edges.items()):
         if owned != _SUBJECT or owner not in group:
             continue
@@ -697,9 +827,9 @@ def _holders(
             # A caught company: who holds enough of it, at this end, on each
             # limb the regime reads.
             held_by: list[dict[str, Any]] = []
-            for lb, ed in graph.limbs(regime):
-                for (o, x), s in sorted(ed.items()):
-                    if x == owner and o in group:
+            for lb, _ in graph.limbs(regime):
+                for (o, _x), s in sorted(_stakes_in(graph, lb, owner, group).items()):
+                    if o != owner:
                         held_by.append({"name": names.get(o) or o, "stake": _limb_text(s, lb)})
             if regime.board:
                 for o, x in sorted(graph.board):
@@ -714,8 +844,7 @@ def _holders(
 def _figure(graph: _Graph, group: set[str], limb: str = LIMB_SHARES) -> dict[str, Any]:
     if limb == LIMB_BOARD:
         return {"minimum": 0.0, "maximum": None, "text": BOARD_TEXT, "limb": limb}
-    edges = _limb_edges(graph, limb)
-    stakes = [s for (o, x), s in edges.items() if x == _SUBJECT and o in group]
+    stakes = list(_stakes_in(graph, limb, _SUBJECT, group).values())
     lo, lo_strict = _sum(stakes, high=False)
     hi, hi_strict = _sum(stakes, high=True)
     assert lo is not None
@@ -741,14 +870,8 @@ def assess(
     party (under any of the regimes) holds shares in the company — or, for
     Canada, voting rights or board power."""
     subject_ids = [s for s in subject_ids if s]
-    canon = dict(canon or {})
-    names: dict[str, str] = {}
-    for s in statements:
-        sid = s.get("statementId")
-        if s.get("recordType") in ("entity", "person") and isinstance(sid, str):
-            c = canon.get(sid, sid)
-            if not names.get(c):
-                names[c] = party_name(s)
+    canon = holder_canon(statements, dict(canon or {}), as_of)
+    names = canonical_names(statements, lambda sid: canon.get(sid, sid))
     subject_nodes = {canon.get(s, s) for s in subject_ids}
     designated = {
         n: d for n, d in designated_parties(signals, canon, names).items()
@@ -1094,7 +1217,7 @@ def outcome(
     rules are unchanged and nothing here is a signal."""
     signals = list(signals)
     subject_ids = [s for s in subject_ids if s]
-    canon = dict(canon or {})
+    canon = holder_canon(statements, dict(canon or {}), as_of)
     payload = assess(statements, subject_ids, signals, as_of, canon)
     own = subject_regimes(signals)
     not_counted: list[dict[str, Any]] = []

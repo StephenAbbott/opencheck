@@ -237,6 +237,73 @@ def test_month_formatters_write_the_house_form(day: date) -> None:
         assert findings._ruz_period_words("2025-01", day.isoformat()[:7]) == f"the year to {month}"
 
 
+def test_a_moment_keeps_its_hour_and_a_stamp_with_no_zone_is_utc() -> None:
+    assert ui_dates.ui_moment("2026-12-22 16:00:00") == "22 Dec 2026, 16:00 UTC"
+    assert ui_dates.ui_moment("2026-10-19T23:30:00+02:00") == "19 Oct 2026, 21:30 UTC"
+    assert ui_dates.ui_moment("2026-12-22") == "22 Dec 2026"
+    assert ui_dates.ui_moment("20260916065435-fec") == "20260916065435-fec"
+    assert ui_dates.ui_moment(None) == ""
+
+
+# ---------------------------------------------------------------------------
+# No raw date in the watchlist's and saved reports' own sentences
+# ---------------------------------------------------------------------------
+
+#: The modules whose f-strings are sentences a reader sees (the feed, the
+#: review record, the saved-report messages). The frontend's twin is
+#: ``src/lib/rawDatesOnScreen.test.ts``, over every page.
+_SENTENCE_MODULES = ("routers/watch.py", "saved_reports.py", *sorted(p.name for p in PACKAGE.glob("watchlist*.py")))
+
+_DATE_KEY = re.compile(
+    r"(?:^|(?<!matched)_)(?:date|day|at|on|since|until|from|to|start|end|before|after|published|publish|effective|cut|watermark)$"
+)
+
+
+def _is_raw_date(e: ast.expr) -> bool:
+    """A date key read as it came, or anything cut with ``[:10]`` / ``[:16]``."""
+    if isinstance(e, ast.BoolOp):
+        return any(_is_raw_date(v) for v in e.values)
+    if isinstance(e, ast.IfExp):
+        return _is_raw_date(e.body) or _is_raw_date(e.orelse)
+    if isinstance(e, ast.Subscript):
+        if isinstance(e.slice, ast.Slice):
+            return isinstance(e.slice.upper, ast.Constant) and e.slice.upper.value in (10, 16)
+        return isinstance(e.slice, ast.Constant) and bool(_DATE_KEY.search(str(e.slice.value)))
+    if isinstance(e, ast.Call):
+        if isinstance(e.func, ast.Name):
+            return e.func.id == "str" and any(_is_raw_date(a) for a in e.args)
+        if isinstance(e.func, ast.Attribute):
+            if e.func.attr == "get" and e.args and isinstance(e.args[0], ast.Constant):
+                return bool(_DATE_KEY.search(str(e.args[0].value)))
+            return e.func.attr == "isoformat" or (e.func.attr == "replace" and _is_raw_date(e.func.value))
+    return False
+
+
+def _raw_dates(source: str) -> list[tuple[int, str]]:
+    return [
+        (v.lineno, ast.unparse(v.value))
+        for n in ast.walk(ast.parse(source))
+        if isinstance(n, ast.JoinedStr)
+        for v in n.values
+        if isinstance(v, ast.FormattedValue) and _is_raw_date(v.value)
+    ]
+
+
+def test_no_watchlist_or_saved_report_sentence_prints_a_raw_date() -> None:
+    offenders = [
+        f"{name}:{line}: {code}"
+        for name in _SENTENCE_MODULES
+        for line, code in _raw_dates((PACKAGE / name).read_text(encoding="utf-8"))
+    ]
+    assert not offenders, "write it with ui_dates.ui_date or ui_moment:\n" + "\n".join(offenders)
+
+
+def test_the_raw_date_scan() -> None:
+    assert _raw_dates("""f"after {trig.get('after')}" """)
+    assert _raw_dates("""f"on {str(d.get('decided_at') or '')[:10]}" """)
+    assert not _raw_dates("""f"after {ui_moment(trig.get('after'))}: {trig.get('code')}" """)
+
+
 def test_the_report_footer_writes_today_in_the_house_form() -> None:
     line = html_report._generated_line(None)
     assert _house(datetime.now(UTC).date()) in line

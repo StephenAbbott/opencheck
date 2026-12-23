@@ -382,3 +382,19 @@ stamped. Things that will be re-derived otherwise:
   **Left as they were:** `subject_identity.py`, `reconcile.py`,
   `liveness.py` and `rdf.py`'s anchor check still compare descriptions — to
   prefer the GLEIF statement or to label a row, not to decide a licence.
+
+## One name for a party: the caption, then the official register's (the Bank Mellat ticket, 23 Dec 2026)
+
+- **An FtM record is named by its `caption`**, else its first usable `name`
+  (`mappers/ftm.ftm_display_name`). `name` is an unordered list of every
+  spelling in every script; the publisher picks the caption for display. Bank
+  Mellat's list opens with the Hebrew spelling, so Persia International Bank's
+  largest owner read "בנק מלת". The names not chosen stay in `alternateNames`,
+  or in a person's typed `names`.
+- **A party several sources describe takes an official register's name**
+  (`source.type` holds `officialRegister`), else the first name met:
+  `integrated_ownership.canonical_names`, read by the owners answer, the map,
+  the sanctions 50% test, the AMLR control routes and the chain table, and
+  mirrored in `frontend/src/lib/reconcile.ts` for companies. A new surface that
+  names a merged party reads it from there, never from the first statement. A
+  register that publishes only in its own script still names the party.

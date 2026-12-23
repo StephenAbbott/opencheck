@@ -402,7 +402,7 @@ function EntityStatementCard({ stmt }: { stmt: BODSStmt }) {
             value={[jurisdiction, jurisdictionCode].filter(Boolean).join(" · ")}
           />
         )}
-        {foundingDate && <FieldRow label="Founded" value={foundingDate} mono />}
+        {foundingDate && <FieldRow label="Founded" value={readableDate(foundingDate)} mono />}
         {statusLabel && (
           <FieldRow
             label="Register status"
@@ -488,7 +488,7 @@ function PersonStatementCard({ stmt }: { stmt: BODSStmt }) {
             label="Born"
             value={
               <AnnotatedValue
-                value={birthDate}
+                value={readableDate(birthDate)}
                 annotations={annotationsAt(stmt, "recordDetails", "birthDate")}
               />
             }
@@ -622,7 +622,7 @@ function RelationshipStatementCard({
           Ownership / Control
         </span>
         {statementDate && (
-          <span className="text-[10px] font-mono text-teal-600">{statementDate}</span>
+          <span className="text-[10px] font-mono text-teal-600">{readableDate(statementDate)}</span>
         )}
       </div>
       <div className="px-3 py-2.5 space-y-1.5">
@@ -815,7 +815,7 @@ export function DeepenBlock({
 
       {detail.bods.length === 0 && (detail.raw.coverage_note as string | undefined) && (
         <div className="bg-sky-50 border border-sky-200 text-sky-900 rounded-oo p-3">
-          <p className="text-oo-small leading-[1.6]">{detail.raw.coverage_note as string}</p>
+          <p className="text-oo-small leading-[1.6]">{readableDatesIn(detail.raw.coverage_note as string)}</p>
         </div>
       )}
 
@@ -1041,7 +1041,7 @@ function TedAwardsList({ hit }: { hit: SourceHit }) {
                 `${n.buyer_name}${n.buyer_country ? ` (${n.buyer_country})` : ""}`,
               n.total_value &&
                 `${Number(n.total_value).toLocaleString()} ${n.currency || ""}`.trim(),
-              n.publication_date,
+              readableDate(n.publication_date),
             ]
               .filter(Boolean)
               .join(" · ")}
@@ -1141,7 +1141,7 @@ export function ChileCompraRecordsList({ hit }: { hit: SourceHit }) {
             {[
               r.buyer,
               money(r.value, r.currency),
-              r.date,
+              readableDate(r.date),
               r.procedure,
               r.kind === "tender" && r.role !== "won" && r.status ? r.status : "",
             ]
@@ -1395,7 +1395,7 @@ export function KimdisContractsList({ hit }: { hit: SourceHit }) {
     contracts?: number;
     value_eur?: number;
   };
-  const readFrom = (raw?.read_from as string | null | undefined) || "";
+  const readFrom = readableDate(raw?.read_from as string | null | undefined);
   const truncated = Boolean(raw?.truncated);
   const gaps = (raw?.gaps ?? []) as { from: string; to: string }[];
   const shown = expanded ? contracts : contracts.slice(0, 5);
@@ -1466,7 +1466,7 @@ export function KimdisContractsList({ hit }: { hit: SourceHit }) {
             : ""}
           {gaps.length
             ? ` ΚΗΜΔΗΣ did not answer for ${gaps
-                .map((g) => `${g.from} to ${g.to}`)
+                .map((g) => `${readableDate(g.from)} to ${readableDate(g.to)}`)
                 .join(", ")}; contracts posted then are not counted.`
             : ""}{" "}
           Values are as the authorities posted them, so one entered wrongly is
@@ -1660,7 +1660,7 @@ export function MTenderAwardsList({ hit }: { hit: SourceHit }) {
     first_date?: string | null;
     last_date?: string | null;
   };
-  const dataTo = (raw?.data_to as string | null | undefined) || "";
+  const dataTo = readableDate(raw?.data_to as string | null | undefined);
   const shown = expanded ? awards : awards.slice(0, 5);
 
   return (
@@ -1688,7 +1688,7 @@ export function MTenderAwardsList({ hit }: { hit: SourceHit }) {
             {[
               a.buyer,
               a.value ? `${a.currency || "MDL"} ${Number(a.value).toLocaleString()}` : "",
-              a.awarded ? `awarded ${a.awarded}` : "",
+              a.awarded ? `awarded ${readableDate(a.awarded)}` : "",
               a.procedure,
               a.lots && a.lots > 1 ? `${a.lots} lots` : "",
             ]
@@ -1790,7 +1790,7 @@ export function ProzorroContractsList({ hit }: { hit: SourceHit }) {
             {[
               c.buyer,
               c.value ? `${c.currency || "UAH"} ${Number(c.value).toLocaleString()}` : "",
-              c.signed ? `signed ${c.signed}` : "",
+              c.signed ? `signed ${readableDate(c.signed)}` : "",
               c.procedure,
             ]
               .filter(Boolean)
@@ -1893,7 +1893,7 @@ export function ComprasGovBrAwardsList({ hit }: { hit: SourceHit }) {
                 ? `${a.buyer}${a.buyer_sphere ? ` (${a.buyer_sphere.toLowerCase()})` : ""}`
                 : "",
               a.value_brl != null ? `BRL ${Number(a.value_brl).toLocaleString()}` : "",
-              a.awarded ? `awarded ${a.awarded}` : "",
+              a.awarded ? `awarded ${readableDate(a.awarded)}` : "",
               a.procedure,
               a.legal_basis,
               a.establishment && a.establishment !== headOffice
@@ -2015,7 +2015,7 @@ export function BgPpaContractsList({ hit }: { hit: SourceHit }) {
               c.value != null && c.currency
                 ? `${c.currency} ${Number(c.value).toLocaleString()}`
                 : "",
-              c.signed ? `signed ${c.signed}` : "",
+              c.signed ? `signed ${readableDate(c.signed)}` : "",
               c.procedure || "",
               c.eu_funded ? "EU-funded" : "",
               c.framework
@@ -2144,7 +2144,7 @@ export function SeaoQuebecAwardsList({ hit }: { hit: SourceHit }) {
                 ? `${a.buyer}${a.buyer_kind ? ` (${a.buyer_kind.toLowerCase()})` : ""}`
                 : "",
               a.value_cad != null ? `CAD ${Number(a.value_cad).toLocaleString()}` : "no value published",
-              a.awarded ? `awarded ${a.awarded}` : "",
+              a.awarded ? `awarded ${readableDate(a.awarded)}` : "",
               a.method,
               a.category,
               a.amendments

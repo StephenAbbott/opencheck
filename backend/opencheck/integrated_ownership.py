@@ -27,6 +27,10 @@ and a 2% holder are stated the same way. Stephen's decisions on the ticket
   edges are left out (``EXCLUDED_SOURCES``).
 * **An ended holding has no figure.** A party whose every path has ended is
   listed as "formerly", with no figure.
+* **One holding filed twice counts once.** A person a source names twice for
+  one company, as beneficial owner and as founder or shareholder, is one
+  holder (``same_holder_canon``), and an *indirect* stake beside the chain it
+  is held through is not added to that chain (``resolve_indirect``).
 * **No stand-ins.** An unstated share adds nothing to the lower bound and
   leaves the upper bound open ("at least X%"), as in Phase 338.
 
@@ -43,6 +47,7 @@ from __future__ import annotations
 
 from . import instance as _instance
 
+import unicodedata
 from collections.abc import Callable, Iterable, Mapping
 from typing import Any
 
@@ -52,6 +57,7 @@ from .bods.refs import resolver
 from .bods.undated import is_undated
 from .ownership_math import REASON_WORDS, Edge, figure_text, share_bounds
 from .ownership_math import integrated_ownership as _integrated
+from .ownership_math import resolve_indirect
 
 METHOD = "integrated_ownership"
 
@@ -149,6 +155,182 @@ def party_name(stmt: Mapping[str, Any] | None) -> str:
             if full:
                 return full
     return ""
+
+
+def canonical_names(
+    statements: Iterable[Mapping[str, Any]], canon: Callable[[str], str]
+) -> dict[str, str]:
+    """Canonical node id → the one name it is shown under.
+
+    A party several sources describe takes an official register's name, else
+    the first name met. Bank Mellat's 50–75% is credited to Companies House,
+    so the row reads as Companies House filed it, whatever order the sources
+    answered in."""
+    first: dict[str, str] = {}
+    official: dict[str, str] = {}
+    for s in statements:
+        sid = s.get("statementId")
+        if s.get("recordType") not in ("entity", "person") or not isinstance(sid, str):
+            continue
+        name = party_name(s)
+        if not name:
+            continue
+        node = canon(sid)
+        first.setdefault(node, name)
+        src = s.get("source")
+        if isinstance(src, Mapping) and "officialRegister" in (src.get("type") or ()):
+            official.setdefault(node, name)
+    return {**first, **official}
+
+
+def _is_indirect(interest: Mapping[str, Any]) -> bool:
+    return interest.get("directOrIndirect") == "indirect"
+
+
+def share_edges(
+    stmt: Mapping[str, Any], owner: str, owned: str, as_of: str
+) -> list[Edge]:
+    """A relationship's current shareholding as at most two edges: what the
+    source calls indirect, and everything else. Each is the widest of its
+    readings, never their sum."""
+    closed = record_closed(dict(stmt))
+    out: dict[bool, list[Edge]] = {}
+    for i in _rd(stmt).get("interests") or []:
+        if (
+            not isinstance(i, Mapping) or i.get("type") != SHAREHOLDING
+            or interest_ended(dict(i), closed, as_of)
+        ):
+            continue
+        b = share_bounds(i.get("share") if isinstance(i.get("share"), dict) else None)
+        side = _is_indirect(i)
+        out.setdefault(side, []).append(Edge(owner, owned, *(b or (0.0, None)), side))
+    return [e for side in out.values() for e in side]
+
+
+def _name_key(stmt: Mapping[str, Any]) -> str:
+    name = unicodedata.normalize("NFKC", party_name(stmt)).lower()
+    return " ".join(name.replace("\u2019", "'").replace("\u02bc", "'").split())
+
+
+def _conflict(a: Mapping[str, Any], b: Mapping[str, Any]) -> bool:
+    """Do two person statements say they are different people: birth dates
+    that disagree, or two identifiers under one scheme?"""
+    x, y = (str(_rd(s).get("birthDate") or "").strip() for s in (a, b))
+    if x and y and not (x.startswith(y) or y.startswith(x)):
+        return True
+
+    def ids(s: Mapping[str, Any]) -> dict[str, set[str]]:
+        found: dict[str, set[str]] = {}
+        for i in _rd(s).get("identifiers") or []:
+            if isinstance(i, Mapping) and i.get("scheme") and i.get("id"):
+                found.setdefault(str(i["scheme"]), set()).add(str(i["id"]))
+        return found
+
+    p, q = ids(a), ids(b)
+    return any(not (p[k] & q[k]) for k in p.keys() & q.keys())
+
+
+def same_holder_canon(
+    statements: list[dict[str, Any]],
+    as_of: str,
+    canon: Mapping[str, str] | Callable[[str], str] | None = None,
+) -> dict[str, str]:
+    """statementId → canonical id for a person one source files twice as a
+    holder of one company: once as a beneficial owner, once as the founder,
+    partner or shareholder. Only those entries are returned.
+
+    Ukraine's ЄДР files nearly every small company this way, with no birth
+    date and no identifier on either record, so they never merge on those.
+    The name must be the same, nothing on the two records may disagree
+    (``_conflict``), and they must be *different roles*: two founders of one
+    name may be a father and a son, so one record in one role is paired with
+    at most one in the other, the closest share first. Never across sources
+    and never across companies."""
+    table = canon if callable(canon) else dict(canon or {})
+
+    def c(x: str) -> str:
+        return table(x) if callable(table) else table.get(x, x)
+
+    resolve = resolver(statements)
+    people: dict[str, dict[str, Any]] = {}
+    for s in statements:
+        if s.get("recordType") == "person" and isinstance(s.get("statementId"), str):
+            if _rd(s).get("personType") not in ("anonymousPerson", "unknownPerson"):
+                people.setdefault(c(s["statementId"]), s)
+
+    # (source, company, name) → role → person → (stated low end, direct?)
+    groups: dict[tuple[str, str, str], tuple[dict[str, Any], dict[str, Any]]] = {}
+    for s in statements:
+        if s.get("recordType") != "relationship" or _excluded(s):
+            continue
+        rd = _rd(s)
+        owned, owner = resolve(rd.get("subject")), resolve(rd.get("interestedParty"))
+        if not owned or not owner or c(owner) not in people:
+            continue
+        closed = record_closed(dict(s))
+        current = [
+            i for i in rd.get("interests") or []
+            if isinstance(i, Mapping) and i.get("type") in (SHAREHOLDING, VOTING_RIGHTS)
+            and not interest_ended(dict(i), closed, as_of)
+        ]
+        name = _name_key(people[c(owner)])
+        if not current or not name:
+            continue
+        declared = any(i.get("beneficialOwnershipOrControl") is True for i in current)
+        bounds = [
+            share_bounds(i.get("share") if isinstance(i.get("share"), dict) else None)
+            for i in current
+        ]
+        low = max((b[0] for b in bounds if b), default=-1.0)
+        direct = not all(_is_indirect(i) for i in current)
+        roles = groups.setdefault((source_key(s)[0], c(owned), name), ({}, {}))
+        side = roles[0 if declared else 1]
+        was = side.get(c(owner), (-1.0, False))
+        side[c(owner)] = (max(was[0], low), was[1] or direct)
+
+    root: dict[str, str] = {}
+
+    def find(x: str) -> str:
+        while root.get(x, x) != x:
+            x = root[x]
+        return x
+
+    for group in sorted(groups):
+        declared_by, held_by = groups[group]
+        # Someone on both sides already is one holder, and is not paired again.
+        both = declared_by.keys() & held_by.keys()
+        candidates = sorted(
+            (round(abs(declared_by[b][0] - held_by[h][0]), 2), not declared_by[b][1], b, h)
+            for b in declared_by.keys() - both for h in held_by.keys() - both
+            if not _conflict(people[b], people[h])
+        )
+        used: set[str] = set()
+        for _, _, b, h in candidates:
+            if b in used or h in used:
+                continue
+            used |= {b, h}
+            x, y = find(b), find(h)
+            if x != y:
+                root[max(x, y)] = min(x, y)
+    if not root:
+        return {}
+    merged = {}
+    for s in statements:
+        sid = s.get("statementId")
+        if s.get("recordType") == "person" and isinstance(sid, str) and find(c(sid)) != c(sid):
+            merged[sid] = find(c(sid))
+    merged.update({node: find(node) for node in root})
+    return merged
+
+
+def holder_canon(
+    statements: list[dict[str, Any]], canon: Mapping[str, str], as_of: str
+) -> dict[str, str]:
+    """``canon`` with a holder one source files twice for one company folded
+    into one (``same_holder_canon``)."""
+    same = same_holder_canon(statements, as_of, canon)
+    out = {k: same.get(v, v) for k, v in canon.items()}
+    return {**same, **out}
 
 
 def _edge_kind(
@@ -278,12 +460,19 @@ def compute(
         def canon_fn(x: str) -> str:
             return table.get(x, x)
 
+    # One holder a source files in two roles is one row (never in ``canon``
+    # already: it is read off the holdings themselves).
+    same = same_holder_canon(statements, as_of, canon_fn)
+
+    def party(x: str) -> str:
+        return same.get(canon_fn(x), canon_fn(x))
+
     resolve = resolver(statements)
-    subjects = {canon_fn(s) for s in subject_ids if s}
+    subjects = {party(s) for s in subject_ids if s}
     by_canon: dict[str, dict[str, Any]] = {}
     for s in statements:
         if s.get("recordType") in ("entity", "person") and isinstance(s.get("statementId"), str):
-            cid = canon_fn(s["statementId"])
+            cid = party(s["statementId"])
             prev = by_canon.get(cid)
             if prev is None or (not party_name(prev) and party_name(s)):
                 by_canon[cid] = s
@@ -292,7 +481,7 @@ def compute(
         sid = resolve(raw)
         if not sid:
             return ""
-        c = canon_fn(sid)
+        c = party(sid)
         return _SUBJECT if c in subjects else c
 
     # source key → its edges
@@ -314,10 +503,7 @@ def compute(
         key, label = source_key(s)
         labels.setdefault(key, label)
         if kind[0] == "share":
-            b = kind[1]
-            share.setdefault(key, []).append(
-                Edge(owner, owned, 0.0, None) if b is None else Edge(owner, owned, b[0], b[1])
-            )
+            share.setdefault(key, []).extend(share_edges(s, owner, owned, as_of))
             if is_undated(s):
                 undated.setdefault(key, set()).add((owner, owned))
         elif kind[0] == "voting":
@@ -325,6 +511,7 @@ def compute(
         else:
             ended.setdefault(key, []).append((owner, owned))
 
+    names = canonical_names(statements, party)
     holders: dict[str, dict[str, Any]] = {}
 
     def holder(pid: str) -> dict[str, Any]:
@@ -333,7 +520,7 @@ def compute(
             stmt = by_canon.get(pid)
             h = {
                 "party": pid,
-                "name": party_name(stmt) or pid,
+                "name": names.get(pid) or pid,
                 "kind": "person" if (stmt or {}).get("recordType") == "person" else "entity",
                 "figures": [],
                 "_voting": [],
@@ -343,7 +530,7 @@ def compute(
         return h
 
     for key in sorted(set(share) | set(voting) | set(ended)):
-        sedges = share.get(key, [])
+        sedges, _ = resolve_indirect(share.get(key, []))
         spairs = [(e.owner, e.owned) for e in sedges]
         with_shares = _upstream(spairs, _SUBJECT)
         with_votes = _upstream(spairs + voting.get(key, []), _SUBJECT)
@@ -363,12 +550,12 @@ def compute(
                 fig["via"] = [v for v in fig["via"] if v != _SUBJECT]
             fig["direct"] = any(e.owner == pid and e.owned == _SUBJECT for e in sedges)
             fig["via_names"] = [
-                party_name(by_canon.get(v)) or v for v in fig.get("via", [])
+                names.get(v) or v for v in fig.get("via", [])
             ]
             own_reach = _downstream(around_subject, pid)
             treasury = [v for v in fig.get("via", []) if v not in own_reach]
             if treasury:
-                fig["treasury_names"] = [party_name(by_canon.get(v)) or v for v in treasury]
+                fig["treasury_names"] = [names.get(v) or v for v in treasury]
             on_path = _downstream(spairs, pid) | {pid}
             if any(
                 a in on_path and b in reaches_subject for a, b in undated.get(key, ())
@@ -381,8 +568,15 @@ def compute(
         for pid in sorted(with_ended - with_votes):
             holder(pid)["_ended"].append(key)
 
+    # The other records of a holder filed twice, for a reader that looks a
+    # party up by its own id (the FullCheck tree rows).
+    others: dict[str, set[str]] = {}
+    for dropped, kept in same.items():
+        others.setdefault(kept, set()).add(dropped)
     out: list[dict[str, Any]] = []
     for h in holders.values():
+        if h["party"] in others:
+            h["other_records"] = sorted(others[h["party"]])
         if h["figures"]:
             h["status"] = STATUS_CURRENT
             h["figures"].sort(
@@ -427,8 +621,9 @@ def compute(
 def lookup_canon(bods: list[dict[str, Any]]) -> dict[str, str]:
     """statementId → canonical id for a lookup's bundle: entity statements
     that share a strong identifier are one node (``consistency.referent_groups``
-    — the rule FullCheck's reconcile merges on). People are not merged here;
-    FullCheck merges them on name and date of birth together."""
+    — the rule FullCheck's reconcile merges on). People are not merged here:
+    FullCheck merges them on name and date of birth together, and a person
+    one source files twice for one company is ``same_holder_canon``'s."""
     from .consistency import referent_groups
 
     out: dict[str, str] = {}
