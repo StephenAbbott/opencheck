@@ -237,6 +237,25 @@ def stamp_bundle(
     hit_id: str | None = None,
     record: bool = True,
 ) -> list[dict[str, Any]]:
+    """One source's bundle, finished: ``_stamp_subject``, then the Latin form
+    of every name in another script (``latin_names``), as an annotation. Every
+    mapped bundle passes here, and the same objects come back when there is
+    nothing to add."""
+    from ..latin_names import with_latin_name  # lazy: avoids a cycle
+
+    stamped = _stamp_subject(statements, source_id=source_id, ref=ref, hit_id=hit_id, record=record)
+    named = [with_latin_name(s) if _stampable(s, source_id=source_id) else s for s in stamped]
+    return named if any(a is not b for a, b in zip(named, stamped, strict=True)) else stamped
+
+
+def _stamp_subject(
+    statements: list[dict[str, Any]],
+    *,
+    source_id: str | None,
+    ref: str | None,
+    hit_id: str | None,
+    record: bool,
+) -> list[dict[str, Any]]:
     """One source's bundle with every OpenCheck-published statement's
     ``declarationSubject`` set to the bundle subject's ``recordId``.
 

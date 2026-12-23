@@ -61,6 +61,7 @@ from .. import lei_successor as _lei_successor
 from ..subject_profile import build_subject_profile
 from ..knowability import chain_for_lei as knowability_chain_for_lei
 from .. import integrated_ownership as _integrated_ownership
+from .. import latin_names as _latin_names
 from .. import ownership_answer as _ownership_answer
 from .. import proprietary as _proprietary
 from .. import disclosure as _disclosure
@@ -619,7 +620,8 @@ class ReportResponse(BaseModel):
     #: owner, that owner first and the company last, with what each step holds
     #: in the next, who says so and why the path ends there
     #: (``opencheck.ownership_paths``). Absent from runs recorded before
-    #: 23 Dec 2026.
+    #: 23 Dec 2026. A name filed in another script is followed by its Latin
+    #: form in brackets; ``latin_note`` says when one is a transliteration.
     ownership_answer: dict[str, Any] | None = None
     #: The subject's primary stock-exchange listing (Phase 236), from LSEG
     #: PermID: ``status`` ("listed" / "not_listed" / "unavailable"),
@@ -679,6 +681,11 @@ class LookupResponse(ReportResponse):
     lei: str
     #: GLEIF's legal name for it.
     legal_name: str | None = None
+    #: The legal name in Latin letters, when it is filed in another script.
+    legal_name_latin: str | None = None
+    #: Where that reading comes from: ``source_name``, ``gleif_name`` or
+    #: ``transliteration``.
+    legal_name_latin_basis: str | None = None
     #: GLEIF's jurisdiction code — ISO 3166-1 alpha-2, or 3166-2 for a US
     #: state (``US-DE``).
     jurisdiction: str | None = None
@@ -2188,6 +2195,10 @@ async def _resolve_ctx(lei: str) -> tuple[_LookupCtx, dict[str, Any]]:
             ctx.legal_name, ctx.jurisdiction, ctx.registered_as = (
                 _subject_metadata_from_bundle(override_bundle, lei)
             )
+            ctx.legal_name_latin = _latin_names.legal_name_fields(
+                ctx.legal_name,
+                subject=next(iter(_subject_statements_for(lei, override_bundle)), None),
+            )
             if not ctx.legal_name:
                 raise _LookupAbort(
                     404,
@@ -2228,6 +2239,9 @@ async def _resolve_ctx(lei: str) -> tuple[_LookupCtx, dict[str, Any]]:
             record_attrs = (gleif_bundle.get("record") or {}).get("attributes") or {}
             entity_block = record_attrs.get("entity") or {}
             ctx.legal_name = (entity_block.get("legalName") or {}).get("name") or ""
+            ctx.legal_name_latin = _latin_names.legal_name_fields(
+                ctx.legal_name, gleif_entity=entity_block
+            )
             ctx.jurisdiction = entity_block.get("jurisdiction") or ""
             ctx.registered_as = entity_block.get("registeredAs") or ""
             registered_at_id = (entity_block.get("registeredAt") or {}).get("id") or ""
@@ -2416,6 +2430,7 @@ async def _lookup_pipeline(
     yield ("gleif_done", {
         "lei": lei,
         "legal_name": ctx.legal_name or None,
+        **ctx.legal_name_latin,
         "jurisdiction": ctx.jurisdiction or None,
         "derived_identifiers": ctx.derived,
         # Phase 296: frozen into the event, so a saved report replays the link
@@ -3384,6 +3399,9 @@ async def _register_lookup_pipeline(
     )
     if not ctx.legal_name and name:
         ctx.legal_name = name.strip()
+    ctx.legal_name_latin = _latin_names.legal_name_fields(
+        ctx.legal_name, subject=next(iter(subject_stmts), None)
+    )
     if not subject_stmts and not ctx.legal_name:
         # The register answered — a legal form, a founding date — but
         # published no name, and the mapper emits nothing without one (KvK's
@@ -3416,6 +3434,7 @@ async def _register_lookup_pipeline(
         "scheme": hop.scheme,
         "id": local_id,
         "legal_name": ctx.legal_name or None,
+        **ctx.legal_name_latin,
         "jurisdiction": ctx.jurisdiction or None,
         "derived_identifiers": dict(ctx.derived),
         # Phase 296: the register was named by the caller, so no RA code.

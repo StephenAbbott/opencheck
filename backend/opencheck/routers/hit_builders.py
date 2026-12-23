@@ -52,6 +52,9 @@ class _LookupCtx:
 
     lei: str
     legal_name: str = ""
+    #: ``legal_name_latin`` and its basis, for a name in another script
+    #: (``latin_names.legal_name_fields``); empty otherwise.
+    legal_name_latin: dict[str, str] = dc_field(default_factory=dict)
     jurisdiction: str = ""
     registered_as: str = ""
     #: GLEIF ``registeredAt.id`` — the RA code ``registered_as`` is filed

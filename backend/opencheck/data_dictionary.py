@@ -239,6 +239,22 @@ EXTENSIONS: tuple[dict[str, str], ...] = (
         "since": "Phase 309",
     },
     {
+        "key": "latinName",
+        "where": "/annotations[] (on `/recordDetails/name`, or on `/recordDetails/names/0/fullName` for a person)",
+        "type": "object",
+        "description": (
+            "How to read a name filed in another script: `name` in Latin letters, "
+            "`filed` as the record has it, and `basis`, which is `source_name` (the "
+            "source gives it), `gleif_name` (one of GLEIF's other names) or "
+            "`transliteration` (OpenCheck's own spelling, not a name the party is "
+            "known to use). Never used to match or screen anyone. Missing where "
+            "OpenCheck has no spelling it would stand behind, as for Arabic, Hebrew "
+            "and Thai names no source gives in Latin letters."
+        ),
+        "example": '{"name": "Wang Chongxu", "basis": "transliteration", "filed": "王崇旭"}',
+        "since": "the Latin-letters ticket (23 Dec 2026)",
+    },
+    {
         "key": "identityVerification",
         "where": "/annotations[] (a `commenting` annotation on a Companies House officer or PSC)",
         "type": "object",
@@ -634,6 +650,7 @@ def sample_bundle() -> list[dict[str, Any]]:
     from .bods.former_names import former_name_annotation
     from .bods.gleif_events import EVENT_PROPERTY
     from .bods.identity_verification import ROUTE_COMPANIES_HOUSE, Verification, role_annotation
+    from .latin_names import with_latin_name
     from .bods.mappers.companies_house import CH_OOR
     from .bods.officer_roles import mark_officer
     from .bods.oor import mark_role
@@ -735,12 +752,12 @@ def sample_bundle() -> list[dict[str, Any]]:
         },
         source_url="https://example.invalid/owner",
     )
-    officer = make_person_statement(
+    officer = with_latin_name(make_person_statement(
         source_id="companies_house",
         local_id="DD-OFFICER",
-        full_name="Sam Sample",
+        full_name="Сем Семпл",
         source_url="https://example.invalid/officer",
-    )
+    ))
     shareholding = make_relationship_statement(
         source_id="companies_house",
         local_id="DD-OWNER-OPCO",
@@ -1235,6 +1252,12 @@ class _KeyHarvester:
 
     def _call_keys(self, call: ast.Call, dotted: str, depth: int) -> list[str] | None:
         func = call.func
+        if (  # ``LatinNames.fields(name, "legal_name")``
+            isinstance(func, ast.Attribute) and func.attr == "fields" and len(call.args) > 1
+            and isinstance(call.args[1], ast.Constant)
+        ):
+            key = str(call.args[1].value)
+            return [key, f"{key}_latin", f"{key}_latin_basis"]
         if isinstance(func, ast.Name):
             target_module, name = dotted, func.id
         elif isinstance(func, ast.Attribute) and isinstance(func.value, ast.Name):

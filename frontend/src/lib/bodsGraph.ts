@@ -13,6 +13,7 @@
  * It is also unit-testable without a DOM (see bodsGraph.test.ts).
  */
 
+import { shownNameOf } from "./latinNames";
 import { readableDatesIn } from "./readableDate";
 import { refIndex, resolveRef as resolveRefById } from "./bodsRefs";
 import { BOVS_ICONS } from "./bovsIcons";
@@ -482,7 +483,7 @@ export function bodsToGraph(statements: Stmt[], opts: BuildGraphOptions = {}): G
 
     nodes.push({
       id,
-      label: name,
+      label: shownNameOf(stmt, name),
       recordType: rt,
       icon: nodeIcon(stmt),
       flagUrl: flagUrl(stmt),

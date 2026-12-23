@@ -179,6 +179,7 @@ export default function App() {
   const {
     streamingLei,
     legalName,
+    legalNameLatin,
     subjectJurisdiction,
     hits,
     errors,
@@ -1411,6 +1412,7 @@ export default function App() {
           <SubjectCard
             lei={streamingLei}
             legalName={legalName}
+            legalNameLatin={legalNameLatin}
             jurisdiction={subjectJurisdiction}
             replayedAt={savedReport ? null : replayedAt}
             onRefresh={savedReport ? undefined : () => lookupLei(streamingLei, { refresh: true })}
@@ -1546,6 +1548,7 @@ export default function App() {
                   <FullCheckPanel
                     lei={streamingLei}
                     legalName={legalName}
+                    legalNameLatin={legalNameLatin?.name}
                     signals={riskSignals}
                     focusStatementId={focusStatementId}
                     savedStatements={savedNetwork}

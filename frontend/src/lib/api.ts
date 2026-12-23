@@ -199,6 +199,10 @@ export interface SearchResponse {
 export interface LookupResponse {
   lei: string;
   legal_name: string | null;
+  /** `legal_name` in Latin letters, when it is filed in another script, and
+   *  where that reading comes from (`lib/latinNames.ts`). Absent otherwise. */
+  legal_name_latin?: string | null;
+  legal_name_latin_basis?: string | null;
   jurisdiction: string | null;
   derived_identifiers: Record<string, string>;
   /** Phase 296 — see LookupGleifDoneEvent.register_record. */
@@ -2209,6 +2213,10 @@ export function streamSearch(
 export interface LookupGleifDoneEvent {
   lei: string;
   legal_name: string | null;
+  /** `legal_name` in Latin letters, when it is filed in another script, and
+   *  where that reading comes from (`lib/latinNames.ts`). Absent otherwise. */
+  legal_name_latin?: string | null;
+  legal_name_latin_basis?: string | null;
   jurisdiction: string | null;
   derived_identifiers: Record<string, string>;
   /** Phase 296: the subject's own page on its home register, built from the
@@ -2223,6 +2231,10 @@ export interface LookupRegisterDoneEvent {
   scheme: string;
   id: string;
   legal_name: string | null;
+  /** `legal_name` in Latin letters, when it is filed in another script, and
+   *  where that reading comes from (`lib/latinNames.ts`). Absent otherwise. */
+  legal_name_latin?: string | null;
+  legal_name_latin_basis?: string | null;
   jurisdiction: string | null;
   derived_identifiers: Record<string, string>;
   register_record?: RegisterRecord | null;
@@ -2474,6 +2486,10 @@ export function streamLookup(
 export interface BatchRow {
   lei: string;
   legal_name: string | null;
+  /** `legal_name` in Latin letters, when it is filed in another script, and
+   *  where that reading comes from (`lib/latinNames.ts`). Absent otherwise. */
+  legal_name_latin?: string | null;
+  legal_name_latin_basis?: string | null;
   jurisdiction: string | null;
   register_status: {
     liveness: "live" | "pending" | "terminal" | "declared";
