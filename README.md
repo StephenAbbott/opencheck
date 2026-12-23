@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 829** — The verdict gives OpenSanctions' trade-risk tag its own wording, naming the list it comes from and who publishes it, instead of calling it an export-control finding.
+**Latest: Phase 830** — The beneficial ownership access data now records that Poland restricts its register to legitimate interest from 1 October 2027, that Germany's Bundesrat has approved its access rules, that Czechia's bill has had its second reading and that Japan has passed its beneficial owner act.
 
 → [Full development history](docs/status.md)
 
