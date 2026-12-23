@@ -5,7 +5,7 @@ import { answerRows, riskBox, sourceLine, type AnswerRow, type OwnershipAnswer }
 import { leadPhrase } from "../../lib/signalTally";
 import { RISK_PRESENTATION } from "../risk/RiskChip";
 import { Icon, SectionLabel } from "../ui";
-import { gapCopy } from "./VerdictStrip";
+import { gapCopy } from "../../lib/gapCopy";
 
 /**
  * The top of every report: "Who owns and controls it?" (the ownership-answer

@@ -22,7 +22,6 @@ import { partitionByKind } from "./lib/signalKind";
 import { tallySignals } from "./lib/signalTally";
 import { SubjectCard } from "./components/cdd/SubjectCard";
 import { OwnershipAnswerTop } from "./components/cdd/OwnershipAnswerTop";
-import { VerdictStrip } from "./components/cdd/VerdictStrip";
 import { addRetried, mergeRetryLiveness, retriedSinceRunNote } from "./lib/sourceRetry";
 import { notPending, pollDelayMs, shouldPoll, stillPending, withoutSource } from "./lib/paidSources";
 import { useIsPhone } from "./lib/viewport";
@@ -114,6 +113,8 @@ const GlossaryPage = lazyWithRetry(() => import("./components/GlossaryPage"));
 const ApiPage = lazyNamedWithRetry(() => import("./components/ApiPage"), "ApiPage");
 const BehindTheScenesPage = lazyNamedWithRetry(() => import("./components/BehindTheScenesPage"), "BehindTheScenesPage");
 const FeaturesPage = lazyNamedWithRetry(() => import("./components/FeaturesPage"), "FeaturesPage");
+// Only a report saved before the ownership answer still opens with this strip.
+const VerdictStrip = lazyNamedWithRetry(() => import("./components/cdd/VerdictStrip"), "VerdictStrip");
 const EsgPanel = lazyNamedWithRetry(() => import("./components/cdd/EsgPanel"), "EsgPanel");
 const ProductionLocationsCard = lazyNamedWithRetry(
   () => import("./components/cdd/ProductionLocationsCard"),
@@ -1073,31 +1074,35 @@ export default function App() {
   // verdict (see where they render); Tailwind restyles, it cannot reorder
   // without splitting focus order from visual order.
   const verdictStrip = (
-    <VerdictStrip
-      verdict={verdict}
-      riskSignals={riskCodes}
-      contextSignals={contextCodes}
-      leadParties={signalTally.leadParties}
-      degraded={degradedSources}
-      sourcesAnswered={answeredApplicable}
-      sourcesApplicable={applicableSources.length}
-      registryTotal={sourcesQuery.data?.sources.length ?? null}
-      jurisdiction={subjectJurisdiction}
-      knowability={knowability}
-      knowabilityChain={knowabilityChain}
-      graphShape={graphShape}
-      // Not on the FullCheck tab: an invitation to the page the reader is on.
-      onOpenNetwork={mode === "full" ? undefined : () => selectMode("full")}
-      onShowSignals={showRiskSignals}
-      onShowDegraded={() => {
-        setDegradedOpen(true);
-        goToElement("screening-incomplete");
-      }}
-      screening={streaming}
-      saved={Boolean(savedReport)}
-      retriedNote={retriedSinceRunNote(stream.retriedSources, sourceNameIndex)}
-      gleifAnchor={!isRegisterSubject(streamingLei)}
-    />
+    <PanelBoundary label="summary of this report" kind="part">
+      <Suspense fallback={<PanelLoading label="the summary" />}>
+        <VerdictStrip
+          verdict={verdict}
+          riskSignals={riskCodes}
+          contextSignals={contextCodes}
+          leadParties={signalTally.leadParties}
+          degraded={degradedSources}
+          sourcesAnswered={answeredApplicable}
+          sourcesApplicable={applicableSources.length}
+          registryTotal={sourcesQuery.data?.sources.length ?? null}
+          jurisdiction={subjectJurisdiction}
+          knowability={knowability}
+          knowabilityChain={knowabilityChain}
+          graphShape={graphShape}
+          // Not on the FullCheck tab: an invitation to the page the reader is on.
+          onOpenNetwork={mode === "full" ? undefined : () => selectMode("full")}
+          onShowSignals={showRiskSignals}
+          onShowDegraded={() => {
+            setDegradedOpen(true);
+            goToElement("screening-incomplete");
+          }}
+          screening={streaming}
+          saved={Boolean(savedReport)}
+          retriedNote={retriedSinceRunNote(stream.retriedSources, sourceNameIndex)}
+          gleifAnchor={!isRegisterSubject(streamingLei)}
+        />
+      </Suspense>
+    </PanelBoundary>
   );
 
   // The report's top answers "Who owns and controls it?". A report saved
