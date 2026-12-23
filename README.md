@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 836** — Companies that sit on a board or act as a secretary in Taiwan's register, OpenCorporates and New York's register are now published as entities, read from the legal form at the end of the name where the source does not say.
+**Latest: Phase 837** — A person whose name differs from a sanctions or PEP record's is now a lead to review, whatever birth year they share, and the record's own name is printed.
 
 → [Full development history](docs/status.md)
 
