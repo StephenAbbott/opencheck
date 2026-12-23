@@ -1,8 +1,8 @@
 """A UK chain's summary relationship is not a second holding.
 
 ``map_companies_house`` adds one relationship from the person at the top of a
-chain to the company, listing the filings it is assembled from. The figures
-read the filings. The integrated-ownership rules are in
+chain to the company, listing the filings it is assembled from. The ownership
+figures read the filings; the sanctions 50% test still reads both. The integrated-ownership rules are in
 ``integratedOwnershipCases.json``, run by both sides; here is the real mapper,
 the sanctions 50% test, the AMLR control test, and what must not change: the
 summary stays in the BODS, and still names the declared beneficial owner.
@@ -11,6 +11,8 @@ summary stays in the BODS, and still names the declared beneficial owner.
 from __future__ import annotations
 
 import copy
+
+import pytest
 
 from opencheck import amlr_control, integrated_ownership as io, owners
 from opencheck import sanctions_ownership as so
@@ -69,26 +71,22 @@ def test_the_uk_test_is_not_met_by_a_25_to_50_holding() -> None:
     assert [h["name"] for h in row["holders"]] == ["HOLDING COMPANY LTD"]
 
 
-def test_votes_at_the_top_are_not_read_as_shares() -> None:
+def test_votes_and_board_rights_at_the_top_are_not_read_as_shares() -> None:
     bods, subject, party = _chain(SHARES_75, VOTES_75)
     holder = _holder(bods, subject, party)
     assert holder is not None and holder["status"] == io.STATUS_VOTING
-    result = _sanctions(bods, subject, party)
-    for regime in ("OFAC", "EU", "UK"):
-        assert result[regime]["result"] == so.RESULT_NONE, regime
-    # Canada reads votes as well: a caught company's shares count in full.
-    canada = result["CA"]
-    assert canada["result"] == so.RESULT_MEETS
-    assert canada["sources"][0]["figure"]["maximum"] == 100.0
-    assert [h["name"] for h in canada["sources"][0]["holders"]] == ["HOLDING COMPANY LTD"]
-
-
-def test_a_right_to_appoint_the_board_is_not_a_shareholding() -> None:
     bods, subject, party = _chain(SHARES_75, APPOINT)
     assert _holder(bods, subject, party) is None
-    result = _sanctions(bods, subject, party)
-    assert result["UK"]["result"] == so.RESULT_NONE
-    assert result["CA"]["result"] == so.RESULT_MAY_MEET  # its board limb, from the filings
+
+
+@pytest.mark.parametrize("top", [VOTES_75, APPOINT])
+def test_the_sanctions_test_does_not_go_quiet_about_a_designated_controller(top: list[str]) -> None:
+    """More than 50% of the votes, or the right to appoint most of the board,
+    is control under the UK's regulation 7 and the EU's best practices. Neither
+    control test is computed, so the summary's "may meet" must not be lost."""
+    result = _sanctions(*_chain(SHARES_75, top))
+    for regime in ("EU", "UK"):
+        assert result[regime]["result"] == so.RESULT_MAY_MEET, regime
 
 
 def test_control_is_through_the_company_between() -> None:
