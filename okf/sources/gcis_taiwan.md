@@ -7,7 +7,7 @@ tags: [cdd, national-register, OGDL-Taiwan-1.0, commercial-yes]
 status: stable
 generated:
   by: process:generate_okf
-  at: 2026-12-01T10:27:11Z
+  at: 2026-12-23T10:29:08Z
 verified:
 - by: human:StephenAbbott
   at: 2026-12-16T00:00:00Z
@@ -22,7 +22,7 @@ sources:
   resource: https://github.com/StephenAbbott/opencheck/blob/main/backend/opencheck/sources/gcis_taiwan.py
   title: OpenCheck gcis_taiwan adapter
   author: team:opencheck
-  last_modified: 2026-12-01T10:27:11Z
+  last_modified: 2026-12-23T10:29:08Z
 - id: licence
   resource: https://data.gov.tw/license
   title: Open Government Data License, version 1.0 (Taiwan)
