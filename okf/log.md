@@ -1,7 +1,7 @@
 # OpenCheck OKF — update log
 
 ## 2026-12-23
-* **Update**: [Person check](/api/person-check.md) says what each match rests on (`match_level`), when birth years were not compared, and that links join two or more sources. Its review has ended with the change.
+* **Update**: [Person check](/api/person-check.md) says what each match rests on (`match_level`), when birth years were not compared, and that links join two or more sources. Reviewed again by human:StephenAbbott on 2026-12-23.
 
 ## 2026-12-16
 * **Update**: The [glossary](/glossary.md) is now generated from `opencheck/glossary.py`, where each definition is written once. It gained OpenCheck's own vocabulary (risk and context signals, degraded source, possible name match, coverage, disclosure status, knowability, integrated ownership, records compared, the two dates on a statement) and a row for every signal code, and each definition cites the authority behind it. The same text is the page at https://opencheck.world/glossary.
