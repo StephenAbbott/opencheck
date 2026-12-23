@@ -41,6 +41,11 @@ services:
     # backend/Dockerfile; tests/test_render_deploys.py fails when the two part.
     # A commit the image does hold but need not go live at once (the phase
     # stamp) says [skip render] instead; Render does not honour [skip ci].
+    # Auto-deploy is off since 24 Dec 2026: .github/workflows/deploy.yml deploys
+    # at set times and on request, through the service's deploy hook. Running
+    # your own instance without that workflow? Set this to "commit"; the build
+    # filter below then decides which commits deploy.
+    autoDeployTrigger: "off"
     buildFilter:
       paths:
         - backend/**

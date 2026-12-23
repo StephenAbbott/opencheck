@@ -50,7 +50,8 @@ Once a day (06:17 UTC, and on demand from the Actions tab), the
 `import-medium-feed` workflow reads Medium's author RSS feed and imports every
 post tagged `opencheck` that `data/blog/posts/` does not already hold, with
 its images. It runs the blog tests on the new files and commits them to
-`main`, which Render deploys. So a post published on Medium with the
+`main`, and the next deploy publishes them (overnight, or at once with the
+Actions tab's Deploy workflow). So a post published on Medium with the
 OpenCheck tag is on opencheck.world/blog within about a day.
 
 The feed is the posts' text as Medium sends it to feed readers, which differs

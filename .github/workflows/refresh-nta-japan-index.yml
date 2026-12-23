@@ -71,9 +71,3 @@ jobs:
           bash backend/scripts/replace_release_asset.sh nta-japan-index \
             "$RUNNER_TEMP/nta_japan.sqlite.gz" nta_japan.sqlite.gz \
             "Rebuilt automatically by refresh-nta-japan-index on $(date -u +%Y-%m-%d)."
-
-      - name: Trigger a Render redeploy (optional)
-        env:
-          HOOK: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
-        if: ${{ env.HOOK != '' }}
-        run: curl -fsS -X POST "$HOOK"

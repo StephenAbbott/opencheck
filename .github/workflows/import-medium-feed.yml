@@ -8,9 +8,9 @@ name: Import Medium feed
 # so an edit made here survives.
 #
 # When something was written, the blog tests run on it and the post is
-# committed straight to main, which Render deploys. It changes no code, so
-# the commit carries [skip ci] — but not [skip render]: the deploy is what puts
-# the post on the site. The second workflow that pushes, after
+# committed straight to main; the next deploy (deploy.yml: overnight, or run
+# it by hand to publish at once) puts it on the site. It changes no code, so
+# the commit carries [skip ci] — but not [skip render]. The second workflow that pushes, after
 # stamp-phase.yml: `contents: write` on its job and the default GITHUB_TOKEN.
 # If main gains a protection rule that blocks GITHUB_TOKEN pushes, this job
 # needs a token with bypass permission, like the stamp.
