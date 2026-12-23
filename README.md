@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 828** — The Features page gains Climate & ESG, daily changes, AI assistants, public contracts and grants, and the sanctions 50% test.
+**Latest: Phase 829** — The verdict gives OpenSanctions' trade-risk tag its own wording, naming the list it comes from and who publishes it, instead of calling it an export-control finding.
 
 → [Full development history](docs/status.md)
 
