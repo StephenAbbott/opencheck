@@ -964,7 +964,11 @@ def _ep_finding(hit: SourceHit) -> str:
 
 
 def match_confidence(
-    target: dict[str, Any], score: float, corroboration: tuple[str, ...]
+    target: dict[str, Any],
+    score: float,
+    corroboration: tuple[str, ...],
+    *,
+    name_differs: bool = False,
 ) -> str:
     """Confidence for a name-derived related-party signal.
 
@@ -987,11 +991,17 @@ def match_confidence(
 
     Either way the summary says "possible name match only", so the *prose*
     never asserts identity regardless of which rung it lands on.
+
+    ``name_differs`` (``person_match_basis``): the record's name is not the
+    person's name in another spelling. Always ``low``, a lead, whatever the
+    score: "Thomas Ahrens" scores 0.96 against "Thomas Åhrén".
     """
     if "identifier" in corroboration:
         # The party and the record share an identifier (the Rosneftegaz
         # ticket): not a name match at all.
         return "high"
+    if target["kind"] == _KIND_PERSON and name_differs:
+        return "low"
     if target["kind"] == _KIND_PERSON and not corroboration:
         return "medium" if score >= 0.95 else "low"
     if target.get("officer_entity") and not corroboration:
@@ -1024,19 +1034,45 @@ def match_summary(
     source_id: str,
     summary_extra: str,
     corroboration: tuple[str, ...],
+    matched_name: str | None = None,
+    name_differs: bool = False,
+    agrees_on: tuple[str, ...] = (),
 ) -> str:
     """Signal prose. An uncorroborated person match must not read as an
-    assertion that the related party *is* the listed record."""
+    assertion that the related party *is* the listed record.
+
+    ``matched_name`` is printed for a person whenever the record writes the
+    name differently, so a reader sees both names and can judge (the Ahrens /
+    Åhrén ticket)."""
     relation = related_party_label(target)
     # The source's own name, not its adapter id. This sentence is read on the
     # report — "shares a name with a record on openaleph" put a snake_case
     # slug in the middle of prose, the defect `sourceLabel` exists to prevent
     # on the frontend.
     source = source_display_name(source_id)
+    record = f"a record on {source}"
+    if (
+        target["kind"] == _KIND_PERSON
+        and matched_name
+        and not names.same_name_as_written(target["name"], matched_name)
+    ):
+        record = f"a record on {source} under the name '{matched_name}'"
+    if target["kind"] == _KIND_PERSON and name_differs:
+        basis = (
+            f"The names differ, so a shared {_listed(agrees_on)} does not "
+            "confirm they are the same person"
+            if agrees_on
+            else "The names differ, and no birth date or nationality in common "
+            "suggests they are the same person"
+        )
+        return (
+            f"Possible name match only: {relation.lower()} '{target['name']}' "
+            f"has a similar name to {record}. {basis} — {summary_extra}."
+        )
     if target["kind"] == _KIND_PERSON and not corroboration:
         return (
             f"Possible name match only: {relation.lower()} '{target['name']}' "
-            f"shares a name with a record on {source}, with no birth date "
+            f"shares a name with {record}, with no birth date "
             f"or nationality in common to confirm they are the same person "
             f"— {summary_extra}."
         )
@@ -1049,8 +1085,7 @@ def match_summary(
         )
     via = f" ({_agreement_clause(corroboration)})" if corroboration else ""
     return (
-        f"{relation} '{target['name']}' matches a record "
-        f"on {source}{via}: {summary_extra}."
+        f"{relation} '{target['name']}' matches {record}{via}: {summary_extra}."
     )
 
 
@@ -1059,15 +1094,65 @@ def match_summary(
 _ATTRIBUTE_WORDS = {"identifier": "an identifier", "birth_year": "birth year", "nationality": "nationality", "country": "country"}
 
 
+def _listed(attributes: tuple[str, ...]) -> str:
+    """"birth year", "birth year and nationality"."""
+    words = [_ATTRIBUTE_WORDS.get(c, c.replace("_", " ")) for c in attributes]
+    if len(words) == 1:
+        return words[0]
+    return f"{', '.join(words[:-1])} and {words[-1]}"
+
+
 def _agreement_clause(corroboration: tuple[str, ...]) -> str:
     """"birth year and nationality also agree" — what the match rests on
     beyond the name, said as a clause rather than as a list of fields."""
-    words = [_ATTRIBUTE_WORDS.get(c, c.replace("_", " ")) for c in corroboration]
-    if len(words) == 1:
-        listed = words[0]
-    else:
-        listed = f"{', '.join(words[:-1])} and {words[-1]}"
-    return f"{listed} also agree{'s' if len(words) == 1 else ''}"
+    return f"{_listed(corroboration)} also agree{'s' if len(corroboration) == 1 else ''}"
+
+
+@dataclass(frozen=True)
+class MatchBasis:
+    """What a name match rests on (``person_match_basis``)."""
+
+    #: Attributes that confirm the match. Empty when the names differ.
+    corroboration: tuple[str, ...] = ()
+    #: The record's name is not the person's name in another spelling.
+    name_differs: bool = False
+    #: Attributes the two share that confirm nothing, because the names differ.
+    agrees_on: tuple[str, ...] = ()
+
+    def evidence(self) -> dict[str, Any]:
+        """The extra evidence keys, only on a match whose names differ."""
+        if not self.name_differs:
+            return {}
+        return {"name_differs": True, "agrees_on": list(self.agrees_on)}
+
+
+def person_match_basis(
+    target: dict[str, Any],
+    raw: dict[str, Any],
+    *,
+    caption: str | None,
+    matched_name: str | None,
+) -> MatchBasis:
+    """What a match rests on beyond the similarity score: one rule for the
+    OpenSanctions, EveryPolitician and OpenAleph screens and BackgroundCheck.
+
+    A shared birth year or nationality confirms a name; it does not rescue a
+    different one (the Ahrens / Åhrén ticket, 23 Dec 2026). So when no name
+    the record carries is the person's in another spelling
+    (``names.person_name_differs``), nothing they share counts as
+    corroboration. A name with a legal form in it is a company filed as a
+    person and keeps the organisation rules.
+    """
+    shared = corroborating_attributes(target, raw)
+    if target.get("kind") != _KIND_PERSON or names.screens_as_organisation(
+        True, target["name"], matched_name
+    ):
+        return MatchBasis(corroboration=shared)
+    their_names = [caption, matched_name, *_prop_values(raw, *_HIT_NAME_PROPS)]
+    given = _prop_values(raw, "firstName", "secondName", "middleName", "fatherName")
+    if names.person_name_differs(target["name"], their_names, given_names=given):
+        return MatchBasis(name_differs=True, agrees_on=shared)
+    return MatchBasis(corroboration=shared)
 
 
 def _make_signal(
@@ -1089,12 +1174,19 @@ def _make_signal(
     unrecognised ``sanction.*``. ``openaleph_check`` has always carried them;
     this is the same field, so a consumer reads one shape from both screens.
     """
-    corroboration = corroborating_attributes(target, hit.raw or {})
+    matched = matched_name or hit.name
     if identifier_match(target, hit):
         # The strongest agreement there is, said first ("identifier also
-        # agrees") and read by ``match_confidence`` as ``high``.
-        corroboration = ("identifier", *corroboration)
-    matched = matched_name or hit.name
+        # agrees") and read by ``match_confidence`` as ``high``. The record is
+        # this party, so a name spelt differently takes nothing away.
+        basis = MatchBasis(
+            corroboration=("identifier", *corroborating_attributes(target, hit.raw or {}))
+        )
+    else:
+        basis = person_match_basis(
+            target, hit.raw or {}, caption=hit.name, matched_name=matched
+        )
+    corroboration = basis.corroboration
     if target.get("subject"):
         # Phase 290: the looked-up company's own name (``_subject_targets``).
         # A subject-level code, anchored on ``statement_id`` the way the
@@ -1125,12 +1217,17 @@ def _make_signal(
         )
     return RiskSignal(
         code=code,
-        confidence=match_confidence(target, score, corroboration),
+        confidence=match_confidence(
+            target, score, corroboration, name_differs=basis.name_differs
+        ),
         summary=match_summary(
             target=target,
             source_id=hit.source_id,
             summary_extra=summary_extra,
             corroboration=corroboration,
+            matched_name=matched,
+            name_differs=basis.name_differs,
+            agrees_on=basis.agrees_on,
         ),
         source_id=hit.source_id,
         hit_id=hit.hit_id,
@@ -1145,6 +1242,7 @@ def _make_signal(
                 (target["kind"] == _KIND_PERSON or target.get("officer_entity"))
                 and not corroboration
             ),
+            **basis.evidence(),
             **({"topics": list(topics)} if topics else {}),
             **_listing_evidence(target, hit),
             **former_evidence(target),
@@ -1370,8 +1468,9 @@ def _given_names_compatible(target: dict[str, Any], hit: SourceHit) -> bool:
     token-sort score, and a Bulgarian patronymic looks like a surname, so the
     patronymic gate passes it. ``names.person_names_conflict`` reads every
     name the record files; one that does not conflict keeps the match. A
-    birth year that agrees keeps it too: then the conflict is more likely a
-    spelling than a second person. Entities are never read here.
+    birth year that agrees keeps it too, because the conflict may be a
+    spelling, but only as a lead: ``person_match_basis`` lets nothing confirm
+    a name that differs. Entities are never read here.
     """
     if target.get("kind") != _KIND_PERSON:
         return True

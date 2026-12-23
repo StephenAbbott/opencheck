@@ -830,6 +830,198 @@ def person_names_conflict(ours: str | None, their_names: Iterable[str | None]) -
             return False
     return compared
 
+# ----------------------------------------------------------------------
+# Family names (the Ahrens / Åhrén ticket, 23 Dec 2026)
+# ----------------------------------------------------------------------
+# DZ Bank's "Thomas Ahrens" and "Thomas Arendt" both matched Thomas Åhrén of
+# the Sami Parliament, and BPCE's "Benoit Pellerin" matched Benoît Pellegrin,
+# mayor of Terminiers, each time as a confirmed match because the birth year
+# agreed. A shared birth year is weak evidence: it can confirm a name, never
+# rescue a different one. A family name is the same name here only when it is
+# equal after a fixed set of spelling folds (accents, umlauts written out,
+# transliteration pairs). One letter more or less is a different family name.
+
+#: Arabic names whose Latin spellings differ by vowels, which no letter fold
+#: below can join without also joining Hansen and Hanson. Keyed on the folded
+#: spelling (``_spelling_key``'s letter folds already applied).
+_ARABIC_SPELLINGS: tuple[tuple[re.Pattern[str], str], ...] = (
+    (re.compile(r"^m[uo]h[ae]m[ae]d$"), "mohamed"),
+    (re.compile(r"^a(?:h|ch)m[ae]d$"), "ahmed"),
+    (re.compile(r"^h[uo]sein$"), "husein"),
+    (re.compile(r"^[uo]mar$"), "omar"),
+    (re.compile(r"^[uo][st]man$"), "osman"),
+    (re.compile(r"^ius[ue]f$"), "iusuf"),
+    (re.compile(r"^abd[ua]lah?$"), "abdulah"),
+    (re.compile(r"^hal[ei]d$"), "haled"),
+)
+
+#: Letter folds applied in order to a normalised token. Each joins two
+#: spellings of one sound; none adds or drops a consonant.
+_SPELLING_FOLDS: tuple[tuple[re.Pattern[str], str], ...] = tuple(
+    (re.compile(pattern), replacement)
+    for pattern, replacement in (
+        (r"ph", "f"),
+        (r"tch", "ch"),
+        (r"sch", "sh"),
+        (r"kh", "h"),
+        (r"gh", "g"),
+        (r"th", "t"),             # Thorsen / Torsen
+        (r"dzh|dj", "j"),
+        (r"c(?=k)", ""),          # Becker / Beker
+        (r"c(?!h)", "k"),         # Carlsen / Karlsen
+        (r"q", "k"),
+        (r"ks", "x"),             # Alekseev / Alexeev
+        (r"w", "v"),
+        (r"off$", "ov"),          # Romanoff / Romanov
+        (r"eff$", "ev"),
+        (r"tz|ts(?=[aeiouy])|z", "s"),  # Schultz / Schulz, Lopez / Lopes
+        (r"[yj]", "i"),
+        (r"ai", "ei"),            # Maier / Meier / Meyer
+        (r"ou", "u"),
+        (r"ae|aa", "a"),          # Åkesson / Aakesson
+        (r"oe", "o"),             # Schröder / Schroeder
+        (r"ue", "u"),             # Müller / Mueller
+        (r"ie", "e"),             # Medvedyev / Medvedev
+        (r"(.)\1+", r"\1"),       # Hoffmann / Hofmann
+    )
+)
+
+#: Slavic family-name endings, after the folds above. Ukrainian Г is written
+#: h or g (Hryhorenko / Grigorenko); only names of this shape fold the two.
+_SLAVIC_FAMILY_NAME = re.compile(r"(?:enko|[oe]va?|ski|ska|ch?uk)$")
+
+_APOSTROPHES = re.compile(r"['’‘`´ʼ]")
+
+
+def _spelling_key(token: str) -> str:
+    """One key for the known spellings of one name token."""
+    m = _PATRONYMIC.match(token)
+    if m:
+        return "patronymic:" + _father_key(m.group(1))
+    key = token
+    for pattern, replacement in _SPELLING_FOLDS:
+        key = pattern.sub(replacement, key)
+    if _SLAVIC_FAMILY_NAME.search(key):
+        key = re.sub(r"(?<!c)h", "g", key)
+    for pattern, replacement in _ARABIC_SPELLINGS:
+        if pattern.match(key):
+            return replacement
+    return key
+
+
+def _spelling_tokens(name: str | None) -> list[str]:
+    """Spelling keys of the name's tokens, initials left out. An apostrophe
+    joins rather than splits, so O'Brien and Obrien are one token."""
+    text = _APOSTROPHES.sub("", strip_person_prefixes(name))
+    return [_spelling_key(t) for t in normalise_name(text).split() if len(t) > 1]
+
+
+def _unmatched(mine: list[str], theirs: list[str]) -> tuple[list[str], list[str]]:
+    """The tokens of each name with no equal in the other, each used once."""
+    rest = list(theirs)
+    only_mine: list[str] = []
+    for token in mine:
+        if token in rest:
+            rest.remove(token)
+        else:
+            only_mine.append(token)
+    # "Abdel Aziz" / "Abdelaziz", "van der Berg" / "Vanderberg".
+    if only_mine and rest and "".join(only_mine) == "".join(rest):
+        return [], []
+    return only_mine, rest
+
+
+def person_name_differs(
+    ours: str | None,
+    their_names: Iterable[str | None],
+    *,
+    given_names: Iterable[str | None] = (),
+) -> bool:
+    """True when no name the record carries is *ours* in another spelling, so
+    a shared birth year or nationality does not make the two one person.
+
+    Stricter than :func:`person_names_conflict`, which decides whether a match
+    is dropped: this decides whether anything can confirm it. *their_names*
+    starts with the record's caption. A pair of names is the same name when
+    every token of one is in the other after the spelling folds (order,
+    initials and a missing middle name do not count), or when all that differs
+    is a given name close enough to be a spelling of ours (Mohammed /
+    Muhammad, Alex / Alexander). *given_names* is the record's own list of its
+    given names; without one, every token of the caption but the last is
+    read as given. Anything else that differs is a family name.
+
+    Names of one token are skipped, as in ``person_names_conflict``.
+    """
+    candidates = [n for n in their_names if n]
+    mine = _spelling_tokens(ours)
+    if len(mine) < 2:
+        return False
+    given = {t for g in given_names for t in _spelling_tokens(g)}
+    # With no list of given names, a name written last on either side is read
+    # as a family name.
+    guessed = not given
+    if guessed and candidates:
+        caption = str(candidates[0])
+        if "," in caption:
+            given = set(_spelling_tokens(caption.split(",", 1)[1]))
+        else:
+            given = set(_spelling_tokens(caption)[:-1])
+    compared = False
+    for name in candidates:
+        theirs = _spelling_tokens(name)
+        if len(theirs) < 2:
+            continue
+        compared = True
+        only_mine, only_theirs = _unmatched(mine, theirs)
+        if not only_mine or not only_theirs:
+            return False
+        if guessed and "," not in str(ours) and mine[-1] in only_mine:
+            continue
+        if all(t in given for t in only_theirs) and not person_names_conflict(ours, [name]):
+            return False
+    return compared
+
+
+def _initials_conflict(a: str | None, b: str | None) -> bool:
+    """Michael R. Gordon and Michael E. Gordon (or Michael Edward Gordon):
+    an initial that no unmatched token or initial of the other starts with."""
+
+    def parts(name: str | None) -> tuple[list[str], list[str]]:
+        tokens = normalise_name(strip_person_prefixes(name)).split()
+        return [t for t in tokens if len(t) == 1], [t for t in tokens if len(t) > 1]
+
+    ia, ta = parts(a)
+    ib, tb = parts(b)
+    extra_a = ia + [t for t in ta if t not in tb]
+    extra_b = ib + [t for t in tb if t not in ta]
+    if not (ia or ib) or not extra_a or not extra_b:
+        return False
+    return not {t[0] for t in extra_a} & {t[0] for t in extra_b}
+
+
+def are_different_people(a: str | None, b: str | None) -> bool:
+    """Do two names in one company's records clearly name two people?
+
+    Deliberately slow to say so: one director is often spelt two ways by two
+    sources, and those are one person. Only a clear conflict counts."""
+    return (
+        person_names_conflict(a, [b])
+        or patronymics_conflict(a, [b])
+        or _initials_conflict(a, b)
+    )
+
+
+def same_name_as_written(a: str | None, b: str | None) -> bool:
+    """Whether two names read the same apart from case, order, punctuation
+    and honorifics. Accents count: a reader sees "Åhrén" and "Ahren" as two
+    spellings, and a sentence that compares them should print both."""
+
+    def key(name: str | None) -> list[str]:
+        text = _PUNCT_TO_SPACE.sub(" ", strip_person_prefixes(name).casefold())
+        return sorted(unicodedata.normalize("NFC", text).split())
+
+    return key(a) == key(b)
+
 
 def despace(comparable: str) -> str:
     """Space-stripped variant of an already-comparable form, used as a

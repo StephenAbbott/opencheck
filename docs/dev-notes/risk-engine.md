@@ -482,3 +482,26 @@ an early filing risk signal", after a test on the bulk files and 710 companies:
 - The September rule "nothing renders an unverified state" still holds for a
   statement that is not yet due, and there is still no mark: overdue is words
   (the context chip, the BackgroundCheck sentence), never a tick variant.
+
+## A shared birth year never rescues a different name (the Ahrens / Åhrén ticket, 23 Dec 2026)
+
+- `cross_check.person_match_basis` is the one place that says what a person
+  match rests on, for the OpenSanctions, EveryPolitician and OpenAleph screens
+  and `/person-check`. Never call `corroborating_attributes` directly to rate
+  a match: it reports what is shared, not whether that confirms anything.
+- Two name rules with two jobs. `names.person_names_conflict` (loose) decides
+  whether a match is **dropped**; `names.person_name_differs` (strict on the
+  family name) decides whether anything may **confirm** it. A stricter drop
+  would lose real transliterations, so tighten the second, not the first.
+- `_SPELLING_FOLDS` joins spellings of one sound and never adds or drops a
+  consonant. A new fold needs a pair in `SAME` **and** the `DIFFERENT` list in
+  `tests/test_name_differs.py` still passing. A real variant the folds miss
+  becomes a lead, unless the record lists that spelling among its names:
+  every name on the record is compared.
+- `shared_records.mark_contested` runs inside `consolidate_pep_signals`,
+  before the PEP merge, and covers every code. `are_different_people` is slow
+  to say so on purpose: one director spelt two ways by two sources must not
+  demote their own match.
+- Not decided here: whether an exact name with nothing else in common
+  (`medium`) should make the headline at all. DZ Bank still reads as having a
+  possible PEP through "Dirk Becker", an exact name match.

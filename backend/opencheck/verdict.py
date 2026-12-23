@@ -485,8 +485,11 @@ def _lead_sentence(leads: list[dict[str, Any]]) -> str | None:
 #: finding also says when a check did not run or answered only in part),
 #: 13 = the trade-risk ticket (23 Dec 2026: OpenSanctions' trade-risk tag has
 #: its own clause, naming the list and its publisher, and is never called an
-#: export-control finding).
-VERDICT_TEMPLATE = 13
+#: export-control finding),
+#: 14 = the Ahrens / Åhrén ticket (23 Dec 2026: a person match whose name
+#: differs from the record's is a lead whatever birth year or nationality they
+#: share, and so are two people matched to one record).
+VERDICT_TEMPLATE = 14
 
 
 def _human_day(iso: str | None) -> str | None:
