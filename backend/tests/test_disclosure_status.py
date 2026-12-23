@@ -192,6 +192,38 @@ def test_restricted_only_for_a_register_in_the_closed_country() -> None:
     assert s["brreg"]["values"] == ["not_covered"]
 
 
+def test_a_closed_register_that_fails_is_restricted_not_unread() -> None:
+    # ICA Gruppen (23 Dec 2026): Bolagsverket failed, and the report said a
+    # source that may name an owner did not answer. It never names one.
+    failed = {"check": "source_fetch", "reason": "unavailable", "detail": "x"}
+    out = _lookup(
+        [], [_hit("bolagsverket"), _hit("gemi_greece")],
+        degraded=[{"source_id": "bolagsverket", **failed}, {"source_id": "gemi_greece", **failed}],
+        knowability={"code": "SE", "access": "legitimate_interest", "stated_absence": False},
+        countries={"bolagsverket": "SE", "gemi_greece": "SE"},
+    )
+    s = out["sources"]
+    assert s["bolagsverket"]["entries"] == [{"value": "restricted", "covers": "beneficial_owners"}]
+    # One that does publish shareholders hid something, and is closed on the rest.
+    assert {(e["value"], e["covers"]) for e in s["gemi_greece"]["entries"]} == {
+        ("unreachable", "shareholders"), ("restricted", "beneficial_owners")}
+
+    from opencheck import ownership_answer
+
+    def said(*sids: str) -> dict[str, Any]:
+        kept = {**out, "sources": {sid: s[sid] for sid in sids}}
+        a = ownership_answer.for_lookup(
+            [{"statementId": "s", "recordId": "s", "recordType": "entity", "declarationSubject": "s",
+              "recordDetails": {"name": "ICA"}}],
+            jurisdiction="SE", integrated={"subject_ids": ["s"], "as_of": "2026-12-23"}, disclosure=kept)
+        assert a is not None
+        return a
+
+    assert said("bolagsverket")["sentence"] == "No source read names an owner."
+    assert said("bolagsverket")["people"] == "Beneficial owners in Sweden are not public."
+    assert "did not answer" in said("gemi_greece")["sentence"]
+
+
 def test_a_public_register_is_never_restricted() -> None:
     knowability = {"code": "NL", "access": "public", "stated_absence": False}
     out = _lookup([], [_hit("kvk")], knowability=knowability, countries={"kvk": "NL"})

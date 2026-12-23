@@ -44,6 +44,9 @@ export interface KnowabilityView {
   /** The server-built sentence(s), verbatim. */
   sentence: string;
   badge: KnowabilityBadge;
+  /** Who can see the register, in one line that is always in view. Null when
+   *  the table does not say: the sentence then says so. */
+  accessLine: string | null;
   /** Per-field rows for the disclosure, empty values already dropped. */
   rows: KnowabilityRow[];
   /** Source URLs Stephen recorded for the row. */
@@ -120,6 +123,25 @@ export function knowabilityRows(st: KnowabilityStatement): KnowabilityRow[] {
   return rows;
 }
 
+/** Who the register is open to, as the line that is always in view. */
+const ACCESS_LINE: Record<string, string> = {
+  public: "The beneficial ownership register is open to the public.",
+  public_with_registration_or_justification:
+    "The beneficial ownership register is open to the public after registration or a stated reason.",
+  legitimate_interest:
+    "The beneficial ownership register is open only to authorities, obliged entities and people with a legitimate interest.",
+  restricted_no_lia_route_yet: "The beneficial ownership register is open only to authorities and obliged entities.",
+  authorities_and_obliged_entities_only:
+    "The beneficial ownership register is open only to authorities and obliged entities.",
+  no_register: "There is no central beneficial ownership register.",
+  in_progress: "The beneficial ownership register is being set up.",
+};
+
+export function knowabilityAccessLine(st: KnowabilityStatement): string | null {
+  if (st.stated_absence || !st.access) return null;
+  return ACCESS_LINE[st.access] ?? null;
+}
+
 export function knowabilityView(st: KnowabilityStatement): KnowabilityView {
   const asOf = formatKnowabilityDate(st.as_of);
   return {
@@ -127,6 +149,7 @@ export function knowabilityView(st: KnowabilityStatement): KnowabilityView {
     subheading: st.name,
     sentence: st.sentence,
     badge: knowabilityBadge(st),
+    accessLine: knowabilityAccessLine(st),
     rows: knowabilityRows(st),
     sources: (st.sources ?? []).map((s) => ({
       url: s.url,

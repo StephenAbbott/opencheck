@@ -21,7 +21,6 @@ import { discrepancyNoteItem } from "./lib/discrepancyNote";
 import { partitionByKind } from "./lib/signalKind";
 import { tallySignals } from "./lib/signalTally";
 import { SubjectCard } from "./components/cdd/SubjectCard";
-import { OwnershipAnswerTop } from "./components/cdd/OwnershipAnswerTop";
 import { addRetried, mergeRetryLiveness, retriedSinceRunNote } from "./lib/sourceRetry";
 import { notPending, pollDelayMs, shouldPoll, stillPending, withoutSource } from "./lib/paidSources";
 import { useIsPhone } from "./lib/viewport";
@@ -113,6 +112,11 @@ const GlossaryPage = lazyWithRetry(() => import("./components/GlossaryPage"));
 const ApiPage = lazyNamedWithRetry(() => import("./components/ApiPage"), "ApiPage");
 const BehindTheScenesPage = lazyNamedWithRetry(() => import("./components/BehindTheScenesPage"), "BehindTheScenesPage");
 const FeaturesPage = lazyNamedWithRetry(() => import("./components/FeaturesPage"), "FeaturesPage");
+// The top of a report, which the homepage does not show.
+const OwnershipAnswerTop = lazyNamedWithRetry(
+  () => import("./components/cdd/OwnershipAnswerTop"),
+  "OwnershipAnswerTop",
+);
 // Only a report saved before the ownership answer still opens with this strip.
 const VerdictStrip = lazyNamedWithRetry(() => import("./components/cdd/VerdictStrip"), "VerdictStrip");
 const EsgPanel = lazyNamedWithRetry(() => import("./components/cdd/EsgPanel"), "EsgPanel");
@@ -1110,24 +1114,30 @@ export default function App() {
   // the verdict strip; until a live run's answer lands, the top says so.
   const answerFirst = Boolean(ownershipAnswer) || streaming;
   const reportTop = answerFirst ? (
-    <OwnershipAnswerTop
-      answer={ownershipAnswer}
-      riskSignals={riskSignals}
-      riskCodes={riskCodes}
-      leadParties={signalTally.leadParties}
-      degraded={degradedSources}
-      sourcesAnswered={answeredApplicable}
-      sourcesApplicable={applicableSources.length}
-      graphShape={graphShape}
-      onOpenNetwork={mode === "full" ? undefined : () => selectMode("full")}
-      onShowSignals={showRiskSignals}
-      onShowDegraded={() => {
-        setDegradedOpen(true);
-        goToElement("screening-incomplete");
-      }}
-      screening={streaming}
-      gleifAnchor={!isRegisterSubject(streamingLei)}
-    />
+    <PanelBoundary label="ownership answer" kind="part">
+      <Suspense fallback={<PanelLoading label="the ownership answer" />}>
+        <OwnershipAnswerTop
+          answer={ownershipAnswer}
+          riskSignals={riskSignals}
+          riskCodes={riskCodes}
+          leadParties={signalTally.leadParties}
+          degraded={degradedSources}
+          sourcesAnswered={answeredApplicable}
+          sourcesApplicable={applicableSources.length}
+          graphShape={graphShape}
+          knowability={knowability}
+          knowabilityChain={knowabilityChain}
+          onOpenNetwork={mode === "full" ? undefined : () => selectMode("full")}
+          onShowSignals={showRiskSignals}
+          onShowDegraded={() => {
+            setDegradedOpen(true);
+            goToElement("screening-incomplete");
+          }}
+          screening={streaming}
+          gleifAnchor={!isRegisterSubject(streamingLei)}
+        />
+      </Suspense>
+    </PanelBoundary>
   ) : (
     verdictStrip
   );

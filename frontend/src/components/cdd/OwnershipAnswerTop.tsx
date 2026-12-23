@@ -1,4 +1,4 @@
-import type { DegradedSource, GraphShape, RiskSignal } from "../../lib/api";
+import type { DegradedSource, GraphShape, KnowabilityChain, KnowabilityStatement, RiskSignal } from "../../lib/api";
 import { networkSummary } from "../../lib/graphShape";
 import { coverageCopy } from "../../lib/lookupProgress";
 import { answerRows, riskBox, sourceLine, type AnswerRow, type OwnershipAnswer } from "../../lib/ownershipAnswer";
@@ -6,6 +6,7 @@ import { leadPhrase } from "../../lib/signalTally";
 import { RISK_PRESENTATION } from "../risk/RiskChip";
 import { Icon, SectionLabel } from "../ui";
 import { gapCopy } from "../../lib/gapCopy";
+import { KnowabilityBand } from "./KnowabilityBand";
 
 /**
  * The top of every report: "Who owns and controls it?" (the ownership-answer
@@ -13,7 +14,9 @@ import { gapCopy } from "../../lib/gapCopy";
  *
  * One sentence, a bar with its key, the source and its date, then how far the
  * chain goes. Every word of it is the backend's (`ownership_answer.py`): fixed
- * templates filled from one named source, never a model. Beside it, one line
+ * templates filled from one named source, never a model. Under it, what the
+ * country's register publishes and to whom (`KnowabilityBand`), so the answer
+ * is never read without its limits. Beside it, one line
  * each for risk signals and coverage, which are read in full further down.
  * The verdict sentence and the structural signals moved to the start of Risk
  * signals. A report saved before the answer existed has none, and keeps
@@ -28,6 +31,8 @@ export function OwnershipAnswerTop({
   sourcesAnswered,
   sourcesApplicable,
   graphShape,
+  knowability = null,
+  knowabilityChain = null,
   onOpenNetwork,
   onShowSignals,
   onShowDegraded,
@@ -47,6 +52,10 @@ export function OwnershipAnswerTop({
   sourcesAnswered: number;
   sourcesApplicable: number;
   graphShape?: GraphShape | null;
+  /** What the country's register publishes, and to whom: the limits the
+   *  answer is given within. Null when the run had no jurisdiction. */
+  knowability?: KnowabilityStatement | null;
+  knowabilityChain?: KnowabilityChain | null;
   /** Absent on the FullCheck tab: a link to the page the reader is on. */
   onOpenNetwork?: () => void;
   onShowSignals: () => void;
@@ -108,6 +117,9 @@ export function OwnershipAnswerTop({
           <p className="text-oo-small text-oo-muted" role="status">
             Reading the ownership records. The answer appears when the sources have replied.
           </p>
+        )}
+        {knowability && (
+          <KnowabilityBand statement={knowability} chain={knowabilityChain} onOpenNetwork={onOpenNetwork} className="mt-1" />
         )}
       </div>
 

@@ -164,6 +164,8 @@ test("a curated report answers once, and says so at the top", async ({ page }) =
   await expect(verdict).toHaveCount(1);
   await expect(verdict.getByRole("heading", { name: "Who owns and controls it?" })).toHaveCount(1);
   await expect(page.getByRole("heading", { name: "What we found" })).toHaveCount(0);
+  // Once, and at the top: the limits the answer is given within.
+  await expect(verdict.getByTestId("knowability-band")).toHaveCount(1);
   await expect(page.locator("h1")).toHaveCount(1);
 
   await expect(page.getByText(/BP P\.L\.C\./i).first()).toBeVisible();
