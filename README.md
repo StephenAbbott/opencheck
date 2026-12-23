@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 830** — The beneficial ownership access data now records that Poland restricts its register to legitimate interest from 1 October 2027, that Germany's Bundesrat has approved its access rules, that Czechia's bill has had its second reading and that Japan has passed its beneficial owner act.
+**Latest: Phase 831** — An owner whose single holding a register files twice, as beneficial owner and as founder or as an indirect stake beside the chain it runs through, is now one holder with one share, in the ownership figures and in the sanctions 50% test.
 
 → [Full development history](docs/status.md)
 
