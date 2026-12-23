@@ -636,9 +636,11 @@ LEIs that carry a given national company-registration number.
 | Field | Type | Default | Meaning |
 |---|---|---|---|
 | `number` | `str` | `required` | — |
+| `number_searched` | `str` | `required` | The number GLEIF was asked for: `number` as its register writes it (`102498` → `00102498`), or as typed when that is what matched. |
 | `country` | `str \| None` | `None` | — |
 | `ra_code` | `str \| None` | `None` | — |
 | `matches` | `list[NationalIdMatch]` | `required` | — |
+| `note` | `str \| None` | `None` | Set when `matches` is empty: what the empty answer does and does not say. A company can be on the register and hold no LEI. |
 | `checksum_warning` | `str \| None` | `None` | Advisory only (Phase A, rigour adoption): set when the number fails its national scheme's check digit — the query still runs, this just explains an otherwise-mystifying empty result. None when no validator applies. |
 
 #### `NationalIdMatch`

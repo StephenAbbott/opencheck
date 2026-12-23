@@ -889,6 +889,7 @@
  },
  "GET /resolve-national-id": {
   "number": "05975475",
+  "number_searched": "05975475",
   "country": "GB",
   "ra_code": "RA000585",
   "matches": [
@@ -898,6 +899,7 @@
     "jurisdiction": "GB"
    }
   ],
+  "note": null,
   "checksum_warning": null
  },
  "GET /knowability": {

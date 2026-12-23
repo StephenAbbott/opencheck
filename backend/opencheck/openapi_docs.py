@@ -150,7 +150,8 @@ OPERATIONS: dict[tuple[str, str], tuple[str, str, str]] = {
         "Search", "Find the LEI for a registration number",
         "Asks GLEIF which LEIs are filed with a company-registration number. Give a country and "
         "OpenCheck picks the register (for the UK, from the number's prefix: Scotland and Northern "
-        "Ireland are separate registers), or give GLEIF's registration-authority code yourself.",
+        "Ireland are separate registers), or give GLEIF's registration-authority code yourself. Leading "
+        "zeros can be left out: `number_searched` is the number GLEIF was asked for.",
     ),
     ("get", "/elf-forms"): (
         "Search", "Legal forms of a jurisdiction",

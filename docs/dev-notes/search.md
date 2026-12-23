@@ -16,7 +16,7 @@ Key files:
 
 | File | Purpose |
 |---|---|
-| `frontend/src/lib/raCodes.ts` | RA codes, labels, placeholders, format regexes for 21 countries, plus the GB sub-registry rules. Export: `RA_CODES`, `COUNTRY_OPTIONS`, `raCodeFor()`, `validateNationalId()`. Mirrors `backend/opencheck/ra_codes.py`; `backend/tests/test_ra_codes.py` parses this file and fails if they diverge |
+| `frontend/src/lib/raCodes.ts` | RA codes, labels, placeholders, format regexes for each country offered, plus the GB sub-registry rules. Export: `RA_CODES`, `COUNTRY_OPTIONS`, `raCodeFor()`, `validateNationalId()`. Mirrors `backend/opencheck/ra_codes.py`; `backend/tests/test_ra_codes.py` parses this file and fails if they diverge |
 | `frontend/src/lib/gleifNationalId.ts` | `searchByNationalId(raCode, id)` — fires three GLEIF filter endpoints in parallel (`registeredAs`, `validatedAs`, `otherValidationAuthorities.validatedAs`), deduplicates by LEI |
 
 How it works:
@@ -126,6 +126,24 @@ registers alone. Things that will be re-derived otherwise:
 - **`filters.left_out` is shortened for MCP only** (`compact_filters`);
   `/search` and `/stream` keep one row a source. An adapter whose `search`
   only returns `[]` joins `NO_NAME_SEARCH` (a test reads the adapters).
+
+## A register number finds its LEI however it is typed (the UK leading-zeros ticket, 23 Dec 2026)
+
+- **GLEIF matches the stored string.** `102498` found nothing and `00102498`
+  is BP. `national_numbers.canonical_number` reads a typed number with the
+  owning register's normaliser; `sources.gleif.local_id_query` then gives every
+  spelling GLEIF files. Sampled 23 Dec 2026, 400 records an authority: Norway
+  352 spaced (`923 609 016`), Sweden 362 hyphenated, Brazil all punctuated,
+  Canada nearly all with a hyphen (`1020522-2`, `035818-5`). The website's own
+  placeholder for Norway (Equinor) found nothing before this.
+- **A normaliser may not change a number's letters here**: `normalise_crn`
+  turns `LP4147` (a limited partnership) into `4147`, another company.
+- **The website asks GLEIF from the browser**, not `/resolve-national-id`, so
+  `raCodes.ts` holds a second copy. Add a case to
+  `frontend/src/lib/nationalNumberCases.json`: both test suites read it.
+- **An unanswered question is not "no LEI"**: `search_by_local_id` records a
+  degradation, the endpoint answers 503 and the website shows an error.
+- Croatia is the 9-digit MBS, never the 11-digit OIB. Czechia is on the list.
 
 ## GLEIF reverse-lookup: local ID → LEI
 

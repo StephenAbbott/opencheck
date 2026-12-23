@@ -13,11 +13,12 @@ from __future__ import annotations
 from fastapi import APIRouter, HTTPException, Query, Request, Response
 from pydantic import BaseModel
 
-from .. import identifiers
+from .. import degradation, identifiers
 from ..gleif_throttle import GleifRateLimitedError, discretionary as gleif_discretionary
+from ..national_numbers import canonical_number
 from ..ra_codes import RA_BY_COUNTRY, ra_code_for
 from ..ratelimit import default_tier, limiter
-from ..sources import REGISTRY
+from ..sources import REGISTRY, SourceHit
 
 router = APIRouter()
 
@@ -44,9 +45,15 @@ class ResolveNationalIdResponse(BaseModel):
     """LEIs that carry a given national company-registration number."""
 
     number: str
+    # The number GLEIF was asked for: ``number`` as its register writes it
+    # (``102498`` → ``00102498``), or as typed when that is what matched.
+    number_searched: str
     country: str | None = None
     ra_code: str | None = None
     matches: list[NationalIdMatch]
+    # Set when ``matches`` is empty: what the empty answer does and does not
+    # say. A company can be on the register and hold no LEI.
+    note: str | None = None
     # Advisory only (Phase A, rigour adoption): set when the number fails its
     # national scheme's check digit — the query still runs, this just explains
     # an otherwise-mystifying empty result. None when no validator applies.
@@ -79,7 +86,8 @@ async def resolve_national_id(
     LEI to ``/lookup``. Queries GLEIF's three local-id filter fields and
     de-duplicates by LEI. The RA code — resolved from ``country`` when not given
     explicitly — scopes the search to one registry, avoiding false matches from
-    coincidental number collisions across jurisdictions.
+    coincidental number collisions across jurisdictions. Leading zeros can be
+    left out; ``number_searched`` is the number GLEIF was asked for.
     """
     return await _resolve_national_id_impl(number=number, country=country, ra_code=ra_code)
 
@@ -103,6 +111,11 @@ async def _resolve_national_id_impl(
     # unambiguously a python-stdnum scheme (see identifiers.py).
     checksum_warning = identifiers.national_id_checksum_warning(country, num)
 
+    # Spreadsheets drop leading zeros: read the number as its register writes
+    # it, and fall back to what was typed when that finds nothing.
+    canonical = canonical_number(num, code)
+    searched = canonical
+
     adapter = REGISTRY.get("gleif")
     if adapter is None or not hasattr(adapter, "search_by_local_id"):
         raise HTTPException(status_code=503, detail="GLEIF adapter unavailable")
@@ -110,18 +123,36 @@ async def _resolve_national_id_impl(
     # Phase 234: resolving a number is discretionary GLEIF traffic — refused
     # outright when the window is nearly spent, so the anchor resolution of a
     # lookup already under way is never the call that waits.
+    busy = HTTPException(
+        status_code=503,
+        detail=(
+            "GLEIF is busy answering lookups right now, so the number could "
+            "not be resolved. Try again in a few seconds."
+        ),
+        headers={"Retry-After": "10"},
+    )
+    hits: list[SourceHit] = []
+    degradation.begin()
     try:
         with gleif_discretionary():
-            hits = await adapter.search_by_local_id(num, code)
+            for candidate in dict.fromkeys((canonical, num)):
+                hits = await adapter.search_by_local_id(candidate, code)
+                if hits:
+                    searched = candidate
+                    break
     except GleifRateLimitedError as exc:
+        raise busy from exc
+    finally:
+        failures = degradation.collect()
+    if not hits and failures:
+        # A question GLEIF did not answer is not "no LEI".
+        if any(f.reason == degradation.REASON_RATE_LIMITED for f in failures):
+            raise busy
         raise HTTPException(
             status_code=503,
-            detail=(
-                "GLEIF is busy answering lookups right now, so the number could "
-                "not be resolved. Try again in a few seconds."
-            ),
+            detail="GLEIF did not answer, so the number could not be resolved. Try again shortly.",
             headers={"Retry-After": "10"},
-        ) from exc
+        )
     matches: list[NationalIdMatch] = []
     for h in hits:
         if not h.hit_id:
@@ -134,10 +165,21 @@ async def _resolve_national_id_impl(
             NationalIdMatch(lei=h.hit_id, name=h.name, jurisdiction=jurisdiction)
         )
 
+    note = None
+    if not matches:
+        note = (
+            f"No LEI is registered against this number (searched as {searched}). "
+            "The company may still exist without an LEI."
+            if adapter.info.live_available
+            else "GLEIF was not asked: live lookups are switched off."
+        )
+
     return ResolveNationalIdResponse(
         number=num,
+        number_searched=searched,
         country=(country.strip().upper() or None),
         ra_code=(code or None),
         matches=matches,
+        note=note,
         checksum_warning=checksum_warning,
     )

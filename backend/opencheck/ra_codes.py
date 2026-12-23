@@ -89,6 +89,7 @@ RA_BY_COUNTRY: dict[str, str] = {
     "BE": "RA000025",  # BCE/KBO (Belgium)
     "AT": "RA000017",  # Firmenbuch (Austria)
     "PL": "RA000484",  # KRS (Poland)
+    "CZ": "RA000163",  # Commercial Register — the 8-digit IČO (Czechia)
     "SK": "RA000526",  # RPO (Slovakia)
     "SG": "RA000523",  # ACRA (Singapore)
     "CA": "RA000072",  # Corporations Canada

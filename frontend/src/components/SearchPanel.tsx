@@ -563,7 +563,7 @@ export function SearchPanel({
               )}
               {nationalIdSearchMutation.isSuccess && nationalIdSearchMutation.data.length === 0 && (
                 <div role="alert" className="mt-4 bg-amber-50 border border-amber-200 text-amber-800 rounded-oo p-3 text-sm">
-                  No LEI found for this registration number in GLEIF. The company may not have an LEI, or the number may be recorded differently.{" "}
+                  No LEI is registered against this number. The company may still exist without one.{" "}
                   <button
                     type="button"
                     onClick={() => {

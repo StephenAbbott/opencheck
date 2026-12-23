@@ -287,10 +287,13 @@ async def opencheck_resolve_national_id(
 ) -> dict[str, Any]:
     """Resolve a national company-registration number to its LEI(s).
 
-    Use when you have a local registry number but not the LEI.
+    Use when you have a local registry number but not the LEI. No match means no
+    LEI is filed with the number, not that the company does not exist: check it
+    with opencheck_register_lookup.
 
     Args:
-        number: National registration number (e.g. UK Companies House "00102498").
+        number: National registration number (e.g. UK Companies House "00102498";
+            leading zeros can be left out). number_searched says what was asked.
         country: ISO 3166-1 alpha-2 code (e.g. "GB"), resolved to a GLEIF RA code.
         ra_code: GLEIF Registration Authority code (e.g. "RA000585"); overrides country.
     """
