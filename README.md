@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 843** — The table of entities in the ownership chain now names sources, registers and countries one way, and no longer prints codes such as "P749" or "UR".
+**Latest: Phase 844** — Looking up a company by register number now works without leading zeros (102498 is BP) and whichever way the number is punctuated.
 
 → [Full development history](docs/status.md)
 
