@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 833** — Dates on the watchlist, in its feed and in the contract lists now read "22 Dec 2026", a guard stops new ones, and the watchlist says in one line whether its change feeds are up to date.
+**Latest: Phase 834** — The summary of what a country's beneficial ownership register shows now always states the date of an announced change, so Poland's says its public register changes on 1 October 2027.
 
 → [Full development history](docs/status.md)
 
