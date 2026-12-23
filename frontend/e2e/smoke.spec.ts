@@ -237,6 +237,13 @@ test.describe("the report at phone width", () => {
     // absolutely positioned screen-reader text escaped that scroll box until
     // the tree became their containing block.
     await page.goto(`/?lei=${ROSNEFT}&mode=full`);
+    // On a phone the path to the top comes first and the network is one press
+    // away (23 Dec 2026).
+    const show = page.getByRole("button", { name: "Show the whole network" });
+    await expect(show).toBeVisible({ timeout: 150_000 });
+    await expect(page.getByRole("heading", { name: "Path to the top" })).toBeVisible();
+    await expect(page.getByRole("tree")).toHaveCount(0);
+    await show.click();
     const tree = page.getByRole("tree").first();
     await expect(tree).toBeVisible({ timeout: 150_000 });
     // Offline, no screen runs and no source gives an integrated-ownership

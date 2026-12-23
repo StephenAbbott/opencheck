@@ -20,11 +20,12 @@ import json
 from typing import Any, Literal
 
 from fastapi import APIRouter, HTTPException, Query, Request, Response
-from pydantic import BaseModel, model_validator
+from pydantic import BaseModel, Field, model_validator
 
 from .. import (
     degradation as _degradation,
     outbound_rate as _outbound_rate,
+    ownership_paths as _ownership_paths,
     provenance as _provenance,
     register_hops,
     signalstats,
@@ -337,6 +338,32 @@ async def expand_schemes(request: Request, response: Response) -> dict[str, Any]
     (Phase 182): scheme → the register that answers it. The frontier reads this
     so a node is offered for expansion only when a hop exists for it."""
     return {"schemes": register_hops.describe()}
+
+
+class OwnershipPathsRequest(BaseModel):
+    """Body for ``POST /ownership-paths``: the network FullCheck holds."""
+
+    bods: list[dict[str, Any]] = Field(max_length=20_000)
+    #: The statementIds of the company checked, one per source.
+    subject_ids: list[str] = Field(min_length=1, max_length=100)
+    #: The statementIds FullCheck has already expanded.
+    expanded: list[str] = Field(default_factory=list, max_length=2_000)
+
+
+@router.post("/ownership-paths")
+@limiter.limit(default_tier)
+async def ownership_paths(
+    request: Request, response: Response, req: OwnershipPathsRequest
+) -> dict[str, Any]:
+    """The path to the top of a network assembled in the browser: one route
+    from the company up to each last known owner, in fixed words. Reads the
+    posted statements only; no source is asked anything and nothing is kept."""
+    try:
+        return await asyncio.to_thread(
+            _ownership_paths.compute, req.bods, req.subject_ids, looked_up=req.expanded
+        )
+    except (AttributeError, KeyError, TypeError, ValueError) as exc:
+        raise HTTPException(422, "The posted statements could not be read as BODS.") from exc
 
 
 _MAX_LAYER_ITEMS = 25  # cap concurrent hops per "add layer" so it can't fan out the register

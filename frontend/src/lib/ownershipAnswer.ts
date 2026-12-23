@@ -10,6 +10,7 @@
  */
 
 import type { RiskSignal } from "./api";
+import type { OwnershipPaths } from "./ownershipPaths";
 import { isNameOnlyLead } from "./signalTally";
 import type { OwnerComparison } from "./ownerComparison";
 
@@ -85,6 +86,9 @@ export interface OwnershipAnswer {
   people: string | null;
   reach: { complete: boolean; text: string | null } | null;
   notes: { source_id: string | null; text: string }[];
+  /** One route up to each last known owner, drawn beside FullCheck's graph.
+   *  Null when it could not be worked out; absent on older saved reports. */
+  paths?: OwnershipPaths | null;
   /** The sources side by side. Absent on a run recorded before it existed;
    *  null when no source names an owner. */
   comparison?: OwnerComparison | null;

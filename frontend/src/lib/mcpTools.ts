@@ -108,7 +108,7 @@ export const MCP_STEPS: McpStep[] = [
         name: "opencheck_ownership_map",
         args: "lei",
         summary:
-          "The ownership structure as an SVG image, every edge as a text row, and a link to the interactive FullCheck view. chain_entities describes each company above this one: register numbers, legal form, jurisdiction and holdings. GLEIF links read as accounting consolidation, never as control.",
+          "The ownership structure as an SVG image, every edge as a text row, and a link to the interactive FullCheck view. chain_entities describes each company above this one: register numbers, legal form, jurisdiction and holdings. paths_to_the_top is one route per last known owner, in words. GLEIF links read as accounting consolidation, never as control.",
         spendsBudget: true,
       },
       {

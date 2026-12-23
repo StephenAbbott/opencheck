@@ -934,8 +934,21 @@ def compute(
         "people": _people_line(lead, rows, disclosure, jurisdiction),
         "reach": _reach(run, lead, [r for r in rows[:about] if case not in ("small_holders", "exempt")]),
         "notes": _notes(run, sources, lead, rows, disclosure),
+        "paths": _paths(run, rows),
         "comparison": compare(run, sources, lead, rows, all_unnamed, disclosure) if lead else None,
     }
+
+
+def _paths(run: _Run, rows: list[dict[str, Any]]) -> dict[str, Any] | None:
+    """The path to the top, for FullCheck and the reports. Left out rather
+    than failing the sentence above it."""
+    from . import ownership_paths
+
+    try:
+        return ownership_paths.from_run(run, rows)
+    except Exception as exc:  # noqa: BLE001
+        _LOG.warning("ownership_paths: payload failed: %s", describe_exception(exc))
+        return None
 
 
 def for_lookup(

@@ -309,3 +309,39 @@ chose this layout ("Column per source") from four. Decisions and traps:
   nobody, because each line above the tabs pushes them off the first screen.
 - **The PDF and Markdown reports are unchanged**: they print the first source's
   holders and the notes. A report saved before this has no `comparison`.
+
+## The path to the top is one list for FullCheck, the reports and the map (the path-to-the-top ticket, 23 Dec 2026)
+
+`opencheck/ownership_paths.py` lists one route from the company up to each last
+known owner: that owner first, the company last, and between them what each step
+holds in the next, who says so and since when. It is in the lookup's
+`ownership_answer.paths`; `POST /ownership-paths` works it out again for the
+network FullCheck has grown; the PDF, HTML and Markdown reports print it; and
+`opencheck_ownership_map` returns it as `paths_to_the_top`. Stephen chose the
+layout with the path beside the graph (23 Dec 2026).
+
+- **Every word is written in the backend.** The page adds only "Run FullCheck to
+  look further up", which a saved report cannot offer.
+- **The official register's path comes first**, so FullCheck opens on the owner
+  the report's top names. The ticket said largest share first; TAQA Bratani is
+  the company where the two differ.
+- **Owners who share a route are drawn together** when one sentence can say how
+  they hold it. Otherwise the path follows the strongest and says that the
+  network shows other routes.
+- **A link filed at one remove is not a step** when the companies in between are
+  known: a flagged person, an indirect holding, an ultimate parent. It becomes a
+  note under the path.
+- **The path takes the fewest steps**, so cross-holdings cannot run on. A loop
+  with nobody above it ends with "hold each other".
+- **An end is a reason about the sources or the register**, never a judgement of
+  the company. "Not looked up yet" is said only of a company FullCheck could
+  look up (an LEI, or a number `register_hops` answers for).
+- **`ids` joins a step to its circle.** The graph's node ids are the browser's
+  (`reconcile.ts`), so `ownershipPaths.ts` puts each id through the remap.
+- **On a phone the path comes first** and the graph is mounted when "Show the
+  whole network" is pressed: Cytoscape measures its box when it mounts, so a
+  hidden graph would be laid out at no width.
+- **A search or a chosen source takes over the fading** while it is on.
+- **A report saved before this has no path** and shows the graph alone.
+- **Isolation:** the risk engine, the verdict, the signal counts and the
+  narrative must not import it (a test pins this).

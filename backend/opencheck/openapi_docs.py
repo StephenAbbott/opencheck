@@ -286,6 +286,13 @@ OPERATIONS: dict[tuple[str, str], tuple[str, str, str]] = {
         "lookup budget could not check now is returned as `deferred`; one that failed is `failed`, "
         "with the reason.",
     ),
+    ("post", "/ownership-paths"): (
+        "Network", "The path to the top of a grown network",
+        "One route from the company up to each last known owner of a network you post as BODS "
+        "statements: the owner first, the company last, what each step holds in the next, who says so "
+        "and why the path ends there. No source is asked anything and nothing is kept. A lookup's own "
+        "paths are in its `ownership_answer.paths`.",
+    ),
     ("get", "/expand-schemes"): (
         "Network", "Register schemes a network can grow on",
         "The identifier schemes a node can be grown on without an LEI, and the register that answers each.",

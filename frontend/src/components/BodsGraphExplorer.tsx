@@ -79,7 +79,11 @@ import {
   runHelper,
   summaryParts,
 } from "../lib/fullCheckHeader";
-import { Button, buttonClasses } from "./ui";
+import { pathHighlight, pathNodeIds, pathThrough } from "../lib/ownershipPaths";
+import type { OwnershipPathsState } from "../hooks/useOwnershipPaths";
+import { useIsPhone } from "../lib/viewport";
+import PathToTop from "./cdd/PathToTop";
+import { Button, Icon, SectionHeading, buttonClasses } from "./ui";
 
 type Stmt = Record<string, unknown>;
 
@@ -104,6 +108,7 @@ export default function BodsGraphExplorer({
   readOnly = false,
   onNetworkChange,
   ownershipByNode,
+  pathState = null,
 }: {
   statements: unknown[];
   signals?: RiskSignal[];
@@ -135,10 +140,16 @@ export default function BodsGraphExplorer({
     edges: EdgeLite[],
     expanding: boolean,
     remap?: Record<string, string>,
+    /** The statementIds of the companies already looked up further. */
+    expanded?: string[],
   ) => void;
   /** Phase 339 (FullCheck): node id → integrated ownership in words, shown
    *  on each row of the text tree. */
   ownershipByNode?: Map<string, string>;
+  /** FullCheck: the path to the top, drawn as text beside the graph and kept
+   *  at full strength in it. Null (a report saved before paths, QuickCheck)
+   *  draws the graph alone, as before. */
+  pathState?: OwnershipPathsState | null;
 }) {
   // Layers revealed via progressive discovery, merged onto the base statement set.
   const [extra, setExtra] = useState<Stmt[]>([]);
@@ -227,8 +238,8 @@ export default function BodsGraphExplorer({
   // the path" list follows every expansion.
   const busy = expanding || running;
   useEffect(() => {
-    onNetworkChange?.(allStatements, rawEdges, busy, recon?.remap);
-  }, [allStatements, rawEdges, busy, onNetworkChange, recon]);
+    onNetworkChange?.(allStatements, rawEdges, busy, recon?.remap, [...expandedIds]);
+  }, [allStatements, rawEdges, busy, onNetworkChange, recon, expandedIds]);
 
   const [collapsed, setCollapsed] = useState<Set<string>>(() => autoCollapse(baseModel));
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -250,6 +261,7 @@ export default function BodsGraphExplorer({
       setManualLayers(0);
       setShowRunControls(false);
       setHighlightSource(null);
+      setOpenTop([]);
       setCollapsed(autoCollapse(baseModel));
       setTreeCollapsed(new Set());
       prevStatementsRef.current = statements;
@@ -263,6 +275,44 @@ export default function BodsGraphExplorer({
   // canvas control; the text lists every row until a reader folds it there).
   const [treeCollapsed, setTreeCollapsed] = useState<Set<string>>(() => new Set());
   const rows = useMemo(() => buildTree(model, treeCollapsed), [model, treeCollapsed]);
+
+  // ── The path to the top, beside the graph ─────────────────────────────────
+  // On a phone the path comes first and the graph is one press away: its
+  // labels are a few pixels high there. A link to one party opens it.
+  const phone = useIsPhone();
+  const [networkShown, setNetworkShown] = useState(false);
+  const networkHidden = phone && pathState !== null && !networkShown;
+  const [showAll, setShowAll] = useState(false);
+  const paths = pathState?.paths ?? null;
+  // The records of the owner whose path is open, so it stays open when the
+  // network grows and the paths are worked out again.
+  const [openTop, setOpenTop] = useState<string[]>([]);
+  const openPath = useMemo(() => pathThrough(paths?.paths ?? [], openTop), [paths, openTop]);
+  const setOpenPath = (at: number) => setOpenTop(paths?.paths[at]?.levels[0].parties[0].ids ?? []);
+  const nodeIds = useMemo(() => new Set(model.nodes.map((n) => n.id)), [model]);
+  const nodesOf = useMemo(
+    () => (paths?.paths ?? []).map((p) => pathNodeIds(p, nodeIds, recon?.remap)),
+    [paths, nodeIds, recon],
+  );
+  const openNodes = useMemo(() => nodesOf[openPath] ?? new Map<string, string>(), [nodesOf, openPath]);
+  const highlight = useMemo(() => {
+    const path = paths?.paths[openPath];
+    return path && openNodes.size > 0 ? pathHighlight(path, openNodes) : null;
+  }, [paths, openPath, openNodes]);
+  // The path's own circles are drawn, whatever the first picture folded away.
+  useEffect(() => {
+    if (openNodes.size === 0) return;
+    setCollapsed((prev) => [...openNodes.values()].reduce((open, id) => revealIn(model, open, id), prev));
+    // Once per path: a reader who folds a branch afterwards keeps it folded.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [openNodes]);
+  /** A circle pressed in the graph: open the path it is a step of. */
+  function selectFromGraph(id: string | null) {
+    setSelectedId(id);
+    if (!id || [...openNodes.values()].includes(id)) return;
+    const at = nodesOf.findIndex((nodes) => [...nodes.values()].includes(id));
+    if (at >= 0) setOpenPath(at);
+  }
 
   // Phase 243 — the text equivalent starts open on a phone, where a canvas of
   // any size is a smear (Stephen, 24 Sept 2026: the diagram stays above it).
@@ -302,6 +352,7 @@ export default function BodsGraphExplorer({
         return next;
       });
       setTreeCollapsed((prev) => revealIn(model, prev, sid));
+      setNetworkShown(true);
       setSelectedId(sid);
       return true;
     },
@@ -641,8 +692,20 @@ export default function BodsGraphExplorer({
   }
 
 
-  return (
-    <div>
+  const pathColumn = pathState && (
+    <PathToTop
+      state={pathState}
+      open={openPath}
+      onOpen={setOpenPath}
+      canRun={!readOnly}
+      nodes={openNodes}
+      selectedNode={selectedId}
+      onStep={networkHidden ? undefined : (id) => { focusStatement(id); }}
+    />
+  );
+
+  const controls = (
+    <>
       {/* ── FullCheck header, state 1 of 2: the run control ────────────────
           One primary action, one line of help. The full-width "Add next layer"
           button that used to sit below this one is now in the canvas toolbar:
@@ -794,8 +857,28 @@ export default function BodsGraphExplorer({
         id="network-screening-incomplete"
         className="mb-2"
       />
+    </>
+  );
 
+  const network = (
       <div className="flex flex-col gap-2">
+        {pathState && (
+          <div className="flex flex-wrap items-end justify-between gap-x-4">
+            <div>
+              <SectionHeading as="h3">Whole network</SectionHeading>
+              {highlight && (
+                <p className="text-oo-small text-oo-muted">
+                  {showAll ? "Everything is drawn equally." : "The path stands out. Everything else is faded."}
+                </p>
+              )}
+            </div>
+            {highlight && (
+              <Button variant="ghost" size="sm" className="-ml-3 sm:ml-0" onClick={() => setShowAll((on) => !on)}>
+                {showAll ? "Show the path" : "Show all equally"}
+              </Button>
+            )}
+          </div>
+        )}
         <div className="min-w-0">
             {fullCheck && sameAs.length > 0 && (
               <p className="mb-1.5 text-[11px] text-[#b45309] leading-[1.5]">
@@ -811,14 +894,20 @@ export default function BodsGraphExplorer({
               collapsed={collapsed}
               onCollapsedChange={setCollapsed}
               selectedId={selectedId}
-              onSelect={setSelectedId}
+              onSelect={selectFromGraph}
               highlightSource={highlightSource}
+              highlightPath={showAll ? null : highlight}
               sameAs={sameAs}
               layer={fullCheck && !readOnly ? layer : undefined}
               onAddLayer={fullCheck && !readOnly ? addNextLayer : undefined}
               onSkipToText={skipToText}
               textVersionId={textVersionId}
             />
+            {highlight && (
+              <p className="mt-2 text-oo-meta text-oo-muted">
+                Press a step on the path to find it here, or a circle here to find its step.
+              </p>
+            )}
             {/* Provenance sits UNDER the canvas it describes. Above it, on a
                 network nobody had asked to expand yet, it was four source chips
                 and a corroboration count standing between the reader and the
@@ -865,6 +954,38 @@ export default function BodsGraphExplorer({
           </div>
         </details>
       </div>
+  );
+
+  return (
+    <div>
+      {pathState && phone ? (
+        <>
+          {pathColumn}
+          <Button
+            variant="secondary"
+            className="my-4"
+            aria-expanded={networkShown}
+            onClick={() => setNetworkShown((on) => !on)}
+          >
+            <Icon name="network" size={18} />
+            {networkShown ? "Hide the whole network" : "Show the whole network"}
+          </Button>
+          {networkShown && <div className="mb-4">{network}</div>}
+          {controls}
+        </>
+      ) : (
+        <>
+          {controls}
+          {pathState ? (
+            <div className="mt-4 grid grid-cols-1 gap-6 lg:grid-cols-[326px_minmax(0,1fr)]">
+              <div className="min-w-0">{pathColumn}</div>
+              <div className="min-w-0">{network}</div>
+            </div>
+          ) : (
+            network
+          )}
+        </>
+      )}
 
       {fullCheck && (
         <div className="mt-3 flex items-center gap-2 flex-wrap border-t border-oo-rule pt-3">

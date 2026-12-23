@@ -615,7 +615,11 @@ class ReportResponse(BaseModel):
     #: Two figures that differ are marked, never averaged or chosen between.
     #: None when no source names an owner. The
     #: ``ownership_answer`` event as recorded. Never a model call; raises
-    #: nothing. Absent from runs recorded before 23 Dec 2026.
+    #: nothing. ``paths`` is the path to the top: one route per last known
+    #: owner, that owner first and the company last, with what each step holds
+    #: in the next, who says so and why the path ends there
+    #: (``opencheck.ownership_paths``). Absent from runs recorded before
+    #: 23 Dec 2026.
     ownership_answer: dict[str, Any] | None = None
     #: The subject's primary stock-exchange listing (Phase 236), from LSEG
     #: PermID: ``status`` ("listed" / "not_listed" / "unavailable"),
