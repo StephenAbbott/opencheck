@@ -47,6 +47,12 @@ PAGES: tuple[SitePage, ...] = (
         "licence, coverage and latest health check.",
     ),
     SitePage(
+        "/knowability",
+        "What can be known, by country — OpenCheck",
+        "For each country: who can see its register of beneficial owners, which "
+        "register it is, what OpenCheck reads there, and when that was last checked.",
+    ),
+    SitePage(
         "/api",
         "API — OpenCheck",
         "The OpenCheck API and MCP server: check who owns and controls a "
@@ -105,7 +111,19 @@ _BY_PATH = {p.path: p for p in PAGES}
 def page_for(path: str) -> SitePage | None:
     """The page served at ``path`` (``/features`` or ``features``), if any."""
     norm = "/" + path.strip("/")
-    return _BY_PATH.get(norm)
+    return _BY_PATH.get(norm) or _country_page_for(norm)
+
+
+def _country_page_for(norm: str) -> SitePage | None:
+    """One country of the Knowability pages. Not in ``PAGES``: the list page
+    links them all, and /llms.txt names the list."""
+    from . import knowability_pages
+
+    path = knowability_pages.canonical_path(norm)
+    country = knowability_pages.country_page(path.rsplit("/", 1)[1]) if path else None
+    if path is None or country is None:
+        return None
+    return SitePage(path, f"What can be known: {country.name} — OpenCheck", country.summary)
 
 
 def _sub(pattern: str, value: str, text: str) -> str:
@@ -193,6 +211,10 @@ def render_shell(
         + _STATIC_STYLE
         + _STATIC_HIDE_SCRIPT
     )
+    from .knowability_pages import is_unrecorded
+
+    if is_unrecorded(norm):
+        head_extra += '<meta name="robots" content="noindex" />'
     out = out.replace("</head>", head_extra + "</head>", 1)
     body = site_markdown.page_html(norm, frontend, api) or ""
     if ROOT_DIV in out:
@@ -201,11 +223,13 @@ def render_shell(
 
 
 def sitemap_xml(frontend: str) -> str:
-    """The homepage and every page in ``PAGES``, as one urlset."""
+    """The homepage, every page in ``PAGES`` and each country with an access
+    status recorded, as one urlset."""
     base = frontend.rstrip("/")
     from .instance import blog_enabled
+    from .knowability_pages import recorded_paths
 
-    urls = [f"{base}/"] + [base + p.path for p in PAGES]
+    urls = [f"{base}/"] + [base + p.path for p in PAGES] + [base + p for p in recorded_paths()]
     if blog_enabled():
         urls.append(f"{base}/blog")
     body = "".join(f"<url><loc>{html.escape(u)}</loc></url>" for u in urls)

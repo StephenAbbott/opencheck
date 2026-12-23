@@ -50,6 +50,9 @@ const proxyRoutes: Record<string, { target: string; changeOrigin: boolean }> = {
   "/instance":        { target: backendTarget, changeOrigin: true },
   "/source-health":   { target: backendTarget, changeOrigin: true },
   "/field-sources":   { target: backendTarget, changeOrigin: true },
+  "/jurisdictions":   { target: backendTarget, changeOrigin: true },
+  // Only with a query: "/knowability" itself is the SPA page.
+  "^/knowability\\?":  { target: backendTarget, changeOrigin: true },
   "/search":          { target: backendTarget, changeOrigin: true },
   "/elf-forms":       { target: backendTarget, changeOrigin: true },
   "/deepen":          { target: backendTarget, changeOrigin: true },

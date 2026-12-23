@@ -102,7 +102,15 @@ export function KnowabilityChainList({
           return (
             <li key={st.code} className="flex flex-col gap-1">
               <div className="flex flex-wrap items-center gap-2 min-w-0 max-w-full">
-                <SectionLabel as="h3">{v.subheading}</SectionLabel>
+                <SectionLabel as="h3">
+                  {v.countryHref ? (
+                    <a href={v.countryHref} className="text-oo-blue underline underline-offset-2 hover:no-underline">
+                      {v.subheading}
+                    </a>
+                  ) : (
+                    v.subheading
+                  )}
+                </SectionLabel>
                 {st.code === subject && (
                   <span className="text-oo-meta text-oo-muted">subject</span>
                 )}

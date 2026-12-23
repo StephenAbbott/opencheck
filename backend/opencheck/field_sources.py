@@ -497,6 +497,11 @@ def place_names(codes: Iterable[str]) -> dict[str, str]:
     return {c: _place_name(c) for c in codes}
 
 
+def state_name(code: str) -> str:
+    """A state or province as it reads in a sentence, without its country."""
+    return "Washington, DC" if code == "US-DC" else _place_name(code).split(",")[0]
+
+
 def everywhere() -> list[FieldRow]:
     """The sources that supply a field in every jurisdiction (D4)."""
     _by_code, every, _subdivisions = _index()

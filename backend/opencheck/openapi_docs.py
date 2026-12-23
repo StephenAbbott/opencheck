@@ -47,6 +47,7 @@ HIDDEN_PREFIXES: tuple[str, ...] = (
     "/llms.txt",
     "/llms-full.txt",
     "/{name}.md",
+    "/knowability/{name}.md",
     "/{key}.txt",
     "/.well-known/",
 )
@@ -222,6 +223,18 @@ OPERATIONS: dict[tuple[str, str], tuple[str, str, str]] = {
         "For each jurisdiction code: what its registers publish about beneficial owners, who may see "
         "it, and which OpenCheck sources read it, as one dated sentence. Spends no lookup budget, so "
         "call it before a lookup to know what a thin answer means.",
+    ),
+    ("get", "/jurisdictions"): (
+        "Company details", "Every country: who can see beneficial owners",
+        "The list behind opencheck.world/knowability, one row per country: who can see its register "
+        "of beneficial owners, what OpenCheck reads there and when the row was last checked. "
+        "`format=csv` gives it as a file. Spends no lookup budget.",
+    ),
+    ("get", "/jurisdictions/{key}"): (
+        "Company details", "One country: its registers and what OpenCheck reads",
+        "One country by its two-letter code or by its page's address (`cy` or `cyprus`): the "
+        "beneficial ownership and trust registers, who can see them, which OpenCheck source "
+        "supplies which field, and how to read a report on a company there. Spends no lookup budget.",
     ),
     ("get", "/field-sources"): (
         "Company details", "Which source supplies which field, per country",

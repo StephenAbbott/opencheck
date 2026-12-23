@@ -31,7 +31,7 @@ from typing import Any
 
 from markdown_it import MarkdownIt
 
-from . import site_pages
+from . import knowability_pages, site_pages
 
 REPOSITORY = "https://github.com/StephenAbbott/opencheck"
 
@@ -77,7 +77,7 @@ A check runs live against the upstream sources, so use the API or the MCP server
 
 ## Read more
 
-- [Features]({f}/features) · [Sources]({f}/sources) · [API]({f}/api) · [About]({f}/about) · [Glossary]({f}/glossary) · [Changelog]({f}/changelog) · [Blog]({f}/blog)
+- [Features]({f}/features) · [Sources]({f}/sources) · [What can be known, by country]({f}/knowability) · [API]({f}/api) · [About]({f}/about) · [Glossary]({f}/glossary) · [Changelog]({f}/changelog) · [Blog]({f}/blog)
 - Source code: {REPOSITORY} (MIT licence)
 """
 
@@ -293,10 +293,18 @@ def _glossary(f: str, api: str) -> str:
     )
 
 
+def _knowability(f: str, api: str) -> str:
+    return (
+        knowability_pages.list_markdown(f)
+        + f"\nThe same list as data: [JSON]({api}/jurisdictions) · [CSV]({api}/jurisdictions?format=csv)\n"
+    )
+
+
 _WRITERS = {
     "/": _home,
     "/features": _features,
     "/sources": _sources,
+    "/knowability": _knowability,
     "/api": _api,
     "/about": _about,
     "/changelog": _changelog,
@@ -322,16 +330,19 @@ def markdown_path(path: str) -> str:
 def page_from_markdown_name(name: str) -> str | None:
     """``about`` → ``/about``, ``index`` → ``/``; None for anything else."""
     path = "/" if name == "index" else "/" + name
-    return path if path in _WRITERS else None
+    return path if path in _WRITERS else knowability_pages.canonical_path(path)
 
 
 def page_markdown(path: str, frontend: str, api: str) -> str | None:
     """The page at ``path`` as Markdown, or None when it is not a site page."""
     norm = "/" + path.strip("/")
+    f = _strip(frontend)
+    country = knowability_pages.canonical_path(norm)
+    if country is not None:
+        return knowability_pages.country_markdown(country.rsplit("/", 1)[1], f)
     writer = _WRITERS.get(norm)
     if writer is None:
         return None
-    f = _strip(frontend)
     md = writer(f, _strip(api))
     from .instance import blog_enabled
 
@@ -359,7 +370,7 @@ def json_ld(path: str, frontend: str, api: str) -> list[dict[str, Any]]:
     """schema.org JSON-LD for a site page (empty for any other path)."""
     f, a = _strip(frontend), _strip(api)
     norm = "/" + path.strip("/")
-    if norm not in _WRITERS:
+    if norm not in _WRITERS and site_pages.page_for(norm) is None:
         return []
     org = {
         "@type": "Organization",
@@ -398,7 +409,7 @@ def json_ld(path: str, frontend: str, api: str) -> list[dict[str, Any]]:
         }
         return [{"@context": "https://schema.org", "@graph": [org, site, app]}]
     page = site_pages.page_for(norm)
-    assert page is not None  # every writer but "/" is a PAGES entry
+    assert page is not None  # every writer but "/" is a PAGES entry; a country has its own
     web_page: dict[str, Any] = {
         "@type": "WebPage",
         "@id": f"{f}{norm}",

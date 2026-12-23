@@ -67,6 +67,12 @@ def render() -> str:
     )
     out.append("")
     out.append(
+        "**Looking for one country?** Read "
+        "[What can be known, by country](https://opencheck.world/knowability) on opencheck.world. "
+        "This file is the full working table behind it, notes included."
+    )
+    out.append("")
+    out.append(
         "One statement per jurisdiction of what its registers publish about beneficial owners, "
         "who may see it, and what OpenCheck reads of it (Phase 223). The facts are Stephen's, "
         "maintained in the Notion database *Beneficial ownership access status*; the sentence is "

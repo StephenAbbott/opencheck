@@ -179,6 +179,7 @@ _EXEMPT_PATHS = {
     # rendered from code and cached in memory, never a source read.
     "/llms-full.txt",
     "/{name}.md",
+    "/knowability/{name}.md",
     "/mcp/server-card",  # static dict, like /.well-known/mcp.json
     "/{key}.txt",  # Phase 91/149: static key echo for IndexNow verification
     # Aggregate memory/traffic counters (memwatch) — a single dict dump,

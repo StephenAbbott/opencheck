@@ -7,7 +7,7 @@ tags: [glossary, terminology, beneficial-ownership, risk-signals]
 status: stable
 generated:
   by: process:generate_okf
-  at: 2026-12-23T15:22:22Z
+  at: 2026-12-23T16:18:25Z
 sources:
 - id: risk-signals
   resource: https://github.com/StephenAbbott/opencheck/blob/main/docs/risk-signals.md
@@ -35,10 +35,9 @@ sources:
   author: team:opencheck
   last_modified: 2026-12-22T15:14:57Z
 - id: knowability
-  resource: https://github.com/StephenAbbott/opencheck/blob/main/docs/knowability.md
-  title: What is knowable per jurisdiction (docs/knowability.md)
+  resource: https://opencheck.world/knowability
+  title: What can be known, by country
   author: team:opencheck
-  last_modified: 2026-12-23T14:34:12Z
 - id: integrated-ownership
   resource: https://github.com/StephenAbbott/opencheck/blob/main/backend/opencheck/integrated_ownership.py
   title: Integrated ownership along the path (opencheck.integrated_ownership)
@@ -63,7 +62,7 @@ sources:
   resource: https://github.com/StephenAbbott/opencheck/blob/main/docs/data-dictionary.md
   title: The OpenCheck output data dictionary
   author: team:opencheck
-  last_modified: 2026-12-23T14:01:02Z
+  last_modified: 2026-12-23T16:18:25Z
 - id: check-modes
   resource: https://github.com/StephenAbbott/opencheck/blob/main/frontend/src/lib/checkMode.ts
   title: The check modes (frontend/src/lib/checkMode.ts)
@@ -417,7 +416,7 @@ Every code a check can return, with the label the results page gives it and its 
 [^degradation]: Sources that did not answer (opencheck.degradation)
 [^coverage]: Which sources applied to a lookup (opencheck.coverage)
 [^disclosure]: What each source says about owners (docs/disclosure-status.md)
-[^knowability]: What is knowable per jurisdiction (docs/knowability.md)
+[^knowability]: What can be known, by country
 [^integrated-ownership]: Integrated ownership along the path (opencheck.integrated_ownership)
 [^consistency]: Records compared (opencheck.consistency)
 [^discrepancy-note]: The discrepancy note (opencheck.discrepancy_note)

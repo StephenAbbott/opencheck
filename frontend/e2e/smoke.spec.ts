@@ -53,6 +53,8 @@ const ROUTES = [
   { path: "/changes", name: "changes" },
   { path: "/analyse", name: "analyse" },
   { path: "/glossary", name: "glossary" },
+  { path: "/knowability", name: "what can be known" },
+  { path: "/knowability/cyprus", name: "what can be known in one country" },
 ] as const;
 
 /**

@@ -173,6 +173,32 @@ otherwise:
   `knowability.GENERATED_AT` and today's date alongside `TEMPLATE_VERSION`
   (bumped to "2"), so a re-sync or a passed "change announced" date re-fetches
   every page.
+- **The public pages (`/knowability`, `/knowability/{slug}`; the Knowability
+  page ticket, 23 Dec 2026)** are `opencheck/knowability_pages.py` +
+  `components/KnowabilityPage.tsx`: another view of the same table, fed by
+  `GET /jurisdictions` and `GET /jurisdictions/{code or slug}`. Traps:
+  - **Fields are chosen, never passed through.** The rows hold working notes.
+    A new column on a table model must be put in `CountryPage` or in
+    `WITHHELD_FIELDS`, or `test_knowability_pages.py` fails; the same file
+    checks that no withheld text reaches the JSON, CSV, Markdown or HTML.
+  - **`/knowability` is two things**: with `?jurisdictions=` the API, without
+    it the page (`app.py`, `_spa_view_negotiation`). New data routes go under
+    `/jurisdictions`, never `/knowability/…`, which the SPA owns.
+  - **Reports link by code** (`/knowability/cy`); the server redirects to the
+    slug and the SPA rewrites the address. The frontend never makes a slug.
+  - An unrecorded country has a page that says only that; it is `noindex` and
+    out of the site map, and its register name is not shown (those cells hold
+    descriptions).
+  - What OpenCheck reads is derived (`field_sources`), so "officers" is never
+    "officers and registered holdings" where no holder is read, and a state
+    register is named with its state (Washington, DC).
+  - **"Know more? Submit details…"** opens the GitHub form
+    `.github/ISSUE_TEMPLATE/country-details.yml` with the country filled in
+    (Stephen, 23 Dec 2026). A submission is a lead, not a fact: check its
+    official source, change the Notion row, then sync. An EU or EEA change is
+    logged as a proposed update first, as any other.
+  - `docs/knowability.md` stays the maintainers' full table; no page on the
+    site links to it.
 - Running the scripts locally: `cd backend && uv run python
   scripts/sync_jurisdictions.py --notion` — the system `python3` has neither
   pydantic nor pytest. The script reads `NOTION_API_KEY` from `backend/.env`

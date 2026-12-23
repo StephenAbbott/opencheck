@@ -472,6 +472,16 @@ async def site_page_markdown(name: str) -> Response:
 
     The same text the shell carries inside ``<div id="root">`` for readers
     that run no JavaScript (site_markdown.py)."""
+    return _markdown_response(name)
+
+
+@router.api_route("/knowability/{name}.md", methods=["GET", "HEAD"])
+async def country_page_markdown(name: str) -> Response:
+    """One country's Knowability page as Markdown."""
+    return _markdown_response(f"knowability/{name}")
+
+
+def _markdown_response(name: str) -> Response:
     path = site_markdown.page_from_markdown_name(name)
     if path is None:
         raise HTTPException(status_code=404, detail="Not a page of this site.")
