@@ -70,6 +70,7 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from typing import Any
 
+from .bods.components import without_summaries
 from .bods.lifecycle import interest_ended, record_closed
 from .ui_dates import ui_date
 from .bods.refs import resolver
@@ -693,7 +694,7 @@ def _source_graphs(
     # source key → limb → its readings, direct (False) and indirect (True)
     read: dict[str, dict[str, dict[bool, Edges]]] = {}
     labels: dict[str, str] = {}
-    for s in statements:
+    for s in without_summaries(statements):
         if s.get("recordType") != "relationship":
             continue
         src_raw = s.get("source")

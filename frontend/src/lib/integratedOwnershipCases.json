@@ -4107,6 +4107,788 @@
      ]
     }
    ]
+  },
+  {
+   "name": "a UK chain and its summary are one holding, with a range and a route",
+   "as_of": "2026-12-23",
+   "subject_ids": [
+    "T-s"
+   ],
+   "statements": [
+    {
+     "statementId": "T-s",
+     "recordId": "T",
+     "recordType": "entity",
+     "recordDetails": {
+      "isComponent": false,
+      "entityType": {
+       "type": "registeredEntity"
+      },
+      "name": "Target Co"
+     },
+     "source": {
+      "description": "UK Companies House",
+      "opencheckSourceId": "companies_house"
+     }
+    },
+    {
+     "statementId": "A-s",
+     "recordId": "A",
+     "recordType": "entity",
+     "recordDetails": {
+      "isComponent": true,
+      "entityType": {
+       "type": "registeredEntity"
+      },
+      "name": "HoldCo A"
+     },
+     "source": {
+      "description": "UK Companies House",
+      "opencheckSourceId": "companies_house"
+     }
+    },
+    {
+     "statementId": "P1-s",
+     "recordId": "P1",
+     "recordType": "person",
+     "recordDetails": {
+      "personType": "knownPerson",
+      "names": [
+       {
+        "type": "legal",
+        "fullName": "Pat"
+       }
+      ]
+     },
+     "source": {
+      "description": "UK Companies House",
+      "opencheckSourceId": "companies_house"
+     }
+    },
+    {
+     "statementId": "r1-s",
+     "recordId": "r1",
+     "recordType": "relationship",
+     "recordDetails": {
+      "isComponent": true,
+      "subject": "T",
+      "interestedParty": "A",
+      "interests": [
+       {
+        "type": "shareholding",
+        "directOrIndirect": "unknown",
+        "share": {
+         "exclusiveMinimum": 25,
+         "maximum": 50
+        }
+       }
+      ]
+     },
+     "source": {
+      "description": "UK Companies House",
+      "opencheckSourceId": "companies_house"
+     }
+    },
+    {
+     "statementId": "r2-s",
+     "recordId": "r2",
+     "recordType": "relationship",
+     "recordDetails": {
+      "isComponent": true,
+      "subject": "A",
+      "interestedParty": "P1",
+      "interests": [
+       {
+        "type": "shareholding",
+        "directOrIndirect": "unknown",
+        "share": {
+         "exclusiveMinimum": 75,
+         "maximum": 100
+        }
+       }
+      ]
+     },
+     "source": {
+      "description": "UK Companies House",
+      "opencheckSourceId": "companies_house"
+     }
+    },
+    {
+     "statementId": "r3-s",
+     "recordId": "r3",
+     "recordType": "relationship",
+     "recordDetails": {
+      "isComponent": false,
+      "subject": "T",
+      "interestedParty": "P1",
+      "interests": [
+       {
+        "type": "shareholding",
+        "directOrIndirect": "indirect",
+        "beneficialOwnershipOrControl": true
+       }
+      ],
+      "componentRecords": [
+       "A",
+       "r1",
+       "r2"
+      ]
+     },
+     "source": {
+      "description": "UK Companies House",
+      "opencheckSourceId": "companies_house"
+     }
+    }
+   ],
+   "expect": [
+    {
+     "party": "A-s",
+     "status": "current",
+     "kind": "entity",
+     "figures": [
+      {
+       "source_id": "companies_house",
+       "text": "25–50%",
+       "route": "directly"
+      }
+     ]
+    },
+    {
+     "party": "P1-s",
+     "status": "current",
+     "kind": "person",
+     "figures": [
+      {
+       "source_id": "companies_house",
+       "text": "18.75–50%",
+       "route": "through HoldCo A"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "a summary does not turn votes above a shareholder into shares (the John Lewis shape)",
+   "as_of": "2026-12-23",
+   "subject_ids": [
+    "T-s"
+   ],
+   "statements": [
+    {
+     "statementId": "T-s",
+     "recordId": "T",
+     "recordType": "entity",
+     "recordDetails": {
+      "isComponent": false,
+      "entityType": {
+       "type": "registeredEntity"
+      },
+      "name": "Target Co"
+     },
+     "source": {
+      "description": "UK Companies House",
+      "opencheckSourceId": "companies_house"
+     }
+    },
+    {
+     "statementId": "A-s",
+     "recordId": "A",
+     "recordType": "entity",
+     "recordDetails": {
+      "isComponent": true,
+      "entityType": {
+       "type": "registeredEntity"
+      },
+      "name": "HoldCo A"
+     },
+     "source": {
+      "description": "UK Companies House",
+      "opencheckSourceId": "companies_house"
+     }
+    },
+    {
+     "statementId": "P1-s",
+     "recordId": "P1",
+     "recordType": "person",
+     "recordDetails": {
+      "personType": "knownPerson",
+      "names": [
+       {
+        "type": "legal",
+        "fullName": "Pat"
+       }
+      ]
+     },
+     "source": {
+      "description": "UK Companies House",
+      "opencheckSourceId": "companies_house"
+     }
+    },
+    {
+     "statementId": "r1-s",
+     "recordId": "r1",
+     "recordType": "relationship",
+     "recordDetails": {
+      "isComponent": true,
+      "subject": "T",
+      "interestedParty": "A",
+      "interests": [
+       {
+        "type": "shareholding",
+        "directOrIndirect": "unknown",
+        "share": {
+         "exclusiveMinimum": 25,
+         "maximum": 50
+        }
+       }
+      ]
+     },
+     "source": {
+      "description": "UK Companies House",
+      "opencheckSourceId": "companies_house"
+     }
+    },
+    {
+     "statementId": "r2-s",
+     "recordId": "r2",
+     "recordType": "relationship",
+     "recordDetails": {
+      "isComponent": true,
+      "subject": "A",
+      "interestedParty": "P1",
+      "interests": [
+       {
+        "type": "votingRights",
+        "directOrIndirect": "unknown",
+        "share": {
+         "exclusiveMinimum": 75,
+         "maximum": 100
+        }
+       }
+      ]
+     },
+     "source": {
+      "description": "UK Companies House",
+      "opencheckSourceId": "companies_house"
+     }
+    },
+    {
+     "statementId": "r3-s",
+     "recordId": "r3",
+     "recordType": "relationship",
+     "recordDetails": {
+      "isComponent": false,
+      "subject": "T",
+      "interestedParty": "P1",
+      "interests": [
+       {
+        "type": "shareholding",
+        "directOrIndirect": "indirect",
+        "beneficialOwnershipOrControl": true
+       },
+       {
+        "type": "votingRights",
+        "directOrIndirect": "indirect",
+        "beneficialOwnershipOrControl": true
+       }
+      ],
+      "componentRecords": [
+       "A",
+       "r1",
+       "r2"
+      ]
+     },
+     "source": {
+      "description": "UK Companies House",
+      "opencheckSourceId": "companies_house"
+     }
+    }
+   ],
+   "expect": [
+    {
+     "party": "A-s",
+     "status": "current",
+     "kind": "entity",
+     "figures": [
+      {
+       "source_id": "companies_house",
+       "text": "25–50%",
+       "route": "directly"
+      }
+     ]
+    },
+    {
+     "party": "P1-s",
+     "status": "voting_rights_only",
+     "kind": "person",
+     "figures": []
+    }
+   ]
+  },
+  {
+   "name": "a summary does not turn a right to appoint the board into shares",
+   "as_of": "2026-12-23",
+   "subject_ids": [
+    "T-s"
+   ],
+   "statements": [
+    {
+     "statementId": "T-s",
+     "recordId": "T",
+     "recordType": "entity",
+     "recordDetails": {
+      "isComponent": false,
+      "entityType": {
+       "type": "registeredEntity"
+      },
+      "name": "Target Co"
+     },
+     "source": {
+      "description": "UK Companies House",
+      "opencheckSourceId": "companies_house"
+     }
+    },
+    {
+     "statementId": "A-s",
+     "recordId": "A",
+     "recordType": "entity",
+     "recordDetails": {
+      "isComponent": true,
+      "entityType": {
+       "type": "registeredEntity"
+      },
+      "name": "HoldCo A"
+     },
+     "source": {
+      "description": "UK Companies House",
+      "opencheckSourceId": "companies_house"
+     }
+    },
+    {
+     "statementId": "P1-s",
+     "recordId": "P1",
+     "recordType": "person",
+     "recordDetails": {
+      "personType": "knownPerson",
+      "names": [
+       {
+        "type": "legal",
+        "fullName": "Pat"
+       }
+      ]
+     },
+     "source": {
+      "description": "UK Companies House",
+      "opencheckSourceId": "companies_house"
+     }
+    },
+    {
+     "statementId": "r1-s",
+     "recordId": "r1",
+     "recordType": "relationship",
+     "recordDetails": {
+      "isComponent": true,
+      "subject": "T",
+      "interestedParty": "A",
+      "interests": [
+       {
+        "type": "shareholding",
+        "directOrIndirect": "unknown",
+        "share": {
+         "exclusiveMinimum": 25,
+         "maximum": 50
+        }
+       }
+      ]
+     },
+     "source": {
+      "description": "UK Companies House",
+      "opencheckSourceId": "companies_house"
+     }
+    },
+    {
+     "statementId": "r2-s",
+     "recordId": "r2",
+     "recordType": "relationship",
+     "recordDetails": {
+      "isComponent": true,
+      "subject": "A",
+      "interestedParty": "P1",
+      "interests": [
+       {
+        "type": "appointmentOfBoard",
+        "directOrIndirect": "unknown"
+       }
+      ]
+     },
+     "source": {
+      "description": "UK Companies House",
+      "opencheckSourceId": "companies_house"
+     }
+    },
+    {
+     "statementId": "r3-s",
+     "recordId": "r3",
+     "recordType": "relationship",
+     "recordDetails": {
+      "isComponent": false,
+      "subject": "T",
+      "interestedParty": "P1",
+      "interests": [
+       {
+        "type": "shareholding",
+        "directOrIndirect": "indirect",
+        "beneficialOwnershipOrControl": true
+       }
+      ],
+      "componentRecords": [
+       "A",
+       "r1",
+       "r2"
+      ]
+     },
+     "source": {
+      "description": "UK Companies House",
+      "opencheckSourceId": "companies_house"
+     }
+    }
+   ],
+   "expect": [
+    {
+     "party": "A-s",
+     "status": "current",
+     "kind": "entity",
+     "figures": [
+      {
+       "source_id": "companies_house",
+       "text": "25–50%",
+       "route": "directly"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "a summary that lists a record not here is kept",
+   "as_of": "2026-12-23",
+   "subject_ids": [
+    "T-s"
+   ],
+   "statements": [
+    {
+     "statementId": "T-s",
+     "recordId": "T",
+     "recordType": "entity",
+     "recordDetails": {
+      "isComponent": false,
+      "entityType": {
+       "type": "registeredEntity"
+      },
+      "name": "Target Co"
+     },
+     "source": {
+      "description": "UK Companies House",
+      "opencheckSourceId": "companies_house"
+     }
+    },
+    {
+     "statementId": "A-s",
+     "recordId": "A",
+     "recordType": "entity",
+     "recordDetails": {
+      "isComponent": true,
+      "entityType": {
+       "type": "registeredEntity"
+      },
+      "name": "HoldCo A"
+     },
+     "source": {
+      "description": "UK Companies House",
+      "opencheckSourceId": "companies_house"
+     }
+    },
+    {
+     "statementId": "P1-s",
+     "recordId": "P1",
+     "recordType": "person",
+     "recordDetails": {
+      "personType": "knownPerson",
+      "names": [
+       {
+        "type": "legal",
+        "fullName": "Pat"
+       }
+      ]
+     },
+     "source": {
+      "description": "UK Companies House",
+      "opencheckSourceId": "companies_house"
+     }
+    },
+    {
+     "statementId": "r1-s",
+     "recordId": "r1",
+     "recordType": "relationship",
+     "recordDetails": {
+      "isComponent": true,
+      "subject": "T",
+      "interestedParty": "A",
+      "interests": [
+       {
+        "type": "shareholding",
+        "directOrIndirect": "unknown",
+        "share": {
+         "exclusiveMinimum": 25,
+         "maximum": 50
+        }
+       }
+      ]
+     },
+     "source": {
+      "description": "UK Companies House",
+      "opencheckSourceId": "companies_house"
+     }
+    },
+    {
+     "statementId": "r2-s",
+     "recordId": "r2",
+     "recordType": "relationship",
+     "recordDetails": {
+      "isComponent": true,
+      "subject": "A",
+      "interestedParty": "P1",
+      "interests": [
+       {
+        "type": "votingRights",
+        "directOrIndirect": "unknown",
+        "share": {
+         "exclusiveMinimum": 75,
+         "maximum": 100
+        }
+       }
+      ]
+     },
+     "source": {
+      "description": "UK Companies House",
+      "opencheckSourceId": "companies_house"
+     }
+    },
+    {
+     "statementId": "r3-s",
+     "recordId": "r3",
+     "recordType": "relationship",
+     "recordDetails": {
+      "isComponent": false,
+      "subject": "T",
+      "interestedParty": "P1",
+      "interests": [
+       {
+        "type": "shareholding",
+        "directOrIndirect": "indirect",
+        "beneficialOwnershipOrControl": true
+       }
+      ],
+      "componentRecords": [
+       "A",
+       "r1",
+       "r2",
+       "r9"
+      ]
+     },
+     "source": {
+      "description": "UK Companies House",
+      "opencheckSourceId": "companies_house"
+     }
+    }
+   ],
+   "expect": [
+    {
+     "party": "A-s",
+     "status": "current",
+     "kind": "entity",
+     "figures": [
+      {
+       "source_id": "companies_house",
+       "text": "25–50%",
+       "route": "directly"
+      }
+     ]
+    },
+    {
+     "party": "P1-s",
+     "status": "current",
+     "kind": "person",
+     "figures": [
+      {
+       "source_id": "companies_house",
+       "text": "No figure — no share is stated on any path",
+       "route": "directly"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "a summary that states its own share is read, less what its chain gives",
+   "as_of": "2026-12-23",
+   "subject_ids": [
+    "T-s"
+   ],
+   "statements": [
+    {
+     "statementId": "T-s",
+     "recordId": "T",
+     "recordType": "entity",
+     "recordDetails": {
+      "isComponent": false,
+      "entityType": {
+       "type": "registeredEntity"
+      },
+      "name": "Target Co"
+     },
+     "source": {
+      "description": "UK Companies House",
+      "opencheckSourceId": "companies_house"
+     }
+    },
+    {
+     "statementId": "A-s",
+     "recordId": "A",
+     "recordType": "entity",
+     "recordDetails": {
+      "isComponent": true,
+      "entityType": {
+       "type": "registeredEntity"
+      },
+      "name": "HoldCo A"
+     },
+     "source": {
+      "description": "UK Companies House",
+      "opencheckSourceId": "companies_house"
+     }
+    },
+    {
+     "statementId": "P1-s",
+     "recordId": "P1",
+     "recordType": "person",
+     "recordDetails": {
+      "personType": "knownPerson",
+      "names": [
+       {
+        "type": "legal",
+        "fullName": "Pat"
+       }
+      ]
+     },
+     "source": {
+      "description": "UK Companies House",
+      "opencheckSourceId": "companies_house"
+     }
+    },
+    {
+     "statementId": "r1-s",
+     "recordId": "r1",
+     "recordType": "relationship",
+     "recordDetails": {
+      "isComponent": true,
+      "subject": "T",
+      "interestedParty": "A",
+      "interests": [
+       {
+        "type": "shareholding",
+        "directOrIndirect": "unknown",
+        "share": {
+         "exclusiveMinimum": 25,
+         "maximum": 50
+        }
+       }
+      ]
+     },
+     "source": {
+      "description": "UK Companies House",
+      "opencheckSourceId": "companies_house"
+     }
+    },
+    {
+     "statementId": "r2-s",
+     "recordId": "r2",
+     "recordType": "relationship",
+     "recordDetails": {
+      "isComponent": true,
+      "subject": "A",
+      "interestedParty": "P1",
+      "interests": [
+       {
+        "type": "shareholding",
+        "directOrIndirect": "unknown",
+        "share": {
+         "exclusiveMinimum": 75,
+         "maximum": 100
+        }
+       }
+      ]
+     },
+     "source": {
+      "description": "UK Companies House",
+      "opencheckSourceId": "companies_house"
+     }
+    },
+    {
+     "statementId": "r3-s",
+     "recordId": "r3",
+     "recordType": "relationship",
+     "recordDetails": {
+      "isComponent": false,
+      "subject": "T",
+      "interestedParty": "P1",
+      "interests": [
+       {
+        "type": "shareholding",
+        "directOrIndirect": "indirect",
+        "beneficialOwnershipOrControl": true,
+        "share": {
+         "exact": 60
+        }
+       }
+      ],
+      "componentRecords": [
+       "A",
+       "r1",
+       "r2"
+      ]
+     },
+     "source": {
+      "description": "UK Companies House",
+      "opencheckSourceId": "companies_house"
+     }
+    }
+   ],
+   "expect": [
+    {
+     "party": "P1-s",
+     "status": "current",
+     "kind": "person",
+     "figures": [
+      {
+       "source_id": "companies_house",
+       "text": "60%",
+       "route": "directly and through HoldCo A"
+      }
+     ]
+    },
+    {
+     "party": "A-s",
+     "status": "current",
+     "kind": "entity",
+     "figures": [
+      {
+       "source_id": "companies_house",
+       "text": "25–50%",
+       "route": "directly"
+      }
+     ]
+    }
+   ]
   }
  ]
 }
