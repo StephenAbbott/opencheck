@@ -65,16 +65,6 @@ export function latinNameOf(stmt: unknown, name?: string): LatinName | undefined
   return undefined;
 }
 
-/** The Latin form of a legal name, as the anchor event carries it. */
-export function legalNameLatinOf(row: {
-  legal_name: string | null;
-  legal_name_latin?: string | null;
-  legal_name_latin_basis?: string | null;
-}): LatinName | null {
-  const latin = { name: row.legal_name_latin, basis: row.legal_name_latin_basis, filed: row.legal_name };
-  return isLatinName(latin) ? latin : null;
-}
-
 /** "Поночевна Олена Вікторівна (Ponochevna Olena Viktorivna)". */
 export function bothNames(filed: string, latin?: string | null): string {
   return filed && latin && latin !== filed ? `${filed} (${latin})` : filed;

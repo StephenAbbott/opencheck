@@ -1,4 +1,4 @@
-import { legalNameLatinOf, type LatinName } from "../lib/latinNames";
+import type { LatinName } from "../lib/latinNames";
 import type { DisclosureStatusPayload } from "../lib/disclosureStatus";
 import type { OwnershipAnswer } from "../lib/ownershipAnswer";
 import type { IntegratedOwnershipPayload } from "../lib/integratedOwnership";
@@ -12,6 +12,8 @@ import type {
   GraphShape,
   KnowabilityChain,
   KnowabilityStatement,
+  LookupGleifDoneEvent,
+  LookupRegisterDoneEvent,
   LookupStreamHandlers,
   OpenAlephScreeningMatch,
   PossiblySameEntity,
@@ -52,6 +54,12 @@ export function mergeBodsCounts<T>(
 ): Record<string, T> {
   return { ...prev, ...next };
 }
+
+// Here and not in lib/latinNames.ts, which the first page load does not carry.
+export const latinOf = (e: LookupGleifDoneEvent | LookupRegisterDoneEvent): LatinName | null =>
+  e.legal_name && e.legal_name_latin
+    ? { filed: e.legal_name, name: e.legal_name_latin, basis: e.legal_name_latin_basis as LatinName["basis"] }
+    : null;
 
 export function useLookupStream() {
   // streamingLei is set once GLEIF resolves (replaces the old `result !== null` guard).
@@ -251,7 +259,7 @@ export function useLookupStream() {
         anchored = true;
         setStreamingLei(e.lei);
         setLegalName(e.legal_name);
-        setLegalNameLatin(legalNameLatinOf(e));
+        setLegalNameLatin(latinOf(e));
         setSubjectJurisdiction(e.jurisdiction);
         setRegisterRecord(e.register_record ?? null);
         setStreaming(true);
@@ -265,7 +273,7 @@ export function useLookupStream() {
         const ref = registerSubjectRef(e.scheme, e.id);
         setStreamingLei(ref);
         setLegalName(e.legal_name);
-        setLegalNameLatin(legalNameLatinOf(e));
+        setLegalNameLatin(latinOf(e));
         setSubjectJurisdiction(e.jurisdiction);
         setRegisterRecord(e.register_record ?? null);
         setStreaming(true);

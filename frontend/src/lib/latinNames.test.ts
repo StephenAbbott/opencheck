@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
+import { latinOf } from "../hooks/useLookupStream";
 import { annotatedFieldCount, annotationsAt } from "./annotations";
 import { extractConnectedPeople } from "./backgroundCheck";
 import { bodsToGraph } from "./bodsGraph";
 import { routeWords } from "./integratedOwnership";
-import { bothNames, latinNameOf, legalNameLatinOf, nameReader, needsLatin, type LatinBasis } from "./latinNames";
+import { bothNames, latinNameOf, nameReader, needsLatin, type LatinBasis } from "./latinNames";
 import { reconcileBods } from "./reconcile";
 
 const FILED = "Поночевна Олена Вікторівна";
@@ -103,8 +104,7 @@ describe("a name in a table that has no statement beside it", () => {
 });
 
 it("reads the legal name's Latin form, and nothing from a run recorded without one", () => {
-  expect(legalNameLatinOf({ legal_name: FILED })).toBeNull();
-  expect(
-    legalNameLatinOf({ legal_name: FILED, legal_name_latin: LATIN, legal_name_latin_basis: "transliteration" })?.name,
-  ).toBe(LATIN);
+  const event = { lei: "x", legal_name: FILED, jurisdiction: "UA", derived_identifiers: {} };
+  expect(latinOf(event)).toBeNull();
+  expect(latinOf({ ...event, legal_name_latin: LATIN, legal_name_latin_basis: "transliteration" })?.name).toBe(LATIN);
 });
