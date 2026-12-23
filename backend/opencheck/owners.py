@@ -829,7 +829,10 @@ def owners_answer(
     license_notices: list[Any] | None = None,
     risk_signals: list[Any] | None = None,
     disclosure: Mapping[str, Any] | None = None,
+    comparison: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
+    from .owner_comparison import without_statements  # local: it reads this module
+
     calculated, unmeasured = calculated_owners(net.payload, rule)
     declared = declared_owners(net.bods, net.subject_ids, as_of)
     controllers = registered_controllers(net.bods, net.subject_ids, as_of)
@@ -868,6 +871,7 @@ def owners_answer(
         "listed_without_a_figure": unmeasured,
         "largest_below_threshold": below[:BELOW_MAX],
         "unnamed_holdings": unnamed,
+        "by_source": without_statements(comparison),
         "chain_stops": stops,
         "depth": {
             "requested": depth,

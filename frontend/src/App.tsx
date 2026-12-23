@@ -21,6 +21,7 @@ import { discrepancyNoteItem } from "./lib/discrepancyNote";
 import { partitionByKind } from "./lib/signalKind";
 import { tallySignals } from "./lib/signalTally";
 import { SubjectCard } from "./components/cdd/SubjectCard";
+import type { ArrivedSource } from "./components/cdd/BackToComparison";
 import { addRetried, mergeRetryLiveness, retriedSinceRunNote } from "./lib/sourceRetry";
 import { notPending, pollDelayMs, shouldPoll, stillPending, withoutSource } from "./lib/paidSources";
 import { useIsPhone } from "./lib/viewport";
@@ -960,6 +961,34 @@ export default function App() {
     goToElement("risk-signals");
   };
 
+  /** The owners table's source names go to that source's own card. Climate &
+   *  ESG sources keep theirs on their own tab, so the tab may change first,
+   *  and a panel opened for the first time still has to load: wait for the
+   *  card, but not for ever. */
+  const [arrivedSource, setArrivedSource] = useState<ArrivedSource | null>(null);
+  const sourceCardIds = useMemo(() => new Set(bucketList.map((b) => b.sourceId)), [bucketList]);
+  const showSource = (sourceId: string) => {
+    const tab: CheckMode = esgSourceIds.has(sourceId) ? "esg" : "quick";
+    if (mode !== tab) selectMode(tab, { focusPanel: false });
+    setArrivedSource((was) => ({ id: sourceId, visit: (was?.visit ?? 0) + 1 }));
+    const cardId = `source-${sourceId}`;
+    const go = (tries: number) => {
+      const el = document.getElementById(cardId);
+      if (!el) {
+        if (tries > 0) window.setTimeout(() => go(tries - 1), 100);
+        return;
+      }
+      goToElement(cardId);
+      el.classList.add("oc-cite-flash");
+      window.setTimeout(() => el.classList.remove("oc-cite-flash"), 1600);
+    };
+    requestAnimationFrame(() => requestAnimationFrame(() => go(50)));
+  };
+  const backToOwners = () => {
+    setArrivedSource(null);
+    goToElement("ownership-answer");
+  };
+
   const flashIdentityBand = () => {
     setIdentityOpen(true);
     const el = document.getElementById("cross-source-identifiers");
@@ -1133,6 +1162,8 @@ export default function App() {
             setDegradedOpen(true);
             goToElement("screening-incomplete");
           }}
+          onShowSource={showSource}
+          sourceCards={sourceCardIds}
           screening={streaming}
           gleifAnchor={!isRegisterSubject(streamingLei)}
         />
@@ -1596,6 +1627,8 @@ export default function App() {
                       }
                       onOpenSubsidiaries={registerSubject ? undefined : () => selectMode("subsidiaries")}
                       disclosureStatus={disclosureStatus}
+                      arrivedSource={arrivedSource}
+                      onBackToOwners={backToOwners}
                     />
                   </Suspense>
                 </PanelBoundary>
@@ -1675,6 +1708,8 @@ export default function App() {
                   retriedNote={answerFirst ? retriedSinceRunNote(stream.retriedSources, sourceNameIndex) : null}
                   onOpenNetwork={() => selectMode("full")}
                   esgSourceIds={esgSourceIds}
+                  arrivedSource={arrivedSource}
+                  onBackToOwners={backToOwners}
                   savedReport={savedReport}
                   savedNarrative={savedNarrative}
                   onExportPayload={setExportPayload}

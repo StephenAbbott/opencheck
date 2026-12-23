@@ -277,3 +277,36 @@ Decisions Stephen took, and traps:
 - **Isolation:** `risk.py`, `verdict.py` and `signalstats.py` must not import
   it (a test pins this). A withheld source's holder is removed by recomputing
   the answer (`proprietary.py`), never by editing the sentence.
+
+## What each source says, side by side (the side-by-side ticket, 23 Dec 2026)
+
+`opencheck/owner_comparison.py` sets the sources beside each other: one row per
+owner, one column per source that names one. It is `ownership_answer.comparison`
+in the API and `by_source` in `opencheck_owners`; `OwnerComparisonTable.tsx`
+draws it in place of the holder list when two sources name owners. Stephen
+chose this layout ("Column per source") from four. Decisions and traps:
+
+- **Nothing is chosen, averaged or merged.** Two figures that differ by more
+  than `ROUNDING` are marked, and a press opens both records. The words come
+  from the backend; `lib/ownerComparison.ts` only lines the rows up with the bar.
+- **Two records are one owner** on a shared identifier first, then as bodies of
+  one state, then on the same name. A name match may lack a legal form on one
+  side only, and never holds across two countries or birth years; the panel
+  says "Matched by name". A region is not its country: the State of
+  Niedersachsen and the Government of Germany stay two rows.
+- **A source that republishes another is a line, not a column**, unless it
+  names an owner of its own. So is a source that names nobody: "exempt",
+  "owners not public", "did not answer". Agreement by a copy is not
+  corroboration.
+- **"Not named" is about the source, never the owner.** "Named higher up the
+  chain" is said when the source has the party, but not as a direct holder.
+- **A difference is often shares against votes.** Volkswagen's Qatar Holding is
+  10.4% in GEM and 17% in Wikidata; the 2025 annual report gives 17.0% of
+  votes. Never word a difference as an error.
+- **A source's name goes to its card** (`#source-<id>`, `showSource` in
+  `App.tsx`). GEM's card is on the Climate & ESG tab, so the tab changes and
+  its tile opens. No card, no link.
+- **On a phone** the table waits behind one line, with the sources that name
+  nobody, because each line above the tabs pushes them off the first screen.
+- **The PDF and Markdown reports are unchanged**: they print the first source's
+  holders and the notes. A report saved before this has no `comparison`.

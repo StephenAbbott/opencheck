@@ -11,6 +11,7 @@
 
 import type { RiskSignal } from "./api";
 import { isNameOnlyLead } from "./signalTally";
+import type { OwnerComparison } from "./ownerComparison";
 
 export interface AnswerSource {
   id: string;
@@ -84,6 +85,9 @@ export interface OwnershipAnswer {
   people: string | null;
   reach: { complete: boolean; text: string | null } | null;
   notes: { source_id: string | null; text: string }[];
+  /** The sources side by side. Absent on a run recorded before it existed;
+   *  null when no source names an owner. */
+  comparison?: OwnerComparison | null;
 }
 
 let regionNames: Intl.DisplayNames | null = null;
