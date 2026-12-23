@@ -37,6 +37,7 @@ from xml.sax.saxutils import escape
 from ..bods.consolidation import consolidation_levels, parent_words
 from ..bods.lifecycle import ended_phrase, interest_ended, statement_lifecycle
 from ..bods.undated import UNDATED_LABEL, is_undated
+from ..register_roles import UNCONFIRMED_LABEL, is_unconfirmed
 from ..bods.officer_roles import officer_label, officer_position
 from ..ui_dates import ui_date, ui_dates_in
 
@@ -309,6 +310,8 @@ def _edge_label(stmt: dict[str, Any]) -> tuple[list[list[str]], str]:
         dates.append(f"from {starts[0]}")
     if life.ended:
         dates.append(ended_phrase(life.ended_on))
+    elif is_unconfirmed(stmt):
+        dates.append(UNCONFIRMED_LABEL)
     elif is_undated(stmt):
         # The undated-relationships ticket: the canvas's "no date given" line.
         dates.append(UNDATED_LABEL)

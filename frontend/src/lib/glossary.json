@@ -1001,6 +1001,13 @@
         "retired": false
       },
       {
+        "code": "RELATED_PEP_NOT_CURRENT",
+        "label": "PEP, not a current officer",
+        "kind": "context",
+        "meaning": "A person who matches a politically exposed person's record is listed with a role at the company that its register has ended, or does not name them in.",
+        "retired": false
+      },
+      {
         "code": "JOINT_BO_WITH_PEP",
         "label": "Joint beneficial owner with a PEP",
         "kind": "context",

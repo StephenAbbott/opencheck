@@ -9,7 +9,7 @@
  * card without the annotation says nothing about verification at all.
  */
 import { describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 
 const statements = [
   { statementId: "co", recordType: "entity", recordDetails: { name: "EXAMPLE PLC" } },
@@ -60,6 +60,29 @@ const statements = [
     recordDetails: { interestedParty: p, subject: "co", interests: [{ type: "seniorManagingOfficial" }] },
     source: { description: "UK Companies House" },
   })),
+  {
+    statementId: "p-gone",
+    recordType: "person",
+    recordDetails: { personType: "knownPerson", names: [{ fullName: "Pat Unlisted" }] },
+    source: { description: "Wikidata" },
+  },
+  {
+    statementId: "r-gone",
+    recordType: "relationship",
+    recordDetails: {
+      interestedParty: "p-gone",
+      subject: "co",
+      interests: [{ type: "seniorManagingOfficial", details: "board member" }],
+    },
+    source: { description: "Wikidata" },
+    annotations: [
+      {
+        statementPointerTarget: "/recordDetails/interests/0",
+        motivation: "commenting",
+        description: "Not confirmed as current by the register: Wikidata gives no end date.",
+      },
+    ],
+  },
 ];
 
 vi.mock("../../lib/api", () => ({
@@ -92,5 +115,18 @@ describe("BackgroundCheck identity verification", () => {
     expect(sentence.closest("div")!.textContent).toContain("LATE, Lee");
     expect(screen.getAllByText(/no identity verification statement/)).toHaveLength(1);
     expect(sentence.closest("div")!.textContent).not.toMatch(/Identity verified/);
+  });
+});
+
+describe("BackgroundCheck former connections", () => {
+  it("keeps a board member the register does not name out of the current list", async () => {
+    render(<BackgroundCheckPanel lei="213800EXAMPLE0000000" legalName="EXAMPLE PLC" />);
+    const toggle = await screen.findByRole("button", {
+      name: /Show 1 former connection \(roles that have ended or that the register does not confirm\)/,
+    });
+    expect(screen.queryByText("Pat Unlisted")).toBeNull();
+    fireEvent.click(toggle);
+    expect(screen.getByText("Pat Unlisted")).toBeTruthy();
+    expect(screen.getByText("(not confirmed as current)")).toBeTruthy();
   });
 });

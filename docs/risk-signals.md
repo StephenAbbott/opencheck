@@ -215,7 +215,7 @@ The draft (18 December 2026) brings seven AMLR mandates into one set of risk fac
 
 | OpenCheck signal | AMLA Guidelines on risk factors, consultation draft (18 Dec 2026) | How they line up |
 |---|---|---|
-| `PEP`, `RELATED_PEP`, `RELATED_PEP_SUBJECT_ROLE` | Part I 23(a), 21 (the customer includes its beneficial owner); Part III §6 (close associates by joint beneficial ownership, paras 6–7; higher-risk categories, para 14; former PEPs, para 4) | Detection lines up. OpenCheck does not sort PEPs into the para 14 categories or name joint beneficial owners (tickets open) |
+| `PEP`, `RELATED_PEP`, `RELATED_PEP_SUBJECT_ROLE`, `RELATED_PEP_NOT_CURRENT` | Part I 23(a), 21 (the customer includes its beneficial owner); Part III §6 (close associates by joint beneficial ownership, paras 6–7; higher-risk categories, para 14; former PEPs, para 4) | Detection lines up. OpenCheck does not sort PEPs into the para 14 categories or name joint beneficial owners (tickets open) |
 | `SANCTIONED`, `SANCTIONS_CONTROLLED`, `SANCTIONS_LINKED`, `RELATED_SANCTIONED` and kin | 23(n) links to jurisdictions under targeted financial sanctions; 36(c), 36(h); Part III §8 11(b) "complex ownership structures involving front companies or nominees to obscure the involvement, ownership or control of a sanctioned person" | Lines up |
 | `SANCTIONS_OWNERSHIP_TEST`, `SANCTIONS_OWNERSHIP_TEST_POSSIBLE` | Part III §8 11(b) | The draft names the method, not a test; OpenCheck computes each regime's own |
 | `FATF_BLACK_LIST`, `FATF_GREY_LIST`, `EU_HIGH_RISK_THIRD_COUNTRY` | 33 (lists from the Commission, AMLA and FATF may be relied on); 34(a), 34(b), 34(d) | Lines up with the standing rule: a dated, external list |
@@ -290,6 +290,7 @@ The OpenAleph percolation screen shares all of this: it matches on names for the
 
 - `RELATED_PEP` — a related person matches an OpenSanctions PEP record or appears in EveryPolitician. The EveryPolitician summary names the record's own position ("PEP (Member of the Storting)"), or just "PEP" — never "political office-holder", which it used to say of employee-elected directors of state companies.
 - `RELATED_PEP_SUBJECT_ROLE` (`kind: "context"`, Phase 247) — a related person who is a PEP **only by virtue of a role at the looked-up company itself**. See below.
+- `RELATED_PEP_NOT_CURRENT` (`kind: "context"`) — a related person who matches a PEP record, but whose only link to the company is a role its register has ended, or a board seat its register does not name them in. See "Roles read against the register" in [Dates and provenance](dates.md).
 - `RELATED_SANCTIONED` — a related person or entity matches an OpenSanctions record carrying `sanction`. It carries the same listing dates as `SANCTIONED`: `describe_sanction_signals` reads each matched record once through the adapter's cached `fetch` (at most 25, the debarment cap), and a record that cannot be read leaves the signal undated.
 - `RELATED_COUNTER_SANCTIONED` — the match carries `sanction.counter`: a related party designated under a counter-sanctions regime. Emitted **last** in the ladder despite being a direct listing, so it is never the headline finding a consumer takes from `[0]`.
 - `RELATED_SANCTIONS_CONTROLLED` — the match carries `sanction.control`: a related party inside a designated party's ownership chain.
