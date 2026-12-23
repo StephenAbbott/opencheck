@@ -1,5 +1,6 @@
 import { forwardRef, type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { scrollBehavior } from "../../lib/motion";
+import { Icon } from "../ui";
 
 /**
  * The report's one "Share and export" control (Phase 128).
@@ -114,6 +115,7 @@ export function ExportMenu({
   shareCopied = false,
   label = "Export",
   variant = "secondary",
+  iconOnPhone = false,
   shareLabel = "Copy share link",
   shareDescription = "Its preview shows a live summary card for this entity",
   save,
@@ -131,6 +133,8 @@ export function ExportMenu({
   /** `primary` is the subject card's filled button; `secondary` the outline
    *  one this control wore when it lived in a section header. */
   variant?: "primary" | "secondary";
+  /** On a phone the trigger is its icon alone, named by `label`. */
+  iconOnPhone?: boolean;
   /** Phase 217: the share item's words. A saved report copies its own link,
    *  which opens the saved page rather than a new check. */
   shareLabel?: string;
@@ -220,16 +224,17 @@ export function ExportMenu({
         }}
         className={
           variant === "primary"
-            ? "whitespace-nowrap inline-flex items-center gap-1.5 rounded-oo bg-oo-blue text-white text-oo-small font-bold px-3.5 py-2 hover:bg-oo-burst transition-colors"
+            ? "whitespace-nowrap inline-flex items-center gap-1.5 rounded-oo bg-oo-blue text-white text-oo-small font-bold px-3.5 min-h-[44px] sm:min-h-[36px] hover:bg-oo-burst transition-colors"
             : "whitespace-nowrap inline-flex items-center gap-1.5 rounded-oo border border-oo-blue text-oo-blue text-oo-small font-medium px-3 py-1.5 hover:bg-oo-soft"
         }
       >
-        {label}
+        {iconOnPhone && <Icon name="shareUp" size={17} />}
+        <span className={iconOnPhone ? "sr-only sm:not-sr-only" : undefined}>{label}</span>
         <svg
           xmlns="http://www.w3.org/2000/svg"
           viewBox="0 0 16 16"
           fill="currentColor"
-          className="w-3.5 h-3.5"
+          className={`w-3.5 h-3.5 ${iconOnPhone ? "hidden sm:block" : ""}`}
           aria-hidden="true"
         >
           <path

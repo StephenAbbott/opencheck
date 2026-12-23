@@ -94,11 +94,53 @@ export function sanctionsOwnershipRows(signal: RiskSignal | null): SanctionsOwne
   return rows;
 }
 
-/** The how-it-is-computed and not-computed lines printed under the table. */
-export function sanctionsOwnershipNotes(signal: RiskSignal | null): string[] {
-  if (!signal || !SANCTIONS_OWNERSHIP_CODES.has(signal.code)) return [];
+/**
+ * The rows a reader needs, and the sources that add nothing to them. A source
+ * that names the same sanctioned holders and states no share for any regime
+ * can only ever say "may meet"; beside another source's figures its rows
+ * doubled the table, so it is said once, in a sentence.
+ */
+export function splitUnsized(rows: SanctionsOwnershipRow[]): {
+  rows: SanctionsOwnershipRow[];
+  unsized: string[];
+} {
+  const sources = [...new Set(rows.map((r) => r.source).filter(Boolean))];
+  const unsized = sources.filter((s) =>
+    rows.every((r) => r.source !== s || (r.result === "may_meet" && r.holding === "share not stated")),
+  );
+  if (unsized.length === 0 || unsized.length === sources.length) return { rows, unsized: [] };
+  const kept = rows.filter((r) => !unsized.includes(r.source));
+  // Never at the cost of a regime's only row.
+  const regimes = (list: SanctionsOwnershipRow[]) => new Set(list.map((r) => r.regime)).size;
+  return regimes(kept) === regimes(rows) ? { rows: kept, unsized } : { rows, unsized: [] };
+}
+
+/** The result in a word or two, for a table cell under a "Result" heading. */
+export const RESULT_SHORT: Record<string, string> = {
+  meets: "Meets",
+  may_meet: "May meet",
+  not_met: "Does not meet",
+  no_designated_holder: "No designated holder",
+};
+
+export interface SanctionsOwnershipText {
+  /** The result: the summary's first sentence. */
+  headline: string;
+  /** The rest of the summary, then how the test is computed. */
+  method: string[];
+  /** What the test leaves out. */
+  limits: string;
+}
+
+/** The signal's text in three parts, so the result reads first and the method
+ *  and limits sit behind their own headings. Every word is kept. */
+export function sanctionsOwnershipText(signal: RiskSignal | null): SanctionsOwnershipText | null {
+  if (!signal || !SANCTIONS_OWNERSHIP_CODES.has(signal.code)) return null;
   const e = obj(signal.evidence);
-  return [str(e.description), str(e.not_computed)].filter(Boolean);
+  const at = signal.summary.indexOf(". ");
+  const headline = at < 0 ? signal.summary : signal.summary.slice(0, at + 1);
+  const rest = at < 0 ? "" : signal.summary.slice(at + 2);
+  return { headline, method: [rest, str(e.description)].filter(Boolean), limits: str(e.not_computed) };
 }
 
 /** One line for the FullCheck integrated-ownership band: each regime's

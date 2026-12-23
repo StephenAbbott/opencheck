@@ -173,6 +173,7 @@ def _events(run_at: str = RUN_AT) -> list[tuple[str, Any]]:
         ("integrated_ownership", {"as_of": "2026-12-10", "holders": [{"name": "Secret Owner"}]}),
         ("disclosure_status", {"sources": {"gleif": {"status": "x"}, PROVIDER: {"status": "y"}},
                                "subject_ids": ["s-subject"]}),
+        ("ownership_answer", {"sentence": "Secret Owner owns 100% of it."}),
         ("risk_signals", {
             "signals": [KEPT_SIGNAL, PROVIDER_SIGNAL, POINTING_SIGNAL],
             "degraded_sources": [{"source_id": PROVIDER, "check": "x", "reason": "timeout"}],
@@ -216,6 +217,8 @@ def test_withheld_events_leave_the_source_out_of_the_folded_response() -> None:
     assert folded["verdict"] != "Secret Owner is sanctioned."
     assert folded["graph_shape"] != {"nodes": 99}
     assert "Secret Owner" not in json.dumps(folded["integrated_ownership"])
+    assert folded["ownership_answer"]["sentence"]
+    assert "Secret Owner" not in json.dumps(folded["ownership_answer"])
 
 
 def test_the_unwithheld_fold_still_carries_everything() -> None:

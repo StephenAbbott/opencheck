@@ -33,7 +33,7 @@ from urllib.request import Request, urlopen
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from opencheck import licensing  # noqa: E402
+from opencheck import licensing, ownership_answer  # noqa: E402
 from opencheck.bods.refs import party_ref  # noqa: E402
 from opencheck.bods.source_ids import source_id_of  # noqa: E402
 from opencheck.sources import REGISTRY  # noqa: E402
@@ -131,6 +131,9 @@ def strip_restricted(payload: dict[str, Any], restricted: set[str]) -> dict[str,
             if figures or not h.get("figures"):
                 holders.append({**h, "figures": figures} if "figures" in h else h)
         out["integrated_ownership"] = {**io, "holders": holders}
+    # The sentence at the top is worked out again from what is left, so it can
+    # name neither a removed source nor an owner only that source named.
+    out["ownership_answer"] = ownership_answer.for_report(out)
     return out
 
 

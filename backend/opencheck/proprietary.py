@@ -285,10 +285,13 @@ def withhold_events(
     from .graph_shape import _graph_shape
     from .integrated_ownership import for_lookup as _integrated_for
     from .knowability import chain_for_lei
+    from .ownership_answer import for_lookup as _answer_for
     from .subject_profile import build_subject_profile
     from .verdict import build_verdict
 
     profile: dict[str, Any] | None = None
+    integrated: dict[str, Any] | None = None
+    disclosure: dict[str, Any] | None = None
     out: list[Event] = []
     for name, p in events:
         if name in _PER_SOURCE_EVENTS and _hit_source(p) in w:
@@ -344,8 +347,21 @@ def withhold_events(
             p = chain_for_lei(subject, kept_bods)
         elif name == "integrated_ownership":
             p = _integrated_for(subject, kept_bods, str((p or {}).get("as_of") or date.today().isoformat()))
+            integrated = p
         elif name == "disclosure_status":
             p = {**p, "sources": _keys_without(p.get("sources"), w)}
+            disclosure = p
+        elif name == "ownership_answer":
+            # Rebuilt, never edited: a withheld source may have written it.
+            p = _answer_for(
+                kept_bods,
+                jurisdiction=next((
+                    e.get("jurisdiction") for n, e in events if n in ("gleif_done", "register_done")
+                ), None),
+                integrated=integrated, disclosure=disclosure,
+            )
+            if p is None:
+                continue
         elif name == "risk_signals":
             signals = [s for s in p.get("signals") or [] if keep_signal(s, w, dropped)]
             degraded = _by_source(p.get("degraded_sources"), w)

@@ -542,6 +542,7 @@ def fold_lookup_events(lei: str, events: Iterable[LookupEvent]) -> LookupRespons
     republished_folded: dict[str, Any] | None = None
     integrated: dict[str, Any] | None = None
     disclosure_status: dict[str, Any] | None = None
+    ownership_answer: dict[str, Any] | None = None
     listing: dict[str, Any] | None = None
     form13f: dict[str, Any] | None = None
     production_locations: dict[str, Any] | None = None
@@ -611,6 +612,8 @@ def fold_lookup_events(lei: str, events: Iterable[LookupEvent]) -> LookupRespons
             integrated = payload
         elif event == "disclosure_status":
             disclosure_status = payload
+        elif event == "ownership_answer":
+            ownership_answer = payload
         elif event == "listing":
             listing = payload
         elif event == "form13f":
@@ -687,6 +690,7 @@ def fold_lookup_events(lei: str, events: Iterable[LookupEvent]) -> LookupRespons
         knowability_chain=knowability_chain,
         integrated_ownership=integrated,
         disclosure_status=disclosure_status,
+        ownership_answer=ownership_answer,
         listing=listing,
         form13f=form13f,
         production_locations=production_locations,

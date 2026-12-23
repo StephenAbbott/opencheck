@@ -183,17 +183,7 @@ function evidenceFor(
     }
   }
 
-  // Oldest, and only when every contributing source reported one.
-  let checkedAt: string | null = null;
-  for (const id of sourceIds) {
-    const at = liveness[id]?.retrieved_at;
-    if (typeof at !== "string" || !at) {
-      checkedAt = null;
-      break;
-    }
-    if (checkedAt === null || at < checkedAt) checkedAt = at;
-  }
-
+  const checkedAt = oldestRetrieval(sourceIds, liveness);
   return { signal: best, sourceCount: sourceIds.length, sourceIds, checkedAt };
 }
 
@@ -276,4 +266,69 @@ export function evidenceFooter(lead: SignalEvidenceData): string {
   const parts = [corroborationClause(lead.sourceCount), checkedClause(lead.checkedAt)]
     .filter(Boolean);
   return parts.length === 0 ? "" : `${parts.join(", ")}.`;
+}
+
+/** Oldest, and only when every contributing source reported one. */
+function oldestRetrieval(sourceIds: string[], liveness: Record<string, SourceLiveness>): string | null {
+  let checkedAt: string | null = null;
+  for (const id of sourceIds) {
+    const at = liveness[id]?.retrieved_at;
+    if (typeof at !== "string" || !at) return null;
+    if (checkedAt === null || at < checkedAt) checkedAt = at;
+  }
+  return checkedAt;
+}
+
+/** The statements a related-party signal is about: the same party can be one
+ *  record from one source and several from another. */
+function partyIds(signal: RiskSignal): string[] {
+  const e = (signal.evidence ?? {}) as Record<string, unknown>;
+  const many = Array.isArray(e.subject_statement_ids) ? e.subject_statement_ids : [];
+  return [e.subject_statement_id, ...many].filter((x): x is string => typeof x === "string" && x !== "");
+}
+
+/** The related party a signal names, as screened. "" for the company itself. */
+export function partyName(signal: RiskSignal): string {
+  const e = (signal.evidence ?? {}) as Record<string, unknown>;
+  const name = e.search_name || e.matched_name;
+  return typeof name === "string" ? name : "";
+}
+
+/**
+ * Everyone a code is about, when it is about more than one party.
+ *
+ * The box used to show one sentence per code, so "Related sanctioned" for a
+ * company with three sanctioned owners named one of them. Signals about the
+ * same party (any statement in common) are one entry, with the best-evidenced
+ * sentence and every source that said it. `[]` when there is one party or
+ * none: `evidenceForCode` already says it all.
+ */
+export function evidenceByParty(
+  signals: RiskSignal[],
+  code: string,
+  liveness: Record<string, SourceLiveness> = {},
+): SignalEvidenceData[] {
+  let groups: { ids: Set<string>; signals: RiskSignal[] }[] = [];
+  for (const signal of signals) {
+    const ids = partyIds(signal);
+    if (signal.code !== code || ids.length === 0 || !partyName(signal)) continue;
+    const same = groups.filter((g) => ids.some((id) => g.ids.has(id)));
+    const merged = {
+      ids: new Set([...same.flatMap((g) => [...g.ids]), ...ids]),
+      signals: [...same.flatMap((g) => g.signals), signal],
+    };
+    const at = same.length > 0 ? groups.indexOf(same[0]) : groups.length;
+    groups = groups.filter((g) => !same.includes(g));
+    groups.splice(at, 0, merged);
+  }
+  if (groups.length < 2) return [];
+  return groups.map((g) => {
+    const sourceIds = [...new Set(g.signals.flatMap(signalSourceIds))];
+    return {
+      signal: pickStrongest(g.signals),
+      sourceCount: sourceIds.length,
+      sourceIds,
+      checkedAt: oldestRetrieval(sourceIds, liveness),
+    };
+  });
 }

@@ -17,7 +17,8 @@ import { describe, expect, it, vi } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
-import { VerdictStrip, gapCopy } from "./VerdictStrip";
+import { gapCopy } from "../../lib/gapCopy";
+import { VerdictStrip } from "./VerdictStrip";
 import type { KnowabilityChain, KnowabilityStatement, RiskSignal } from "../../lib/api";
 
 const VERDICT =

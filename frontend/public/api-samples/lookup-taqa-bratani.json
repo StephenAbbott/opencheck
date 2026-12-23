@@ -12447,5 +12447,88 @@
   "ted_eu",
   "everypolitician"
  ],
- "run_completed_at": "2026-11-25T16:59:18+00:00"
+ "run_completed_at": "2026-11-25T16:59:18+00:00",
+ "ownership_answer": {
+  "template": 1,
+  "as_of": "2026-11-25",
+  "case": "holders",
+  "sentence": "The Abu Dhabi Government controls it. The source gives no share.",
+  "said_by": "companies_house",
+  "source": {
+   "id": "companies_house",
+   "label": "UK Companies House",
+   "official": true,
+   "dated": "since 6 Apr 2016"
+  },
+  "holders": [
+   {
+    "party": "396db76a-c7bf-2ef4-65fa-9f368563db93",
+    "name": "The Abu Dhabi Government",
+    "kind": "entity",
+    "country": "AE",
+    "text": null,
+    "minimum": null,
+    "maximum": null,
+    "route": null,
+    "nominee": null,
+    "declared": false,
+    "ids": [
+     "396db76a-c7bf-2ef4-65fa-9f368563db93",
+     "GB-COH-ENT-05975475-2mGe9FZ-sRjQU0FY0UQem8qLiI4"
+    ]
+   }
+  ],
+  "more_holders": 0,
+  "bar": [],
+  "diagram": {
+   "nodes": [
+    {
+     "id": "subject",
+     "name": "TAQA BRATANI LIMITED",
+     "kind": "subject",
+     "layer": 0,
+     "country": "the United Kingdom",
+     "text": null,
+     "ids": []
+    },
+    {
+     "id": "396db76a-c7bf-2ef4-65fa-9f368563db93",
+     "name": "The Abu Dhabi Government",
+     "layer": 1,
+     "ids": [
+      "396db76a-c7bf-2ef4-65fa-9f368563db93",
+      "GB-COH-ENT-05975475-2mGe9FZ-sRjQU0FY0UQem8qLiI4"
+     ],
+     "kind": "entity",
+     "country": "the United Arab Emirates",
+     "text": null
+    }
+   ],
+   "edges": [
+    {
+     "owner": "396db76a-c7bf-2ef4-65fa-9f368563db93",
+     "owned": "subject",
+     "text": null,
+     "minimum": null
+    }
+   ]
+  },
+  "unnamed": [],
+  "people": "No source read names a beneficial owner.",
+  "reach": {
+   "complete": false,
+   "text": "Stops at The Abu Dhabi Government: no source read names its owners.",
+   "layers": 1,
+   "stops": [
+    "The Abu Dhabi Government"
+   ],
+   "tops": []
+  },
+  "notes": [
+   {
+    "source_id": "gleif",
+    "text": "GLEIF names شركة أبوظبى الوطنية للطاقة - ش م ع as its ultimate parent."
+   }
+  ]
+ }
 }

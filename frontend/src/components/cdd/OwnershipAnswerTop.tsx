@@ -1,0 +1,240 @@
+import type { DegradedSource, GraphShape, RiskSignal } from "../../lib/api";
+import { networkSummary } from "../../lib/graphShape";
+import { coverageCopy } from "../../lib/lookupProgress";
+import { answerRows, riskBox, sourceLine, type AnswerRow, type OwnershipAnswer } from "../../lib/ownershipAnswer";
+import { leadPhrase } from "../../lib/signalTally";
+import { RISK_PRESENTATION } from "../risk/RiskChip";
+import { Icon, SectionLabel } from "../ui";
+import { gapCopy } from "../../lib/gapCopy";
+
+/**
+ * The top of every report: "Who owns and controls it?" (the ownership-answer
+ * ticket, 23 Dec 2026; option A of its designs).
+ *
+ * One sentence, a bar with its key, the source and its date, then how far the
+ * chain goes. Every word of it is the backend's (`ownership_answer.py`): fixed
+ * templates filled from one named source, never a model. Beside it, one line
+ * each for risk signals and coverage, which are read in full further down.
+ * The verdict sentence and the structural signals moved to the start of Risk
+ * signals. A report saved before the answer existed has none, and keeps
+ * `VerdictStrip` in this place.
+ */
+export function OwnershipAnswerTop({
+  answer,
+  riskSignals,
+  riskCodes,
+  leadParties = 0,
+  degraded,
+  sourcesAnswered,
+  sourcesApplicable,
+  graphShape,
+  onOpenNetwork,
+  onShowSignals,
+  onShowDegraded,
+  screening = false,
+  gleifAnchor = true,
+}: {
+  /** Null while the sources are still answering. */
+  answer: OwnershipAnswer | null;
+  riskSignals: RiskSignal[];
+  /** One signal per risk code, in the order Risk signals lists them. */
+  riskCodes: RiskSignal[];
+  /** Related parties with a possible name-only match: never counted as risk
+   *  signals, but said here when there is none, so "no risk signals" does not
+   *  hide that there is something to review. */
+  leadParties?: number;
+  degraded: DegradedSource[];
+  sourcesAnswered: number;
+  sourcesApplicable: number;
+  graphShape?: GraphShape | null;
+  /** Absent on the FullCheck tab: a link to the page the reader is on. */
+  onOpenNetwork?: () => void;
+  onShowSignals: () => void;
+  onShowDegraded: () => void;
+  screening?: boolean;
+  gleifAnchor?: boolean;
+}) {
+  const rows = answer ? answerRows(answer, riskSignals) : [];
+  const barred = rows.some((r) => r.width > 0);
+  const gap = gapCopy(
+    new Set(degraded.filter((d) => d.reason !== "truncated").map((d) => d.source_id)).size,
+    new Set(degraded.filter((d) => d.reason === "truncated").map((d) => d.check)).size,
+  );
+  const coverage = coverageCopy({
+    answered: sourcesAnswered,
+    applicable: sourcesApplicable,
+    total: null,
+    jurisdiction: null,
+    screening,
+    anchorAnswered: gleifAnchor,
+  });
+  const network = onOpenNetwork && networkSummary(graphShape);
+
+  return (
+    <section
+      aria-label="What this check found"
+      className="grid grid-cols-1 border-t border-oo-rule lg:grid-cols-[minmax(0,5fr)_minmax(0,3fr)]"
+    >
+      <div className="flex min-w-0 flex-col gap-2.5 px-4 pt-4 sm:px-7 sm:py-5">
+        <SectionLabel as="h2" tone="accent">
+          Who owns and controls it?
+        </SectionLabel>
+        {answer ? (
+          <>
+            <p className="max-w-[60ch] text-oo-stat font-semibold leading-snug text-oo-ink">{answer.sentence}</p>
+            {barred && (
+              <div aria-hidden="true" className="flex h-6 gap-0.5 overflow-hidden rounded-oo border border-oo-rule" data-testid="ownership-bar">
+                {rows.map((r) => (
+                  <span key={r.key} className={`h-full min-w-[3px] ${r.fill}`} style={{ flexGrow: r.width, flexBasis: 0 }} />
+                ))}
+              </div>
+            )}
+            {rows.length > 0 && (
+              <ul className="flex flex-col gap-1.5">
+                {rows.map((r) => (
+                  <HolderRow key={r.key} row={r} swatch={barred} />
+                ))}
+              </ul>
+            )}
+            {answer.source && <p className="text-oo-meta text-oo-muted">{sourceLine(answer)}</p>}
+            {answer.notes.map((note) => (
+              <p key={note.text} className="flex items-start gap-2 text-oo-meta text-oo-muted">
+                <Icon name="warning" size={15} className="mt-px shrink-0 text-oo-warn-text" />
+                <span>{note.text}</span>
+              </p>
+            ))}
+          </>
+        ) : (
+          <p className="text-oo-small text-oo-muted" role="status">
+            Reading the ownership records. The answer appears when the sources have replied.
+          </p>
+        )}
+      </div>
+
+      <div className="flex min-w-0 flex-col gap-3 px-4 pb-4 pt-2.5 sm:px-7 sm:py-5 lg:border-l lg:border-oo-rule lg:px-6">
+        {answer && (answer.people || answer.reach?.text || network) && (
+          <div className="flex flex-col items-start gap-1">
+            <SectionLabel as="h2" className="sr-only sm:not-sr-only">
+              How far this goes
+            </SectionLabel>
+            <p className="text-oo-small text-oo-ink">
+              {[answer.people, answer.reach?.text].filter(Boolean).join(" ")}{" "}
+              {/* In the sentence on a phone, where a row of its own would push
+                  the tabs off the first screen; under it from `sm` up. */}
+              {network && (
+                <a
+                  href="?mode=full"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    onOpenNetwork();
+                  }}
+                  className="whitespace-nowrap font-semibold text-oo-blue underline underline-offset-2 hover:no-underline sm:mt-1.5 sm:flex sm:items-center sm:gap-1.5"
+                >
+                  <Icon name="fullcheck" size={16} className="hidden sm:block" />
+                  {!answer.reach || answer.holders.length === 0
+                    ? "See the network"
+                    : answer.reach.complete
+                      ? "See the chain"
+                      : "Follow the chain"}
+                </a>
+              )}
+            </p>
+          </div>
+        )}
+        <div className="flex flex-col gap-2">
+          <SectionLabel as="h2" className="sr-only sm:not-sr-only">
+            What else we found
+          </SectionLabel>
+          <RiskBox codes={riskCodes} leads={leadParties} screening={screening} onClick={onShowSignals} />
+          <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-oo-meta text-oo-muted">
+            <span>
+              {coverage.answered} of {coverage.applicable} {coverage.applicable === 1 ? "source" : "sources"} answered
+            </span>
+            {gap && (
+              <a
+                href="#screening-incomplete"
+                onClick={(e) => {
+                  e.preventDefault();
+                  onShowDegraded();
+                }}
+                className="inline-flex items-center gap-1 font-semibold text-oo-warn-text underline underline-offset-2 hover:no-underline"
+              >
+                <Icon name="warning" size={14} className="shrink-0" />
+                {gap}
+              </a>
+            )}
+          </p>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/** One line of the bar's key: the holder, what is known of them, the share. */
+function HolderRow({ row, swatch }: { row: AnswerRow; swatch: boolean }) {
+  return (
+    <li className="flex items-start gap-2.5 text-oo-small text-oo-ink">
+      {swatch && (
+        <span aria-hidden="true" className={`mt-1 h-3 w-3 shrink-0 rounded-[3px] border border-oo-ink/15 ${row.fill}`} />
+      )}
+      <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2">
+        <span className={`min-w-0 break-words ${row.holder ? "font-semibold" : ""}`}>{row.label}</span>
+        {row.country && <span className="text-oo-meta text-oo-muted">{row.country}</span>}
+        {row.sanctioned && <SanctionedTag />}
+        {row.detail && <span className="text-oo-meta text-oo-muted">{row.detail}</span>}
+      </span>
+      {row.text && <span className="shrink-0 font-semibold tabular-nums">{row.text}</span>}
+    </li>
+  );
+}
+
+/** A party on a sanctions list, in the Sanctioned chip's own colours. */
+export function SanctionedTag({ className = "" }: { className?: string }) {
+  const { label, classes } = RISK_PRESENTATION.SANCTIONED;
+  return (
+    <span className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-2 text-oo-meta font-medium ${classes} ${className}`.trim()}>
+      <span aria-hidden="true">●</span>
+      {label}
+    </span>
+  );
+}
+
+/** Risk signals in one line, and the way to them. */
+function RiskBox({
+  codes,
+  leads,
+  screening,
+  onClick,
+}: {
+  codes: RiskSignal[];
+  leads: number;
+  screening: boolean;
+  onClick: () => void;
+}) {
+  const box =
+    screening && codes.length === 0
+      ? { count: "Risk signals", detail: "Still checking" }
+      : riskBox(codes.map((s) => RISK_PRESENTATION[s.code]?.label ?? s.code));
+  const found = codes.length > 0;
+  const detail = !found && !screening && leads > 0 ? `${leadPhrase(leads)} to review` : box.detail;
+  return (
+    <a
+      href="#risk-signals"
+      onClick={(e) => {
+        e.preventDefault();
+        onClick();
+      }}
+      className={`flex min-h-[44px] items-center justify-between gap-3 rounded-oo border px-3.5 py-2 text-oo-small transition-colors ${
+        found
+          ? "border-oo-risk-tintBorder bg-oo-risk-bg/50 text-oo-risk-text hover:bg-oo-risk-bg"
+          : "border-oo-rule bg-oo-bg text-oo-burst hover:bg-oo-soft"
+      }`}
+    >
+      <span className="min-w-0">
+        <span className="block font-bold">{box.count}</span>
+        <span className="block">{detail}</span>
+      </span>
+      <Icon name="chevronRight" size={16} className="shrink-0" />
+    </a>
+  );
+}
