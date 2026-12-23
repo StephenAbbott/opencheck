@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 841** — The "Run again" link beside the time of the last check now starts with a capital.
+**Latest: Phase 842** — Ownership figures for UK chains read the filings alone, so votes and board rights at the top of a chain are no longer shown as shares of unknown size held directly.
 
 → [Full development history](docs/status.md)
 
