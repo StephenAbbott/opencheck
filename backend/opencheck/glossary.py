@@ -718,7 +718,14 @@ SIGNALS: tuple[Signal, ...] = (
         RISK,
         "The record is adjacent to an export-controlled party and is not itself restricted.",
     ),
-    Signal("EXPORT_RISK", "Trade risk", RISK, "The record is flagged for trade-diversion risk, short of a listing."),
+    Signal(
+        "EXPORT_RISK",
+        "Trade risk",
+        RISK,
+        "OpenSanctions tags the record for trade risk because it is on a list such as the Iran UANI "
+        "Business Registry. The signal names the list and its publisher, which may be a campaign group. "
+        "It is not an export-control listing.",
+    ),
     Signal(
         "OFFSHORE_LEAKS",
         "Offshore leaks",
@@ -893,7 +900,7 @@ SIGNALS: tuple[Signal, ...] = (
         "RELATED_EXPORT_RISK",
         "Related trade risk",
         RISK,
-        "A related party matches a record flagged for trade-diversion risk.",
+        "A related party matches a record tagged for trade risk. It is not an export-control listing.",
     ),
 )
 

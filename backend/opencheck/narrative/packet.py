@@ -210,8 +210,10 @@ _RISK_LABELS = {
     "RELATED_EXPORT_CONTROLLED": "Related party subject to export-control restrictions",
     "EXPORT_CONTROL_LINKED": "Linked to an export-controlled party",
     "RELATED_EXPORT_CONTROL_LINKED": "Related party linked to an export-controlled party",
-    "EXPORT_RISK": "Flagged for trade risk",
-    "RELATED_EXPORT_RISK": "Related party flagged for trade risk",
+    "EXPORT_RISK": "Flagged for trade risk (not an export-control listing)",
+    "RELATED_EXPORT_RISK": (
+        "Related party flagged for trade risk (not an export-control listing)"
+    ),
     "PEP": "Politically exposed person",
     "RELATED_PEP": "Related party politically exposed",
     "RELATED_PEP_SUBJECT_ROLE": (

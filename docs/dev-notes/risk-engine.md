@@ -125,6 +125,20 @@ confidence. Things that will be re-derived otherwise:
 
 ---
 
+## Trade risk is not export control (the trade-risk headline ticket, 23 Dec 2026)
+
+- `export.risk` is OpenSanctions' "Trade risk", set mostly by campaign groups'
+  and researchers' lists. Never word it as an export-control finding; only
+  `export.control*` topics are that.
+- OpenSanctions does not say which dataset set a topic. `trade_risk.py` holds
+  the seven that set this one. **Being on a list is not carrying the tag**:
+  Shell PLC is in UANI's registry without `export.risk`, so the topic is
+  always the trigger and the list only names its origin.
+- A new upstream dataset that sets the topic reads "does not show which list"
+  until it is added to `TRADE_RISK_LISTS`.
+- Whether campaign lists count as risk or context is Stephen's open decision;
+  the `kind` is unchanged.
+
 ## Signals are counted by one rule (the signal-count ticket, 7 Dec 2026)
 
 `opencheck/signal_tally.py` + `frontend/src/lib/signalTally.ts`, cases in
