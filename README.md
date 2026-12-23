@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 847** — The top of a report now has a column for each source that names owners, marks figures that differ, and links each source's name to its card.
+**Latest: Phase 848** — A searchable list and one page per country say who can see each register of beneficial owners, what OpenCheck reads there and when that was last checked.
 
 → [Full development history](docs/status.md)
 
