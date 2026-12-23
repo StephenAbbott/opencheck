@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 848** — A searchable list and one page per country say who can see each register of beneficial owners, what OpenCheck reads there and when that was last checked.
+**Latest: Phase 849** — FullCheck now lists the route from the company up to each last known owner in ordinary text beside the network graph, and puts it first on a phone.
 
 → [Full development history](docs/status.md)
 
