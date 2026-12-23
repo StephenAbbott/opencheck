@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 842** — Ownership figures for UK chains read the filings alone, so votes and board rights at the top of a chain are no longer shown as shares of unknown size held directly.
+**Latest: Phase 843** — The table of entities in the ownership chain now names sources, registers and countries one way, and no longer prints codes such as "P749" or "UR".
 
 → [Full development history](docs/status.md)
 
