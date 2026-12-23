@@ -829,11 +829,9 @@ class OpenAlephAdapter(SourceAdapter):
     def _hit(item: dict[str, Any], kind: SearchKind) -> SourceHit:
         entity_id = item.get("id") or ""
         props = item.get("properties") or {}
-        name = (
-            (props.get("name") or [None])[0]
-            or item.get("caption")
-            or "Unknown entity"
-        )
+        # The caption first, as the BODS mapper reads it (``ftm_display_name``):
+        # ``name`` is an unordered list of spellings.
+        name = item.get("caption") or (props.get("name") or [None])[0] or "Unknown entity"
         collection = item.get("collection") or {}
         collection_label = collection.get("label") or collection.get("foreign_id") or ""
 

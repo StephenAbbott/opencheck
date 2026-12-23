@@ -73,7 +73,12 @@ from typing import Any
 from .bods.lifecycle import interest_ended, record_closed
 from .ui_dates import ui_date
 from .bods.refs import resolver
-from .integrated_ownership import EXCLUDED_DESCRIPTIONS, EXCLUDED_SOURCES, party_name, source_key
+from .integrated_ownership import (
+    EXCLUDED_DESCRIPTIONS,
+    EXCLUDED_SOURCES,
+    canonical_names,
+    source_key,
+)
 from .ownership_math import percent_text
 from .risk import (
     SANCTIONS_OWNERSHIP_TEST,
@@ -742,13 +747,7 @@ def assess(
     Canada, voting rights or board power."""
     subject_ids = [s for s in subject_ids if s]
     canon = dict(canon or {})
-    names: dict[str, str] = {}
-    for s in statements:
-        sid = s.get("statementId")
-        if s.get("recordType") in ("entity", "person") and isinstance(sid, str):
-            c = canon.get(sid, sid)
-            if not names.get(c):
-                names[c] = party_name(s)
+    names = canonical_names(statements, lambda sid: canon.get(sid, sid))
     subject_nodes = {canon.get(s, s) for s in subject_ids}
     designated = {
         n: d for n, d in designated_parties(signals, canon, names).items()

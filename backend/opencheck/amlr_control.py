@@ -221,14 +221,13 @@ def routes(
     entities are the chains worth following further up."""
     subject_ids = [s for s in subject_ids if s]
     subjects = {canon.get(s, s) for s in subject_ids}
-    names: dict[str, str] = {}
+    names = io.canonical_names(statements, lambda sid: canon.get(sid, sid))
     kinds: dict[str, str] = {}
     states: set[str] = set()
     for s in statements:
         sid = s.get("statementId")
         if s.get("recordType") in ("entity", "person") and isinstance(sid, str):
             c = canon.get(sid, sid)
-            names[c] = names.get(c) or io.party_name(s)
             kinds.setdefault(c, str(s["recordType"]))
             etype = (s.get("recordDetails") or {}).get("entityType") or {}
             if etype.get("type") in ("state", "stateBody"):
