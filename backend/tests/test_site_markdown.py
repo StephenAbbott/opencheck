@@ -149,6 +149,19 @@ assert md.headers["content-type"].startswith("text/markdown"), md.headers
 missing = c.get("/no-such-page", headers={"accept": "text/html"})
 assert missing.status_code == 404 and 'content="noindex"' in missing.text
 assert c.get("/report/abcdefghijklmnopqrstuv").status_code == 200
+# /knowability is the page without ``jurisdictions`` and the API with it.
+html = {"accept": "text/html,application/xhtml+xml,*/*;q=0.8"}
+page = c.get("/knowability", headers=html)
+assert page.status_code == 200 and "What can be known about owners, by country" in page.text
+api = c.get("/knowability?jurisdictions=CY", headers=html)
+assert api.json()["statements"][0]["code"] == "CY"
+assert c.get("/knowability", headers={"accept": "application/json"}).status_code == 422
+moved = c.get("/knowability/cy", headers=html, follow_redirects=False)
+assert (moved.status_code, moved.headers["location"]) == (301, "/knowability/cyprus")
+assert "Cyprus Register of Beneficial Owners" in c.get("/knowability/cyprus", headers=html).text
+assert c.get("/knowability/atlantis", headers=html).status_code == 404
+md = c.get("/knowability/cyprus", headers={"accept": "text/markdown"})
+assert md.text.startswith("# What can be known about owners in Cyprus")
 print("ok")
 '''
     env = {

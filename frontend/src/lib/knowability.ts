@@ -23,6 +23,7 @@
 import type { KnowabilityStatement } from "./api";
 import type { ChipTone } from "../components/ui/Chip";
 import { readableDate } from "./readableDate";
+import { KNOWABILITY_PATH } from "./views";
 
 export interface KnowabilityRow {
   label: string;
@@ -54,6 +55,18 @@ export interface KnowabilityView {
   /** "Rendered as of 18 Sep 2026" — the day the sentence was judged against,
    *  which on a saved report is the day of the run. Null when unknown. */
   asOfLine: string | null;
+  /** The country's own page, or null for a code the table does not hold. */
+  countryHref: string | null;
+}
+
+/** The report's link to that page. */
+export const COUNTRY_LINK = "More on this country";
+
+/** The page by code: a saved report keeps working when a country is renamed,
+ *  and the server knows the address that goes with it. */
+export function countryHref(st: Pick<KnowabilityStatement, "code" | "stated_absence">): string | null {
+  const m = /^([A-Z]{2})(-|$)/.exec(st.code.trim().toUpperCase());
+  return m && !st.stated_absence ? `${KNOWABILITY_PATH}/${m[1].toLowerCase()}` : null;
 }
 
 const ACCESS_LABEL: Record<string, string> = {
@@ -155,6 +168,7 @@ export function knowabilityView(st: KnowabilityStatement): KnowabilityView {
       url: s.url,
       title: s.title?.trim() || s.url.replace(/^https?:\/\//, "").replace(/\/$/, ""),
     })),
+    countryHref: countryHref(st),
     asOfLine: asOf ? `Rendered as of ${asOf}` : null,
   };
 }

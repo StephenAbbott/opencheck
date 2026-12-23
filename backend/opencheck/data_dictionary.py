@@ -1038,6 +1038,18 @@ API_MODELS: tuple[tuple[str, tuple[str, ...], str, str], ...] = (
         "What is knowable about beneficial owners in a jurisdiction — a dated statement, never a signal.",
     ),
     (
+        "routers.jurisdictions",
+        ("JurisdictionsResponse",),
+        "`GET /jurisdictions`",
+        "The site's Knowability list: every country, who can see its beneficial owners and what OpenCheck reads there, in words.",
+    ),
+    (
+        "knowability_pages",
+        ("CountryRow", "CountryPage", "Link", "FieldLine", "TrustRegisterPublic"),
+        "`GET /jurisdictions/{key}` (and the list's rows)",
+        "One country's page: the public subset of the jurisdiction table, never its working notes.",
+    ),
+    (
         "routers.field_sources",
         ("FieldSourcesResponse",),
         "`GET /field-sources`",

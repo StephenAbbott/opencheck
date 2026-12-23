@@ -19,12 +19,13 @@ export type View =
   | "features"
   | "changes"
   | "analyse"
-  | "glossary";
+  | "glossary"
+  | "knowability";
 
 /** Views that already render a heading of their own: `main` has the hero, or
  *  the report's sr-only heading once a lookup is on screen, and `batch` has
- *  BatchPage's "Screen a list". */
-export type SelfTitledView = "main" | "batch" | "watchlist";
+ *  BatchPage's "Screen a list". A country page's heading names the country. */
+export type SelfTitledView = "main" | "batch" | "watchlist" | "knowability";
 
 /** The page title every other view puts in the document outline. The
  *  `Exclude` is the point: a new view cannot be added without either giving
@@ -72,6 +73,9 @@ export const NAV_ITEMS: { view: View; label: string; hideOnPhone?: boolean }[] =
  *  before the SPA fallback, and the dev server proxies it. */
 export const BLOG_PATH = "/blog";
 
+/** "What can be known, by country": the list, and `/{slug}` for a country. */
+export const KNOWABILITY_PATH = "/knowability";
+
 export function pathToView(path: string): View {
   if (path === "/sources") return "sources";
   if (path === "/features") return "features";
@@ -83,6 +87,8 @@ export function pathToView(path: string): View {
   if (path === "/changes") return "changes";
   if (path === "/analyse") return "analyse";
   if (path === "/glossary") return "glossary";
+  // The list and one page per country: KnowabilityPage reads the rest.
+  if (path === KNOWABILITY_PATH || path.startsWith(`${KNOWABILITY_PATH}/`)) return "knowability";
   return "main";
 }
 
@@ -97,6 +103,7 @@ export function viewToPath(v: View): string {
   if (v === "changes") return "/changes";
   if (v === "analyse") return "/analyse";
   if (v === "glossary") return "/glossary";
+  if (v === "knowability") return "/knowability";
   return "/";
 }
 
@@ -113,6 +120,7 @@ export const VIEW_DOCUMENT_TITLES: Record<Exclude<View, "main">, string> = {
   changes: "Daily changes — OpenCheck",
   analyse: "Analyse the data — OpenCheck",
   glossary: "Glossary — OpenCheck",
+  knowability: "What can be known, by country — OpenCheck",
 };
 
 /**

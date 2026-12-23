@@ -67,7 +67,7 @@ AUTHORITIES: tuple[Authority, ...] = (
     _code("degradation", "Sources that did not answer (opencheck.degradation)", "backend/opencheck/degradation.py"),
     _code("coverage", "Which sources applied to a lookup (opencheck.coverage)", "backend/opencheck/coverage.py"),
     _code("disclosure", "What each source says about owners (docs/disclosure-status.md)", "docs/disclosure-status.md"),
-    _code("knowability", "What is knowable per jurisdiction (docs/knowability.md)", "docs/knowability.md"),
+    Authority("knowability", "What can be known, by country", "https://opencheck.world/knowability", "team:opencheck"),
     _code(
         "integrated-ownership",
         "Integrated ownership along the path (opencheck.integrated_ownership)",

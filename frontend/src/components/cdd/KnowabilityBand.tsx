@@ -1,5 +1,5 @@
 import type { KnowabilityChain, KnowabilityStatement } from "../../lib/api";
-import { knowabilityView } from "../../lib/knowability";
+import { COUNTRY_LINK, knowabilityView } from "../../lib/knowability";
 import { CHAIN_POINTER_LINK, chainPointer } from "../../lib/knowabilityChain";
 import { Button } from "../ui/Button";
 import { Chip, SectionLabel } from "../ui";
@@ -91,7 +91,20 @@ export function KnowabilityBand({
         )}
         {pointerLine && <span className="mt-1.5 block sm:hidden">{pointerLine}</span>}
       </Explain>
-      {view.accessLine && <p className="w-full text-oo-meta text-oo-ink">{view.accessLine}</p>}
+      {(view.accessLine || view.countryHref) && (
+        <p className="w-full text-oo-meta text-oo-ink">
+          {view.accessLine}{" "}
+          {view.countryHref && (
+            <a
+              href={view.countryHref}
+              className="whitespace-nowrap font-semibold text-oo-blue underline underline-offset-2 hover:no-underline"
+            >
+              {COUNTRY_LINK}
+              <span className="sr-only">: {view.subheading}</span>
+            </a>
+          )}
+        </p>
+      )}
       {pointerLine && (
         <div
           className="hidden w-full flex-wrap items-center gap-x-2 text-oo-meta text-oo-muted sm:flex"

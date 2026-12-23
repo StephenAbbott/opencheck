@@ -7,13 +7,13 @@ tags: [glossary, terminology, beneficial-ownership, risk-signals]
 status: stable
 generated:
   by: process:generate_okf
-  at: 2026-12-23T10:13:42Z
+  at: 2026-12-23T14:55:00Z
 sources:
 - id: risk-signals
   resource: https://github.com/StephenAbbott/opencheck/blob/main/docs/risk-signals.md
   title: 'OpenCheck risk signals: the codes and their rules'
   author: team:opencheck
-  last_modified: 2026-12-23T10:13:42Z
+  last_modified: 2026-12-23T11:03:23Z
 - id: signal-tally
   resource: https://github.com/StephenAbbott/opencheck/blob/main/backend/opencheck/signal_tally.py
   title: How OpenCheck counts signals (opencheck.signal_tally)
@@ -35,15 +35,14 @@ sources:
   author: team:opencheck
   last_modified: 2026-12-22T15:14:57Z
 - id: knowability
-  resource: https://github.com/StephenAbbott/opencheck/blob/main/docs/knowability.md
-  title: What is knowable per jurisdiction (docs/knowability.md)
+  resource: https://opencheck.world/knowability
+  title: What can be known, by country
   author: team:opencheck
-  last_modified: 2026-12-23T08:17:50Z
 - id: integrated-ownership
   resource: https://github.com/StephenAbbott/opencheck/blob/main/backend/opencheck/integrated_ownership.py
   title: Integrated ownership along the path (opencheck.integrated_ownership)
   author: team:opencheck
-  last_modified: 2026-12-23T08:29:27Z
+  last_modified: 2026-12-23T13:56:25Z
 - id: consistency
   resource: https://github.com/StephenAbbott/opencheck/blob/main/backend/opencheck/consistency.py
   title: Records compared (opencheck.consistency)
@@ -63,7 +62,7 @@ sources:
   resource: https://github.com/StephenAbbott/opencheck/blob/main/docs/data-dictionary.md
   title: The OpenCheck output data dictionary
   author: team:opencheck
-  last_modified: 2026-12-22T18:53:07Z
+  last_modified: 2026-12-23T14:01:02Z
 - id: check-modes
   resource: https://github.com/StephenAbbott/opencheck/blob/main/frontend/src/lib/checkMode.ts
   title: The check modes (frontend/src/lib/checkMode.ts)
@@ -417,7 +416,7 @@ Every code a check can return, with the label the results page gives it and its 
 [^degradation]: Sources that did not answer (opencheck.degradation)
 [^coverage]: Which sources applied to a lookup (opencheck.coverage)
 [^disclosure]: What each source says about owners (docs/disclosure-status.md)
-[^knowability]: What is knowable per jurisdiction (docs/knowability.md)
+[^knowability]: What can be known, by country
 [^integrated-ownership]: Integrated ownership along the path (opencheck.integrated_ownership)
 [^consistency]: Records compared (opencheck.consistency)
 [^discrepancy-note]: The discrepancy note (opencheck.discrepancy_note)

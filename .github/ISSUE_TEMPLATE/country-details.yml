@@ -1,0 +1,63 @@
+# The form behind "Know more? Submit details to help us keep OpenCheck up to
+# date" on opencheck.world/knowability. The site fills in `country`. Each
+# question maps to a column of the jurisdiction table, and the answers to
+# `who` are the page's own words (tests/test_knowability_pages.py checks both).
+name: Country details
+description: Tell us what a country publishes about beneficial owners, or correct what OpenCheck says.
+title: "Country details: "
+labels: ["country details"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you. This helps keep [What can be known, by country](https://opencheck.world/knowability) up to date.
+
+        Fill in what you know and leave the rest. This form is public, so please leave out personal details about anyone.
+  - type: input
+    id: country
+    attributes:
+      label: Country
+      placeholder: Cyprus
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: What should OpenCheck add or change?
+      placeholder: The register opened to people with a legitimate interest, who can now apply online.
+    validations:
+      required: true
+  - type: input
+    id: source
+    attributes:
+      label: Link to an official source
+      description: A law, a government page or the register's own page. We check every change against one before it goes on the page.
+      placeholder: https://
+    validations:
+      required: true
+  - type: dropdown
+    id: who
+    attributes:
+      label: Who can see beneficial owners there today?
+      options:
+        - Anyone
+        - Anyone, after registering, paying a fee or giving a reason
+        - Authorities, obliged entities, and others with a legitimate interest
+        - Authorities and obliged entities. No route for a legitimate interest is open yet
+        - Authorities and obliged entities only
+        - No central register
+        - Register being set up
+        - Not sure
+  - type: input
+    id: register
+    attributes:
+      label: Name and web address of the register
+  - type: input
+    id: date
+    attributes:
+      label: Date it took effect, or will
+      placeholder: 10 July 2027
+  - type: textarea
+    id: trusts
+    attributes:
+      label: Anything about a register of trusts?

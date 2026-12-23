@@ -109,6 +109,7 @@ const WatchlistPage = lazyWithRetry(() => import("./components/WatchlistPage"));
 const ChangesPage = lazyWithRetry(() => import("./components/ChangesPage"));
 const AnalysePage = lazyWithRetry(() => import("./components/AnalysePage"));
 const GlossaryPage = lazyWithRetry(() => import("./components/GlossaryPage"));
+const KnowabilityPage = lazyWithRetry(() => import("./components/KnowabilityPage"));
 const ApiPage = lazyNamedWithRetry(() => import("./components/ApiPage"), "ApiPage");
 const BehindTheScenesPage = lazyNamedWithRetry(() => import("./components/BehindTheScenesPage"), "BehindTheScenesPage");
 const FeaturesPage = lazyNamedWithRetry(() => import("./components/FeaturesPage"), "FeaturesPage");
@@ -297,13 +298,15 @@ export default function App() {
   const [srAnnouncement, setSrAnnouncement] = useState("");
 
   const [view, setView] = useState<View>(() => pathToView(window.location.pathname));
+  // The address within a view: only the Knowability pages have more than one.
+  const [pagePath, setPagePath] = useState(() => window.location.pathname);
 
   /** Navigate to a view, updating the browser URL. */
-  function navigate(v: View) {
-    const path = viewToPath(v);
+  function navigate(v: View, path = viewToPath(v)) {
     if (window.location.pathname !== path) {
       window.history.pushState({ view: v }, "", path);
     }
+    setPagePath(path);
     setView(v);
   }
 
@@ -317,10 +320,11 @@ export default function App() {
       document.title = brandTitle(savedReport
         ? `Saved report: ${documentTitleFor(mode, legalName)}`
         : documentTitleFor(mode, legalName), instance);
-    } else {
+    } else if (view !== "knowability" || pagePath === viewToPath(view)) {
+      // A country page names its country once it has loaded.
       document.title = brandTitle(view === "main" ? "OpenCheck" : VIEW_DOCUMENT_TITLES[view], instance);
     }
-  }, [legalName, view, mode, savedReport, instance]);
+  }, [legalName, view, pagePath, mode, savedReport, instance]);
 
   // Focus management — move focus to #main-content on view changes so keyboard
   // and screen reader users are oriented to the new page content (WCAG 2.4.3).
@@ -334,7 +338,7 @@ export default function App() {
     }
     const el = document.getElementById("main-content");
     if (el) el.focus({ preventScroll: true });
-  }, [view]);
+  }, [view, pagePath]);
 
   const sourcesQuery = useQuery({
     queryKey: ["sources"],
@@ -651,6 +655,7 @@ export default function App() {
       // Handle non-main path views first (back/forward to /sources, /about etc.)
       const v = pathToView(window.location.pathname);
       if (v !== "main") {
+        setPagePath(window.location.pathname);
         setView(v);
         return;
       }
@@ -1228,7 +1233,7 @@ export default function App() {
             because the design gives those pages an eyebrow rather than a
             visible title: that is a design decision, and "no page title in
             the outline" was not one. */}
-        {view !== "main" && view !== "batch" && view !== "watchlist" && (
+        {view !== "main" && view !== "batch" && view !== "watchlist" && view !== "knowability" && (
           <h1 className="sr-only">{PAGE_TITLES[view]}</h1>
         )}
 
@@ -1754,6 +1759,12 @@ export default function App() {
         {view === "glossary" && (
           <LazyPage label="Glossary">
             <GlossaryPage />
+          </LazyPage>
+        )}
+
+        {view === "knowability" && (
+          <LazyPage label="What can be known">
+            <KnowabilityPage path={pagePath} onNavigate={navigate} />
           </LazyPage>
         )}
       </main>

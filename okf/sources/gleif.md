@@ -7,7 +7,7 @@ tags: [cdd, aggregator, CC0-1.0, commercial-yes]
 status: stable
 generated:
   by: process:generate_okf
-  at: 2026-12-10T22:09:46Z
+  at: 2026-12-23T14:01:02Z
 verified:
 - by: human:StephenAbbott
   at: 2026-12-16T00:00:00Z
@@ -22,7 +22,7 @@ sources:
   resource: https://github.com/StephenAbbott/opencheck/blob/main/backend/opencheck/sources/gleif.py
   title: OpenCheck gleif adapter
   author: team:opencheck
-  last_modified: 2026-12-10T22:09:46Z
+  last_modified: 2026-12-23T14:01:02Z
 - id: licence
   resource: https://creativecommons.org/publicdomain/zero/1.0/
   title: Creative Commons Zero v1.0 (public domain)

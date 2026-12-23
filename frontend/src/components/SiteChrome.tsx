@@ -114,13 +114,14 @@ export function SiteHeader({
                 </button>
               )}
               {NAV_ITEMS.map((item) => {
-                const current = view === item.view;
+                // The Knowability pages sit under Sources.
+                const current = view === item.view || (item.view === "sources" && view === "knowability");
                 return (
                   <button
                     key={item.view}
                     type="button"
                     onClick={() => onNavigate(item.view)}
-                    aria-current={current ? "page" : undefined}
+                    aria-current={current ? (view === item.view ? "page" : "true") : undefined}
                     className={`min-h-[44px] text-oo-small transition-colors ${
                       item.hideOnPhone ? "hidden sm:inline-flex sm:items-center " : ""
                     }${
@@ -323,6 +324,13 @@ export function SiteFooter({ onNavigate }: { onNavigate: (v: View) => void }) {
                   className="block font-mono text-oo-meta text-oo-blue hover:text-oo-burst mb-2"
                 >
                   Sources
+                </a>
+                <a
+                  href="/knowability"
+                  onClick={(e) => { e.preventDefault(); onNavigate("knowability"); }}
+                  className="block font-mono text-oo-meta text-oo-blue hover:text-oo-burst mb-2"
+                >
+                  What can be known
                 </a>
                 <a
                   href="/watchlist"
