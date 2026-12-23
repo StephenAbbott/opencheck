@@ -61,6 +61,7 @@ from .. import lei_successor as _lei_successor
 from ..subject_profile import build_subject_profile
 from ..knowability import chain_for_lei as knowability_chain_for_lei
 from .. import integrated_ownership as _integrated_ownership
+from .. import ownership_answer as _ownership_answer
 from .. import proprietary as _proprietary
 from .. import disclosure as _disclosure
 from ..coverage import source_coverage as _source_coverage
@@ -605,6 +606,12 @@ class ReportResponse(BaseModel):
     #: ``details``, ``reasons``), ``not_covered`` and ``as_of``. Folded from
     #: the ``disclosure_status`` event as recorded. Describes; raises nothing.
     disclosure_status: dict[str, Any] | None = None
+    #: "Who owns and controls it?" as one fixed-template sentence, with the
+    #: holders, the bar, a small diagram, how far the chain goes and what
+    #: another source says (``opencheck.ownership_answer``) — the
+    #: ``ownership_answer`` event as recorded. Never a model call; raises
+    #: nothing. Absent from runs recorded before 23 Dec 2026.
+    ownership_answer: dict[str, Any] | None = None
     #: The subject's primary stock-exchange listing (Phase 236), from LSEG
     #: PermID: ``status`` ("listed" / "not_listed" / "unavailable"),
     #: ``quote`` (ticker, MIC, RIC, security name, PermID ids), ``exchange``
@@ -2795,10 +2802,8 @@ async def _lookup_pipeline(
     # Phase 339: integrated ownership of each party above the subject, per
     # source — a context figure, never read by the risk engine. Frozen with
     # its ``as_of`` so a saved report replays the figures of the day it ran.
-    yield (
-        "integrated_ownership",
-        _integrated_ownership.for_lookup(ctx.lei, bods_all, _today_iso()),
-    )
+    integrated_payload = _integrated_ownership.for_lookup(ctx.lei, bods_all, _today_iso())
+    yield ("integrated_ownership", integrated_payload)
 
     yield (
         "possibly_same_entities",
@@ -2967,6 +2972,12 @@ async def _lookup_pipeline(
     )
     if disclosure_payload is not None:
         yield ("disclosure_status", disclosure_payload)
+    answer = _ownership_answer.for_lookup(
+        bods_all, jurisdiction=ctx.jurisdiction,
+        integrated=integrated_payload, disclosure=disclosure_payload,
+    )
+    if answer is not None:
+        yield ("ownership_answer", answer)
     yield (
         "risk_signals",
         {
@@ -3428,10 +3439,8 @@ async def _register_lookup_pipeline(
         subject_profile["sector_exposure"] = _sector_exposure.sector_exposure(hits)
     yield ("subject_profile", {"profile": subject_profile})
     yield ("knowability_chain", knowability_chain_for_lei(subject, bods_all))
-    yield (
-        "integrated_ownership",
-        _integrated_ownership.for_lookup(subject, bods_all, _today_iso()),
-    )
+    integrated_payload = _integrated_ownership.for_lookup(subject, bods_all, _today_iso())
+    yield ("integrated_ownership", integrated_payload)
     yield (
         "possibly_same_entities",
         {"pairs": [p.to_dict() for p in possibly_same_entities(bods_all)]},
@@ -3549,6 +3558,12 @@ async def _register_lookup_pipeline(
     )
     if disclosure_payload is not None:
         yield ("disclosure_status", disclosure_payload)
+    answer = _ownership_answer.for_lookup(
+        bods_all, jurisdiction=ctx.jurisdiction,
+        integrated=integrated_payload, disclosure=disclosure_payload,
+    )
+    if answer is not None:
+        yield ("ownership_answer", answer)
     yield (
         "risk_signals",
         {

@@ -51,10 +51,10 @@ describe("SubjectCard LEI registration chip", () => {
   it("shows a lapsed LEI with its date, beside — not instead of — the register status", () => {
     card("LAPSED");
     // Both placements render; CSS shows one per breakpoint.
-    expect(screen.getAllByText("LEI lapsed since 19 Oct 2017")).toHaveLength(2);
-    expect(screen.getAllByText(SENTENCE)).toHaveLength(2);
+    expect(screen.getAllByText("LEI lapsed since 19 Oct 2017")).toHaveLength(1);
+    expect(screen.getAllByText(SENTENCE)).toHaveLength(1);
     // The company is still active on the register — the LEI chip changes nothing there.
-    expect(screen.getAllByText("Active · GLEIF").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Active").length).toBeGreaterThan(0);
   });
 
   it("renders no chip for an issued LEI", () => {

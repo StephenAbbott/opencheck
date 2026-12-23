@@ -19,9 +19,11 @@ import { identityBandContents } from "../../lib/identifierBadge";
 import { coverageCopy, type SettledCount } from "../../lib/lookupProgress";
 import { scrollBehavior } from "../../lib/motion";
 import type { PanelError, PanelId } from "../../lib/panelErrors";
-import { contributingSourceIds, evidenceForCode } from "../../lib/signalEvidence";
+import { contributingSourceIds, evidenceByParty, evidenceForCode } from "../../lib/signalEvidence";
 import { leadsEligible } from "../../lib/leads";
 import { ageAndSectorRows, profileRows } from "../../lib/subjectProfile";
+import type { OwnershipAnswer } from "../../lib/ownershipAnswer";
+import { useIsPhone } from "../../lib/viewport";
 import { sourceLabel } from "../../lib/vocab";
 import { ExportPanel } from "../export/ExportPanel";
 import { RiskChip } from "../risk/RiskChip";
@@ -33,6 +35,7 @@ import PanelSection, { PanelCard } from "../ui/PanelSection";
 import { CrossSourceIdentifiersTable } from "./CrossSourceIdentifiersTable";
 import { ModeBlurb } from "./ModeTabs";
 import { NarrativePanel, type ReportExportPayload } from "./NarrativePanel";
+import { OwnershipDiagram } from "./OwnershipDiagram";
 import { OpenAlephArchiveMatches } from "./OpenAlephArchiveMatches";
 import { PossiblySameTable } from "./PossiblySameTable";
 import { RetiredLeiLeads } from "./RetiredLeiLeads";
@@ -99,6 +102,10 @@ export default function QuickCheckPanel({
   onPanelError,
   onPanelRecovered,
   onDiscrepancyNote,
+  ownershipAnswer = null,
+  verdict = null,
+  retriedNote = null,
+  onOpenNetwork,
 }: {
   lei: string;
   legalName: string | null;
@@ -157,7 +164,18 @@ export default function QuickCheckPanel({
   /** The discrepancy-report ticket: the link under the Records compared
    *  evidence. Absent on a saved report. */
   onDiscrepancyNote?: () => void;
+  /** The run's answer to "Who owns and controls it?"; its diagram is drawn
+   *  here. Null on a report saved before the answer existed. */
+  ownershipAnswer?: OwnershipAnswer | null;
+  /** The verdict sentence, which opens Risk signals. Null where the report's
+   *  top already prints it (`VerdictStrip`). */
+  verdict?: string | null;
+  /** Said under the verdict once a source has been retried on its own. */
+  retriedNote?: string | null;
+  /** Switches the report to FullCheck. */
+  onOpenNetwork?: () => void;
 }) {
+  const phone = useIsPhone();
   // Sources whose job does not include owners, named once under the cards.
   const disclosureNotCovered = notCoveredLine(disclosureStatus, (id) =>
     sourceLabel(id, sourceNames),
@@ -235,6 +253,10 @@ export default function QuickCheckPanel({
         : null,
     [selectedSignalCode, riskSignals, sourceLiveness]
   );
+  const shownParties = useMemo(
+    () => (selectedSignalCode ? evidenceByParty(riskSignals, selectedSignalCode, sourceLiveness) : []),
+    [selectedSignalCode, riskSignals, sourceLiveness]
+  );
 
   /** Scroll to a source card and flash it — the same affordance narrative
    *  citations and the identifier table already use. */
@@ -299,51 +321,30 @@ export default function QuickCheckPanel({
           still has to be made —
           it is made by the caption, in a sentence, which is what the v2
           design does. */}
-      {(riskCodes.length > 0 || leadCodes.length > 0 || contextCodes.length > 0) && (
+      {(riskCodes.length > 0 || leadCodes.length > 0 || contextCodes.length > 0 || verdict) && (
         <PanelSection
           id="risk-signals"
           title="Risk signals"
-          aside={<ConfidenceLegend />}
+          aside={riskCodes.length + leadCodes.length > 0 ? <ConfidenceLegend /> : undefined}
         >
+          {verdict && <p className="mb-3 max-w-[76ch] text-oo-body text-oo-ink">{verdict}</p>}
+          {retriedNote && (
+            <p className="mb-3 max-w-[76ch] text-oo-small text-oo-muted" data-testid="retried-since-run">
+              {retriedNote}
+            </p>
+          )}
           {riskCodes.length > 0 ? (
             <>
-              <div className="flex flex-wrap gap-2">
-                {riskCodes.map((sig) => (
-                  <RiskChip
-                    key={sig.code}
-                    signal={sig}
-                    selected={shownSignal?.signal.code === sig.code}
-                    onSelect={(s) => onSelectSignal(s.code)}
-                  />
-                ))}
-              </div>
-              {/* One box, not one per chip: a chip that opened its own
-                  expansion left two boxes on screen saying the same kind of
-                  sentence in two different styles. It shows whichever chip
-                  the reader selected and nothing before that — see
-                  `shownSignal` for why it no longer opens on a signal of
-                  OpenCheck's choosing. */}
-              {shownSignal && (
-                <div className="mt-3.5">
-                  <SignalEvidence
-                    lead={shownSignal}
-                    sourceNames={sourceNames}
-                    hasCard={(id: string) =>
-                      cddBuckets.some((b) => b.sourceId === id)
-                    }
-                    onShowSource={showSourceCard}
-                    onDiscrepancyNote={onDiscrepancyNote}
-                  />
-                </div>
-              )}
               {/* Plain sentence, and the regulatory detail behind it kept in
                   an `Explain` rather than deleted: "chips aligned to AMLA
                   (the EU Anti-Money Laundering Authority) read BODS
                   (Beneficial Ownership Data Standard) records" is an
                   accurate thing to be able to find and a poor thing to open
                   a section with. */}
-              <p className="text-oo-small text-oo-muted mt-2.5">
-                Select any chip to read the record behind it.{" "}
+              {/* Above the signals, where it is read before they are met: it
+                  sat below them, and an opened box pushed it off screen. */}
+              <div className="mb-2.5 text-oo-small text-oo-muted">
+                {phone ? "Tap" : "Click"} a signal to see the full details and its source.{" "}
                 <Explain label="Where these come from">
                   Signals are derived from open data by deterministic rules,
                   never by a model. Structural signals — layering, trusts,
@@ -359,18 +360,47 @@ export default function QuickCheckPanel({
                   obligation of its own. A signal is a pointer to a record,
                   not a conclusion about the company.
                 </Explain>
-              </p>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {riskCodes.map((sig) => (
+                  <RiskChip
+                    key={sig.code}
+                    signal={sig}
+                    selected={shownSignal?.signal.code === sig.code}
+                    onSelect={(s) => onSelectSignal(shownSignal?.signal.code === s.code ? null : s.code)}
+                  />
+                ))}
+              </div>
+              {/* One box, not one per chip: a chip that opened its own
+                  expansion left two boxes on screen saying the same kind of
+                  sentence in two different styles. It shows whichever chip
+                  the reader selected and nothing before that — see
+                  `shownSignal` for why it no longer opens on a signal of
+                  OpenCheck's choosing. */}
+              {shownSignal && (
+                <div className="mt-3.5">
+                  <SignalEvidence
+                    key={shownSignal.signal.code}
+                    lead={shownSignal}
+                    parties={shownParties}
+                    onClose={() => onSelectSignal(null)}
+                    sourceNames={sourceNames}
+                    hasCard={(id: string) =>
+                      cddBuckets.some((b) => b.sourceId === id)
+                    }
+                    onShowSource={showSourceCard}
+                    onDiscrepancyNote={onDiscrepancyNote}
+                  />
+                </div>
+              )}
             </>
           ) : (
-            // The verdict strip already says "No risk signals surfaced
-            // across the sources that answered" one screen above; repeating
-            // it verbatim here reads as a rendering fault. This section only
-            // exists in that case to hold the structural chips, so it says
-            // what it is holding.
-            <p className="text-oo-small text-oo-muted">
-              Nothing adverse surfaced. The structural facts below describe how
-              the company is put together.
-            </p>
+            !verdict && (
+              <p className="text-oo-small text-oo-muted">
+                Nothing adverse surfaced. The structural facts below describe how
+                the company is put together.
+              </p>
+            )
           )}
 
           {/* Name-only leads (the risk-signal counts ticket, 7 Dec 2026): a
@@ -437,6 +467,10 @@ export default function QuickCheckPanel({
             ))}
           </dl>
         </PanelSection>
+      )}
+
+      {ownershipAnswer?.diagram && onOpenNetwork && (
+        <OwnershipDiagram diagram={ownershipAnswer.diagram} signals={riskSignals} onOpenNetwork={onOpenNetwork} />
       )}
 
       {/* "Archive matches — OpenAleph" (informational percolation matches,

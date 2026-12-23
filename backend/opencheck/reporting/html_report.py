@@ -842,6 +842,34 @@ def _knowability(report: dict[str, Any]) -> str:
     )
 
 
+def _ownership_answer(report: dict[str, Any]) -> str:
+    """"Who owns and controls it?", first after the cover, as on the page: the
+    run's own sentence, holders, source and notes. Empty without a payload."""
+    from .. import ownership_answer as oa
+
+    section = oa.report_section(report.get("ownership_answer"))
+    if section is None:
+        return ""
+    small = '<p style="font-size:8pt;color:#595959">'
+    table = ""
+    if section["rows"]:
+        head = "".join(f'<th scope="col">{escape(c)}</th>' for c in oa.REPORT_COLUMNS)
+        body = "".join(
+            f'<tr><th scope="row">{escape(row[0])}</th>'
+            + "".join(f"<td>{escape(c)}</td>" for c in row[1:]) + "</tr>"
+            for row in section["rows"]
+        )
+        table = f"<table><thead><tr>{head}</tr></thead><tbody>{body}</tbody></table>"
+    return (
+        f'<section aria-labelledby="owns"><h2 id="owns">{escape(oa.REPORT_HEADING)}</h2>'
+        f"<p><strong>{escape(section['sentence'])}</strong></p>{table}"
+        + (f"{small}{escape(section['source'])}</p>" if section["source"] else "")
+        + "".join(f"<p>{escape(n)}</p>" for n in section["notes"])
+        + (f"<p>{escape(section['reach'])}</p>" if section["reach"] else "")
+        + "</section>"
+    )
+
+
 def _integrated_ownership(report: dict[str, Any]) -> str:
     """Phase 339: integrated ownership of each party above the subject, per
     source, from the frozen ``integrated_ownership`` payload — context, never
@@ -1139,6 +1167,7 @@ def build_report_html(
         f"<title>{escape(title)}</title><style>{_CSS}{_saved_page_css(saved)}</style></head><body>"
         + _cover(report, subject)
         + _saved_band(saved)
+        + _ownership_answer(report)
         + _identifiers(report, subject)
         + _live_check(live_query(report), saved)
         + _summary(narrative, dispositions)

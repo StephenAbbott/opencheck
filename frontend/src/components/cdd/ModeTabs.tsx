@@ -99,26 +99,23 @@ export function ModeTabs({
          white edge has to meet the card's. The honesty notices that can
          sit between the two carry their own top margin instead, so they
          are the exception rather than the default spacing. */
-      /* Phase 157: below `sm` the strip is a 2×2 grid of stacked
-         icon-over-label cells — the pattern the search-method tablist
-         already uses. The one-row strip needs ~657px, so on a 390px
-         phone a reader saw "QuickCheck · FullCheck · Ba…" and two of
-         the four modes did not exist unless they knew to swipe. From
-         `sm` up the strip is unchanged (padding eases to px-3 until
-         `md` so it still fits at 700), and the wrappers collapse to
-         `contents` on phones so the buttons are the grid cells. */
-      className="grid grid-cols-2 overflow-hidden rounded-oo border border-oo-rule bg-oo-bg mb-3 sm:mb-0 sm:flex sm:items-end sm:gap-1 sm:overflow-x-auto sm:overflow-y-auto sm:rounded-none sm:border-0 sm:border-b sm:bg-transparent"
+      /* Below `sm` the strip is a grid of icon-over-label cells, three to a
+         row (two rows for six tabs since the ownership-answer ticket; it was
+         two to a row from Phase 157), so every mode is on screen without a
+         swipe and the strip still fits under the report's top. From `sm` up
+         it is one row, and the wrappers collapse to `contents` on phones so
+         the buttons are the grid cells. */
+      className="grid grid-cols-3 overflow-hidden rounded-oo border border-oo-rule bg-oo-bg mb-3 sm:mb-0 sm:flex sm:items-end sm:gap-1 sm:overflow-x-auto sm:overflow-y-auto sm:rounded-none sm:border-0 sm:border-b sm:bg-transparent"
     >
       {tabs.map((tab, i) => {
         const active = mode === tab.id;
-        // Grid lines for the phone layout: a left rule on the right-hand
-        // column, a top rule on the second row. Reset at `sm`, where the
-        // button's own tab border takes over.
-        // Phase 185: five tabs. An odd count leaves the last cell alone
-        // on its row, so it spans both columns rather than sitting beside
-        // an empty one.
-        const lastAlone = tabs.length % 2 === 1 && i === tabs.length - 1;
-        const cellRules = `${i % 2 === 1 ? "border-l" : ""} ${i >= 2 ? "border-t" : ""} ${lastAlone ? "col-span-2 sm:col-span-1" : ""}`.trim();
+        // Grid lines for the phone layout, reset at `sm`, where the button's
+        // own tab border takes over. The last cell fills what is left of an
+        // incomplete row rather than sitting beside an empty one.
+        const left = tabs.length % 3;
+        const last = i === tabs.length - 1;
+        const span = !last || left === 0 ? "" : left === 1 ? "col-span-3 sm:col-span-1" : "col-span-2 sm:col-span-1";
+        const cellRules = `${i % 3 !== 0 ? "border-l" : ""} ${i >= 3 ? "border-t" : ""} ${span}`.trim();
         return (
           <div
             key={tab.id}
@@ -149,7 +146,7 @@ export function ModeTabs({
                 onSelect(next, { focusPanel: false });
                 document.getElementById(`tab-${next}`)?.focus();
               }}
-              className={`relative flex flex-col items-center justify-center gap-1 px-2 py-2.5 min-h-[56px] text-oo-meta border-0 border-oo-rule ${cellRules} transition-colors sm:flex-row sm:shrink-0 sm:justify-start sm:gap-2 sm:rounded-t-oo sm:px-3 md:px-4 sm:pb-3 sm:pt-3 sm:text-oo-body sm:min-h-[44px] sm:border ${
+              className={`relative flex flex-col items-center justify-center gap-0.5 px-1 py-1.5 min-h-[50px] text-oo-meta border-0 border-oo-rule ${cellRules} transition-colors sm:flex-row sm:shrink-0 sm:justify-start sm:gap-2 sm:rounded-t-oo sm:px-3 md:px-4 sm:pb-3 sm:pt-3 sm:text-oo-body sm:min-h-[44px] sm:border ${
                 active
                   ? "bg-white font-bold text-oo-ink sm:-mb-px sm:border-oo-rule sm:border-b-white"
                   : "font-medium text-oo-muted hover:text-oo-ink sm:border-transparent"

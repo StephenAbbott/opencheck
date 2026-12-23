@@ -7,6 +7,7 @@
 
 import type { DailyDay, DailyIndex } from "./dailyChanges";
 import type { DisclosureStatusPayload } from "./disclosureStatus";
+import type { OwnershipAnswer } from "./ownershipAnswer";
 import type { IntegratedOwnershipPayload } from "./integratedOwnership";
 import type { LegalFormList } from "./searchFilters";
 import { trackEvent } from "./analytics";
@@ -240,6 +241,11 @@ export interface LookupResponse {
    *  per source, frozen with the run (`lib/disclosureStatus.ts`). Describes;
    *  never a signal. Absent on payloads recorded before this field existed. */
   disclosure_status?: DisclosureStatusPayload | null;
+  /** The sentence that answers "Who owns and controls it?", with the bar, the
+   *  diagram and the source behind it (backend `opencheck/ownership_answer.py`).
+   *  Null when it could not be worked out, absent on reports saved before
+   *  23 Dec 2026. */
+  ownership_answer?: OwnershipAnswer | null;
   /** The subject's primary stock-exchange listing from LSEG PermID
    *  (Phase 236) — see `PrimaryListing`. Absent when no PermID key is
    *  configured and on payloads recorded before this field existed; absence
@@ -2260,6 +2266,7 @@ export type LookupStreamHandlers = {
   onKnowabilityChain?: (e: KnowabilityChain) => void;
   onIntegratedOwnership?: (e: IntegratedOwnershipPayload) => void;
   onDisclosureStatus?: (e: DisclosureStatusPayload) => void;
+  onOwnershipAnswer?: (e: OwnershipAnswer | null) => void;
   onListing?: (e: PrimaryListing) => void;
   onForm13f?: (e: Form13fPayload) => void;
   onProductionLocations?: (e: ProductionLocationsPayload) => void;
@@ -2303,6 +2310,7 @@ export const LOOKUP_EVENT_HANDLERS = {
   knowability_chain: "onKnowabilityChain",
   integrated_ownership: "onIntegratedOwnership",
   disclosure_status: "onDisclosureStatus",
+  ownership_answer: "onOwnershipAnswer",
   listing: "onListing",
   form13f: "onForm13f",
   production_locations: "onProductionLocations",

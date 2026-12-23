@@ -30,7 +30,10 @@ import {
   WATCH_LABEL,
   WATCHING_LABEL,
 } from "../../lib/watchlist";
-import { Button, buttonClasses } from "../ui";
+import { Button, buttonClasses, Icon } from "../ui";
+
+/** Its icon alone below `sm`, 44px square. */
+const PHONE_ICON = "min-h-[44px] sm:min-h-[36px]";
 
 type State = "unknown" | "idle" | "saving" | "watching" | "error";
 
@@ -123,10 +126,11 @@ export function WatchButton({
             e.preventDefault();
             onOpenWatchlist();
           }}
-          className={buttonClasses("secondary", "sm")}
+          className={buttonClasses("secondary", "sm", PHONE_ICON)}
           data-testid="watch-open"
         >
-          {WATCHING_LABEL} →
+          <Icon name="watchlist" size={17} className="fill-oo-softBorder" />
+          <span className="sr-only sm:not-sr-only">{WATCHING_LABEL}</span>
         </a>
         {notice && (
           <p role="status" className="max-w-[16rem] text-right text-oo-meta text-oo-muted">
@@ -142,11 +146,16 @@ export function WatchButton({
       <Button
         variant="secondary"
         size="sm"
+        className={PHONE_ICON}
         onClick={watch}
         disabled={state === "saving"}
         data-testid="watch-add"
       >
-        {state === "saving" ? "Adding…" : WATCH_LABEL}
+        <Icon name="watchlist" size={17} />
+        {/* The short word on screen, the whole promise in the name. */}
+        <span className="sr-only sm:not-sr-only">
+          {state === "saving" ? "Adding…" : <>Watch<span className="sr-only">{WATCH_LABEL.slice("Watch".length)}</span></>}
+        </span>
       </Button>
       {error && (
         <p role="alert" className="max-w-[16rem] text-right text-oo-meta text-oo-warn-text">

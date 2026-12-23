@@ -215,3 +215,42 @@ otherwise:
   intermediate's listing are not in it.
 - **Isolation:** `risk.py`, `verdict.py`, `signalstats.py` and `narrative/`
   must not import it (the Phase 340 guard names it).
+
+## The report opens with who owns it, in fixed sentences (the ownership-answer ticket, 23 Dec 2026)
+
+`opencheck/ownership_answer.py` answers "Who owns and controls it?" and sends
+it as the `ownership_answer` event. `OwnershipAnswerTop.tsx` draws it at the
+top of every report, `OwnershipDiagram.tsx` lower on QuickCheck, and
+`report_section()` gives the PDF / HTML and Markdown reports the same words.
+Decisions Stephen took, and traps:
+
+- **Fixed templates, never AI.** Each sentence is a template filled from the
+  lookup's own BODS statements; `TEMPLATE` is its version. Change the wording
+  there and nowhere else: no screen or report builds an ownership sentence of
+  its own.
+- **One source writes the sentence.** The official register first, then GEM,
+  OpenSanctions and Wikidata, with the source named in it. A source that
+  disagrees gets a note under the answer, never a merged figure.
+- **Never infer.** "Companies registered in Iran", not "Iranian banks";
+  "nominee" only when a source states it. "No source read names an owner" is
+  about the sources, not the company.
+- **"Ownership diagram"**, not "picture" or "chart": it is the anti-money
+  laundering term. It is drawn only when an owner of 25% or more is named, and
+  not at all when a link would skip a layer. It is a short version of
+  FullCheck's network, not a second engine.
+- **The risk box counts, it does not rank.** It names the first two signals in
+  the order of the Risk signals section, with the count from `signalTally`.
+- **A signal opens into one box** (`SignalEvidence.tsx`). A "Related …" signal
+  lists every party, with each source that said it (`evidenceByParty`); long
+  method text sits behind two expanders. Listing dates become rows only when
+  the backend's own sentence is recognised (`sanctionListing.ts`); otherwise
+  its text is shown whole.
+- **On a phone** the answer and the check-mode tabs should fit on one
+  390 by 844 screen for a typical company, so the order is identity, answer,
+  tabs, then notices. New lines above the tabs cost that.
+- **A report saved before this has no answer.** Its page keeps `VerdictStrip`
+  as its top, and its PDF and Markdown print no section. Do not delete
+  `VerdictStrip`.
+- **Isolation:** `risk.py`, `verdict.py` and `signalstats.py` must not import
+  it (a test pins this). A withheld source's holder is removed by recomputing
+  the answer (`proprietary.py`), never by editing the sentence.

@@ -159,10 +159,11 @@ test("a curated report answers once, and says so at the top", async ({ page }) =
   const verdict = page.getByRole("region", { name: "What this check found" });
   await expect(verdict).toBeVisible({ timeout: 150_000 });
 
-  // The double verdict, pinned where it happened. One strip, one subject.
+  // The double verdict, pinned where it happened. One top, one subject, and
+  // it opens with the ownership answer; the strip it replaced is not there too.
   await expect(verdict).toHaveCount(1);
-  await expect(page.getByRole("heading", { name: "What we found" })).toHaveCount(1);
-  await expect(page.getByRole("heading", { name: "Coverage" })).toHaveCount(1);
+  await expect(verdict.getByRole("heading", { name: "Who owns and controls it?" })).toHaveCount(1);
+  await expect(page.getByRole("heading", { name: "What we found" })).toHaveCount(0);
   await expect(page.locator("h1")).toHaveCount(1);
 
   await expect(page.getByText(/BP P\.L\.C\./i).first()).toBeVisible();
@@ -208,16 +209,17 @@ test.describe("the report at phone width", () => {
     await expectNoHorizontalOverflow(page);
   });
 
-  test("puts the mode tabs directly under the subject, above the verdict (Phase 245)", async ({ page }) => {
+  test("puts the ownership answer, then the mode tabs, on the first screen", async ({ page }) => {
     await page.goto(`/?lei=${BP}`);
     const verdict = page.getByRole("region", { name: "What this check found" });
     await expect(verdict).toBeVisible({ timeout: 150_000 });
     const tabsBox = (await page.getByRole("tablist", { name: "Check mode" }).boundingBox())!;
     const verdictBox = (await verdict.boundingBox())!;
     // The Opus 5.5 check measured the tabs ~1,290px down Shell at 390px,
-    // under every verdict column. Measured here as an order, and against the
-    // first screen, rather than as class names.
-    expect(tabsBox.y, "the tabs sit below the verdict").toBeLessThan(verdictBox.y);
+    // under every verdict column, so Phase 245 put them first. The answer is
+    // short enough to go above them again, as long as both stay on the first
+    // screen. Measured as an order and against 844px, not as class names.
+    expect(tabsBox.y, "the tabs sit above the answer").toBeGreaterThan(verdictBox.y);
     expect(tabsBox.y, "the tabs start below the first screen").toBeLessThan(844);
     // One search entry point on a report: the header's, not a row above the subject.
     await expect(page.getByRole("button", { name: "Search for another company or person" })).toBeVisible();

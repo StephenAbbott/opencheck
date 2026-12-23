@@ -468,6 +468,25 @@ def _knowability(report: dict[str, Any]) -> list[str]:
     return lines
 
 
+def _ownership_answer(report: dict[str, Any]) -> list[str]:
+    """The text twin of ``html_report._ownership_answer``."""
+    from .. import ownership_answer as oa
+
+    section = oa.report_section(report.get("ownership_answer"))
+    if section is None:
+        return []
+    out = [f"## {oa.REPORT_HEADING}", "", f"**{_cell(section['sentence'])}**", ""]
+    if section["rows"]:
+        out.append("| " + " | ".join(oa.REPORT_COLUMNS) + " |")
+        out.append("|" + " --- |" * len(oa.REPORT_COLUMNS))
+        out += ["| " + " | ".join(_cell(c) for c in row) + " |" for row in section["rows"]]
+        out.append("")
+    for text in (section["source"], *section["notes"], section["reach"]):
+        if text:
+            out += [_cell(text), ""]
+    return out
+
+
 def _integrated_ownership(report: dict[str, Any]) -> list[str]:
     """Phase 339 — the text twin of ``html_report._integrated_ownership``."""
     from .. import integrated_ownership as io
@@ -672,6 +691,7 @@ def build_report_markdown(
     sections: list[str] = []
     sections += _cover(report, subject, saved=bool(saved))
     sections += _saved_block(saved)
+    sections += _ownership_answer(report)
     sections += _identifiers(report, subject)
     sections += _live_check(live_query(report), saved)
     sections += _summary(narrative, dispositions)

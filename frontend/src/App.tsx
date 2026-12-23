@@ -21,6 +21,7 @@ import { discrepancyNoteItem } from "./lib/discrepancyNote";
 import { partitionByKind } from "./lib/signalKind";
 import { tallySignals } from "./lib/signalTally";
 import { SubjectCard } from "./components/cdd/SubjectCard";
+import { OwnershipAnswerTop } from "./components/cdd/OwnershipAnswerTop";
 import { VerdictStrip } from "./components/cdd/VerdictStrip";
 import { addRetried, mergeRetryLiveness, retriedSinceRunNote } from "./lib/sourceRetry";
 import { notPending, pollDelayMs, shouldPoll, stillPending, withoutSource } from "./lib/paidSources";
@@ -186,6 +187,7 @@ export default function App() {
     knowabilityChain,
     integratedOwnership,
     disclosureStatus,
+    ownershipAnswer,
     riskSignals,
     degradedSources,
     verdict,
@@ -1098,6 +1100,33 @@ export default function App() {
     />
   );
 
+  // The report's top answers "Who owns and controls it?". A report saved
+  // before that answer existed, or a run that could not work one out, keeps
+  // the verdict strip; until a live run's answer lands, the top says so.
+  const answerFirst = Boolean(ownershipAnswer) || streaming;
+  const reportTop = answerFirst ? (
+    <OwnershipAnswerTop
+      answer={ownershipAnswer}
+      riskSignals={riskSignals}
+      riskCodes={riskCodes}
+      leadParties={signalTally.leadParties}
+      degraded={degradedSources}
+      sourcesAnswered={answeredApplicable}
+      sourcesApplicable={applicableSources.length}
+      graphShape={graphShape}
+      onOpenNetwork={mode === "full" ? undefined : () => selectMode("full")}
+      onShowSignals={showRiskSignals}
+      onShowDegraded={() => {
+        setDegradedOpen(true);
+        goToElement("screening-incomplete");
+      }}
+      screening={streaming}
+      gleifAnchor={!isRegisterSubject(streamingLei)}
+    />
+  ) : (
+    verdictStrip
+  );
+
   const registerSubject = Boolean(streamingLei && isRegisterSubject(streamingLei));
 
   // Step 6 of the "OpenCheck Out" ticket: a source waiting on an order is
@@ -1327,7 +1356,7 @@ export default function App() {
         )}
 
         {streamingLei && (
-          <div className="mb-6 rounded-oo border border-oo-rule bg-white">
+          <div className="mb-3 rounded-oo border border-oo-rule bg-white sm:mb-6">
           <SubjectCard
             lei={streamingLei}
             legalName={legalName}
@@ -1363,25 +1392,27 @@ export default function App() {
             the count of screens that failed cannot drift apart on screen.
             One card with the subject (Phase 126): the verdict is what the
             subject amounts to, not a separate object floating beneath it. */}
-          {!phoneLayout && verdictStrip}
+          {(!phoneLayout || answerFirst) && reportTop}
           {!phoneLayout && reportNotices}
           </div>
         )}
 
-        {/* ── Phones (Phase 245): tabs directly under the subject ─────────
-            At 390px the verdict strip is ~800px tall, so the mode tabs began
-            ~1,300px down Shell's report — a reader had to scroll past every
-            column to learn there were five other views. On a phone the
-            order is subject, tabs, verdict. Rendered in that order, not
-            reordered with CSS: focus and reading order follow the DOM, and
-            they must match what the eye sees at every width. */}
+        {/* ── Phones: the tabs before the notices ─────────────────────
+            At 390px a reader had to scroll past every column to learn there
+            were other views (Phase 245). The ownership answer is short, so
+            the tabs follow it, still on the first screen, and the notices
+            come after them; the taller verdict strip of an older saved
+            report stays below the tabs. Rendered in that order, not
+            reordered with CSS: focus and reading order follow the DOM. */}
         {streamingLei && phoneLayout && (
           <>
             {modeTabs}
-            <div className="mb-3 rounded-oo border border-oo-rule bg-white">
-              {verdictStrip}
-              {reportNotices}
-            </div>
+            {(!answerFirst || reportNotices) && (
+              <div className="mb-3 rounded-oo border border-oo-rule bg-white">
+                {!answerFirst && verdictStrip}
+                {reportNotices}
+              </div>
+            )}
           </>
         )}
 
@@ -1624,6 +1655,10 @@ export default function App() {
                   primaryListing={primaryListing}
                   form13f={form13f}
                   disclosureStatus={disclosureStatus}
+                  ownershipAnswer={ownershipAnswer}
+                  verdict={answerFirst ? verdict : null}
+                  retriedNote={answerFirst ? retriedSinceRunNote(stream.retriedSources, sourceNameIndex) : null}
+                  onOpenNetwork={() => selectMode("full")}
                   esgSourceIds={esgSourceIds}
                   savedReport={savedReport}
                   savedNarrative={savedNarrative}

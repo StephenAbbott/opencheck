@@ -11,7 +11,7 @@ import type { RiskSignal } from "./api";
 import {
   RESULT_WORDS,
   sanctionsOwnershipBandNote,
-  sanctionsOwnershipNotes,
+  sanctionsOwnershipText,
   sanctionsOwnershipRows,
   sanctionsOwnershipSignal,
 } from "./sanctionsOwnership";
@@ -46,9 +46,15 @@ describe("sanctionsOwnership", () => {
   });
 
   it("says how it is computed and what it does not compute", () => {
-    const notes = sanctionsOwnershipNotes(meets).join(" ");
-    expect(notes).toMatch(/control tests are not computed/);
-    expect(notes).toMatch(/not a determination/);
+    const text = sanctionsOwnershipText(meets)!;
+    expect(text.headline).toBe(
+      "Designated parties' stated holdings meet the sanctions ownership test for OFAC (US).",
+    );
+    // Nothing is dropped: the headline and the first method line are the summary.
+    expect(`${text.headline} ${text.method[0]}`).toBe(meets.summary);
+    expect(text.method.join(" ")).toMatch(/control tests are not computed/);
+    expect(text.method.join(" ")).toMatch(/not a determination/);
+    expect(text.limits).toMatch(/^Not computed: control/);
   });
 
   it("gives the FullCheck band one line, and nothing for other signals", () => {

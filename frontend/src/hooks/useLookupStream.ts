@@ -1,4 +1,5 @@
 import type { DisclosureStatusPayload } from "../lib/disclosureStatus";
+import type { OwnershipAnswer } from "../lib/ownershipAnswer";
 import type { IntegratedOwnershipPayload } from "../lib/integratedOwnership";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type {
@@ -83,6 +84,7 @@ export function useLookupStream() {
   // Phase 339: integrated ownership along the path, frozen with the run.
   const [integratedOwnership, setIntegratedOwnership] = useState<IntegratedOwnershipPayload | null>(null);
   // What each source says about the owners, frozen with the run.
+  const [ownershipAnswer, setOwnershipAnswer] = useState<OwnershipAnswer | null>(null);
   const [disclosureStatus, setDisclosureStatus] = useState<DisclosureStatusPayload | null>(null);
   const [riskSignals, setRiskSignals] = useState<RiskSignal[]>([]);
   // Derived checks that did not fully run (issue #50) — rendered as a
@@ -195,6 +197,7 @@ export function useLookupStream() {
     setKnowabilityChain(null);
     setIntegratedOwnership(null);
     setDisclosureStatus(null);
+    setOwnershipAnswer(null);
     setPrimaryListing(null);
     setForm13f(null);
     setProductionLocations(null);
@@ -295,6 +298,7 @@ export function useLookupStream() {
       onKnowabilityChain: (e) => setKnowabilityChain(e),
       onIntegratedOwnership: (e) => setIntegratedOwnership(e),
       onDisclosureStatus: (e) => setDisclosureStatus(e),
+      onOwnershipAnswer: (e) => setOwnershipAnswer(e),
       onListing: (e) => setPrimaryListing(e),
       onForm13f: (e) => setForm13f(e),
       onProductionLocations: (e) => setProductionLocations(e),
@@ -359,6 +363,7 @@ export function useLookupStream() {
     knowabilityChain,
     integratedOwnership,
     disclosureStatus,
+    ownershipAnswer,
     riskSignals,
     degradedSources,
     verdict,

@@ -50,6 +50,8 @@ export const ICON_PATHS = {
     "M7.5 4.5l2-2a2.5 2.5 0 0 1 3.5 3.5l-2 2",
     "M8.5 11.5l-2 2a2.5 2.5 0 0 1-3.5-3.5l2-2",
   ],
+  // The share sheet: Share and export, alone on a phone.
+  shareUp: ["M12 15V3.5", "m7.5 8 4.5-4.5L16.5 8", "M5 12v8h14v-8"],
   external: ["M14 4h6v6", "M20 4 10 14", "M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"],
   history: ["M3 12a9 9 0 1 0 3-6.7L3 8", "M3 4v4h4", "M12 8v4l3 2"],
   // Two /features glyphs (Phase 175). `batch` is a list with a tick — a list,

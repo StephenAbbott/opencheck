@@ -8,6 +8,7 @@ import pytest
 
 from opencheck import integrated_ownership as io
 from opencheck import ownership_answer as A
+from tests.test_lei_registration import AFPC, afpc_client  # noqa: F401
 
 AS_OF = "2026-12-23"
 NAMES = {
@@ -219,3 +220,86 @@ def test_figures_over_a_hundred_per_cent_say_they_overlap():
     a = answer(ent("c", "Oak Holdings", "wikidata"), ent("d", "Elm Fund", "wikidata"),
                rel("r1", "c", shares(77.1), s="wikidata"), rel("r2", "d", shares(28.1), s="wikidata"))
     assert a["notes"][0]["text"] == "These figures add up to more than 100%, so some of them overlap."
+
+
+def _persia():
+    return answer(ent("m", "Alpha Bank", code="IR"), ent("t", "Beta Bank", code="IR"),
+                  rel("r1", "m", shares(50, 75)), rel("r2", "t", shares(25, 50)))
+
+
+def test_the_bar_is_the_holders_and_what_the_ranges_leave_open():
+    a = _persia()
+    assert [(s["kind"], s["label"], s["text"], s["width"]) for s in a["bar"]] == [
+        ("holder", "Alpha Bank", "50–75%", 50.0),
+        ("holder", "Beta Bank", "25–50%", 25.0),
+        ("range", A.RANGE_LABEL, "25%", 25.0),
+    ]
+
+
+def test_the_bar_adds_up_and_names_what_the_source_does_not():
+    a = answer(ent("c", "Oak Holdings", "climatetrace"), rel("r", "c", shares(60.0), s="climatetrace"))
+    assert sum(s["width"] for s in a["bar"]) == 100
+    assert a["bar"][-1] == {"kind": "rest", "label": A.REST_LABEL, "party": None, "text": "40%", "width": 40.0}
+
+
+def test_the_diagram_draws_the_companies_between():
+    declared = {"type": "otherInfluenceOrControl", "beneficialOwnershipOrControl": True}
+    a = answer(ent("h", "Holding OÜ"), per("p", "Ann Example"), rel("r1", "h", shares(100.0)),
+               rel("r2", "p", shares(100.0), subj="h"), rel("r3", "p", declared))
+    assert a["sentence"] == "Ann Example owns 100% of it, through Holding OÜ."
+    d = a["diagram"]
+    assert [(n["id"], n["layer"], n["kind"]) for n in d["nodes"]] == [
+        ("subject", 0, "subject"), ("h", 1, "entity"), ("p", 2, "person"),
+    ]
+    assert [(e["owner"], e["owned"], e["text"]) for e in d["edges"]] == [
+        ("h", "subject", "100%"), ("p", "h", "100%"),
+    ]
+
+
+def test_no_diagram_when_nobody_is_named_or_a_line_would_pass_a_box():
+    assert answer()["diagram"] is None
+    # Ann holds part of the target herself and the rest through a company: a
+    # line past that company's box would read as a holding in it.
+    a = answer(ent("h", "Holding OÜ"), per("p", "Ann Example"),
+               rel("r1", "h", shares(50.0)), rel("r2", "p", shares(100.0), subj="h"), rel("r3", "p", shares(50.0)))
+    assert a["diagram"] is None or all(
+        {n["id"]: n["layer"] for n in a["diagram"]["nodes"]}[e["owner"]]
+        - {n["id"]: n["layer"] for n in a["diagram"]["nodes"]}[e["owned"]] == 1
+        for e in a["diagram"]["edges"]
+    )
+
+
+def test_a_holder_carries_every_record_id_a_signal_could_name():
+    a = _persia()
+    assert a["holders"][0]["ids"] == ["m"]
+
+
+def test_an_answer_that_cannot_be_worked_out_is_none_not_an_error(monkeypatch):
+    def broken(*_a, **_k):
+        raise RuntimeError("no")
+
+    monkeypatch.setattr(A, "compute", broken)
+    assert A.for_lookup([], jurisdiction=None, integrated=None, disclosure=None) is None
+
+
+def test_the_reports_print_the_runs_own_answer():
+    from opencheck.reporting import html_report, markdown_report
+
+    report = {"ownership_answer": _persia()}
+    html = html_report._ownership_answer(report)
+    text = "\n".join(markdown_report._ownership_answer(report))
+    for out in (html, text):
+        assert "Who owns and controls it?" in out
+        assert "Alpha Bank" in out and "50–75%" in out and "Iran" in out
+        assert "UK Companies House" in out
+    # A report saved before the answer existed gets no section worked out later.
+    assert html_report._ownership_answer({"bods": []}) == ""
+    assert markdown_report._ownership_answer({}) == []
+
+
+def test_a_lookup_carries_the_answer_its_own_statements_give(afpc_client) -> None:  # noqa: F811
+    body = afpc_client.get("/lookup", params={"lei": AFPC}).json()
+    assert body["ownership_answer"]["sentence"]
+    assert body["ownership_answer"] == A.for_report(body)
+    stream = afpc_client.get("/lookup-stream", params={"lei": AFPC}).text
+    assert stream.count("event: ownership_answer") == 1

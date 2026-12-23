@@ -12,6 +12,8 @@ import {
   type RegisterRecord,
 } from "../../lib/registerLinks";
 import type { LeiRegistrationChip, StatusChip } from "../../lib/subjectProfile";
+import { countryName } from "../../lib/ownershipAnswer";
+import { Button, Icon } from "../ui";
 import { chipClasses } from "../ui/Chip";
 
 
@@ -130,6 +132,7 @@ export function SubjectCard({
   registerRecord?: RegisterRecord | null;
 }) {
   const [copied, setCopied] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
   const shareUrl = savedShare?.url ?? `${BASE_URL || "https://api.opencheck.world"}/share/${lei}`;
   const cc = (jurisdiction || "").trim().toLowerCase().split("-")[0];
   // A company with no LEI, checked by its register number: the identity line
@@ -139,117 +142,35 @@ export function SubjectCard({
   const canShare = !register || Boolean(savedShare);
   const listed = listingView(listing);
 
+  // Register record and listing: one line on desktop; on a phone they sit
+  // behind the arrow beside the LEI, so the ownership answer keeps its place
+  // on the first screen.
+  const hasMore = Boolean(registerRecord || listed);
+
   return (
-    <section className="px-4 py-[18px] sm:px-7 sm:py-6">
-      <div className="flex items-start justify-between gap-4">
+    <section className="px-4 py-4 sm:px-7 sm:py-5">
+      <div className="flex items-start justify-between gap-3 sm:gap-4">
         <div className="min-w-0">
-          <p className="text-[11px] font-semibold tracking-oo-eyebrow uppercase text-oo-blue">
-            Subject
-          </p>
           {/* break-words: long single words (e.g. "Aktiengesellschaft") must
               wrap inside the min-w-0 column instead of overflowing under the
-              right-hand column — that overflow is what made the identifier
-              badge appear to cover the name on phones. */}
-          <h2 className="font-head font-bold text-oo-ink mt-2 leading-tight break-words text-[clamp(1.25rem,2.5vw,1.6rem)]">
+              buttons. */}
+          <h2 className="font-head font-bold text-oo-ink leading-tight break-words text-[clamp(1.25rem,2.5vw,1.6rem)]">
             {legalName || identity}
           </h2>
-          {/* Identity line — small and muted so the card stays airy on mobile. */}
-          <p className="mt-1.5 flex items-center gap-2 flex-wrap text-oo-meta text-oo-muted">
-            {cc && (
-              <span className="inline-flex items-center gap-1.5">
-                <img
-                  src={`/bods-dagre-images/flags/${cc}.svg`}
-                  alt=""
-                  aria-hidden="true"
-                  className="h-3 w-auto rounded-[2px] border border-oo-rule"
-                  onError={(e) => {
-                    (e.target as HTMLImageElement).style.display = "none";
-                  }}
-                />
-                <span className="uppercase">{cc}</span>
-              </span>
-            )}
-            {cc && <span aria-hidden>·</span>}
-            <span className="font-mono break-all">{identity}</span>
-            {register && <span>· no LEI</span>}
-            {/* Links straight to this entity's raw JSON — the same
-                /lookup?lei= the app itself calls. Scoped to the LEI it sits
-                beside, so it lives in the identity row rather than the
-                share-link corner; costs no extra vertical space on any
-                breakpoint (it just wraps with the rest of the row). */}
-            {/* Phase 122: the raw-JSON "API" chip that sat here came off.
-                A developer affordance in the subject's identity row, beside
-                the LEI, on a page a compliance analyst or journalist reads
-                first — and the same endpoint is one labelled row inside the
-                export panel, where someone looking for an API will look.
-                See the Design v2 ticket, recommendation 3. */}
-            {/* Desktop placement: inline pill beside the LEI it qualifies.
-                Hidden on mobile, where the identity column is too narrow
-                (~150px beside the share button) — the block placement below
-                the header row takes over there. Both placements are in
-                normal document flow, so neither can paint over the entity
-                name (the old right-column mobile placement did exactly that
-                once a long name overflowed its squeezed column). */}
-            <IdentifierBadge
-              count={identifierSources}
-              onClick={onShowIdentifiers}
-              className="hidden sm:inline-flex gap-1 rounded-full px-2.5 py-0.5"
-            />
-            <LeiRegistrationBadge chip={leiRegistration} className="hidden sm:inline-flex" />
-            <RegisterStatusChip status={status} className="hidden sm:inline-flex" />
-          </p>
-          {/* Phase 236: the primary listing, attributed to PermID. Its own
-              line under the identity row — in the min-w-0 column, so it wraps
-              rather than crushing the name. Underlined: a link must not be
-              told apart by colour alone. */}
-          {/* Phase 296: the official register record. Its own line, like the
-              listing below it; underlined so the link is not told apart by
-              colour alone. */}
-          {registerRecord && (
-            <p className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-oo-meta text-oo-muted">
-              <span>{REGISTER_RECORD_LABEL}:</span>
-              <a
-                href={registerRecord.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label={`${registerRecord.register} record ${registerRecord.identifier} (opens in a new tab)`}
-                className="text-oo-blue underline underline-offset-2 hover:text-oo-ink break-words"
-              >
-                {registerRecord.register} · <span className="font-mono">{registerRecord.identifier}</span>
-              </a>
-              <Explain label="About the register record">{REGISTER_RECORD_EXPLANATION}</Explain>
-            </p>
-          )}
-          {listed && (
-            <p className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-oo-meta text-oo-muted">
-              <span>{LISTING_LABEL}:</span>
-              {listed.href ? (
-                <a
-                  href={listed.href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label={listed.linkLabel ?? undefined}
-                  className="text-oo-blue underline underline-offset-2 hover:text-oo-ink break-words"
-                >
-                  {listed.text}
-                </a>
-              ) : (
-                <span className={listed.unavailable ? "italic" : "text-oo-ink"}>{listed.text}</span>
-              )}
-              {!listed.unavailable && <span>(PermID)</span>}
-              <Explain label="About the primary listing">{LISTING_EXPLANATION}</Explain>
-            </p>
-          )}
         </div>
         {/* The report's one export affordance, as the subject's primary
             control. It was three: "Copy share link" here, an "Export" menu in
             the AI summary card header halfway down the page, and the Download
             data section's own button — three entry points for one intention,
             and the one most readers want was the only one not on the menu. */}
-        <div className="shrink-0 flex flex-col items-end gap-2">
+        <div className="flex shrink-0 items-start gap-2 sm:gap-2.5">
+          {onOpenWatchlist && !register && (
+            <WatchButton lei={lei} onOpenWatchlist={onOpenWatchlist} onboardingReportId={onboardingReportId} />
+          )}
           <ExportMenu
             label="Share and export"
             variant="primary"
+            iconOnPhone
             onShare={
               canShare
                 ? () => {
@@ -272,11 +193,109 @@ export function SubjectCard({
             save={save}
             note={note}
           />
-          {onOpenWatchlist && !register && (
-            <WatchButton lei={lei} onOpenWatchlist={onOpenWatchlist} onboardingReportId={onboardingReportId} />
-          )}
         </div>
       </div>
+
+      {/* Under the header row, not in the name's column: beside two buttons
+          that column is ~210px wide on a phone, and every fact took a line of
+          its own. */}
+      <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-oo-meta text-oo-muted">
+        {cc && (
+          <span className="inline-flex items-center gap-1.5">
+            <img
+              src={`/bods-dagre-images/flags/${cc}.svg`}
+              alt=""
+              aria-hidden="true"
+              className="h-3 w-auto rounded-[2px] border border-oo-rule"
+              onError={(e) => {
+                (e.target as HTMLImageElement).style.display = "none";
+              }}
+            />
+            <span>{countryName(cc) || cc.toUpperCase()}</span>
+          </span>
+        )}
+        <RegisterStatusChip status={status} />
+        <LeiRegistrationBadge chip={leiRegistration} />
+        {/* A replayed run must never look live: its age is always on the
+            identity line, with the way to run it again. */}
+        {replayedAt && (
+          <span>
+            Checked {replayAgeLabel(replayedAt)}
+            {onRefresh && (
+              <>
+                {", "}
+                <button
+                  type="button"
+                  onClick={onRefresh}
+                  className="text-oo-blue underline underline-offset-2 hover:text-oo-ink"
+                >
+                  run again
+                </button>
+              </>
+            )}
+          </span>
+        )}
+      </div>
+      <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-oo-meta text-oo-muted">
+        <span className="font-mono break-all">{identity}</span>
+        {register && <span>· no LEI</span>}
+        <IdentifierBadge count={identifierSources} onClick={onShowIdentifiers} />
+        {hasMore && (
+          <Button
+            variant="ghost"
+            size="sm"
+            aria-expanded={moreOpen}
+            aria-controls="subject-more"
+            aria-label="Register record and listing"
+            onClick={() => setMoreOpen((v) => !v)}
+            className="-my-2 -ml-1 !px-2 sm:hidden"
+          >
+            <Icon name="chevronDown" size={16} className={moreOpen ? "rotate-180" : ""} />
+          </Button>
+        )}
+      </div>
+      {hasMore && (
+      <div
+        id="subject-more"
+        className={`${moreOpen ? "flex" : "hidden"} mt-1 flex-wrap items-center gap-x-4 gap-y-1 sm:flex`}
+      >
+      {registerRecord && (
+        <p className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-oo-meta text-oo-muted">
+          <span>{REGISTER_RECORD_LABEL}:</span>
+          <a
+            href={registerRecord.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={`${registerRecord.register} record ${registerRecord.identifier} (opens in a new tab)`}
+            className="text-oo-blue underline underline-offset-2 hover:text-oo-ink break-words"
+          >
+            {registerRecord.register} · <span className="font-mono">{registerRecord.identifier}</span>
+          </a>
+          <Explain label="About the register record">{REGISTER_RECORD_EXPLANATION}</Explain>
+        </p>
+      )}
+      {listed && (
+        <p className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-oo-meta text-oo-muted">
+          <span>{LISTING_LABEL}:</span>
+          {listed.href ? (
+            <a
+              href={listed.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={listed.linkLabel ?? undefined}
+              className="text-oo-blue underline underline-offset-2 hover:text-oo-ink break-words"
+            >
+              {listed.text}
+            </a>
+          ) : (
+            <span className={listed.unavailable ? "italic" : "text-oo-ink"}>{listed.text}</span>
+          )}
+          {!listed.unavailable && <span>(PermID)</span>}
+          <Explain label="About the primary listing">{LISTING_EXPLANATION}</Explain>
+        </p>
+      )}
+      </div>
+      )}
 
       {register && (
         <p className="mt-3 text-oo-small text-oo-muted max-w-prose">{NO_LEI_SENTENCE}</p>
@@ -315,55 +334,6 @@ export function SubjectCard({
           {copied ? "Share link copied" : ""}
         </span>
       </div>
-
-      {/* Mobile placement of the identifier badge — full card width available
-          below the header row, so it renders on one line directly under the
-          LEI it qualifies (the LEI line is the bottom of the identity
-          column). Same responsive treatment as the amber replay box: card
-          radius, content width, in normal flow — it pushes content down
-          rather than overlapping it. Hidden on sm+ where the inline pill
-          beside the LEI takes over; the hidden instance is display:none so
-          only one is in the accessibility tree. */}
-      <IdentifierBadge
-        count={identifierSources}
-        onClick={onShowIdentifiers}
-        className="sm:hidden inline-flex gap-1.5 max-w-full text-left rounded-oo px-3 py-1.5 mt-3"
-      />
-      {/* Same placement rule as the badge: its own line under the header row
-          on mobile, so it can never squeeze the name; inline beside the LEI
-          on sm+, where the hidden instance is display:none. */}
-      {leiRegistration && (
-        <div className="sm:hidden mt-2">
-          <LeiRegistrationBadge chip={leiRegistration} />
-        </div>
-      )}
-      <div className="sm:hidden mt-2">
-        <RegisterStatusChip status={status} />
-      </div>
-
-      {/* Provenance badge — a replayed (cached) run must never look live.
-          Amber note + a fresh-check action wired to ?refresh=true. Sits
-          below the header row spanning the card on mobile (flex = full
-          width, so it uses the whitespace instead of stacking tall in the
-          narrow identity column); on sm+ it shrinks back to a content-width
-          pill. Rounding is responsive for the same reason as the identifier
-          badge: wrapped text + rounded-full clips into the corners. */}
-      {replayedAt && (
-        <p className="mt-3 flex sm:inline-flex items-center gap-2 flex-wrap text-oo-meta text-[#92400e] bg-[#fef3c7] border border-[#fde68a] rounded-oo px-3 py-1.5 sm:rounded-full sm:py-1">
-          <span>
-            Results from a check run {replayAgeLabel(replayedAt)} — not re-queried.
-          </span>
-          {onRefresh && (
-            <button
-              type="button"
-              onClick={onRefresh}
-              className="font-semibold underline underline-offset-2 hover:no-underline"
-            >
-              Run a fresh check
-            </button>
-          )}
-        </p>
-      )}
 
       {/* The risk-signal summary that used to sit here was the v1 verdict:
           a count, the top chips and a "+N more" jump. `VerdictStrip` has done
@@ -409,16 +379,23 @@ function RegisterStatusChip({
   className?: string;
 }) {
   if (!status) return null;
+  if (status.tone === "neutral") {
+    // A live status is a fact with no valence: a dot and the word. Which
+    // source says so is in the sentence read to assistive technology, and on
+    // screen under "Is this the right company?".
+    return (
+      <span className="inline-flex items-center gap-1.5">
+        <span aria-hidden="true" className="h-[7px] w-[7px] shrink-0 rounded-full bg-oo-node-green" />
+        <span aria-hidden="true">{status.label.split(" · ")[0]}</span>
+        <span className="sr-only">{status.detail}</span>
+      </span>
+    );
+  }
   const classes =
     status.tone === "terminal"
       ? `inline-flex items-center gap-1.5 rounded-full border font-body px-2.5 py-0.5 text-oo-meta bg-oo-navy border-oo-navy text-white ${className}`
       : chipClasses(status.tone, "sm", className);
-  const dot =
-    status.tone === "neutral"
-      ? "bg-oo-node-green"
-      : status.tone === "warn"
-        ? "bg-oo-warn-border"
-        : "bg-white";
+  const dot = status.tone === "warn" ? "bg-oo-warn-border" : "bg-white";
   return (
     <span className={`${classes} font-medium`.trim()}>
       <span aria-hidden="true" className={`h-[7px] w-[7px] shrink-0 rounded-full ${dot}`} />
@@ -429,47 +406,22 @@ function RegisterStatusChip({
 }
 
 /**
- * "LEI confirmed by N sources" badge. Rendered twice by SubjectCard —
- * an inline pill beside the LEI on sm+, and a full-width-capable box directly
- * below the header row (i.e. under the LEI) on mobile — with only one
- * instance visible per breakpoint (the hidden one is display:none, so it
- * also leaves the accessibility tree). Both are in normal document flow and
- * can never overlap the entity name. Renders nothing below 2 sources: a lone
- * source confirms nothing. `className` carries the per-placement layout
- * (visibility, radius, padding); the identity styling lives here.
+ * "✓ 5 sources": how many independently publish this LEI. In full to assistive
+ * technology, and the way to "Is this the right company?". Renders nothing
+ * below two: a lone source confirms nothing.
  */
-function IdentifierBadge({
-  count,
-  onClick,
-  className,
-}: {
-  count: number;
-  onClick?: () => void;
-  className: string;
-}) {
+function IdentifierBadge({ count, onClick }: { count: number; onClick?: () => void }) {
   if (count < 2 || !onClick) return null;
   return (
     <button
       type="button"
       onClick={onClick}
-      className={`items-center text-oo-meta font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 hover:bg-emerald-100 transition-colors ${className}`}
+      className="inline-flex items-center gap-1 rounded font-semibold text-oo-ok-text hover:underline underline-offset-2"
     >
-      <svg
-        width="11"
-        height="11"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        aria-hidden="true"
-        className="shrink-0"
-      >
-        <path d="M20 6 9 17l-5-5" />
-      </svg>
+      <Icon name="check" size={12} strokeWidth={2.5} />
       <span>
-        LEI confirmed by {count} source{count === 1 ? "" : "s"}
+        <span className="sr-only">LEI confirmed by </span>
+        {count} sources
         <span className="sr-only">
           {" "}
           — this many independently publish it; goes to the &ldquo;Is this the

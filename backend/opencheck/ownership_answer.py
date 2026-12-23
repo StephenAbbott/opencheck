@@ -29,6 +29,7 @@ this module.
 
 from __future__ import annotations
 
+import logging
 import math
 import re
 import unicodedata
@@ -54,7 +55,10 @@ from .names import (
 )
 from .owners import party_canon, state_groups, unnamed_holdings
 from .ownership_math import figure_text
+from .secret_scrub import describe_exception
 from .ui_dates import ui_date
+
+_LOG = logging.getLogger(__name__)
 
 #: Raised when the wording changes, as ``verdict.VERDICT_TEMPLATE`` is.
 ANSWER_TEMPLATE = 1
@@ -660,7 +664,11 @@ def _notes(
 ) -> list[dict[str, Any]]:
     """What another source says that the sentence does not."""
     if lead is None:
-        return []
+        return [
+            {"source_id": "gleif", "text": "GLEIF's record says people control it, but names no one."}
+            for _, e in _entries(disclosure, "exempt", ("parent",))
+            if "NATURAL_PERSONS" in (e.get("reasons") or [])
+        ][:1]
     out: list[dict[str, Any]] = []
     if sum(r["shares"][0] for r in rows if r["shares"]) > 100.5:
         out.append({"source_id": lead["id"],
@@ -693,12 +701,6 @@ def _notes(
             out.append({"source_id": sid, "text":
                         f"{_cap(_source_words(sid, source['label']))} names {_named(row)}."})
             break
-    if not any(r["kind"] == "person" for r in rows):
-        for _, e in _entries(disclosure, "exempt", ("parent",)):
-            if "NATURAL_PERSONS" in (e.get("reasons") or []):
-                out.append({"source_id": "gleif",
-                            "text": "GLEIF's record says people control it, but names no one."})
-                break
     parent = _parent(run)
     if parent and parent["party"] not in upstream and not any(_same_party(parent["name"], n) for n in names):
         kind = "ultimate parent" if parent["level"] == "ultimate" else "parent"
@@ -724,6 +726,153 @@ def _dated(rows: list[dict[str, Any]], official: bool) -> str:
 # ----------------------------------------------------------------------
 # The payload
 # ----------------------------------------------------------------------
+# ----------------------------------------------------------------------
+# The bar and the diagram: the same rows, drawn
+# ----------------------------------------------------------------------
+RANGE_LABEL = "Not settled by the ranges filed"
+REST_LABEL = "Not named by this source"
+_UNNAMED_TAIL = re.compile(r",?\s+not individually .*$", re.I)
+#: The diagram is the short version of FullCheck's network: past these it is
+#: left out, not squeezed.
+DIAGRAM_TOPS, DIAGRAM_NODES, DIAGRAM_LAYERS, DIAGRAM_ACROSS = 3, 8, 4, 3
+
+
+def _unnamed_label(described: str) -> str:
+    """"Small shareholders, not individually identified by …" → "Small
+    shareholders, not named"."""
+    head = _UNNAMED_TAIL.sub("", described).replace("Natural person(s)", "People").strip(" ,")
+    return f"{head}, not named" if head else REST_LABEL
+
+
+def _bar(rows: list[dict[str, Any]], unnamed: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The whole company as one bar: what each holder has at least, what the
+    ranges leave open, what the source counts without naming, and the rest.
+    Empty when the source gives no sizes, or sizes that overlap."""
+    sized = [r for r in rows if r["shares"]]
+    low = sum(r["shares"][0] for r in sized) + sum(u["minimum"] or 0.0 for u in unnamed)
+    if not sized or low <= 0 or low > 100.5:
+        return []
+    out = [
+        {"kind": "holder", "label": r["name"], "party": r["party"],
+         "text": _text(r["shares"]), "width": round(r["shares"][0], 2)}
+        for r in sized[:ROWS_MAX] if r["shares"][0] > 0
+    ]
+    others = sized[ROWS_MAX:]
+    if others:
+        total = round(sum(r["shares"][0] for r in others), 2)
+        if total > 0:
+            out.append({"kind": "others", "label": f"{_cap(_number(len(others)))} smaller "
+                        f"{'holder' if len(others) == 1 else 'holders'}",
+                        "party": None, "text": f"{total:g}%", "width": total})
+    for u in unnamed:
+        if u["minimum"]:
+            described = str(u.get("described_as") or "").strip()
+            out.append({"kind": "unnamed", "label": _unnamed_label(described),
+                        "party": None, "text": u["text"], "width": round(u["minimum"], 2)})
+    left = max(0.0, 100.0 - low)
+    spread = sum((r["shares"][1] if r["shares"][1] is not None else 100.0) - r["shares"][0] for r in sized)
+    ranged = min(left, spread)
+    if ranged >= 0.5:
+        out.append({"kind": "range", "label": RANGE_LABEL, "party": None,
+                    "text": f"{ranged:.4g}%", "width": round(ranged, 2)})
+    if left - ranged >= 0.5:
+        out.append({"kind": "rest", "label": REST_LABEL, "party": None,
+                    "text": f"{left - ranged:.4g}%", "width": round(left - ranged, 2)})
+    return out
+
+
+def _edge_text(interests: list[dict[str, Any]]) -> str | None:
+    share = _bounds(interests, io.SHAREHOLDING)
+    if share:
+        return _text(share)
+    votes = _bounds(interests, io.VOTING_RIGHTS)
+    return f"{_text(votes)} of votes" if votes else None
+
+
+def _diagram(
+    run: _Run, source: Mapping[str, Any] | None, rows: list[dict[str, Any]], home: str | None
+) -> dict[str, Any] | None:
+    """The owners the sentence names, and the companies between them and the
+    subject, as nodes in layers (0 is the subject) and edges. From the
+    sentence's own source only. None when there is nothing useful to draw."""
+    if source is None or not rows or len(rows) > DIAGRAM_TOPS:
+        return None
+    if source["id"] == "wikidata" and not any(r["shares"] or r["votes"] for r in rows):
+        return None  # "owner or parent": not enough to draw a holding from
+    held_by: dict[str, dict[str, dict[str, Any]]] = {}
+    for owned, owner, _, stmt in run.links:
+        if (source_id_of(stmt) or io.source_key(stmt)[0]) != source["id"] or owner in run.subjects:
+            continue
+        closed = record_closed(stmt)
+        interests = [i for i in (stmt.get("recordDetails") or {}).get("interests") or []
+                     if isinstance(i, dict) and not interest_ended(i, closed, run.as_of)]
+        below = "" if owned in run.subjects else owned
+        edge = held_by.setdefault(below, {}).setdefault(owner, {"interests": []})
+        edge["interests"] += interests
+    tops = {r["party"]: r for r in rows}
+
+    # Every way up from the subject to a party the sentence names.
+    routes: list[tuple[str, ...]] = []
+
+    def climb(at: str, path: tuple[str, ...]) -> None:
+        for owner in sorted(held_by.get(at) or {}):
+            if owner in path or len(path) >= DIAGRAM_LAYERS:
+                continue
+            if owner in tops:
+                routes.append((*path, owner))
+            climb(owner, (*path, owner))
+
+    climb("", ())
+    # A person filed both as a beneficial owner of the subject and as an owner
+    # of the company that holds it is drawn once, through that company.
+    longer = {p[-1] for p in routes if len(p) > 1}
+    routes = [p for p in routes if len(p) > 1 or p[-1] not in longer or not tops[p[-1]]["route"]]
+    if {p[-1] for p in routes} != set(tops):
+        return None
+    layer: dict[str, int] = {"": 0}
+    pairs: set[tuple[str, str]] = set()
+    for p in routes:
+        for depth, party in enumerate(p, start=1):
+            layer[party] = max(layer.get(party, 0), depth)
+        pairs |= set(zip(p, ("", *p), strict=False))
+    # A party the sentence names sits above every company it holds through.
+    for _ in range(DIAGRAM_LAYERS):
+        for owner, owned in pairs:
+            layer[owner] = max(layer[owner], layer[owned] + 1)
+    across = [sum(1 for v in layer.values() if v == n) for n in range(max(layer.values()) + 1)]
+    if any(layer[owner] - layer[owned] != 1 for owner, owned in pairs):
+        return None  # a line past another company's box reads as a holding in it
+    if len(layer) > DIAGRAM_NODES or max(layer.values()) > DIAGRAM_LAYERS or max(across) > DIAGRAM_ACROSS:
+        return None
+
+    def ids(party: str) -> list[str]:
+        return sorted({str(s[k]) for s in run.parties.get(party) or [] for k in ("statementId", "recordId") if s.get(k)})
+
+    subject = next(iter(sorted(run.subjects)), "")
+    order = {r["party"]: n for n, r in enumerate(rows)}
+    first = {party: min([order[p[-1]] for p in routes if party in p] or [0]) for party in layer}
+    nodes = [{
+        "id": "subject", "name": run.name(subject), "kind": "subject", "layer": 0,
+        "country": _country(home), "text": None, "ids": [],
+    }]
+    for party in sorted((x for x in layer if x), key=lambda x: (layer[x], first[x], run.name(x).casefold())):
+        row = tops.get(party)
+        state = run.states.get(party)
+        person = run.is_person(party)
+        nodes.append({
+            "id": party, "name": run.name(party), "layer": layer[party], "ids": ids(party),
+            "kind": "person" if person else "state" if state or run.types(party) & _STATE_TYPES else "entity",
+            "country": None if person else _country(run.country_code(party)),
+            "text": f"{_text(row['shares'])} in all" if row and row["route"] and row["shares"] else None,
+        })
+    edges = [{
+        "owner": owner, "owned": owned or "subject",
+        "text": _edge_text(held_by[owned][owner]["interests"]),
+        "minimum": (_bounds(held_by[owned][owner]["interests"], io.SHAREHOLDING) or (None, None))[0],
+    } for owner, owned in sorted(pairs, key=lambda e: (layer[e[1]], first[e[0]], e))]
+    return {"nodes": nodes, "edges": edges}
+
+
 def compute(
     bods: list[dict[str, Any]],
     subject_ids: Iterable[str],
@@ -771,13 +920,38 @@ def compute(
             "maximum": r["shares"][1] if r["shares"] else None,
             "route": f"through {_join(r['route'])}" if r["route"] else None,
             "nominee": r["nominee"], "declared": r["declared"],
+            "ids": sorted({str(s[k]) for s in run.parties.get(r["party"]) or []
+                           for k in ("statementId", "recordId") if s.get(k)}),
         } for r in rows[:ROWS_MAX]],
         "more_holders": max(0, len(rows) - ROWS_MAX),
+        "bar": _bar(rows, unnamed) if lead else [],
+        "diagram": _diagram(
+            run, lead, rows[:about] if case not in ("small_holders", "exempt") else [], jurisdiction),
         "unnamed": [{"text": u["text"], "minimum": u["minimum"], "maximum": u["maximum"]} for u in unnamed],
         "people": _people_line(lead, rows, disclosure, jurisdiction),
         "reach": _reach(run, lead, [r for r in rows[:about] if case not in ("small_holders", "exempt")]),
         "notes": _notes(run, sources, lead, rows, disclosure),
     }
+
+
+def for_lookup(
+    bods: list[dict[str, Any]],
+    *,
+    jurisdiction: str | None,
+    integrated: Mapping[str, Any] | None,
+    disclosure: Mapping[str, Any] | None,
+) -> dict[str, Any] | None:
+    """The ``ownership_answer`` event payload, or None if it could not be
+    built: a sentence at the top must never fail a lookup."""
+    try:
+        integrated = integrated or {}
+        return compute(
+            bods, list(integrated.get("subject_ids") or []), jurisdiction=jurisdiction,
+            integrated=integrated, disclosure=disclosure, as_of=integrated.get("as_of"),
+        )
+    except Exception as exc:  # noqa: BLE001
+        _LOG.warning("ownership_answer: payload failed: %s", describe_exception(exc))
+        return None
 
 
 def for_report(report: Mapping[str, Any]) -> dict[str, Any]:
@@ -791,3 +965,43 @@ def for_report(report: Mapping[str, Any]) -> dict[str, Any]:
         disclosure=report.get("disclosure_status"),
         as_of=integrated.get("as_of"),
     )
+
+
+# ── The PDF, HTML and Markdown reports ───────────────────────────────
+
+REPORT_HEADING = "Who owns and controls it?"
+REPORT_COLUMNS = ("Holder", "Country", "Share")
+
+
+def report_section(answer: Any) -> dict[str, Any] | None:
+    """The answer as the downloadable reports print it: the sentence, the bar's
+    key as a table, the source line, the notes and how far the chain goes.
+
+    Read from the run's own payload and never worked out again, so a report
+    saved before the answer existed has no section rather than a new one."""
+    if not isinstance(answer, Mapping) or not answer.get("sentence"):
+        return None
+    holders = {h["party"]: h for h in answer.get("holders") or []}
+    parts = answer.get("bar") or [
+        {"kind": "holder", "label": h["name"], "party": h["party"], "text": h.get("text")} for h in holders.values()
+    ]
+    rows = []
+    for part in parts:
+        holder = holders.get(part.get("party") or "") or {}
+        detail = "; ".join(t for t in (holder.get("nominee"), holder.get("route")) if t)
+        rows.append((
+            f"{part['label']} ({detail})" if detail else str(part["label"]),
+            (_country(holder.get("country")) or "").removeprefix("the "),
+            str(part.get("text") or ""),
+        ))
+    source = answer.get("source") or {}
+    line = ", ".join(str(source[k]) for k in ("label", "dated") if source.get(k))
+    if line and answer.get("case") == "exempt" and rows:
+        line = f"Shares: {line}"
+    return {
+        "sentence": answer["sentence"],
+        "rows": rows,
+        "source": line,
+        "notes": [str(n["text"]) for n in answer.get("notes") or [] if n.get("text")],
+        "reach": " ".join(t for t in (answer.get("people"), (answer.get("reach") or {}).get("text")) if t),
+    }

@@ -113,6 +113,20 @@ export default {
             text: "#0369a1",   // sky-700
           },
 
+          // The ownership answer's bar and its key (the "who owns and
+          // controls it?" ticket, 23 Dec 2026). The first two holders take
+          // the graph's ownership blue and the logo's edge blue; a holder
+          // that holds for others is slate, so a nominee never reads as an
+          // owner; what no source names is grey.
+          holding: {
+            first: "#1d4ed8",
+            second: "#93c5fd",
+            third: "#3b82f6",
+            fourth: "#bfdbfe",
+            nominee: "#64748b",
+            unnamed: "#d4d4d8",
+          },
+
           // Ownership-graph relation palette. Ownership and role take the
           // FullCheck and BackgroundCheck node colours deliberately: the
           // network mode's accent is the ownership edge, and roles are held
