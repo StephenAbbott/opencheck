@@ -301,7 +301,7 @@ _REFUNDED_STATUSES = frozenset({400, 503})
 #: Events about the *wait*, not the run (Phase 238). Followers see them while
 #: the run is in the air; the replay cache — and so a saved report — keeps
 #: only what the run found.
-_TRANSIENT_EVENTS = frozenset({"queued"})
+_TRANSIENT_EVENTS = frozenset({"queued", "signals_found"})
 
 
 def _queue_wait_for(kind: str | None) -> float:
@@ -360,6 +360,7 @@ async def _run_flight(
         admitted = time.monotonic()
         _pipelinestats.record_admitted(kind, waited, gate.active, gate.queued)
         finished = False
+        signalled = False
         try:
             # Through the module, not a name bound at import: routers.lookup
             # imports this one, and a test replaces ``lookup._lookup_pipeline``.
@@ -383,6 +384,12 @@ async def _run_flight(
                         time.monotonic() - admitted,
                         timed_out=payload.get("error_type") == "timeout",
                     )
+                if name in ("signals_found", "risk_signals") and isinstance(payload, dict):
+                    if payload.get("signals") and not signalled:
+                        signalled = True
+                        _pipelinestats.record_stage("first_signal", time.monotonic() - admitted)
+                    if name == "risk_signals":
+                        _pipelinestats.record_stage("all_signals", time.monotonic() - admitted)
                 if name == "done":
                     # Phase 216: the run names itself on its last event, so a
                     # client holding a live (not replayed) run can still say

@@ -374,6 +374,7 @@ function RiskBox({
       ? { count: "Risk signals", detail: "Still checking" }
       : riskBox(codes.map((s) => RISK_PRESENTATION[s.code]?.label ?? s.code));
   const found = codes.length > 0;
+  const count = found && screening ? `${box.count} so far` : box.count;
   const detail = !found && !screening && leads > 0 ? `${leadPhrase(leads)} to review` : box.detail;
   return (
     <a
@@ -389,7 +390,7 @@ function RiskBox({
       }`}
     >
       <span className="min-w-0">
-        <span className="block font-bold">{box.count}</span>
+        <span className="block font-bold">{count}</span>
         <span className="block">{detail}</span>
       </span>
       <Icon name="chevronRight" size={16} className="shrink-0" />

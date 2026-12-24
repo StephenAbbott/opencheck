@@ -111,6 +111,7 @@ export default function QuickCheckPanel({
   ownershipAnswer = null,
   verdict = null,
   retriedNote = null,
+  screeningNote = null,
   onOpenNetwork,
 }: {
   lei: string;
@@ -183,6 +184,9 @@ export default function QuickCheckPanel({
   verdict?: string | null;
   /** Said under the verdict once a source has been retried on its own. */
   retriedNote?: string | null;
+  /** Said until every screen has answered (`lib/screeningProgress.ts`). While
+   *  it is set the signals are the ones found so far, and none is no result. */
+  screeningNote?: string | null;
   /** Switches the report to FullCheck. */
   onOpenNetwork?: () => void;
 }) {
@@ -343,7 +347,7 @@ export default function QuickCheckPanel({
           still has to be made —
           it is made by the caption, in a sentence, which is what the v2
           design does. */}
-      {(riskCodes.length > 0 || leadCodes.length > 0 || contextCodes.length > 0 || verdict) && (
+      {(riskCodes.length > 0 || leadCodes.length > 0 || contextCodes.length > 0 || verdict || screeningNote) && (
         <NotedSection
           id="risk-signals"
           title="Risk signals"
@@ -392,6 +396,11 @@ export default function QuickCheckPanel({
               {retriedNote}
             </p>
           )}
+          {screeningNote && (
+            <p role="status" className="mb-3 max-w-[76ch] text-oo-small text-oo-muted" data-testid="screening-note">
+              {screeningNote}
+            </p>
+          )}
           {riskCodes.length > 0 ? (
             <>
               {/* Above the signals, where it is read before they are met: it
@@ -433,7 +442,7 @@ export default function QuickCheckPanel({
               )}
             </>
           ) : (
-            !verdict && (
+            !verdict && !screeningNote && (
               <p className="text-oo-small text-oo-muted">
                 Nothing adverse surfaced. The structural facts below describe how
                 the company is put together.

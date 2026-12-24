@@ -446,3 +446,31 @@ phase. Things that will be re-derived otherwise:
   newer `version.json` (tab says OpenCheck was updated, the page and the
   other tabs survive, the banner shows). The smoke spec cannot see this — one
   build, so the hashes always agree.
+
+## Signals are sent as they are found; only `risk_signals` is the answer (the signals-as-found ticket, 23 Dec 2026)
+
+- **`signals_found`** (`_signals_found`, `routers/lookup.py`) carries the whole
+  list so far, never a delta, and `pending`: the related-party screens still
+  running, each with its `source_ids` and how many parties it reads. It never
+  carries a verdict or a party's name. It is sent when a source's answer adds a
+  signal, again after deepening, and as each related-party screen ends.
+- **It is transient** (`lookup_replay._TRANSIENT_EVENTS`): not replayed, not
+  saved, not counted. `risk_signals` is unchanged and is the only finished
+  list. Never fold or count `signals_found`.
+- **A finding shown early never disappears or softens.** A `RELATED_PEP` can
+  become context once merged and checked against the register, so PEPs are held
+  until `describe` has run. A new step that can downgrade a code needs the same
+  hold, in `so_far()`.
+- **Both pipelines screen through `_screen_related_parties`.** The describing
+  steps run beside Offshore Leaks, not after it, since none reads its findings.
+- **The page never words an unfinished list as a result.**
+  `lib/screeningProgress.ts` writes the line in Risk signals ("Still screening
+  30 connected people and companies against Offshore Leaks."); the count is
+  given only when one screen is left, since each reads its own number. "Nothing
+  adverse surfaced" and "No risk signals surfaced" wait for `signalsComplete`,
+  so a dropped connection does not read as a clean check either.
+- **Where the time goes** is `/signalstats`, `pipelines.risk_stage_seconds`:
+  each screen, `describe_related`, and `first_signal` / `all_signals` from the
+  start of the run. Offshore Leaks was the slowest that could be timed without
+  keys (6.5–7.5 s for Volkswagen, 10 s for BP): `icij_check` sends its batches
+  of 8 names one after another.
