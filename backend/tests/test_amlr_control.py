@@ -10,6 +10,12 @@ from opencheck import owners as O
 from .test_owners_phase340 import BAND, X, answer, ent, per, rel
 
 
+@pytest.fixture(autouse=True)
+def _before_the_amlr_applies(monkeypatch):
+    """National rules hold in the EU until 10 July 2027 (``test_national_thresholds``)."""
+    monkeypatch.setattr(O, "today_iso", lambda: "2026-12-24")
+
+
 def _two_layers(person_share, company_share, s="opensanctions", t="shareholding"):
     return [ent("T", "Target", s), ent("H", "HoldCo", s), per("P", "Pat", s),
             rel("r1", "T", "H", company_share, s), rel("r2", "H", "P", person_share, s, t=t)]
@@ -126,7 +132,7 @@ def test_only_the_regulations_own_rule_computes_it():
         block = answer(bods, "EE", **{"rule": "amlr", **kw})["owners_through_control"]
         assert block["applied"] is False and block["people"] == [] and "rule='amlr'" in block["note"]
     # No national rule recorded: the AMLR's is the default.
-    assert answer(bods, "FR")["owners_through_control"]["people"]
+    assert answer(bods, "BR")["owners_through_control"]["people"]
 
 
 def test_a_person_the_register_declares_is_marked():
@@ -143,9 +149,9 @@ def test_depth_follows_an_entity_below_the_threshold_that_controls_an_owner():
     async def hop(lei, anchor):
         return [per("P", "Pat"), rel("r3", anchor, "P", X(100))] if lei == lei_a else []
 
-    a = answer(bods, "FR", depth=2, hop=hop)
+    a = answer(bods, "BR", depth=2, hop=hop)
     (p,) = a["owners_through_control"]["people"]
     assert p["name"] == "Pat" and p["routes"][0]["article"] == "54(a)"
-    stops = {s["name"] for s in answer(bods, "FR")["chain_stops"]}
+    stops = {s["name"] for s in answer(bods, "BR")["chain_stops"]}
     assert stops == {"TopCo"}
-    assert O.resolve_rule("FR").basis == "amlr"
+    assert O.resolve_rule("BR").basis == "amlr"

@@ -25,8 +25,10 @@ Stephen's decisions on the Phase 340 ticket (15 Oct 2026):
 1. Three lists: calculated, declared, and the people in both.
 2. The threshold is the subject's jurisdiction rule from
    ``bods/bo_regimes.py`` (a ``bo_register`` regime: Estonia "more than 25%",
-   Ukraine "25% or more"); where none is recorded, **25% or more** (the
-   AMLR's definition). The caller may override with ``threshold`` and
+   Ukraine "25% or more"), else the country's own law from
+   ``bods/national_thresholds.py`` (Germany "more than 25%", Hungary "25% or
+   more"); where neither records one, **25% or more** (the AMLR's
+   definition). From 10 July 2027 the AMLR replaces every EU state's rule. The caller may override with ``threshold`` and
    ``rule``; the answer always says which rule it applied.
 3. ``depth`` defaults to the lookup's own reach. Up to ``depth=3`` re-runs a
    lookup on each corporate owner at or above the threshold (FullCheck's
@@ -52,6 +54,7 @@ from typing import Any
 from . import amlr_control, chain_entities
 from . import integrated_ownership as io
 from .bods.lifecycle import record_closed, statement_lifecycle, today_iso
+from .bods.national_thresholds import amlr_in_force, national_threshold
 from .bods.refs import resolver, unspecified_party
 from .bods.undated import UNDATED_LABEL, is_undated
 from .latin_names import LatinNames, shown_name
@@ -139,6 +142,17 @@ def national_regime(jurisdiction: str | None) -> Any | None:
     return None
 
 
+def _national(jurisdiction: str | None) -> tuple[str, float, str, str] | None:
+    """(operator, threshold, country, provision) of the country's own rule: the
+    register's regime first, then the statute alone."""
+    regime = national_regime(jurisdiction)
+    if regime is not None:
+        return (regime.threshold_operator, float(regime.threshold_value),
+                regime.jurisdiction, regime.legal_basis[0])
+    row = national_threshold(jurisdiction)
+    return (row.operator, row.value, row.country, row.provision) if row else None
+
+
 def _rule_words(op: str, value: float) -> str:
     return f"more than {_pct(value)}" if op == ">" else f"{_pct(value)} or more"
 
@@ -152,31 +166,35 @@ def _caller_rule(op: str, threshold: float, own: str) -> Rule:
 
 
 def resolve_rule(
-    jurisdiction: str | None, threshold: float | None = None, rule: str | None = None
+    jurisdiction: str | None,
+    threshold: float | None = None,
+    rule: str | None = None,
+    on: str | None = None,
 ) -> Rule:
     """The rule an answer applies (decision 2): the subject's national rule
-    where ``bo_regimes`` records one, else 25% or more (the AMLR reading).
-    ``rule="amlr"`` forces "or more"; ``threshold`` replaces the number, and
-    makes the basis ``caller``."""
+    where ``bo_regimes`` or ``national_thresholds`` records one, else 25% or
+    more (the AMLR reading). ``rule="amlr"`` forces "or more"; ``threshold``
+    replaces the number, and makes the basis ``caller``. ``on`` is the day the
+    rule is read for (default today): from 10 July 2027 the AMLR is the law in
+    every EU member state, so it is the rule there, asked for or not."""
     rule = (rule or "").strip().lower() or None
     if rule not in (None, "national", "amlr"):
         raise ValueError("rule must be 'national' or 'amlr'")
     if threshold is not None and not (0 <= float(threshold) <= 100):
         raise ValueError("threshold must be between 0 and 100")
-    if rule == "amlr":
+    if rule == "amlr" or amlr_in_force(jurisdiction, on or today_iso()):
         if threshold is not None:
             return _caller_rule(">=", threshold, "the EU AML Regulation's own rule is "
                                 f"{_rule_words('>=', 25.0)} (2024/1624)")
         return Rule(">=", 25.0, "amlr",
                     f"{_rule_words('>=', 25.0)} — EU AML Regulation (2024/1624) reading")
-    regime = national_regime(jurisdiction)
-    if regime is not None:
-        op, own = regime.threshold_operator, float(regime.threshold_value)
+    national = _national(jurisdiction)
+    if national is not None:
+        op, own, country, law = national
         if threshold is not None:
-            return _caller_rule(op, threshold, f"{regime.jurisdiction}'s own rule is "
-                                f"{_rule_words(op, own)} ({regime.legal_basis[0]})")
-        return Rule(op, own, "national",
-                    f"{_rule_words(op, own)} — {regime.jurisdiction} ({regime.legal_basis[0]})")
+            return _caller_rule(op, threshold, f"{country}'s own rule is "
+                                f"{_rule_words(op, own)} ({law})")
+        return Rule(op, own, "national", f"{_rule_words(op, own)} — {country} ({law})")
     if rule == "national":
         raise ValueError(
             f"no national rule is recorded for jurisdiction {jurisdiction!r}; "
