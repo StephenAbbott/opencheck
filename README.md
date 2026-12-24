@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 864** — OpenCheck now says "State-controlled" only at 50% or more or on a stated control right, and calls a smaller or unstated state holding what it is, as context.
+**Latest: Phase 865** — opencheck_owners now applies the national ownership threshold of every EU member state, Norway and Switzerland, with the law cited.
 
 → [Full development history](docs/status.md)
 
