@@ -739,7 +739,13 @@ def test_screens_as_organisation_is_the_one_classifier_for_all_three_screens():
     )
 
     pkg = Path(names.__file__).resolve().parent
-    for module in ("cross_check.py", "openaleph_check.py", "icij_check.py"):
+    # ICIJ accepts a subset of the words; the two list screens do not.
+    gates = {
+        "cross_check.py": "organisation_names_match",
+        "openaleph_check.py": "organisation_names_match",
+        "icij_check.py": "distinctive_token_agreement",
+    }
+    for module, gate in gates.items():
         tree = ast.parse((pkg / module).read_text())
         calls = {
             node.func.attr
@@ -747,4 +753,4 @@ def test_screens_as_organisation_is_the_one_classifier_for_all_three_screens():
             if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
         }
         assert "screens_as_organisation" in calls, module
-        assert "distinctive_token_agreement" in calls, module
+        assert gate in calls, module

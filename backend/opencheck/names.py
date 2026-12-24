@@ -512,6 +512,23 @@ def distinctive_token_agreement(a: str | None, b: str | None) -> bool:
     return all(_token_agrees(t, large) for t in small)
 
 
+def organisation_names_match(a: str | None, b: str | None) -> bool:
+    """Whether two ORGANISATION names are close enough for a sanctions or
+    exclusion screen to say one may be the other (24 Dec 2026).
+
+    :func:`distinctive_token_agreement` alone is not enough after a whole-name
+    score. A long legal form fills both: "Товариство з обмеженою
+    відповідальністю «Центр»" and "… «Баварія Центр»" score 0.88 on the form,
+    and the token rule accepts a subset and a one-letter edit. 101 of 700
+    Ukrainian companies read as possibly sanctioned that way. So the names
+    must also reach :data:`NAME_MATCH_THRESHOLD` without their legal forms.
+    The ICIJ screen keeps the subset rule on purpose."""
+    return (
+        distinctive_token_agreement(a, b)
+        and name_similarity(org_name_residue(a), org_name_residue(b)) >= NAME_MATCH_THRESHOLD
+    )
+
+
 # --- Phase 282: person names --------------------------------------------------
 
 #: Honorifics stripped when rigour is not installed (base install). rigour's

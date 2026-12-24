@@ -866,7 +866,7 @@ def _signals_from_os(
         and names.screens_as_organisation(
             target["kind"] == _KIND_PERSON, target["name"], matched_name
         )
-        and not names.distinctive_token_agreement(target["name"], matched_name)
+        and not names.organisation_names_match(target["name"], matched_name)
     ):
         return []
     topics = _extract_topics(hit.raw or {})
