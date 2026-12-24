@@ -16,12 +16,17 @@ from __future__ import annotations
 
 import asyncio
 import time
+from types import SimpleNamespace
 from typing import Any
 
 import httpx
+import pytest
 
+from opencheck import degradation
 from opencheck.cache import Cache
+from opencheck.config import get_settings
 from opencheck.http import build_client
+from opencheck.routers.hit_builders import _bh_ur_latvia
 from opencheck.sources import ur_latvia as lv
 
 
@@ -81,10 +86,98 @@ async def test_the_file_is_asked_for_with_the_short_timeout(tmp_path):
     assert rows and rows[0]["name"] == "Old"
 
 
-async def test_a_timeout_falls_back_and_is_not_cached(tmp_path):
+async def test_after_one_failure_the_file_is_left_alone_for_an_hour(tmp_path, monkeypatch):
+    now = 1000.0
+    monkeypatch.setattr(lv.time, "monotonic", lambda: now)
     adapter = _adapter(tmp_path)
     assert await adapter._name_history_file(_Client(httpx.ConnectTimeout("x"))) is None
-    # The next read asks again rather than serving a remembered failure.
+
     client = _Client()
+    now += lv._NAME_HISTORY_PAUSE_S - 1
+    assert await adapter._name_history_file(client) is None
+    assert client.timeouts == []
+
+    # The failure is not remembered past the hour.
+    now += 2
     assert await adapter._name_history_file(client) is not None
     assert client.timeouts == [lv._NAME_HISTORY_TIMEOUT_S]
+
+
+# --- the whole fetch (the "30-second limit" ticket, 24 Dec 2026) -----------
+
+REG = "40003372643"
+_ENTITY = {"regcode": 40003372643, "name": "SIA FUDEKS", "type": "SIA"}
+
+
+def _portal(httpx_mock, *, names_file_s: float = 0.0, slow: dict[str, float] | None = None) -> list[str]:
+    """data.gov.lv with a names file that fails after ``names_file_s`` and
+    tables that take ``slow`` seconds. Returns the names-file requests."""
+    asked: list[str] = []
+
+    async def handler(request: httpx.Request) -> httpx.Response:
+        if str(request.url).startswith(lv._NAME_HISTORY_URL):
+            asked.append(str(request.url))
+            await asyncio.sleep(names_file_s)
+            raise httpx.ConnectError("refused", request=request)
+        rid = request.url.params["resource_id"]
+        await asyncio.sleep((slow or {}).get(rid, 0.0))
+        rows = {
+            lv._RES_BUSINESS: [_ENTITY],
+            lv._RES_HIST_NAMES: [{"regcode": 40003372643, "date_to": "2004-01-01T00:00:00", "name": "Old"}],
+            lv._RES_OFFICERS: [{"id": 1, "name": "A B"}],
+        }.get(rid, [])
+        return httpx.Response(200, json={"success": True, "result": {"records": rows}})
+
+    httpx_mock.add_callback(handler, is_reusable=True)
+    return asked
+
+
+@pytest.fixture
+def live(monkeypatch):
+    monkeypatch.setenv("OPENCHECK_ALLOW_LIVE", "true")
+    get_settings.cache_clear()
+    yield
+    get_settings.cache_clear()
+
+
+async def test_the_names_file_is_read_beside_the_other_tables(live, httpx_mock, tmp_path):
+    """One after another these waits are 1.2 s."""
+    _portal(httpx_mock, names_file_s=0.4, slow={lv._RES_OFFICERS: 0.4, lv._RES_BOWNERS: 0.2})
+    started = time.monotonic()
+    payload = await _adapter(tmp_path).fetch(REG)
+    assert time.monotonic() - started < 0.8
+    assert payload["officers"] and "unread" not in payload
+
+
+async def test_the_older_names_are_dated_on_the_hit_and_not_cached(live, httpx_mock, tmp_path):
+    asked = _portal(httpx_mock)
+    adapter = _adapter(tmp_path)
+    payload = await adapter.fetch(REG)
+    assert [n["name"] for n in payload["historical_names"]] == ["Old"]
+    assert payload["former_names_as_of"] == lv._CKAN_NAMES_AS_OF
+    hit = _bh_ur_latvia(payload, REG, SimpleNamespace(legal_name=""))
+    assert hit.raw["former_names_as_of"] == lv._CKAN_NAMES_AS_OF
+    assert not adapter._cache.has(f"ur_latvia/entity-v2/{REG}")
+
+    await adapter.fetch(REG)
+    assert len(asked) == 1  # the second check did not wait for the file
+
+
+async def test_history_says_the_later_renames_were_not_read(live, httpx_mock, tmp_path):
+    _portal(httpx_mock)
+    data = await _adapter(tmp_path).fetch_timeline_data(REG)
+    assert data and data["unavailable"] == ["historical_names"]
+
+
+async def test_a_table_past_the_deadline_is_unread_and_the_card_is_kept(live, httpx_mock, tmp_path, monkeypatch):
+    monkeypatch.setattr(lv, "_FETCH_DEADLINE_S", 0.5)
+    _portal(httpx_mock, slow={lv._RES_MEMBERS: 30.0})
+    with degradation.recording() as recorded:
+        payload = await _adapter(tmp_path).fetch(REG)
+    assert payload["is_stub"] is False and payload["entity"] == _ENTITY
+    assert payload["unread"] == ["members"]
+    assert [(d.check, d.reason) for d in recorded] == [("source_read", "timeout")]
+
+
+def test_the_deadline_is_inside_the_lookup_limit():
+    assert lv._NAME_HISTORY_TIMEOUT_S < lv._FETCH_DEADLINE_S < lv.UrLatviaAdapter.lookup_timeout_s
