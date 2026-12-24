@@ -13,6 +13,7 @@ import { DisclosureChips } from "./DisclosureChips";
 import { groupHitsForDisplay, siblingNote } from "../../lib/hitGroups";
 import { rowFinding } from "../../lib/sourceFinding";
 import { readableDate, readableDatesIn } from "../../lib/readableDate";
+import { latinNameOf, shownNameOf } from "../../lib/latinNames";
 import {
   coverageNotes as findTenderNotes,
   dateLabel as findTenderDate,
@@ -346,6 +347,18 @@ function FieldRow({
   );
 }
 
+/** The name in Latin letters, when the statement's own is in another script. */
+function LatinNameRow({ stmt }: { stmt: BODSStmt }) {
+  const latin = latinNameOf(stmt);
+  if (!latin) return null;
+  return (
+    <FieldRow
+      label="Latin letters"
+      value={latin.basis === "transliteration" ? `${latin.name} (transliteration)` : latin.name}
+    />
+  );
+}
+
 function EntityStatementCard({ stmt }: { stmt: BODSStmt }) {
   const rd = (stmt.recordDetails ?? {}) as Record<string, unknown>;
   const name = stmtStr(rd, "name");
@@ -383,6 +396,7 @@ function EntityStatementCard({ stmt }: { stmt: BODSStmt }) {
       </div>
       <div className="px-3 py-2.5 space-y-1.5">
         <FieldRow label="Name" value={name || <span className="text-oo-muted italic">unknown</span>} />
+        <LatinNameRow stmt={stmt} />
         {(jurisdiction || jurisdictionCode) && (
           <FieldRow
             label="Jurisdiction"
@@ -470,6 +484,7 @@ function PersonStatementCard({ stmt }: { stmt: BODSStmt }) {
       </div>
       <div className="px-3 py-2.5 space-y-1.5">
         <FieldRow label="Name" value={fullName || <span className="text-oo-muted italic">unknown</span>} />
+        <LatinNameRow stmt={stmt} />
         {birthDate && (
           <FieldRow
             label="Born"
@@ -548,10 +563,10 @@ function stmtLabel(
   const s = lookup.get(id);
   if (!s) return id.slice(0, 16) + "…";
   const rd = (s.recordDetails ?? {}) as Record<string, unknown>;
-  if (s.recordType === "entity") return stmtStr(rd, "name") || id.slice(0, 16) + "…";
+  if (s.recordType === "entity") return shownNameOf(s, stmtStr(rd, "name")) || id.slice(0, 16) + "…";
   if (s.recordType === "person") {
     const names = stmtArr(rd, "names");
-    return (names.length > 0 ? stmtStr(names[0], "fullName") : "") || id.slice(0, 16) + "…";
+    return (names.length > 0 ? shownNameOf(s, stmtStr(names[0], "fullName")) : "") || id.slice(0, 16) + "…";
   }
   return id.slice(0, 16) + "…";
 }

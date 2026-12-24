@@ -40,6 +40,7 @@ from .bods.consolidation import consolidation_levels, parent_words
 from .bods.identifier_kinds import LEI, REGISTER, TAX, identifier_kind
 from .bods.lifecycle import interest_ended, record_closed, statement_lifecycle
 from .bods.refs import resolver
+from .latin_names import LatinNames, shown_name
 from .ownership_math import figure_text, share_bounds
 from .ui_dates import ui_date, ui_dates_in
 
@@ -323,6 +324,7 @@ def compute(
             above.setdefault(c(owned), []).append((c(party), link))
 
     names = io.canonical_names(bods, c)
+    latin = LatinNames(bods, c, names)
 
     def name_of(node: str) -> str:
         return names.get(node, "")
@@ -348,10 +350,10 @@ def compute(
                     seen.add(party)
                     following.append(party)
                     rows[party] = {
-                        "name": name_of(party), "layer": layer,
+                        **latin.fields(name_of(party), "name", party), "layer": layer,
                         **_describe(described[party]), "holdings": [],
                     }
-                holding = {"in": name_of(owned), **link}
+                holding = {**latin.fields(name_of(owned), "in", owned), **link}
                 if holding not in rows[party]["holdings"]:
                     rows[party]["holdings"].append(holding)
         frontier = following
@@ -418,13 +420,13 @@ def report_groups(rows: list[dict[str, Any]]) -> list[tuple[list[str], list[tupl
         empty = NOT_PUBLISHED if len(r["described_by"]) < 2 else NOT_PUBLISHED_PLURAL
         numbers = [f"{n['id']} ({_register_words(n['register'])})" for n in r["register_numbers"][:2]]
         entity = "\n".join([
-            r["name"],
+            shown_name(r),
             *(numbers or [f"Register number: {empty[0].lower()}{empty[1:]}"]),
             *([f"LEI {r['lei']}"] if r["lei"] else []),
         ])
         holdings: list[tuple[str, ...]] = []
         for h in r["holdings"]:
-            held_in = h["in"] + (f" ({'; '.join(h['other'])})" if h["other"] else "")
+            held_in = shown_name(h, "in") + (f" ({'; '.join(h['other'])})" if h["other"] else "")
             when = (
                 f"since {ui_date(h['since'])}" if h["since"]
                 else f"record dated {ui_date(h['record_date'])}" if h["record_date"]

@@ -128,6 +128,7 @@ export function OwnershipAnswerTop({
                 <span>{note.text}</span>
               </p>
             ))}
+            {answer.latin_note && <p className="text-oo-meta text-oo-muted">{answer.latin_note}</p>}
           </>
         ) : (
           <p className="text-oo-small text-oo-muted" role="status">

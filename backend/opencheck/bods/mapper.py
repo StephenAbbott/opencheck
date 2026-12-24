@@ -26,6 +26,7 @@ from ..identifiers import (
     japanese_corporate_number,
     peruvian_ruc,
 )
+from .. import latin_names as _latin_names  # the module: it imports this package
 from . import former_names as _former_names
 from . import gleif_events as _gleif_events
 from . import lifecycle as _lifecycle
@@ -2482,7 +2483,9 @@ def _gleif_entity_statement(
     annotate(stmt, jcn_note)
     annotate(stmt, _gleif_branch_jurisdiction_note(entity_block))
 
-    return stmt
+    # Only here are GLEIF's other names still typed, so an English one can be
+    # told from one a machine spelled.
+    return _latin_names.with_latin_name(stmt, _latin_names.from_gleif(entity_block))
 
 
 def _gleif_branch_jurisdiction_note(entity_block: dict[str, Any]) -> dict[str, Any] | None:

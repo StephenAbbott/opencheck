@@ -315,6 +315,8 @@ async def opencheck_lookup(lei: str, deepen_top: int = 5) -> dict[str, Any]:
     (sanctions / PEP / debarment / FATF / complex structure), and what each
     applicable source said — with a record, with no record, or no answer. Call opencheck_export_bods for the full ownership graph, and
     opencheck_save_report to keep this check as a shareable, verifiable record.
+    A name filed in another script has its reading beside it (``legal_name_latin``,
+    ``name_latin``, each with a ``_basis``): give both.
 
     Args:
         lei: ISO 17442 Legal Entity Identifier (20 chars).
@@ -734,6 +736,10 @@ async def opencheck_owners(
     cannot both be right, ``matched_by`` "name" where the records share no
     identifier, and ``others`` for a source that names nobody. Report a
     difference; never average the figures or pick one.
+    A name filed in another script keeps its script in ``name``; ``name_latin``
+    is how to read it, so give both. ``name_latin_basis`` says who spelled it
+    so: ``source_name``, ``gleif_name``, or ``transliteration`` (OpenCheck's
+    own spelling, not a name the party is known to use).
     ``degraded_sources`` lists the checks that did not fully run, as on
     opencheck_lookup: with any, the screening is incomplete. Calculated
     figures are arithmetic on filings, never a determination that anyone is a
@@ -826,6 +832,10 @@ async def opencheck_ownership_map(
     (shares, votes, other interests, since when, by which source). A null is a
     field the source did not publish: say so, never "none". Use it when the
     question is what the companies between this one and its owners are.
+
+    A name filed in another script has its reading beside it: ``owner_latin``,
+    ``owned_latin`` and ``name_latin``, each with a ``_basis``, as on
+    opencheck_owners.
 
     Args:
         lei: ISO 17442 Legal Entity Identifier (20 chars).

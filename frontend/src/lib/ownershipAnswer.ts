@@ -86,6 +86,8 @@ export interface OwnershipAnswer {
   people: string | null;
   reach: { complete: boolean; text: string | null } | null;
   notes: { source_id: string | null; text: string }[];
+  /** Says that a name shown in brackets is a transliteration. */
+  latin_note?: string | null;
   /** One route up to each last known owner, drawn beside FullCheck's graph.
    *  Null when it could not be worked out; absent on older saved reports. */
   paths?: OwnershipPaths | null;

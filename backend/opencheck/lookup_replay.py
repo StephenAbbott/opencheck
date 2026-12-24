@@ -560,6 +560,8 @@ def fold_lookup_events(lei: str, events: Iterable[LookupEvent]) -> LookupRespons
     bods_issues: list[str] = []
     license_notices: list[dict[str, str]] = []
     legal_name: str | None = None
+    legal_name_latin: str | None = None
+    legal_name_latin_basis: str | None = None
     jurisdiction: str | None = None
     derived: dict[str, str] = {}
     register_record: dict[str, Any] | None = None
@@ -584,6 +586,9 @@ def fold_lookup_events(lei: str, events: Iterable[LookupEvent]) -> LookupRespons
             # ``register_done`` (Phase 290): the register-anchored run's
             # anchor event — same three fields, no LEI among the derived ids.
             legal_name = payload["legal_name"]
+            # Only for a name in another script; absent from older events.
+            legal_name_latin = payload.get("legal_name_latin")
+            legal_name_latin_basis = payload.get("legal_name_latin_basis")
             jurisdiction = payload["jurisdiction"]
             derived = payload["derived_identifiers"]
             # Phase 296; absent from events recorded before it.
@@ -705,6 +710,8 @@ def fold_lookup_events(lei: str, events: Iterable[LookupEvent]) -> LookupRespons
         register_record=register_record,
         lei=norm_lei,
         legal_name=legal_name,
+        legal_name_latin=legal_name_latin,
+        legal_name_latin_basis=legal_name_latin_basis,
         jurisdiction=jurisdiction,
         derived_identifiers=derived,
         replayed=replayed,

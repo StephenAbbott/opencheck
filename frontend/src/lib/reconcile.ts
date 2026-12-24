@@ -38,6 +38,7 @@
  */
 
 import { refIndex } from "./bodsRefs";
+import { mergedLatinName } from "./latinNames";
 import type { RiskSignal } from "./api";
 
 type Stmt = Record<string, unknown>;
@@ -478,6 +479,7 @@ export function reconcileBods(statements: Stmt[]): ReconcileResult {
     // company, and the merged subject names itself. Resolved after every
     // group is known (see `ref` below).
     const declaration = byId.get(ordered[0])?.declarationSubject;
+    const latin = name ? mergedLatinName(name, ordered.map((m) => byId.get(m)!)) : undefined;
     canonStmt.set(canonicalId, {
       statementId: canonicalId,
       recordId: canonicalId,
@@ -490,6 +492,7 @@ export function reconcileBods(statements: Stmt[]): ReconcileResult {
         ...(jurisdiction ? { jurisdiction } : {}),
         ...(foundingDate ? { foundingDate } : {}),
       },
+      ...(latin ? { annotations: [latin] } : {}),
       source: byId.get(ordered[0])!.source ?? {},
       _sources: [...sources],
       ...(matchedSources.size ? { _matchedSources: [...matchedSources] } : {}),

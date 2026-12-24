@@ -10,6 +10,7 @@ import re
 from collections.abc import Iterable
 from typing import Any
 
+from ... import latin_names as _latin_names  # the module: it imports this package
 from .. import liveness as _liveness
 from ..statements import (
     content_addressed,
@@ -290,7 +291,10 @@ def map_gemi_greece(bundle: dict[str, Any]) -> BODSBundle:
         raw=status_label,
         since=dissolution,
     )
-    statements.extend([entity])
+    # ΓΕΜΗ's Latin titles are trading names ("UNIQUE WHITE"); ``coNamesEn`` is
+    # the company's own name.
+    latin = _latin_names.spelled_or([str(n) for n in company.get("coNamesEn") or []], name)
+    statements.extend([_latin_names.with_latin_name(entity, latin)])
 
     for index, person in enumerate(company.get("persons") or []):
         if not isinstance(person, dict):

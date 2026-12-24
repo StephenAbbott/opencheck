@@ -29,6 +29,7 @@ this module.
 
 from __future__ import annotations
 
+import json
 import logging
 import math
 import re
@@ -46,6 +47,7 @@ from .bods.statements import OFFICIAL_REGISTER_SOURCES
 from .chain_entities import _link
 from .entity_pages import country_name
 from .knowability import with_article
+from .latin_names import TRANSLITERATION, LatinNames
 from .names import (
     display_name_key,
     has_dense_script,
@@ -199,6 +201,9 @@ class _Run:
         self.canon = party_canon(bods, as_of)
         self.resolve = resolver(bods)
         self.names = io.canonical_names(bods, self.c)
+        self.latin = LatinNames(bods, self.c, self.names)
+        #: Every name read in Latin letters, as shown, and where that is from.
+        self.read: dict[str, str] = {}
         self.states = {self.c(k): v for k, v in state_groups(bods).items()}
         self.subjects = {self.c(s) for s in subject_ids if s}
         self.parties: dict[str, list[dict[str, Any]]] = {}
@@ -224,7 +229,8 @@ class _Run:
         return self.canon.get(x, x)
 
     def name(self, party: str) -> str:
-        """The party's name, in Latin letters where a source gives one."""
+        """The party's name in Latin letters: for comparing and sorting, never
+        for display (:meth:`shown`)."""
         name = _REGISTER_NUMBER.sub("", self.names.get(party) or "")
         if not has_dense_script(name) and not _non_latin(name):
             return name
@@ -233,6 +239,17 @@ class _Run:
                 if isinstance(other, str) and other.strip() and not _non_latin(other):
                     return other.strip()
         return transliterate_display(name) or name
+
+    def shown(self, party: str) -> str:
+        """The party's name as filed, with its Latin form in brackets."""
+        return self.readable(self.names.get(party) or "", party)
+
+    def readable(self, filed: str, party: str | None = None) -> str:
+        filed = _REGISTER_NUMBER.sub("", filed)
+        shown, latin = self.latin.show(filed, party), self.latin.of(filed, party)
+        if latin:
+            self.read[shown] = latin.basis
+        return shown
 
     def is_person(self, party: str) -> bool:
         return all(s.get("recordType") == "person" for s in self.parties.get(party) or [{}])
@@ -280,6 +297,8 @@ def _rows_by_source(run: _Run, payload: Mapping[str, Any] | None) -> dict[str, d
         row = source["rows"].setdefault(owner, {
             "party": owner,
             "name": run.name(owner),
+            "shown": run.shown(owner),
+            "bracketed": run.latin.of(run.names.get(owner), owner) is not None,
             "kind": "person" if person else "state" if state or run.types(owner) & _STATE_TYPES else "entity",
             "noun": "company" if run.types(owner) == {"registeredEntity"} else "organisation",
             "state": state[1].removesuffix(" (state)") if state else None,
@@ -311,7 +330,7 @@ def _rows_by_source(run: _Run, payload: Mapping[str, Any] | None) -> dict[str, d
                 row["holds_shares"] = True
             via = [n for n in fig.get("via_names") or [] if n]
             if via and not fig.get("direct"):
-                row["route"] = via
+                row["route"] = [run.readable(n) for n in via]
     return out
 
 
@@ -340,7 +359,7 @@ def _lead_rows(source: Mapping[str, Any]) -> list[dict[str, Any]]:
               and (r["shares"] or r["votes"] or not holders)]
     if people:
         route = {n for r in people for n in r["route"]}
-        rest = [r for r in rows if r not in people and r["name"] not in route
+        rest = [r for r in rows if r not in people and r["shown"] not in route
                 and (r["holds_shares"] or r["votes"])]
         # Without a stated route the companies and the people may be the same
         # holding seen twice, so they are not counted side by side.
@@ -392,12 +411,15 @@ def _is_state_itself(row: Mapping[str, Any]) -> bool:
 
 
 def _label(row: Mapping[str, Any]) -> str:
-    return f"the state of {_country(row['state_code']) or row['state']}" if row["state"] else str(row["name"])
+    return f"the state of {_country(row['state_code']) or row['state']}" if row["state"] else str(row["shown"])
 
 
 def _named(row: Mapping[str, Any]) -> str:
     size = _text(row["shares"]) or (f"{_text(row['votes'])} of the votes" if row["votes"] else None)
-    return f"{_label(row)} ({size})" if size else _label(row)
+    label = _label(row)
+    if size and row["bracketed"] and not row["state"]:
+        return f"{label[:-1]}, {size})"  # one pair of brackets: "王崇旭 (Wang Chongxu, 12%)"
+    return f"{label} ({size})" if size else label
 
 
 def _abroad(rows: list[dict[str, Any]], home: str | None) -> str:
@@ -426,10 +448,10 @@ def _loose(who: str, route: str, told: str, several: bool = False) -> str | None
 
 
 def _one(row: Mapping[str, Any], home: str | None, route: str, told: str) -> str:
-    who = _cap(_label(row)) if row["state"] else str(row["name"])
+    who = _cap(_label(row)) if row["state"] else str(row["shown"])
     if row["state"] and not _is_state_itself(row):
         article = "the " if _PUBLIC_BODY.match(row["name"]) else ""
-        route = f", through {article}{row['name']}{route}"
+        route = f", through {article}{row['shown']}{route}"
     abroad = _abroad([dict(row)], home)
     if abroad:
         who = f"{who},{abroad},"
@@ -532,7 +554,7 @@ def _parent(run: _Run) -> dict[str, Any] | None:
             best = max(best, found) if best else found
     if best is None:
         return None
-    return {"party": best[1], "name": run.name(best[1]), "level": "ultimate" if best[0] else "direct"}
+    return {"party": best[1], "name": run.name(best[1]), "shown": run.shown(best[1]), "level": "ultimate" if best[0] else "direct"}
 
 
 def _nobody(run: _Run, disclosure: Mapping[str, Any] | None) -> tuple[str, str, str | None]:
@@ -544,7 +566,7 @@ def _nobody(run: _Run, disclosure: Mapping[str, Any] | None) -> tuple[str, str, 
     if parent:
         kind = "ultimate parent" if parent["level"] == "ultimate" else "parent"
         return "parent", (
-            f"{parent['name']} is its {kind}, according to GLEIF. No source read gives the size of its holding."
+            f"{parent['shown']} is its {kind}, according to GLEIF. No source read gives the size of its holding."
         ), "gleif"
     for sid, _ in _entries(disclosure, "none_exist", _OWNERS):
         if sid == "companies_house":
@@ -582,7 +604,7 @@ def _people_line(
             return "The register declares this person as its beneficial owner."
         both = "both" if len(declared) == 2 else f"all {_number(len(declared))}"
         return f"The register declares {both} as beneficial owners."
-    names = _join([r["name"] for r in declared])
+    names = _join([r["shown"] for r in declared])
     only_control = all(not r["holds_shares"] and not r["votes"] for r in declared)
     how = ", for control rather than shares" if only_control else ""
     noun = "its beneficial owner" if len(declared) == 1 else "beneficial owners"
@@ -633,18 +655,18 @@ def _reach(run: _Run, source: Mapping[str, Any] | None, rows: list[dict[str, Any
         elif all(r["kind"] == "state" for r in rows):
             text = "The chain ends at a state."
         else:
-            further = [run.name(t) for t in tops if t not in first]
+            further = [run.shown(t) for t in tops if t not in first]
             text = f"The chain above goes on to {_join(further)}." if further else "Every branch ends at a person or a state."
     elif set(stops) <= first or layers == 1:
-        named = _join([run.name(s) for s in stops])
+        named = _join([run.shown(s) for s in stops])
         text = f"Stops at {named}: no source read names {'its' if len(stops) == 1 else 'their'} owners."
     else:
         text = (
-            f"Goes {_number(layers)} layers up and stops at {_join([run.name(s) for s in stops])}: "
+            f"Goes {_number(layers)} layers up and stops at {_join([run.shown(s) for s in stops])}: "
             "no source read names what is above."
         )
     return {"complete": not stops, "text": text, "layers": layers,
-            "stops": [run.name(s) for s in stops], "tops": [run.name(t) for t in tops]}
+            "stops": [run.shown(s) for s in stops], "tops": [run.shown(t) for t in tops]}
 
 
 def _same_party(a: str, b: str) -> bool:
@@ -705,7 +727,7 @@ def _notes(
     parent = _parent(run)
     if parent and parent["party"] not in upstream and not any(_same_party(parent["name"], n) for n in names):
         kind = "ultimate parent" if parent["level"] == "ultimate" else "parent"
-        out.append({"source_id": "gleif", "text": f"GLEIF names {parent['name']} as its {kind}."})
+        out.append({"source_id": "gleif", "text": f"GLEIF names {parent['shown']} as its {kind}."})
     return out
 
 
@@ -754,7 +776,7 @@ def _bar(rows: list[dict[str, Any]], unnamed: list[dict[str, Any]]) -> list[dict
     if not sized or low <= 0 or low > 100.5:
         return []
     out = [
-        {"kind": "holder", "label": r["name"], "party": r["party"],
+        {"kind": "holder", "label": r["shown"], "party": r["party"],
          "text": _text(r["shares"]), "width": round(r["shares"][0], 2)}
         for r in sized[:ROWS_MAX] if r["shares"][0] > 0
     ]
@@ -853,7 +875,7 @@ def _diagram(
     order = {r["party"]: n for n, r in enumerate(rows)}
     first = {party: min([order[p[-1]] for p in routes if party in p] or [0]) for party in layer}
     nodes = [{
-        "id": "subject", "name": run.name(subject), "kind": "subject", "layer": 0,
+        "id": "subject", "name": run.shown(subject), "kind": "subject", "layer": 0,
         "country": _country(home), "text": None, "ids": [],
     }]
     for party in sorted((x for x in layer if x), key=lambda x: (layer[x], first[x], run.name(x).casefold())):
@@ -861,7 +883,7 @@ def _diagram(
         state = run.states.get(party)
         person = run.is_person(party)
         nodes.append({
-            "id": party, "name": run.name(party), "layer": layer[party], "ids": ids(party),
+            "id": party, "name": run.shown(party), "layer": layer[party], "ids": ids(party),
             "kind": "person" if person else "state" if state or run.types(party) & _STATE_TYPES else "entity",
             "country": None if person else _country(run.country_code(party)),
             "text": f"{_text(row['shares'])} in all" if row and row["route"] and row["shares"] else None,
@@ -905,7 +927,7 @@ def compute(
         if exempt and not _is_official(lead["id"]):
             case, sentence = "exempt", f"No register names an owner. {exempt[1]}"
 
-    return {
+    answer = {
         "template": ANSWER_TEMPLATE,
         "as_of": as_of,
         "case": case,
@@ -916,7 +938,7 @@ def compute(
             "dated": _dated(rows[:about] or rows, _is_official(lead["id"])),
         } if lead else None,
         "holders": [{
-            "party": r["party"], "name": r["name"], "kind": r["kind"],
+            "party": r["party"], "name": r["shown"], "kind": r["kind"],
             "country": r["country"],
             "text": _text(r["shares"]) or (f"{_text(r['votes'])} of votes" if r["votes"] else None),
             "minimum": r["shares"][0] if r["shares"] else None,
@@ -937,6 +959,19 @@ def compute(
         "paths": _paths(run, rows),
         "comparison": compare(run, sources, lead, rows, all_unnamed, disclosure) if lead else None,
     }
+    return {**answer, "latin_note": _latin_note(run, answer)}
+
+
+def _latin_note(run: _Run, answer: Mapping[str, Any]) -> str | None:
+    """Says that a name in brackets is a transliteration, when one shown in
+    the answer is. The paths and the diagram are left out: they are not on the
+    page beside it."""
+    said = json.dumps({k: v for k, v in answer.items() if k not in ("paths", "diagram")}, ensure_ascii=False)
+    bases = {basis for shown, basis in run.read.items() if json.dumps(shown, ensure_ascii=False)[1:-1] in said}
+    if TRANSLITERATION not in bases:
+        return None
+    which = "Names" if bases == {TRANSLITERATION} else "Some names"
+    return f"{which} in brackets are transliterations, not names a source gives."
 
 
 def _paths(run: _Run, rows: list[dict[str, Any]]) -> dict[str, Any] | None:
@@ -1019,6 +1054,9 @@ def report_section(answer: Any) -> dict[str, Any] | None:
         "sentence": answer["sentence"],
         "rows": rows,
         "source": line,
-        "notes": [str(n["text"]) for n in answer.get("notes") or [] if n.get("text")],
+        "notes": [
+            *(str(n["text"]) for n in answer.get("notes") or [] if n.get("text")),
+            *([str(answer["latin_note"])] if answer.get("latin_note") else []),
+        ],
         "reach": " ".join(t for t in (answer.get("people"), (answer.get("reach") or {}).get("text")) if t),
     }

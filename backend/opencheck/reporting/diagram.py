@@ -38,6 +38,7 @@ from xml.sax.saxutils import escape
 from ..bods.consolidation import consolidation_levels, parent_words
 from ..bods.lifecycle import ended_phrase, interest_ended, statement_lifecycle
 from ..bods.undated import UNDATED_LABEL, is_undated
+from ..latin_names import Latin, latin_name
 from ..register_roles import UNCONFIRMED_LABEL, is_unconfirmed
 from ..bods.officer_roles import officer_label, officer_position
 from ..ui_dates import ui_date, ui_dates_in
@@ -185,6 +186,11 @@ def _person_name(stmt: dict[str, Any]) -> str:
     return "an unnamed person"
 
 
+def two_names(filed: str, latin: Latin | None) -> str:
+    """A node's label: the filed name, and its Latin form on a line of its own."""
+    return f"{filed}\n({latin.name})" if latin else filed
+
+
 def _node_kind(stmt: dict[str, Any] | None) -> str:
     if stmt is None:
         return "unspecified"
@@ -194,7 +200,12 @@ def _node_kind(stmt: dict[str, Any] | None) -> str:
 def _node_label(stmt: dict[str, Any] | None) -> str:
     if stmt is None:
         return "Unspecified party"
-    return _person_name(stmt) if stmt.get("recordType") == "person" else _entity_name(stmt)
+    filed = _person_name(stmt) if stmt.get("recordType") == "person" else _entity_name(stmt)
+    return two_names(filed, latin_name(stmt))
+
+
+def _one_line(label: str) -> str:
+    return label.replace("\n", " ")
 
 
 def _party_label(party: Any, by_id: dict[str, dict[str, Any]]) -> str:
@@ -203,7 +214,7 @@ def _party_label(party: Any, by_id: dict[str, dict[str, Any]]) -> str:
     if isinstance(party, dict):
         reason = party.get("reason") or "unspecified"
         return f"Unspecified party ({reason})"
-    return _node_label(by_id.get(party))
+    return _one_line(_node_label(by_id.get(party)))
 
 
 def categorise(interests: list[dict[str, Any]]) -> str:
@@ -408,7 +419,14 @@ _NODE_LABEL_LINES = 2
 
 
 def node_label_lines(label: str) -> list[str]:
-    """A node name as at most two centred lines of ``_NODE_LABEL_CHARS``."""
+    """A node name as at most two centred lines of ``_NODE_LABEL_CHARS``. A
+    name in another script takes one, so its Latin form always shows."""
+    filed, _, latin = label.partition("\n")
+    if latin:
+        first = node_label_lines(filed)
+        if len(first) > 1:
+            first = [f"{first[0][:_NODE_LABEL_CHARS - 1].rstrip()}…"]
+        return first + node_label_lines(latin)
     lines = wrap_label([[label]], _NODE_LABEL_CHARS) or [label]
     if len(lines) > _NODE_LABEL_LINES:
         lines = lines[:_NODE_LABEL_LINES]
@@ -426,7 +444,7 @@ def _node_svg(cx: float, cy: float, kind: str, label: str, sublabel: str = "") -
         f'<tspan x="{cx}" y="{cy + _R + 16 + 13 * n}">{escape(line)}</tspan>'
         for n, line in enumerate(lines)
     )
-    title = f"<title>{escape(label)}</title>" if lines != [label] else ""
+    title = f"<title>{escape(_one_line(label))}</title>" if lines != [label] else ""
     lab = (
         f'<text x="{cx}" y="{cy + _R + 16}" text-anchor="middle" font-size="11" '
         f'fill="{_INK}">{title}{spans}</text>'
@@ -1029,9 +1047,10 @@ def _entity_only_diagram(by_id: dict, source_name: str) -> SourceDiagram:
     # Pick the first entity statement as the lone node (best-effort).
     subj = next((s for s in by_id.values() if s.get("recordType") == "entity"), None)
     label = _node_label(subj)
+    plain = _one_line(label)
     svg = (
         '<svg viewBox="0 0 760 150" role="img" aria-labelledby="dt ds" xmlns="http://www.w3.org/2000/svg">'
-        f'<title id="dt">{escape(source_name)} — {escape(label)}</title>'
+        f'<title id="dt">{escape(source_name)} — {escape(plain)}</title>'
         f'<desc id="ds">{escape(source_name)} reports the entity with no ownership or control relationships.</desc>'
         + _node_svg(150, 70, "entity", label)
         + f'<text x="248" y="66" font-size="11" fill="{_MUTE}">No ownership or control relationships reported</text>'
@@ -1039,12 +1058,12 @@ def _entity_only_diagram(by_id: dict, source_name: str) -> SourceDiagram:
         "</svg>"
     )
     return SourceDiagram(source_name=source_name, svg=svg, rows=[], summary=(
-        f"{source_name} reports {label} with no ownership or control relationships."
+        f"{source_name} reports {plain} with no ownership or control relationships."
     ))
 
 
 def _summary(nodes: dict, edges: list) -> str:
     bits = []
     for e in edges:
-        bits.append(f"{nodes[e['from']]['label']} — {e['label']} — {nodes[e['to']]['label']}.")
+        bits.append(f"{_one_line(nodes[e['from']]['label'])} — {e['label']} — {_one_line(nodes[e['to']]['label'])}.")
     return " ".join(bits)

@@ -32,6 +32,7 @@ from ..knowability import (
 )
 from ..coverage import coverage_sentence, report_coverage
 from ..signal_tally import lead_groups, split
+from ..latin_names import LatinNames, title_name
 from ..lei_registration import report_value as lei_registration_value
 from ..lei_successor import report_value as lei_successor_value
 from ..listing import describe as listing_line
@@ -51,7 +52,6 @@ from .html_report import (
     _cite_labels,
     _assessment,
     _generated_line,
-    _name,
     _registry,
     _signal_label,
     _subject_entity,
@@ -83,7 +83,7 @@ def _table(headers: list[str], rows: list[list[str]]) -> list[str]:
 
 
 def _cover(report: dict[str, Any], subject: dict[str, Any] | None, saved: bool = False) -> list[str]:
-    name = report.get("legal_name") or (subject and _name(subject)) or "Unknown entity"
+    name = title_name(report.get("legal_name"), subject) or "Unknown entity"
     jur = report.get("jurisdiction") or ""
     identity = identity_line(report)
     meta = " · ".join(b for b in [jur, identity] if b)
@@ -511,7 +511,9 @@ def _integrated_ownership(report: dict[str, Any]) -> list[str]:
     from .. import integrated_ownership as io
 
     raw = report.get("integrated_ownership")
-    rows = io.report_rows(raw if isinstance(raw, dict) else None)
+    rows = io.report_rows(
+        raw if isinstance(raw, dict) else None, LatinNames.for_run(report.get("bods") or []).show
+    )
     if not rows:
         return []
     lines = [f"## {io.REPORT_HEADING}", ""]
