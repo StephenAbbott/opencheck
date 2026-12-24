@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 866** — While the Latvian register's names file is down, the first check in an hour reads the older copy of the names beside the file instead of after it.
+**Latest: Phase 868** — The trial name prefilter now also counts a near-name rule that compares names the way the OpenSanctions screens do, and it still skips nothing.
 
 → [Full development history](docs/status.md)
 

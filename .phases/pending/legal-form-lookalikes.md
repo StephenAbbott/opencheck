@@ -1,6 +1,0 @@
----
-title: A long legal form no longer makes one company look like a different sanctioned one.
-readme: Two companies that share little more than a long legal form are no longer reported as a possible sanctions match.
-tests: backend +2
----
-The OpenSanctions and OpenAleph screens accepted a company match when the whole names were 0.88 similar and the distinctive words of the shorter name appeared in the longer one, one letter of difference allowed. A long legal form such as "Товариство з обмеженою відповідальністю" supplies most of that similarity, so 101 of 700 Ukrainian companies sampled on 24 December read as possible matches for sanctioned companies with different names. The two names must now also be 0.88 similar once their legal forms are removed (`names.organisation_names_match`). That drops 100 of the 101, keeps all 3 in Cyprus and keeps 40 of 42 at 20 large companies. The one real loss seen is ENI In Amenas Limited, whose record is filed with "B.P" after the name; it is an export risk report. No company signal live on 24 December for those 20 companies was lost. A match on an identifier skips the test as before, and the ICIJ screen is unchanged. Leads about people whose names differ are unchanged too: they stay low leads that are never counted as a finding.
