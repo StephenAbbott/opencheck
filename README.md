@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 856** — A Latvian company keeps its register card when the register's former-names file or one of its tables is slow, and the card says when former names come from an older copy.
+**Latest: Phase 857** — A company matched to a sanctions, trade-risk or offshore-leaks record on its name alone now reads as a possible name match at medium confidence, unless an identifier or a country agrees.
 
 → [Full development history](docs/status.md)
 
