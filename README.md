@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 857** — A company matched to a sanctions, trade-risk or offshore-leaks record on its name alone now reads as a possible name match at medium confidence, unless an identifier or a country agrees.
+**Latest: Phase 858** — A search for a well-known company name now puts the company with an LEI first, ahead of traders, brands and tender parties that share its name.
 
 → [Full development history](docs/status.md)
 
