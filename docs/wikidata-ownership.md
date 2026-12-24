@@ -84,6 +84,9 @@ classifies as state / government / ministry / SWF, we model that owner as a
 which both satisfies the spec and drives a `STATE_CONTROLLED` / SOE risk signal.
 The signal is corroborating and presence-only (see caveat 2); it must never imply
 "not state-owned" from absence, and must not render the `P1107` number as fact.
+Since 24 Dec 2026 the finding needs 50% or a stated control right: an owner with
+no `P1107` gives the context code `STATE_OWNERSHIP_UNSTATED`, and a smaller one
+`STATE_SHAREHOLDER` (see [risk-signals.md](risk-signals.md)).
 
 ## Rollout plan
 

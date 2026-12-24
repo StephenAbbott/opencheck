@@ -365,7 +365,7 @@ def test_state_ownership_is_not_hedged() -> None:
     signals = [_v("RELATED_PEP", "high"), _v("STATE_CONTROLLED", "medium")]
     assert build_verdict(signals) == (
         "The records show a politically exposed person among the parties named "
-        "and state ownership recorded on the company."
+        "and control of the company by a state or state body."
     )
 
 
@@ -380,7 +380,7 @@ def test_own_role_peps_do_not_make_the_pep_clause() -> None:
         _v(RELATED_PEP_SUBJECT_ROLE, "high", kind="context"),
         _v("STATE_CONTROLLED", "medium"),
     ]
-    assert build_verdict(signals) == "The records show state ownership recorded on the company."
+    assert build_verdict(signals) == "The records show control of the company by a state or state body."
 
 
 # ---------------------------------------------------------------------------

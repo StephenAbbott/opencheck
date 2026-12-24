@@ -27,9 +27,10 @@ from opencheck.risk import (
     GLEIF_GOVERNMENT_DETAILS_PREFIX,
     INCLUDING_ENDED,
     STATE_CONTROLLED,
-    _state_controlled_signals,
+    STATE_OWNERSHIP_UNSTATED,
+    _state_ownership_signals,
     assess_bundle,
-    merge_state_controlled,
+    merge_state_signals,
 )
 from opencheck.routers.lookup import _merge_signals
 from opencheck.sources.wikidata import (
@@ -341,7 +342,7 @@ def test_only_owners_above_the_subject_count():
     # The Danish state owns Ørsted, which Equinor owns 10% of: that is not
     # state control of Equinor, and must not fire on its own.
     bods = state_bodies.classify_government_entities(_os_equinor_bundle(), lookup=lambda leis: {})
-    assert _state_controlled_signals("opensanctions", "NK-jsAdAZqk3fG7KumbmDM5LW", bods) == []
+    assert _state_ownership_signals("opensanctions", "NK-jsAdAZqk3fG7KumbmDM5LW", bods) == []
 
 
 # --- The merged signal ---------------------------------------------------------
@@ -406,7 +407,7 @@ def test_rosneft_carries_one_russian_state_holding():
     sigs = [s.to_dict() for s in assess_bundle(
         "wikidata", {}, list(map_wikidata(bundle)), hit_id="Q1141123"
     )]
-    (sig,) = [s for s in _merge_signals(sigs) if s["code"] == STATE_CONTROLLED]
+    (sig,) = [s for s in _merge_signals(sigs) if s["code"] == STATE_OWNERSHIP_UNSTATED]
     (russia,) = sig["evidence"]["state_holdings"]
     assert russia["state"] == "RU"
     assert set(sig["evidence"]["state_owners"]) == {
@@ -425,9 +426,9 @@ def test_a_state_with_only_ended_holdings_is_qualified():
     assert sig.evidence["includes_ended_relationships"] is True
 
 
-def test_merge_state_controlled_ignores_signals_without_matches():
+def test_merge_state_signals_passes_through_signals_without_matches():
     new = {"code": STATE_CONTROLLED, "source_id": "x", "hit_id": "h", "evidence": {}}
-    assert merge_state_controlled({"evidence": {}}, new) is new
+    assert merge_state_signals([new]) == [new]
 
 
 def test_a_publishers_own_bods_is_not_retyped():

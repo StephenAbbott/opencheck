@@ -775,6 +775,8 @@ notable, not a risk.
 | `RELATED_PEP_SUBJECT_ROLE` | note |
 | `RELATED_PEP_NOT_CURRENT` | note |
 | `JOINT_BO_WITH_PEP` | note |
+| `STATE_SHAREHOLDER` | note |
+| `STATE_OWNERSHIP_UNSTATED` | note |
 | `REGULATORY_ACTION` | note |
 | `REGULATORY_WARNING` | note |
 | `RECORD_CONSISTENCY` | note |

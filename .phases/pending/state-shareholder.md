@@ -1,0 +1,13 @@
+---
+title: A minority state stake is a state shareholder, not state control.
+readme: OpenCheck now says "State-controlled" only at 50% or more or on a stated control right, and calls a smaller or unstated state holding what it is, as context.
+reuser: The `STATE_CONTROLLED` signal now needs 50% or a stated control right; smaller and unstated state holdings arrive as the context codes `STATE_SHAREHOLDER` and `STATE_OWNERSHIP_UNSTATED`.
+tests: backend +33
+---
+From the ticket "Decide when a state shareholder makes a company 'state-controlled'". Volkswagen carried the risk finding "a controlling owner is a state" on the 11.8% Lower Saxony holds, and Registerenheten i Brønnøysund, a public body, carried it on a Wikidata "owned by" with no share. Stephen's decision (24 Dec 2026), after the definitions of a state-owned enterprise that Open Ownership and the EITI compare: `STATE_CONTROLLED` (risk) at 50% or more of the shares or votes, or on a control right a source states; `STATE_SHAREHOLDER` (context) with the share below that; `STATE_OWNERSHIP_UNSTATED` (context), "State ownership, share not stated", when no source gives one. The rule is `opencheck/state_control.py`.
+
+A state is in one code only, chosen after every source is pooled, so a majority in one source outweighs a missing share in another. Bands are read on the low end; a stake held through a company the state controls counts in full, as in the sanctions 50% rule, so 60% of a company holding 60% is control though the integrated share is 36%. Control rights are board appointment, legal framework and the company's rules or articles. *Other influence or control* is not one, nor is GLEIF or MEIP consolidation, nor Ukraine's `EXECUTIVE_POWER` role, which covers state enterprises and holdings of 25% or more alike. The summary says a smaller holding can still carry influence the sources do not state.
+
+Watchlist signal rules 11 and verdict template 15, so no watched company is reported as changed because of the rule. The verdict's clause now reads "control of the company by a state or state body". Rosneft's homepage card and golden file lose `STATE_CONTROLLED`: Wikidata gives no share, and GEM does not link Rosneftegaz's 40.4% to the state. The glossary changed, so its recorded OKF review has ended and it needs Stephen's reading again.
+
+Check in production: Volkswagen (529900NNUPAGGOMPXZ31) shows "State shareholder" with 11.8% under structural context and no state clause in its verdict; Registerenheten (5967007LIEEXZX4LPK21) and Rosneft (253400JT3MQWNDKMJE44) show "State ownership, share not stated"; Equinor, Ørsted, Eesti Energia and Taqa Bratani stay "State-controlled". `/glossary` states the 50% rule.

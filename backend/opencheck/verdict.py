@@ -157,7 +157,7 @@ _RISK_CLAUSES: tuple[tuple[tuple[str, ...], str, str | None], ...] = (
         "a possible appearance in offshore-leaks data",
     ),
     (_OPACITY, "ownership recorded in a form that obscures who benefits", None),
-    (_STATE, "state ownership recorded on the company", None),
+    (_STATE, "control of the company by a state or state body", None),
     (_TAX_LIST, "a jurisdiction on the EU's tax non-cooperation list", None),
     (
         _COUNTER_SANCTIONS,
@@ -488,8 +488,11 @@ def _lead_sentence(leads: list[dict[str, Any]]) -> str | None:
 #: export-control finding),
 #: 14 = the Ahrens / Åhrén ticket (23 Dec 2026: a person match whose name
 #: differs from the record's is a lead whatever birth year or nationality they
-#: share, and so are two people matched to one record).
-VERDICT_TEMPLATE = 14
+#: share, and so are two people matched to one record),
+#: 15 = the state-shareholder ticket (24 Dec 2026: the state clause names
+#: control, since only STATE_CONTROLLED reaches it; a minority or unstated
+#: state holding is context and never enters the sentence).
+VERDICT_TEMPLATE = 15
 
 
 def _human_day(iso: str | None) -> str | None:

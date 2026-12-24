@@ -461,10 +461,10 @@ def test_state_parent_raises_state_controlled_naming_its_source() -> None:
     The summary must name GEM as the source of the structure; hard-coding
     "Wikidata-sourced" would misattribute the provenance of the caveat.
     """
-    from opencheck.risk import STATE_CONTROLLED, _state_controlled_signals
+    from opencheck.risk import STATE_CONTROLLED, _state_ownership_signals
 
     statements = list(map_climatetrace(_soe_bundle("state")))
-    signals = _state_controlled_signals("climatetrace", "E100000000538", statements)
+    signals = _state_ownership_signals("climatetrace", "E100000000538", statements)
     assert [s.code for s in signals] == [STATE_CONTROLLED]
     assert "Government of Indonesia" in signals[0].evidence["state_owners"]
     assert "Global Energy Monitor" in signals[0].summary
@@ -593,10 +593,10 @@ def test_direct_state_owner_is_a_state_shareholding() -> None:
 
 
 def test_direct_state_owner_raises_state_controlled_naming_gem() -> None:
-    from opencheck.risk import STATE_CONTROLLED, _state_controlled_signals
+    from opencheck.risk import STATE_CONTROLLED, _state_ownership_signals
 
     statements = list(map_climatetrace(_pertamina_as_gem_ships_it()))
-    signals = _state_controlled_signals("climatetrace", "E100000000538", statements)
+    signals = _state_ownership_signals("climatetrace", "E100000000538", statements)
     assert [s.code for s in signals] == [STATE_CONTROLLED]
     assert signals[0].evidence["state_owners"] == ["Government of Indonesia"]
     assert "Global Energy Monitor" in signals[0].summary

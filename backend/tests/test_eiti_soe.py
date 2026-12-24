@@ -178,7 +178,7 @@ def test_gzip_index_load_path(tmp_path, monkeypatch):
 async def test_mapper_emits_state_control_shape(adapter):
     """map_eiti_soe must emit a registeredEntity SOE, a stateBody government,
     and a controlByLegalFramework relationship whose interestedParty is the
-    stateBody — the exact shape risk._state_controlled_signals reads to raise
+    stateBody — the exact shape risk._state_ownership_signals reads to raise
     STATE_CONTROLLED (so the state-ownership signal needs no bespoke risk rule).
     """
     from opencheck.bods import map_eiti_soe

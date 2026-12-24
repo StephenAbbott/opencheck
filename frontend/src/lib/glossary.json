@@ -906,7 +906,21 @@
         "code": "STATE_CONTROLLED",
         "label": "State-controlled",
         "kind": "risk",
-        "meaning": "A state or state body owns or controls the company, directly or further up the path.",
+        "meaning": "A state or state body holds 50% or more of the company's shares or votes, directly or through companies it controls, or a source states that it has a right to control the company. A smaller holding is a state shareholder, never state control.",
+        "retired": false
+      },
+      {
+        "code": "STATE_SHAREHOLDER",
+        "label": "State shareholder",
+        "kind": "context",
+        "meaning": "A state or state body holds shares in the company, directly or further up the path, and no source shows it holding 50% or a right to control the company. The summary gives the share. A smaller holding can still carry influence the sources do not state.",
+        "retired": false
+      },
+      {
+        "code": "STATE_OWNERSHIP_UNSTATED",
+        "label": "State ownership, share not stated",
+        "kind": "context",
+        "meaning": "A source names a state or state body above the company without saying how much it holds or whether it controls the company.",
         "retired": false
       },
       {

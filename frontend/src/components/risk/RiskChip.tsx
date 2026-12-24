@@ -160,6 +160,17 @@ export const RISK_PRESENTATION: Record<
     label: "State-controlled",
     classes: "bg-orange-50 text-orange-700 border-orange-200",
   },
+  // Context, not risk (the state-shareholder ticket, 24 Dec 2026): a state
+  // above the company that no source shows with 50% or a control right, or
+  // whose share no source states. Only STATE_CONTROLLED says "controlled".
+  STATE_SHAREHOLDER: {
+    label: "State shareholder",
+    classes: CONTEXT_CLASSES,
+  },
+  STATE_OWNERSHIP_UNSTATED: {
+    label: "State ownership, share not stated",
+    classes: CONTEXT_CLASSES,
+  },
   NOMINEE: {
     label: "Nominee",
     classes: "bg-fuchsia-50 text-fuchsia-700 border-fuchsia-200",

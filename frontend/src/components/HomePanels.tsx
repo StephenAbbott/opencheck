@@ -111,6 +111,11 @@ export interface ExampleLei {
 // production has returned since 7 Dec — OpenSanctions republishes Global
 // Energy Monitor's edge from the Emirate of Abu Dhabi (100%), a resident
 // government entity in GLEIF.
+//
+// 24 Dec 2026 (the state-shareholder ticket): STATE_CONTROLLED needs 50% or a
+// stated control right, so it leaves Rosneft's card. Wikidata names the Russian
+// state as its owner and gives no share, which is the context code
+// STATE_OWNERSHIP_UNSTATED. The other three cards state a majority.
 export const EXAMPLE_LEIS: ExampleLei[] = [
   {
     lei: "253400JT3MQWNDKMJE44",
@@ -131,7 +136,6 @@ export const EXAMPLE_LEIS: ExampleLei[] = [
       { code: "RELATED_SANCTIONS_LINKED", confidence: "high" },
       { code: "RELATED_EXPORT_CONTROL_LINKED", confidence: "high" },
       { code: "EXPORT_RISK", confidence: "medium" },
-      { code: "STATE_CONTROLLED", confidence: "medium" },
       { code: "RELATED_PEP", confidence: "high" },
     ],
   },
