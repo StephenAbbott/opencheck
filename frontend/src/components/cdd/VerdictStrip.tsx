@@ -69,6 +69,7 @@ export function VerdictStrip({
   onShowDegraded,
   saved = false,
   screening = false,
+  stopped = false,
   registryTotal = null,
   jurisdiction = null,
   knowability = null,
@@ -120,6 +121,9 @@ export function VerdictStrip({
   saved?: boolean;
   /** Sources are still streaming: counts are partial, so say nothing yet. */
   screening?: boolean;
+  /** The connection dropped before the screening ended: a zero is not a
+   *  result, so none is stated. */
+  stopped?: boolean;
   /** Phase 331: `retriedSinceRunNote` — set once a source has been retried on
    *  its own. The verdict and coverage are the run's and cannot follow the
    *  retry, so the strip says they predate it rather than let them read as
@@ -210,6 +214,8 @@ export function VerdictStrip({
             </a>
           ) : screening ? (
             <p className="text-oo-small text-oo-muted">Still checking.</p>
+          ) : stopped ? (
+            <p className="text-oo-small text-oo-muted">The check stopped before the screening ended.</p>
           ) : total === 0 && !verdict ? (
             // The verdict says this when there is one; without it the column
             // must still say what a zero means.

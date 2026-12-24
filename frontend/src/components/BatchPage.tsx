@@ -26,6 +26,7 @@
  * Phones get a card list, not a squeezed table (the Phase 157 principle).
  */
 
+import { bothNames } from "../lib/latinNames";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 
 import {
@@ -465,7 +466,7 @@ function ResultRow({
   onOpen?: (lei: string) => void;
 }) {
   const href = "row" in r ? r.row.report_url : `/?lei=${r.lei}`;
-  const name = "row" in r ? r.row.legal_name : null;
+  const name = "row" in r && r.row.legal_name ? bothNames(r.row.legal_name, r.row.legal_name_latin) : null;
   const tint = r.state === "degraded" ? "bg-oo-warn-bg/40" : "";
   return (
     <tr className={`border-t border-oo-rule align-top ${tint}`}>
@@ -513,7 +514,7 @@ function ResultCard({
   onOpen?: (lei: string) => void;
 }) {
   const href = "row" in r ? r.row.report_url : `/?lei=${r.lei}`;
-  const name = "row" in r ? r.row.legal_name : null;
+  const name = "row" in r && r.row.legal_name ? bothNames(r.row.legal_name, r.row.legal_name_latin) : null;
   return (
     <div className="text-oo-small">
       <div className="flex flex-wrap items-baseline justify-between gap-2">

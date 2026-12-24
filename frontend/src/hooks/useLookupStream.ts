@@ -1,3 +1,4 @@
+import type { LatinName } from "../lib/latinNames";
 import type { DisclosureStatusPayload } from "../lib/disclosureStatus";
 import type { OwnershipAnswer } from "../lib/ownershipAnswer";
 import type { IntegratedOwnershipPayload } from "../lib/integratedOwnership";
@@ -11,6 +12,8 @@ import type {
   GraphShape,
   KnowabilityChain,
   KnowabilityStatement,
+  LookupGleifDoneEvent,
+  LookupRegisterDoneEvent,
   LookupStreamHandlers,
   OpenAlephScreeningMatch,
   PossiblySameEntity,
@@ -27,6 +30,7 @@ import type { OnDemandSource, PendingSource } from "../lib/paidSources";
 import { runCompletedAtFrom } from "../lib/savedReport";
 import { isRegisterSubject, registerSubjectRef } from "../lib/registerSubject";
 import type { RegisterRecord } from "../lib/registerLinks";
+import type { PendingScreen } from "../lib/screeningProgress";
 
 /*
  * Everything one lookup run puts on the page, and the handlers that put it
@@ -52,10 +56,19 @@ export function mergeBodsCounts<T>(
   return { ...prev, ...next };
 }
 
+// Here and not in lib/latinNames.ts, which the first page load does not carry.
+export const latinOf = (e: LookupGleifDoneEvent | LookupRegisterDoneEvent): LatinName | null =>
+  e.legal_name && e.legal_name_latin
+    ? { filed: e.legal_name, name: e.legal_name_latin, basis: e.legal_name_latin_basis as LatinName["basis"] }
+    : null;
+
 export function useLookupStream() {
   // streamingLei is set once GLEIF resolves (replaces the old `result !== null` guard).
   const [streamingLei, setStreamingLei] = useState<string | null>(null);
   const [legalName, setLegalName] = useState<string | null>(null);
+  // The legal name in Latin letters, when it is filed in another script. For
+  // display only: every lookup and search keeps the filed name.
+  const [legalNameLatin, setLegalNameLatin] = useState<LatinName | null>(null);
   const [subjectJurisdiction, setSubjectJurisdiction] = useState<string | null>(null);
   const [hits, setHits] = useState<SourceHit[]>([]);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -87,6 +100,10 @@ export function useLookupStream() {
   const [ownershipAnswer, setOwnershipAnswer] = useState<OwnershipAnswer | null>(null);
   const [disclosureStatus, setDisclosureStatus] = useState<DisclosureStatusPayload | null>(null);
   const [riskSignals, setRiskSignals] = useState<RiskSignal[]>([]);
+  // Signals arrive as they are found (`signals_found`); the list is the answer
+  // only once `risk_signals` has landed. Until then these say what is running.
+  const [signalsComplete, setSignalsComplete] = useState(false);
+  const [pendingScreens, setPendingScreens] = useState<PendingScreen[]>([]);
   // Derived checks that did not fully run (issue #50) — rendered as a
   // warning above the risk panel; empty signals + non-empty degraded is
   // NOT a clean screen.
@@ -186,6 +203,7 @@ export function useLookupStream() {
   function reset() {
     setStreamingLei(null);
     setLegalName(null);
+    setLegalNameLatin(null);
     setHits([]);
     setErrors({});
     setOnDemandSources([]);
@@ -204,6 +222,8 @@ export function useLookupStream() {
     setTaxReports(null);
     setRegisterRecord(null);
     setRiskSignals([]);
+    setSignalsComplete(false);
+    setPendingScreens([]);
     setDegradedSources([]);
     setVerdict(null);
     setSourceLiveness({});
@@ -246,6 +266,7 @@ export function useLookupStream() {
         anchored = true;
         setStreamingLei(e.lei);
         setLegalName(e.legal_name);
+        setLegalNameLatin(latinOf(e));
         setSubjectJurisdiction(e.jurisdiction);
         setRegisterRecord(e.register_record ?? null);
         setStreaming(true);
@@ -259,6 +280,7 @@ export function useLookupStream() {
         const ref = registerSubjectRef(e.scheme, e.id);
         setStreamingLei(ref);
         setLegalName(e.legal_name);
+        setLegalNameLatin(latinOf(e));
         setSubjectJurisdiction(e.jurisdiction);
         setRegisterRecord(e.register_record ?? null);
         setStreaming(true);
@@ -303,8 +325,14 @@ export function useLookupStream() {
       onForm13f: (e) => setForm13f(e),
       onProductionLocations: (e) => setProductionLocations(e),
       onTaxReports: (e) => setTaxReports(e),
+      onSignalsFound: (e) => {
+        setRiskSignals(e.signals);
+        setPendingScreens(e.pending);
+      },
       onRiskSignals: (e) => {
         setRiskSignals(e.signals);
+        setSignalsComplete(true);
+        setPendingScreens([]);
         setDegradedSources(e.degraded_sources ?? []);
         setVerdict(e.verdict ?? null);
         setSourceLiveness(e.source_liveness ?? {});
@@ -342,6 +370,7 @@ export function useLookupStream() {
   return {
     streamingLei,
     legalName,
+    legalNameLatin,
     subjectJurisdiction,
     hits,
     setHits,
@@ -365,6 +394,8 @@ export function useLookupStream() {
     disclosureStatus,
     ownershipAnswer,
     riskSignals,
+    signalsComplete,
+    pendingScreens,
     degradedSources,
     verdict,
     sourceLiveness,

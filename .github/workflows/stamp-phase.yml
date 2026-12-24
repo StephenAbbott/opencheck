@@ -14,7 +14,9 @@ name: Stamp phase
 # The stamp commit carries [skip ci]: it changes no code, and without it this
 # workflow would run again on its own commit (which deletes the pending file,
 # a path this workflow watches) and tests.yml would run a third time on main.
-# Render still deploys it — the JSON is bundled into the frontend's /changelog.
+# It also carries [skip render]: Render does not honour [skip ci], so until
+# 23 Dec 2026 every merge restarted production twice, and a service with a
+# disk is down while it restarts. /changelog shows the row from the next deploy.
 #
 # This is the one workflow that pushes. It needs `contents: write` on its job
 # and the default GITHUB_TOKEN; if main gains a branch-protection rule that
@@ -96,7 +98,7 @@ jobs:
             fi
             node frontend/scripts/gen-changelog.mjs
             git add docs/status.md README.md CHANGELOG.md frontend/src/lib/statusMarkdown.json .phases/pending
-            git commit -m "Phase ${numbers}: status row, README latest line, changelog JSON [skip ci]"
+            git commit -m "Phase ${numbers}: status row, README latest line, changelog JSON [skip ci] [skip render]"
             if git push origin HEAD:main; then
               exit 0
             fi

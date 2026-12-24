@@ -11,7 +11,9 @@ name: OKF machine checks
 # when the latest sweep did not fail it. It probes nothing itself.
 #
 # It commits to main: the data file and okf/ only, [skip ci] because no code
-# changes and the bundle is checked here before the commit. The fourth
+# changes and the bundle is checked here before the commit, and [skip render]
+# because the running site serves none of it (Render ignores [skip ci], and a
+# deploy takes the site down for the restart). The fourth
 # workflow that pushes, after stamp-phase.yml, import-medium-feed.yml and
 # release.yml: `contents: write` on its job and the default GITHUB_TOKEN. If
 # main gains a protection rule that blocks GITHUB_TOKEN pushes, this job needs
@@ -70,7 +72,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add okf backend/opencheck/data/okf_machine_checks.json
-          git commit -m "OKF: record the weekly source-health sweep as machine checks [skip ci]"
+          git commit -m "OKF: record the weekly source-health sweep as machine checks [skip ci] [skip render]"
           for attempt in 1 2 3; do
             if git push origin HEAD:main; then exit 0; fi
             # Only okf/ and the checks file changed here; a moved main that

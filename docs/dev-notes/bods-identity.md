@@ -399,6 +399,40 @@ stamped. Things that will be re-derived otherwise:
   names a merged party reads it from there, never from the first statement. A
   register that publishes only in its own script still names the party.
 
+## A name in Latin letters beside the filed one (the Latin-letters ticket, 23 Dec 2026)
+
+`opencheck/latin_names.py` gives a name filed in another script its Latin form:
+"Поночевна Олена Вікторівна (Ponochevna Olena Viktorivna)".
+
+- **The filed name is never replaced.** `name` keeps it everywhere; data has
+  `name_latin` and `name_latin_basis` beside it, prose puts the Latin form in
+  brackets. A name already in Latin letters gets nothing, so the rule above
+  (which name a merged party shows) runs first and this one only adds to it.
+- **The order is the source's own Latin name, then GLEIF's, then a
+  transliteration** (`source_name`, `gleif_name`, `transliteration`). GLEIF's
+  machine spelling counts as a transliteration. Former names are never used,
+  and a trading name only when nothing else can be given: it is another name,
+  not a reading of this one. A new mapper whose source types its names passes
+  its own choice to `with_latin_name`, as GLEIF's and ΓΕΜΗ's do.
+- **It is carried as an annotation (`latinName`)**, added by `stamp_bundle` to
+  every entity or person statement. `recordDetails`, ids, matching and
+  screening are untouched. `latinName.filed` is the name it reads; one that
+  reads another name is ignored.
+- **A transliteration is said to be one**: the basis in data, "transliteration"
+  beside a legal name or on a source card, and `ownership_answer.latin_note`
+  under the answer and in the reports.
+- **Pinyin only for Taiwan's register.** Japanese shares the characters and not
+  the sounds. Arabic, Hebrew and Thai are not transliterated: their short
+  vowels are not written, so the result would be a guess. Such a name stays as
+  filed unless a source gives a Latin one.
+- Surfaces read it from `LatinNames` (backend) or `lib/latinNames.ts`
+  (frontend, which works nothing out except which member of a merged company to
+  take it from: `mergedLatinName` mirrors `LatinNames`). Screening and search
+  always use the filed name.
+- `names.py`'s matching tables are left alone, though Bulgarian ъ and some
+  Ukrainian letters read differently in a national table: changing them would
+  change matching and statement ids.
+
 ## A company named as an officer is an entity (the companies-as-people ticket, 23 Dec 2026)
 
 `bods/company_names.py::names_a_company` is the shared check for a mapper whose

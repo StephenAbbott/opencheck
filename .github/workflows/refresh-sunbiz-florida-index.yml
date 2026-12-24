@@ -81,9 +81,3 @@ jobs:
           bash backend/scripts/replace_release_asset.sh sunbiz-florida-index \
             "$RUNNER_TEMP/sunbiz_florida.sqlite.gz" sunbiz_florida.sqlite.gz \
             "Rebuilt automatically by refresh-sunbiz-florida-index on $(date -u +%Y-%m-%d)."
-
-      - name: Trigger a Render redeploy (optional)
-        env:
-          HOOK: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
-        if: ${{ env.HOOK != '' }}
-        run: curl -fsS -X POST "$HOOK"

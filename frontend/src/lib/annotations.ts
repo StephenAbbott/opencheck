@@ -17,6 +17,8 @@
  * tested without a DOM (this codebase has no DOM test harness by choice).
  */
 
+import { isLatinNameAnnotation } from "./latinNames";
+
 export interface BODSAnnotation {
   statementPointerTarget?: string;
   motivation?: string;
@@ -61,7 +63,7 @@ export function annotationsAt(
   if (!Array.isArray(raw)) return [];
   const wanted = path.map(String);
   return raw.filter((a): a is BODSAnnotation => {
-    if (a == null || typeof a !== "object") return false;
+    if (a == null || typeof a !== "object" || isLatinNameAnnotation(a)) return false;
     const target = (a as BODSAnnotation).statementPointerTarget;
     return typeof target === "string" && pathsEqual(parsePointer(target), wanted);
   });
@@ -94,6 +96,8 @@ export function annotatedFieldCount(statements: unknown[]): number {
     if (!Array.isArray(raw)) continue;
     const seen = new Set<string>();
     for (const a of raw) {
+      // The Latin form of a name is shown beside it, not behind the toggle.
+      if (isLatinNameAnnotation(a)) continue;
       const target =
         a && typeof a === "object"
           ? (a as BODSAnnotation).statementPointerTarget

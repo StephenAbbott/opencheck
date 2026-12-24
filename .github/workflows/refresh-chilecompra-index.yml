@@ -68,9 +68,3 @@ jobs:
             --title "ChileCompra supplier index" \
             --notes "Built monthly by refresh-chilecompra-index.yml from ChileCompra's open data (Fuente: Dirección ChileCompra). Downloaded by the backend at boot (CHILECOMPRA_DB_URL)."
           gh release upload chilecompra-index "$RUNNER_TEMP/chilecompra.sqlite.gz" --clobber
-
-      - name: Trigger a Render redeploy (optional)
-        env:
-          HOOK: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
-        if: ${{ env.HOOK != '' }}
-        run: curl -fsS -X POST "$HOOK"

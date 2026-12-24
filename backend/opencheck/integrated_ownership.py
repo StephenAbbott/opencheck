@@ -53,6 +53,7 @@ import unicodedata
 from collections.abc import Callable, Iterable, Mapping
 from typing import Any
 
+from .latin_names import LatinNames
 from .bods.components import without_summaries
 from .bods.lifecycle import interest_ended, record_closed
 from .ui_dates import ui_date
@@ -655,7 +656,11 @@ def with_figures(payload: Mapping[str, Any] | None) -> list[dict[str, Any]]:
     return [h for h in payload.get("holders") or [] if isinstance(h, dict)]
 
 
-def route_words(fig: Mapping[str, Any]) -> str:
+def _as_filed(name: str) -> str:
+    return name
+
+
+def route_words(fig: Mapping[str, Any], read: Callable[[str], str] = _as_filed) -> str:
     """The route in words: directly, through A and B, or both — then the
     company's own shares given back to the holder. (A figure resting on an
     undated holding carries ``undated``; the payload's ``undated_note`` says
@@ -670,27 +675,27 @@ def route_words(fig: Mapping[str, Any]) -> str:
     treasury = [n for n in fig.get("treasury_names") or [] if n]
     names = [n for n in fig.get("via_names") or [] if n and n not in treasury]
     if names:
-        through = f"through {', '.join(names)}"
+        through = f"through {', '.join(map(read, names))}"
         route = f"directly and {through}" if fig.get("direct") else through
     else:
         route = "directly" if fig.get("direct") else ""
     if treasury:
-        given = f"with its share of the company's own shares held by {', '.join(treasury)}"
+        given = f"with its share of the company's own shares held by {', '.join(map(read, treasury))}"
         route = f"{route}, {given}" if route else given
     return route
 
 
-def holder_line(h: Mapping[str, Any]) -> str:
+def holder_line(h: Mapping[str, Any], read: Callable[[str], str] = _as_filed) -> str:
     """One holder in words, for the annotation and the MCP summary:
     "Ministry of Finance — 67% (OpenSanctions); 50.1% (Wikidata)"."""
     if h.get("status") != STATUS_CURRENT:
-        return f"{h.get('name')} — {h.get('note')} ({'; '.join(h.get('sources') or [])})"
+        return f"{read(str(h.get('name')))} — {h.get('note')} ({'; '.join(h.get('sources') or [])})"
     parts = []
     for f in h.get("figures") or []:
-        route = route_words(f)
+        route = route_words(f, read)
         route = f", {route}" if route else ""
         parts.append(f"{f.get('text')} ({f.get('source')}{route})")
-    return f"{h.get('name')} — {'; '.join(parts)}"
+    return f"{read(str(h.get('name')))} — {'; '.join(parts)}"
 
 
 def _published_by_opencheck(statement: Mapping[str, Any]) -> bool:
@@ -743,7 +748,8 @@ def apply_to_bods(
     if idx is None:
         return bods
     stmt = copy.deepcopy(bods[idx])
-    lines = "; ".join(holder_line(h) for h in holders)
+    read = LatinNames.for_run(bods).show
+    lines = "; ".join(holder_line(h, read) for h in holders)
     undated_note = (payload or {}).get("undated_note")
     ann: dict[str, Any] = {
         "statementPointerTarget": "/recordDetails",
@@ -773,13 +779,15 @@ REPORT_COLUMNS = ("Holder", "Integrated ownership", "Source", "Route")
 REPORT_LIMIT = 40
 
 
-def report_rows(payload: Mapping[str, Any] | None) -> list[tuple[str, str, str, str]]:
+def report_rows(
+    payload: Mapping[str, Any] | None, read: Callable[[str], str] = _as_filed
+) -> list[tuple[str, str, str, str]]:
     """One row per figure (a holder reached by two sources has two rows), and
     one row for a holder listed with a note. Never re-computed: a saved
     report prints what was frozen with the run."""
     rows: list[tuple[str, str, str, str]] = []
     for h in with_figures(payload)[:REPORT_LIMIT]:
-        name = str(h.get("name") or "")
+        name = read(str(h.get("name") or ""))
         if h.get("kind") == "person":
             name = f"{name} (person)"
         if h.get("status") != STATUS_CURRENT:
@@ -789,7 +797,7 @@ def report_rows(payload: Mapping[str, Any] | None) -> list[tuple[str, str, str, 
             text = str(f.get("text") or "")
             if f.get("undated"):
                 text += UNDATED_MARK
-            rows.append((name, text, str(f.get("source") or ""), route_words(f)))
+            rows.append((name, text, str(f.get("source") or ""), route_words(f, read)))
     return rows
 
 

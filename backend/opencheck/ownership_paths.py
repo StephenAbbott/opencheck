@@ -485,7 +485,7 @@ def _party(run: Any, party: str, figure: str | None = None) -> dict[str, Any]:
         form = next((f for f in (_legal_form(s) for s in stmts) if f), None)
     return {
         "id": party,
-        "name": name or ("A person whose name is not given" if person else "A company whose name is not given"),
+        "name": run.shown(party) or ("A person whose name is not given" if person else "A company whose name is not given"),
         "kind": "person" if person else "state" if state else "entity",
         "detail": ", ".join(x for x in (
             ("A public body" if run.types(party) == {"stateBody"} else "A state") if state else form, country,
@@ -574,7 +574,7 @@ def from_run(run: Any, rows: list[dict[str, Any]], looked_up: Iterable[str] = ()
                 ]
                 levels.append({"parties": shown, "more": max(0, len(step) - STEP_MAX), "link": link})
             notes = [
-                _shortcut_note(run.name(o), run.name(d) if d else "this company", edges[(d, o)])
+                _shortcut_note(run.shown(o), run.shown(d) if d else "this company", edges[(d, o)])
                 for d, o in dropped if o in on and d in on and edges[(d, o)]["kind"] != "accounts"
             ]
             near = on | {q for p in on for q in _reach(p, above)} if len(steps) > 2 else set()
@@ -586,13 +586,13 @@ def from_run(run: Any, rows: list[dict[str, Any]], looked_up: Iterable[str] = ()
             first = edges[(steps[1][0], steps[0][0])]
             bottom = [edges[("", o)] for o in steps[-2]]
             n = len(steps) - 1
-            through = [run.name(p) for p in steps[-2]]
+            through = [run.shown(p) for p in steps[-2]]
             label = dict(end)
             if end["kind"] == "person" and len(steps[0]) > 1:
                 label["label"] = "Ends at people"
             paths.append({
                 "levels": levels, "end": label, "steps": n,
-                "top": _join([run.name(p) or "A name not given" for p in steps[0]], limit=3),
+                "top": _join([run.shown(p) or "A name not given" for p in steps[0]], limit=3),
                 "short": _short(first) if n == 1 and len(steps[0]) == 1
                 else f"{_cap(_number(len(steps[0])))} {'people' if end['kind'] == 'person' else 'parties'}, one step up" if n == 1
                 else f"{_cap(_number(n))} steps up, through {_join(through, limit=1)}",

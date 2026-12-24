@@ -308,19 +308,23 @@ export function figureWords(fig: { minimum?: number; maximum?: number; reason?: 
 }
 
 /** The route in words: directly, through A and B, or both — then the
- *  company's own shares given back to the holder (`route_words`). */
-export function routeWords(fig: { direct?: boolean; via_names?: string[]; treasury_names?: string[] }): string {
+ *  company's own shares given back to the holder (`route_words`). `read` adds a name's
+ *  Latin form. */
+export function routeWords(
+  fig: { direct?: boolean; via_names?: string[]; treasury_names?: string[] },
+  read: (name: string) => string = (name) => name,
+): string {
   const treasury = (fig.treasury_names ?? []).filter(Boolean);
   const names = (fig.via_names ?? []).filter((n) => n && !treasury.includes(n));
   let route: string;
   if (names.length) {
-    const through = `through ${names.join(", ")}`;
+    const through = `through ${names.map(read).join(", ")}`;
     route = fig.direct ? `directly and ${through}` : through;
   } else {
     route = fig.direct ? "directly" : "";
   }
   if (treasury.length) {
-    const given = `with its share of the company's own shares held by ${treasury.join(", ")}`;
+    const given = `with its share of the company's own shares held by ${treasury.map(read).join(", ")}`;
     route = route ? `${route}, ${given}` : given;
   }
   return route;

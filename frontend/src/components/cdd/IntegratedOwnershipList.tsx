@@ -29,9 +29,9 @@ import { readableDate } from "../../lib/readableDate";
 
 const TH = "text-left text-oo-meta font-medium tracking-wide uppercase text-oo-muted pb-2 pr-3";
 
-function rowsOf(h: Holder): { figure: string; undated: boolean; source: string; route: string }[] {
+function rowsOf(h: Holder, read: (name: string) => string): { figure: string; undated: boolean; source: string; route: string }[] {
   if (h.status !== "current") return [{ figure: h.note ?? "", undated: false, source: h.sources.join("; "), route: "" }];
-  return h.figures.map((f) => ({ figure: f.text, undated: Boolean(f.undated), source: f.source, route: routeWords(f) }));
+  return h.figures.map((f) => ({ figure: f.text, undated: Boolean(f.undated), source: f.source, route: routeWords(f, read) }));
 }
 
 export function IntegratedOwnershipList({
@@ -39,11 +39,14 @@ export function IntegratedOwnershipList({
   expanding = false,
   readOnly = false,
   sanctionsNote = "",
+  read = (name) => name,
 }: {
   payload: IntegratedOwnershipPayload | null;
   expanding?: boolean;
   readOnly?: boolean;
   sanctionsNote?: string;
+  /** Adds the Latin form to a name filed in another script. */
+  read?: (name: string) => string;
 }) {
   const holders = payload?.holders ?? [];
   return (
@@ -66,16 +69,16 @@ export function IntegratedOwnershipList({
             </thead>
             <tbody>
               {holders.flatMap((h) =>
-                rowsOf(h).map((r, i) => (
+                rowsOf(h, read).map((r, i) => (
                   <tr key={`${h.party}:${i}`} className="border-t border-oo-rule align-top">
                     <td className="py-2 pr-3 text-oo-ink">
                       {i === 0 ? (
                         <>
-                          {h.name}
+                          {read(h.name)}
                           {h.kind === "person" && <span className="text-oo-muted"> · person</span>}
                         </>
                       ) : (
-                        <span className="sr-only">{h.name}</span>
+                        <span className="sr-only">{read(h.name)}</span>
                       )}
                     </td>
                     <td className={`py-2 pr-3 ${h.status === "current" ? "text-oo-ink tabular-nums" : "text-oo-muted italic"}`}>

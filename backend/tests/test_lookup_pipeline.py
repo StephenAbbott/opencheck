@@ -22,6 +22,7 @@ from opencheck.routers.lookup import (
     _REGISTRY_SOURCES,
     _LookupCtx,
     _build_derived,
+    _TRANSIENT_EVENTS,
     _resolve_ctx,
 )
 from opencheck.sources import REGISTRY
@@ -322,8 +323,10 @@ def test_replayed_stream_is_prefixed_with_provenance_event(
     payload = replayed[0][1]
     datetime.fromisoformat(payload["fetched_at"])
     assert payload["age_seconds"] >= 0
-    # The rest of the stream is the cached run, unchanged.
-    assert [e for e in replayed[1:]] == fresh
+    # The rest of the stream is the cached run, unchanged but for the events
+    # that only describe a run under way (``_TRANSIENT_EVENTS``).
+    kept = [e for e in fresh if e[0] not in _TRANSIENT_EVENTS]
+    assert [e for e in replayed[1:]] == kept
 
     # refresh=true bypasses the cache → no provenance event.
     with client.stream(

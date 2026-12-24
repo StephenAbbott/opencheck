@@ -25,6 +25,9 @@ What is recorded, all from ``routers.lookup``'s gate and flight:
 * **Run time.** Wall-clock from admission to the last event, as
   percentiles, and per source the time into the run at which it answered
   (``source_completed`` / ``source_error``) plus how often it timed out.
+* **The risk stage** (``risk_stage_seconds``). How long each related-party
+  screen and the step that describes their findings took, and how far into the
+  run the first signal and the full set reached the reader.
 
 **Privacy.** The keys are the caller-kind vocabulary above and adapter ids.
 The recorders take a kind string, a source id and numbers — never an LEI,
@@ -87,6 +90,19 @@ _WINDOW = 500
 _MAX_SOURCES = 200
 
 
+#: What :func:`record_stage` accepts: the screens' own check names, the step
+#: that merges and describes the name matches, and the time into the run at
+#: which the first signal, and the finished set, was sent.
+STAGES = (
+    "cross_source_names",
+    "icij_offshore_leaks",
+    "openaleph_percolation",
+    "describe_related",
+    "first_signal",
+    "all_signals",
+)
+
+
 def caller_kind_for_path(path: str | None) -> str:
     """The caller kind for an HTTP request path. Only the path's first
     segment is read, and the answer is always one of :data:`CALLER_KINDS`."""
@@ -138,6 +154,7 @@ class _State:
         self.source_seconds: dict[str, deque[float]] = {}
         self.source_timeouts: Counter[str] = Counter()
         self.sources_truncated = False
+        self.stage_seconds: dict[str, deque[float]] = {}
 
 
 _state = _State()
@@ -215,6 +232,19 @@ def record_source(source_id: Any, seconds_into_run: float, *, timed_out: bool = 
         log.debug("pipelinestats.record_source failed, ignoring: %s", exc)
 
 
+def record_stage(stage: str, seconds: float) -> None:
+    """One part of the risk stage took ``seconds`` (see :data:`STAGES`)."""
+    try:
+        if stage not in STAGES:
+            return
+        with _state.lock:
+            _state.stage_seconds.setdefault(stage, deque(maxlen=_WINDOW)).append(
+                max(0.0, seconds)
+            )
+    except Exception as exc:  # noqa: BLE001
+        log.debug("pipelinestats.record_stage failed, ignoring: %s", exc)
+
+
 def record_run(seconds: float, *, completed: bool) -> None:
     """A run ended ``seconds`` after admission — with ``done`` or not."""
     try:
@@ -267,6 +297,11 @@ def stats() -> dict[str, Any]:
             "runs_completed": _state.runs_completed,
             "runs_errored": _state.runs_errored,
             "run_seconds": _percentiles(_state.run_seconds),
+            "risk_stage_seconds": {
+                stage: _percentiles(_state.stage_seconds[stage])
+                for stage in STAGES
+                if stage in _state.stage_seconds
+            },
             "sources_truncated": _state.sources_truncated,
         }
     slowest = sorted(

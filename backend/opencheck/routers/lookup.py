@@ -6,6 +6,7 @@ import asyncio
 import json
 import logging
 import re
+import time
 
 import httpx
 from dataclasses import dataclass, field as dc_field
@@ -61,6 +62,7 @@ from .. import lei_successor as _lei_successor
 from ..subject_profile import build_subject_profile
 from ..knowability import chain_for_lei as knowability_chain_for_lei
 from .. import integrated_ownership as _integrated_ownership
+from .. import latin_names as _latin_names
 from .. import ownership_answer as _ownership_answer
 from .. import proprietary as _proprietary
 from .. import disclosure as _disclosure
@@ -82,6 +84,10 @@ from .. import sector_exposure as _sector_exposure
 from ..subject_identity import subject_identity
 from ..verdict import build_verdict
 from ..reconcile import possibly_same_entities, reconcile
+from .. import pipelinestats as _pipelinestats
+from ..cross_check import CHECK_NAME as _CROSS_CHECK, RELATED_PEP
+from ..icij_check import CHECK_NAME as _ICIJ_CHECK
+from ..openaleph_check import CHECK_NAME as _OPENALEPH_CHECK
 from ..risk import (
     DegradedSource,
     RiskSignal,
@@ -619,7 +625,8 @@ class ReportResponse(BaseModel):
     #: owner, that owner first and the company last, with what each step holds
     #: in the next, who says so and why the path ends there
     #: (``opencheck.ownership_paths``). Absent from runs recorded before
-    #: 23 Dec 2026.
+    #: 23 Dec 2026. A name filed in another script is followed by its Latin
+    #: form in brackets; ``latin_note`` says when one is a transliteration.
     ownership_answer: dict[str, Any] | None = None
     #: The subject's primary stock-exchange listing (Phase 236), from LSEG
     #: PermID: ``status`` ("listed" / "not_listed" / "unavailable"),
@@ -679,6 +686,11 @@ class LookupResponse(ReportResponse):
     lei: str
     #: GLEIF's legal name for it.
     legal_name: str | None = None
+    #: The legal name in Latin letters, when it is filed in another script.
+    legal_name_latin: str | None = None
+    #: Where that reading comes from: ``source_name``, ``gleif_name`` or
+    #: ``transliteration``.
+    legal_name_latin_basis: str | None = None
     #: GLEIF's jurisdiction code — ISO 3166-1 alpha-2, or 3166-2 for a US
     #: state (``US-DE``).
     jurisdiction: str | None = None
@@ -2137,6 +2149,241 @@ def _merge_signals(
     return out
 
 
+# --- signals as they are found ------------------------------------------------
+#
+# The risk stage used to be one ``asyncio.gather`` over three screens, then the
+# steps that describe their findings, then one ``risk_signals`` event: a
+# sanctioned company's own listing, known in the first second, waited for the
+# slowest screen (Offshore Leaks, 6 to 10 s for a large group, because its
+# batches run one after another). ``signals_found`` events now carry what is
+# known so far. ``risk_signals`` is unchanged: it is the answer, with the
+# verdict and the checks that did not run, and it is the only one counted,
+# cached or saved (``lookup_replay._TRANSIENT_EVENTS``).
+
+#: What each related-party screen reads, as the page names it while it waits.
+_SCREEN_SOURCES = {
+    _CROSS_CHECK: ("opensanctions", "everypolitician"),
+    _ICIJ_CHECK: ("icij",),
+    _OPENALEPH_CHECK: ("openaleph",),
+}
+
+
+def _signals_found(
+    signals: list[dict[str, Any]], pending: list[dict[str, Any]] | None = None
+) -> LookupEvent:
+    """What the run has found so far: the whole list each time, never a delta.
+
+    ``pending`` names the related-party screens still running, each with the
+    sources it reads and how many connected parties it is reading. It never
+    names a party.
+    """
+    return ("signals_found", {"signals": signals, "pending": pending or []})
+
+
+def _signal_keys(signals: list[dict[str, Any]]) -> set[tuple[str, str, str]]:
+    return {(s["code"], s["source_id"], s["hit_id"]) for s in signals}
+
+
+def _search_signals(
+    hits: list[SourceHit], lei: str | None = None, legal_name: str | None = None
+) -> list[dict[str, Any]]:
+    """The signals the sources' own answers raise, before any is deepened."""
+    signals = [s.to_dict() for s in assess_hits(hits)]
+    if lei:
+        # The subject's own OpenSanctions record — crime and regulatory topics,
+        # on an exact LEI match only (never a name match, never a branch).
+        signals += [
+            s.to_dict() for s in assess_subject_record(hits, lei, [legal_name or ""])
+        ]
+    return signals
+
+
+@dataclass
+class _Screened:
+    """What ``_screen_related_parties`` leaves for the end of the run."""
+
+    #: OpenSanctions, EveryPolitician and OpenAleph findings, merged and described.
+    related: list[dict[str, Any]] = dc_field(default_factory=list)
+    icij: list[dict[str, Any]] = dc_field(default_factory=list)
+    oa_screening: list[dict[str, Any]] = dc_field(default_factory=list)
+
+
+async def _screen_related_parties(
+    out: _Screened,
+    bods: list[dict[str, Any]],
+    *,
+    subject: str,
+    own_signals: list[dict[str, Any]],
+    degraded: list[DegradedSource],
+    subject_names: list[str],
+    subject_record_ids: list[str],
+    ep_applicable: bool,
+    screen_subject: bool = False,
+    label_departed: bool = True,
+) -> AsyncIterator[LookupEvent]:
+    """The three related-party screens, yielding each one's findings as it ends.
+
+    Both pipelines run this. The name screens (OpenSanctions with
+    EveryPolitician, and OpenAleph) report the same people from copies of the
+    same records, so their findings are merged and described together, beside
+    the Offshore Leaks screen rather than after it: nothing in that chain reads
+    an Offshore Leaks finding.
+
+    **A finding shown early never softens.** Merging decides whether a
+    ``RELATED_PEP`` is a finding or context (a PEP only by a role at this
+    company, or a role the register has ended), so PEPs are held until that is
+    known. Every other code is settled when its screen returns; what is added
+    later is wording (a ban's terms, a listing's dates).
+    """
+
+    def departed(signals: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        if not label_departed:
+            return signals
+        return _register_roles.label_departed_signals(signals, bods)
+
+    async def timed(name: str, coro: Any) -> Any:
+        started = time.monotonic()
+        try:
+            return await coro
+        finally:
+            _pipelinestats.record_stage(name, time.monotonic() - started)
+
+    async def describe(raw: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        # Phase 247: the related-party PEP signals from OpenSanctions,
+        # EveryPolitician and OpenAleph are one observation per upstream record —
+        # merged here, before the counters see them — and a PEP whose only
+        # position is at this company is labelled as context (see pep_merge).
+        related = await _pep_merge.consolidate_pep_signals(
+            raw, subject_names=subject_names, subject_record_ids=subject_record_ids
+        )
+        # People the register no longer has as officers: said on every signal,
+        # and a PEP match on one is context (``register_roles``).
+        related = departed(related)
+        # The ban's authority, decision, reason and dates (``debarment``).
+        related = await _debarment.describe_debarment_signals(related)
+        # When each sanctions listing was made and last changed
+        # (``sanction_dates``).
+        related = await _sanction_dates.describe_sanction_signals(related)
+        # AMLA draft risk factor guidelines, Section 6 paras 6-7: co-owners of an
+        # entity with a corroborated PEP, as context (``joint_bo``).
+        return related + _joint_bo.joint_bo_with_pep_signals(related, bods)
+
+    screens = {
+        _CROSS_CHECK: NameScreen(), _ICIJ_CHECK: NameScreen(), _OPENALEPH_CHECK: NameScreen(),
+    }
+    tasks: dict[str, asyncio.Task[Any]] = {
+        _CROSS_CHECK: asyncio.create_task(timed(_CROSS_CHECK, assess_cross_source_names(
+            # Phase 235: the looked-up company is never its own related party.
+            bods, degraded=degraded, screen=screens[_CROSS_CHECK], subject_lei=subject,
+            screen_subject=screen_subject,
+        ))),
+        _ICIJ_CHECK: asyncio.create_task(timed(_ICIJ_CHECK, assess_icij_names(
+            bods, degraded=degraded, screen=screens[_ICIJ_CHECK], subject_lei=subject
+        ))),
+        _OPENALEPH_CHECK: asyncio.create_task(timed(_OPENALEPH_CHECK, assess_openaleph_names(
+            bods, degraded=degraded, screen=screens[_OPENALEPH_CHECK],
+            screening=out.oa_screening, subject_lei=subject,
+        ))),
+    }
+    raw: dict[str, list[dict[str, Any]]] = {}
+    described: asyncio.Task[Any] | None = None
+
+    def so_far() -> LookupEvent:
+        if described is not None and described.done():
+            names = out.related
+            waiting = set(tasks) - set(raw)
+        else:
+            names = departed([
+                s for check in (_CROSS_CHECK, _OPENALEPH_CHECK) for s in raw.get(check, [])
+                if s["code"] != RELATED_PEP
+            ])
+            # Their PEPs are still held, so neither name screen has finished.
+            waiting = {_CROSS_CHECK, _OPENALEPH_CHECK} | (set(tasks) - set(raw))
+        return _signals_found(
+            _merge_signals(own_signals, names, out.icij, bods=bods),
+            [
+                {
+                    "check": check,
+                    "source_ids": [
+                        sid for sid in _SCREEN_SOURCES[check]
+                        if sid != "everypolitician" or ep_applicable
+                    ],
+                    "names": screens[check].names_screened,
+                }
+                for check in _SCREEN_SOURCES if check in waiting
+            ],
+        )
+
+    # Insertion-ordered: the rows' hit ids, counted for the diagram button
+    # once the PEP role check has read their records.
+    ep_hit_ids: list[str] = []
+    pending: set[asyncio.Task[Any]] = set(tasks.values())
+    try:
+        # One turn of the loop: each screen picks who it will read before its
+        # first request, so the first event can already say how many.
+        await asyncio.sleep(0)
+        if not all(t.done() for t in pending):
+            yield so_far()
+        while pending:
+            _, pending = await asyncio.wait(pending, return_when=asyncio.FIRST_COMPLETED)
+            for check, task in tasks.items():
+                if check in raw or not task.done():
+                    continue
+                raw[check] = [s.to_dict() for s in task.result()]
+                if check == _ICIJ_CHECK:
+                    out.icij = departed(raw[check])
+                if check == _CROSS_CHECK and ep_applicable:
+                    # EveryPolitician's terminal event, and its rows.
+                    #
+                    # The screen queried it once per related person; the report
+                    # can now say so. A row is a *name match on a related party*,
+                    # not a fact about the subject — ``finding_everypolitician``
+                    # says exactly that on every row, because a card headed with
+                    # the subject's name is otherwise an invitation to read it as
+                    # one. Deduplicated by hit id: two related parties sharing a
+                    # name match the same record, and the same politician twice is
+                    # not two findings.
+                    for match in screens[check].matches:
+                        if (
+                            match.source_id != "everypolitician"
+                            or match.hit.hit_id in ep_hit_ids
+                        ):
+                            continue
+                        ep_hit_ids.append(match.hit.hit_id)
+                        yield ("hit", match.hit.model_copy(update={
+                            "finding": finding_everypolitician(
+                                match.hit.summary, match.target_name, former=match.former
+                            ),
+                        }))
+                    yield ("source_completed", {
+                        "source_id": "everypolitician",
+                        "hit_count": len(ep_hit_ids),
+                        "names_screened": screens[check].names_screened,
+                    })
+            if described is None and _CROSS_CHECK in raw and _OPENALEPH_CHECK in raw:
+                described = asyncio.create_task(timed(
+                    "describe_related", describe(raw[_CROSS_CHECK] + raw[_OPENALEPH_CHECK])
+                ))
+                pending.add(described)
+            elif described is not None and described.done():
+                out.related = described.result()
+            if pending:
+                yield so_far()
+    finally:
+        # A screen that raised, or a run that was dropped, leaves nothing running.
+        for task in pending:
+            task.cancel()
+
+    # The EveryPolitician rows' statement counts, as a second ``bods_counts``
+    # event (the UI merges it into the first). A row whose record maps to a
+    # single person statement has no diagram to open, so its button is not
+    # shown (see ``_everypolitician_row_counts``).
+    if ep_hit_ids:
+        ep_counts, ep_breakdown = await _everypolitician_row_counts(ep_hit_ids)
+        if ep_counts:
+            yield ("bods_counts", {"counts": ep_counts, "breakdown": ep_breakdown})
+
+
 # --- anchor resolution --------------------------------------------------------
 
 
@@ -2189,6 +2436,10 @@ async def _resolve_ctx(lei: str) -> tuple[_LookupCtx, dict[str, Any]]:
             ctx.legal_name, ctx.jurisdiction, ctx.registered_as = (
                 _subject_metadata_from_bundle(override_bundle, lei)
             )
+            ctx.legal_name_latin = _latin_names.legal_name_fields(
+                ctx.legal_name,
+                subject=next(iter(_subject_statements_for(lei, override_bundle)), None),
+            )
             if not ctx.legal_name:
                 raise _LookupAbort(
                     404,
@@ -2229,6 +2480,9 @@ async def _resolve_ctx(lei: str) -> tuple[_LookupCtx, dict[str, Any]]:
             record_attrs = (gleif_bundle.get("record") or {}).get("attributes") or {}
             entity_block = record_attrs.get("entity") or {}
             ctx.legal_name = (entity_block.get("legalName") or {}).get("name") or ""
+            ctx.legal_name_latin = _latin_names.legal_name_fields(
+                ctx.legal_name, gleif_entity=entity_block
+            )
             ctx.jurisdiction = entity_block.get("jurisdiction") or ""
             ctx.registered_as = entity_block.get("registeredAs") or ""
             registered_at_id = (entity_block.get("registeredAt") or {}).get("id") or ""
@@ -2377,8 +2631,8 @@ async def _lookup_pipeline(
 
     Yields ``(event, payload)`` tuples. Events mirror the SSE vocabulary
     (source_started, gleif_done, hit, source_completed, source_error,
-    sources_applicable, cross_source_links, bods_counts, risk_signals,
-    done, error) plus two internal events consumed only by the sync
+    sources_applicable, signals_found, cross_source_links, bods_counts,
+    risk_signals, done, error) plus two internal events consumed only by the sync
     collector: deepen_result and deepen_error. ``hit`` payloads are
     SourceHit objects; everything else is JSON-serialisable dicts.
     """
@@ -2417,6 +2671,7 @@ async def _lookup_pipeline(
     yield ("gleif_done", {
         "lei": lei,
         "legal_name": ctx.legal_name or None,
+        **ctx.legal_name_latin,
         "jurisdiction": ctx.jurisdiction or None,
         "derived_identifiers": ctx.derived,
         # Phase 296: frozen into the event, so a saved report replays the link
@@ -2499,6 +2754,7 @@ async def _lookup_pipeline(
         {"gleif": ctx.provenance} if ctx.provenance is not None else {}
     )
     oc_result_processed = False
+    shown: set[tuple[str, str, str]] = set()
     pending = {asyncio.create_task(_run_source(sid, coro)) for sid, coro in dispatch}
     while pending:
         done_set, pending = await asyncio.wait(
@@ -2531,6 +2787,11 @@ async def _lookup_pipeline(
             yield ("source_completed", {
                 "source_id": source_id, "hit_count": len(outcome.hits),
             })
+            # What this answer says about the company, as soon as it is in.
+            early = _merge_signals(_search_signals(hits, ctx.lei, ctx.legal_name))
+            if _signal_keys(early) - shown:
+                shown = _signal_keys(early)
+                yield _signals_found(early)
             if isinstance(result, Exception) or source_id in _LIST_RESULT_SOURCES:
                 continue
             hit = outcome.hits[0] if outcome.hits else None
@@ -2612,13 +2873,7 @@ async def _lookup_pipeline(
 
     # Reconcile + search-time risk.
     links = [link.to_dict() for link in reconcile(hits)]
-    search_signals = [s.to_dict() for s in assess_hits(hits)]
-    # The subject's own OpenSanctions record — crime and regulatory topics,
-    # on an exact LEI match only (never a name match, never a branch).
-    search_signals += [
-        s.to_dict()
-        for s in assess_subject_record(hits, ctx.lei, [ctx.legal_name or ""])
-    ]
+    search_signals = _search_signals(hits, ctx.lei, ctx.legal_name)
     yield ("cross_source_links", {"links": links})
 
     # Deepen the top N bundles (BODS mapping + per-bundle risk).
@@ -2785,6 +3040,19 @@ async def _lookup_pipeline(
         bods_all = _republished.apply(bods_all, republished_payload)
         yield ("republished_folded", republished_payload)
 
+    # Sanctioned-securities chip: cheap in-memory lookup of the subject LEI in
+    # the OpenSanctions securities index (no network). No-op when the index
+    # isn't configured.
+    from .. import securities as _securities
+
+    sec_sig = _securities.sanctioned_securities_signal(lei)
+    sec_signals = [sec_sig] if sec_sig else []
+    # Everything the sources' own records say is known here; the screens of
+    # connected people and companies have not started.
+    own_signals = search_signals + deepen_signals + sec_signals
+    if own_signals:
+        yield _signals_found(_merge_signals(own_signals, bods=bods_all))
+
     if listing_task is not None:
         try:
             listing_payload = await listing_task
@@ -2882,90 +3150,24 @@ async def _lookup_pipeline(
     # As in _build_report: the fan-out is done, so the budgets close with the
     # degradation scope and the derived screens run outside both.
     _outbound_rate.end()
-    oa_screening: list[dict[str, Any]] = []
-    name_screen = NameScreen()
-    cross_raw, icij_raw, oa_raw = await asyncio.gather(
-        # Phase 235: the looked-up company is never its own related party.
-        assess_cross_source_names(
-            bods_all, degraded=degraded, screen=name_screen, subject_lei=ctx.lei
-        ),
-        assess_icij_names(bods_all, degraded=degraded, subject_lei=ctx.lei),
-        assess_openaleph_names(
-            bods_all, degraded=degraded, screening=oa_screening, subject_lei=ctx.lei
-        ),
-    )
-    # EveryPolitician's terminal event, and its rows.
-    #
-    # The screen queried it once per related person; the report can now say so.
-    # A row is a *name match on a related party*, not a fact about the subject
-    # — `finding_everypolitician` says exactly that on every row, because a
-    # card headed with the subject's name is otherwise an invitation to read
-    # it as one. Deduplicated by hit id: two related parties sharing a name
-    # match the same record, and the same politician twice is not two findings.
-    # Insertion-ordered: the rows' hit ids, counted for the diagram button
-    # once the PEP role check below has read their records.
-    ep_hit_ids: list[str] = []
-    if ep_applicable:
-        seen_ep: set[str] = set()
-        ep_count = 0
-        for match in name_screen.matches:
-            if match.source_id != "everypolitician" or match.hit.hit_id in seen_ep:
-                continue
-            seen_ep.add(match.hit.hit_id)
-            ep_hit_ids.append(match.hit.hit_id)
-            ep_count += 1
-            yield ("hit", match.hit.model_copy(update={
-                "finding": finding_everypolitician(
-                    match.hit.summary, match.target_name, former=match.former
-                ),
-            }))
-        yield ("source_completed", {
-            "source_id": "everypolitician",
-            "hit_count": ep_count,
-            "names_screened": name_screen.names_screened,
-        })
-
-    # Sanctioned-securities chip: cheap in-memory lookup of the subject LEI in
-    # the OpenSanctions securities index (no network). No-op when the index
-    # isn't configured.
-    from .. import securities as _securities
-
-    sec_sig = _securities.sanctioned_securities_signal(lei)
-    sec_signals = [sec_sig] if sec_sig else []
-
-    # Phase 247: the related-party PEP signals from OpenSanctions,
-    # EveryPolitician and OpenAleph are one observation per upstream record —
-    # merged here, before the counters see them — and a PEP whose only
-    # position is at this company is labelled as context (see pep_merge).
     identity = subject_identity(ctx.lei, bods_all)
-    related = await _pep_merge.consolidate_pep_signals(
-        [s.to_dict() for s in cross_raw] + [s.to_dict() for s in oa_raw],
+    screened = _Screened()
+    async for found_event in _screen_related_parties(
+        screened,
+        bods_all,
+        subject=ctx.lei,
+        own_signals=own_signals,
+        degraded=degraded,
         subject_names=_pep_merge.subject_names_from(
             bods_all, identity.statement_ids, ctx.legal_name
         ),
         subject_record_ids=[
             h.hit_id for h in hits if h.source_id == "opensanctions" and not h.is_stub
         ],
-    )
-    # People the register no longer has as officers: said on every signal, and
-    # a PEP match on one is context (``register_roles``).
-    related = _register_roles.label_departed_signals(related, bods_all)
-    # The ban's authority, decision, reason and dates (``debarment``).
-    related = await _debarment.describe_debarment_signals(related)
-    # When each sanctions listing was made and last changed (``sanction_dates``).
-    related = await _sanction_dates.describe_sanction_signals(related)
-    # AMLA draft risk factor guidelines, Section 6 paras 6-7: co-owners of an
-    # entity with a corroborated PEP, as context (``joint_bo``).
-    related = related + _joint_bo.joint_bo_with_pep_signals(related, bods_all)
-
-    # The EveryPolitician rows' statement counts, as a second ``bods_counts``
-    # event (the UI merges it into the first). A row whose record maps to a
-    # single person statement has no diagram to open, so its button is not
-    # shown (see ``_everypolitician_row_counts``).
-    if ep_hit_ids:
-        ep_counts, ep_breakdown = await _everypolitician_row_counts(ep_hit_ids)
-        if ep_counts:
-            yield ("bods_counts", {"counts": ep_counts, "breakdown": ep_breakdown})
+        ep_applicable=ep_applicable,
+    ):
+        yield found_event
+    related = screened.related
 
     degraded_dicts = [d.to_dict() for d in degraded]
     # Record consistency (Phase 152, shadow; Phase 337, shown): compare what
@@ -2995,9 +3197,7 @@ async def _lookup_pipeline(
         search_signals,
         deepen_signals,
         related,
-        _register_roles.label_departed_signals(
-            [s.to_dict() for s in icij_raw], bods_all
-        ),
+        screened.icij,
         sec_signals,
         [consistency_signal] if consistency_signal else [],
         [sanctions_ownership_signal] if sanctions_ownership_signal else [],
@@ -3050,7 +3250,7 @@ async def _lookup_pipeline(
                 merged, degraded_dicts,
                 register_status=(subject_profile or {}).get("register_status"),
             ),
-            "openaleph_screening": oa_screening,
+            "openaleph_screening": screened.oa_screening,
             "source_liveness": {
                 sid: prov.to_dict() for sid, prov in sorted(provenances.items())
             },
@@ -3385,6 +3585,9 @@ async def _register_lookup_pipeline(
     )
     if not ctx.legal_name and name:
         ctx.legal_name = name.strip()
+    ctx.legal_name_latin = _latin_names.legal_name_fields(
+        ctx.legal_name, subject=next(iter(subject_stmts), None)
+    )
     if not subject_stmts and not ctx.legal_name:
         # The register answered — a legal form, a founding date — but
         # published no name, and the mapper emits nothing without one (KvK's
@@ -3417,6 +3620,7 @@ async def _register_lookup_pipeline(
         "scheme": hop.scheme,
         "id": local_id,
         "legal_name": ctx.legal_name or None,
+        **ctx.legal_name_latin,
         "jurisdiction": ctx.jurisdiction or None,
         "derived_identifiers": dict(ctx.derived),
         # Phase 296: the register was named by the caller, so no RA code.
@@ -3468,7 +3672,7 @@ async def _register_lookup_pipeline(
         })
 
     yield ("cross_source_links", {"links": [link.to_dict() for link in reconcile(hits)]})
-    search_signals = [s.to_dict() for s in assess_hits(hits)]
+    search_signals = _search_signals(hits)
 
     bods_issues: list[str] = list(deep["bods_issues"]) if deep else []
     deepen_signals: list[dict[str, Any]] = list(deep["risk_signals"]) if deep else []
@@ -3496,6 +3700,10 @@ async def _register_lookup_pipeline(
     })
     yield ("bods_counts", {"counts": bods_counts, "breakdown": bods_breakdown})
 
+    own_signals = search_signals + deepen_signals
+    if own_signals:
+        yield _signals_found(_merge_signals(own_signals, bods=bods_all))
+
     # No ``listing`` event: PermID is keyed on the LEI, and there is none.
     subject_profile = build_subject_profile(subject, bods_all)
     if subject_profile is not None:
@@ -3514,71 +3722,28 @@ async def _register_lookup_pipeline(
         degraded, errors, with_data={h.source_id for h in hits if not h.is_stub}
     )
     _outbound_rate.end()
-    oa_screening: list[dict[str, Any]] = []
-    name_screen = NameScreen()
-    cross_raw, icij_raw, oa_raw = await asyncio.gather(
-        # The subject's own statements are not related parties (Phase 235) —
-        # and, having no LEI, the subject is screened by name here, once,
-        # worded as the company's own (Phase 290).
-        assess_cross_source_names(
-            bods_all,
-            degraded=degraded,
-            screen=name_screen,
-            subject_lei=subject,
-            screen_subject=True,
-        ),
-        assess_icij_names(bods_all, degraded=degraded, subject_lei=subject),
-        assess_openaleph_names(
-            bods_all, degraded=degraded, screening=oa_screening, subject_lei=subject
-        ),
-    )
-    # Insertion-ordered: the rows' hit ids, counted for the diagram button
-    # once the PEP role check below has read their records.
-    ep_hit_ids: list[str] = []
-    if ep_applicable:
-        seen_ep: set[str] = set()
-        ep_count = 0
-        for match in name_screen.matches:
-            if match.source_id != "everypolitician" or match.hit.hit_id in seen_ep:
-                continue
-            seen_ep.add(match.hit.hit_id)
-            ep_hit_ids.append(match.hit.hit_id)
-            ep_count += 1
-            yield ("hit", match.hit.model_copy(update={
-                "finding": finding_everypolitician(
-                    match.hit.summary, match.target_name, former=match.former
-                ),
-            }))
-        yield ("source_completed", {
-            "source_id": "everypolitician",
-            "hit_count": ep_count,
-            "names_screened": name_screen.names_screened,
-        })
-
     identity = subject_identity(subject, bods_all)
-    related = await _pep_merge.consolidate_pep_signals(
-        [s.to_dict() for s in cross_raw] + [s.to_dict() for s in oa_raw],
+    screened = _Screened()
+    async for found_event in _screen_related_parties(
+        screened,
+        bods_all,
+        subject=subject,
+        own_signals=own_signals,
+        degraded=degraded,
         subject_names=_pep_merge.subject_names_from(
             bods_all, identity.statement_ids, ctx.legal_name
         ),
         subject_record_ids=[],
-    )
-    # The ban's authority, decision, reason and dates (``debarment``).
-    related = await _debarment.describe_debarment_signals(related)
-    # When each sanctions listing was made and last changed (``sanction_dates``).
-    related = await _sanction_dates.describe_sanction_signals(related)
-    # AMLA draft risk factor guidelines, Section 6 paras 6-7: co-owners of an
-    # entity with a corroborated PEP, as context (``joint_bo``).
-    related = related + _joint_bo.joint_bo_with_pep_signals(related, bods_all)
+        ep_applicable=ep_applicable,
+        # The subject's own statements are not related parties (Phase 235) —
+        # and, having no LEI, the subject is screened by name here, once,
+        # worded as the company's own (Phase 290).
+        screen_subject=True,
+        label_departed=False,
+    ):
+        yield found_event
+    related = screened.related
 
-    # The EveryPolitician rows' statement counts, as a second ``bods_counts``
-    # event (the UI merges it into the first). A row whose record maps to a
-    # single person statement has no diagram to open, so its button is not
-    # shown (see ``_everypolitician_row_counts``).
-    if ep_hit_ids:
-        ep_counts, ep_breakdown = await _everypolitician_row_counts(ep_hit_ids)
-        if ep_counts:
-            yield ("bods_counts", {"counts": ep_counts, "breakdown": ep_breakdown})
     degraded_dicts = [d.to_dict() for d in degraded]
     consistency_result = consistency.assess_consistency(bods_all)
     consistencystats.record(consistency_result)
@@ -3600,7 +3765,7 @@ async def _register_lookup_pipeline(
         search_signals,
         deepen_signals,
         related,
-        [s.to_dict() for s in icij_raw],
+        screened.icij,
         [consistency_signal] if consistency_signal else [],
         [sanctions_ownership_signal] if sanctions_ownership_signal else [],
         record_as="lookup",
@@ -3636,7 +3801,7 @@ async def _register_lookup_pipeline(
                 merged, degraded_dicts,
                 register_status=(subject_profile or {}).get("register_status"),
             ),
-            "openaleph_screening": oa_screening,
+            "openaleph_screening": screened.oa_screening,
             "source_liveness": {
                 sid: p.to_dict() for sid, p in sorted(provenances.items())
             },

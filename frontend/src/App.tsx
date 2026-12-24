@@ -20,6 +20,7 @@ import { rank } from "./components/risk/RiskChip";
 import { discrepancyNoteItem } from "./lib/discrepancyNote";
 import { partitionByKind } from "./lib/signalKind";
 import { tallySignals } from "./lib/signalTally";
+import { screeningNote } from "./lib/screeningProgress";
 import { SubjectCard } from "./components/cdd/SubjectCard";
 import type { ArrivedSource } from "./components/cdd/BackToComparison";
 import { addRetried, mergeRetryLiveness, retriedSinceRunNote } from "./lib/sourceRetry";
@@ -179,6 +180,7 @@ export default function App() {
   const {
     streamingLei,
     legalName,
+    legalNameLatin,
     subjectJurisdiction,
     hits,
     errors,
@@ -196,6 +198,8 @@ export default function App() {
     disclosureStatus,
     ownershipAnswer,
     riskSignals,
+    signalsComplete,
+    pendingScreens,
     degradedSources,
     verdict,
     sourceLiveness,
@@ -1135,6 +1139,7 @@ export default function App() {
             goToElement("screening-incomplete");
           }}
           screening={streaming}
+          stopped={!streaming && !signalsComplete}
           saved={Boolean(savedReport)}
           retriedNote={retriedSinceRunNote(stream.retriedSources, sourceNameIndex)}
           gleifAnchor={!isRegisterSubject(streamingLei)}
@@ -1411,6 +1416,7 @@ export default function App() {
           <SubjectCard
             lei={streamingLei}
             legalName={legalName}
+            legalNameLatin={legalNameLatin}
             jurisdiction={subjectJurisdiction}
             replayedAt={savedReport ? null : replayedAt}
             onRefresh={savedReport ? undefined : () => lookupLei(streamingLei, { refresh: true })}
@@ -1546,6 +1552,7 @@ export default function App() {
                   <FullCheckPanel
                     lei={streamingLei}
                     legalName={legalName}
+                    legalNameLatin={legalNameLatin?.name}
                     signals={riskSignals}
                     focusStatementId={focusStatementId}
                     savedStatements={savedNetwork}
@@ -1712,6 +1719,13 @@ export default function App() {
                   disclosureStatus={disclosureStatus}
                   ownershipAnswer={ownershipAnswer}
                   verdict={answerFirst ? verdict : null}
+                  screeningNote={screeningNote({
+                    complete: signalsComplete,
+                    streaming,
+                    pending: pendingScreens,
+                    found: riskSignals.length > 0,
+                    sourceNames: sourceNameIndex,
+                  })}
                   retriedNote={answerFirst ? retriedSinceRunNote(stream.retriedSources, sourceNameIndex) : null}
                   onOpenNetwork={() => selectMode("full")}
                   esgSourceIds={esgSourceIds}
