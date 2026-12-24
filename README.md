@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 858** — A search for a well-known company name now puts the company with an LEI first, ahead of traders, brands and tender parties that share its name.
+**Latest: Phase 859** — Exclusion-list findings now say whether a party is barred from public contracts, development bank funding or a US health programme, and an investor's decision not to hold a company is shown as context instead of a debarment.
 
 → [Full development history](docs/status.md)
 
