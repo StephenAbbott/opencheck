@@ -78,6 +78,12 @@ const KNOWABILITY: KnowabilityStatement = {
 };
 
 describe("VerdictStrip — what can be known (Phase 224, folded into Coverage in Phase 245)", () => {
+  it("states no result when the check stopped before the screening ended", () => {
+    renderStrip({ verdict: null, riskSignals: [], stopped: true });
+    expect(screen.getByText("The check stopped before the screening ended.")).toBeInTheDocument();
+    expect(screen.queryByText(/No risk signals surfaced/)).toBeNull();
+  });
+
   it("renders nothing for the band until the statement lands", () => {
     renderStrip();
     expect(screen.queryByTestId("knowability-band")).toBeNull();

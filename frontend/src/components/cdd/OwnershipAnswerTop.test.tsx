@@ -54,6 +54,11 @@ describe("OwnershipAnswerTop", () => {
     expect(props.onShowSignals).toHaveBeenCalled();
   });
 
+  it("counts what is found so far while the screens are still running", () => {
+    top({ riskCodes: [sig("SANCTIONED")], screening: true });
+    expect(screen.getByRole("link", { name: /^1 risk signal so far\s*Sanctioned/ })).toBeInTheDocument();
+  });
+
   it("does not say there is nothing when name-only matches wait for review", () => {
     top({ leadParties: 2 });
     expect(screen.getByText(/2 related parties with possible name-only matches to review/)).toBeInTheDocument();

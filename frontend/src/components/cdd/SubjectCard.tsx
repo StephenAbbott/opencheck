@@ -11,6 +11,7 @@ import {
   REGISTER_RECORD_LABEL,
   type RegisterRecord,
 } from "../../lib/registerLinks";
+import { type LatinName } from "../../lib/latinNames";
 import type { LeiRegistrationChip, StatusChip } from "../../lib/subjectProfile";
 import { countryName } from "../../lib/ownershipAnswer";
 import { Button, Icon } from "../ui";
@@ -39,6 +40,7 @@ export function replayAgeLabel(fetchedAt: string, now: Date = new Date()): strin
 export function SubjectCard({
   lei,
   legalName,
+  legalNameLatin = null,
   jurisdiction,
   replayedAt = null,
   onRefresh,
@@ -62,6 +64,8 @@ export function SubjectCard({
 }: {
   lei: string;
   legalName: string | null;
+  /** The legal name in Latin letters, when it is filed in another script. */
+  legalNameLatin?: LatinName | null;
   jurisdiction?: string | null;
   /** ISO completion time of the original run when results are replayed from cache. */
   replayedAt?: string | null;
@@ -157,6 +161,14 @@ export function SubjectCard({
           <h2 className="font-head font-bold text-oo-ink leading-tight break-words text-[clamp(1.25rem,2.5vw,1.6rem)]">
             {legalName || identity}
           </h2>
+          {legalNameLatin && (
+            <p className="mt-0.5 break-words text-oo-lead text-oo-ink" data-testid="legal-name-latin">
+              {legalNameLatin.name}
+              {legalNameLatin.basis === "transliteration" && (
+                <span className="ml-1.5 text-oo-meta text-oo-muted">transliteration</span>
+              )}
+            </p>
+          )}
         </div>
         {/* The report's one export affordance, as the subject's primary
             control. It was three: "Copy share link" here, an "Export" menu in

@@ -89,9 +89,3 @@ jobs:
           bash backend/scripts/replace_release_asset.sh dart-korea-index \
             "$RUNNER_TEMP/dart_korea.sqlite.gz" dart_korea.sqlite.gz \
             "Rebuilt automatically by refresh-dart-korea-index on $(date -u +%Y-%m-%d)."
-
-      - name: Trigger a Render redeploy (optional)
-        env:
-          HOOK: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
-        if: ${{ env.HOOK != '' }}
-        run: curl -fsS -X POST "$HOOK"

@@ -188,9 +188,9 @@ def test_a_government_filed_as_a_company_is_not_registered_anywhere():
     assert a["sentence"] == "The Harbour Government controls it. The source gives no share."
 
 
-def test_a_latin_name_is_used_where_a_source_gives_one():
+def test_a_latin_name_a_source_gives_is_shown_beside_the_filed_one():
     a = answer(ent("c", "شركة", other=["Harbour Energy PJSC"]), rel("r", "c", shares(100.0)))
-    assert a["sentence"] == "Harbour Energy PJSC owns 100% of it."
+    assert a["sentence"] == "شركة (Harbour Energy PJSC) owns 100% of it."
 
 
 def test_a_multiplied_range_is_whole_numbers():

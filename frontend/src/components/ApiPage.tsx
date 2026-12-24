@@ -234,6 +234,10 @@ export function ApiPage() {
             The same synthesis streamed as Server-Sent Events (<code className={mono}>gleif_done</code>,
             per-source <code className={mono}>hit</code> / <code className={mono}>source_error</code>,
             then <code className={mono}>done</code>) so a client can render progressively.
+            <code className={mono}>signals_found</code> gives the whole list of signals found so
+            far each time a source or a screen adds one, with the screens still{" "}
+            <code className={mono}>pending</code>; it is not a result until{" "}
+            <code className={mono}>risk_signals</code> arrives with the verdict.
             The <code className={mono}>risk_signals</code> event carries the same{" "}
             <code className={mono}>degraded_sources</code> field as <code className={mono}>/lookup</code>.
           </ApiEndpoint>

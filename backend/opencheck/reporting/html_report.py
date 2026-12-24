@@ -33,6 +33,7 @@ from ..knowability import (
 )
 from ..coverage import coverage_sentence, report_coverage
 from ..signal_tally import lead_groups, lead_phrase, split, tally
+from ..latin_names import LatinNames, title_name
 from ..lei_registration import report_value as lei_registration_value
 from ..lei_successor import report_value as lei_successor_value
 from ..listing import describe as listing_line
@@ -169,7 +170,7 @@ def _subject_entity(bods: list[dict[str, Any]], lei: str | None) -> dict[str, An
 
 
 def _cover(report: dict[str, Any], subject: dict[str, Any] | None) -> str:
-    name = report.get("legal_name") or (subject and _name(subject)) or "Unknown entity"
+    name = title_name(report.get("legal_name"), subject) or "Unknown entity"
     jur = report.get("jurisdiction") or ""
     meta_bits = [b for b in [jur, identity_line(report)] if b]
     return (
@@ -181,9 +182,6 @@ def _cover(report: dict[str, Any], subject: dict[str, Any] | None) -> str:
         "</div>"
     )
 
-
-def _name(stmt: dict[str, Any]) -> str:
-    return (stmt.get("recordDetails") or {}).get("name") or "an entity"
 
 
 #: Identifier-table rows whose value is a sentence, set in the body face
@@ -899,7 +897,9 @@ def _integrated_ownership(report: dict[str, Any]) -> str:
     from .. import integrated_ownership as io
 
     raw = report.get("integrated_ownership")
-    rows = io.report_rows(raw if isinstance(raw, dict) else None)
+    rows = io.report_rows(
+        raw if isinstance(raw, dict) else None, LatinNames.for_run(report.get("bods") or []).show
+    )
     if not rows:
         return ""
     head = "".join(f'<th scope="col">{escape(c)}</th>' for c in io.REPORT_COLUMNS)
@@ -1177,7 +1177,7 @@ def build_report_html(
     """
     bods = report.get("bods") or []
     subject = _subject_entity(bods, subject_id(report))
-    name = report.get("legal_name") or (subject and _name(subject)) or "Unknown entity"
+    name = title_name(report.get("legal_name"), subject) or "Unknown entity"
     from ..instance import name as instance_name
 
     site = instance_name()

@@ -54,6 +54,7 @@ from . import integrated_ownership as io
 from .bods.lifecycle import record_closed, statement_lifecycle, today_iso
 from .bods.refs import resolver, unspecified_party
 from .bods.undated import UNDATED_LABEL, is_undated
+from .latin_names import LatinNames, shown_name
 from .risk import DEGRADED_TRUNCATED, degraded_caution
 
 #: Most extra lookups one call may start when ``depth`` > 1.
@@ -366,7 +367,7 @@ def _position(fig: Mapping[str, Any], rule: Rule) -> str | None:
 
 
 def calculated_owners(
-    payload: Mapping[str, Any] | None, rule: Rule
+    payload: Mapping[str, Any] | None, rule: Rule, read: Callable[[str], str] = io._as_filed
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     """(owners at or possibly above the threshold, holders listed without a
     figure — voting rights only, or formerly)."""
@@ -395,7 +396,7 @@ def calculated_owners(
                 "minimum": f.get("minimum"),
                 "maximum": f.get("maximum"),
                 "position": pos,
-                "route": io.route_words(f) or None,
+                "route": io.route_words(f, read) or None,
                 # The figure rests on a holding no source dates (the
                 # undated-relationships ticket): kept, and said, as on
                 # opencheck_lookup's integrated_ownership.
@@ -418,7 +419,7 @@ def calculated_owners(
 
 
 def below_threshold(
-    payload: Mapping[str, Any] | None, rule: Rule
+    payload: Mapping[str, Any] | None, rule: Rule, read: Callable[[str], str] = io._as_filed
 ) -> list[dict[str, Any]]:
     """Every current holder whose figures are all below the threshold, largest
     first, in the row shape of ``calculated_owners``."""
@@ -441,7 +442,7 @@ def below_threshold(
                 "minimum": f.get("minimum"),
                 "maximum": f.get("maximum"),
                 "position": "below",
-                "route": io.route_words(f) or None,
+                "route": io.route_words(f, read) or None,
                 "undated": bool(f.get("undated")),
             } for f in figs],
         })
@@ -833,10 +834,16 @@ def owners_answer(
 ) -> dict[str, Any]:
     from .owner_comparison import without_statements  # local: it reads this module
 
-    calculated, unmeasured = calculated_owners(net.payload, rule)
+    canon = party_canon(net.bods, as_of)
+    latin = LatinNames.for_run(net.bods, canon)
+
+    def said(rows: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
+        """The rows as the summary reads them, a Latin form in brackets."""
+        return [{**r, "name": latin.show(str(r["name"]), r.get("party"))} for r in rows]
+
+    calculated, unmeasured = calculated_owners(net.payload, rule, latin.show)
     declared = declared_owners(net.bods, net.subject_ids, as_of)
     controllers = registered_controllers(net.bods, net.subject_ids, as_of)
-    canon = party_canon(net.bods, as_of)
     both = in_both(calculated, declared + controllers, canon)
     routes = _control_routes(net.bods, net.subject_ids, rule, as_of)
     control = amlr_control.block(rule, routes, calculated, declared, net.payload, canon)
@@ -845,22 +852,22 @@ def owners_answer(
     states = state_groups(net.bods)
     filed = filed_bodies(net.bods, states, as_of)
     shown = fold_states(calculated, states, filed)
-    below = below_threshold(net.payload, rule)
+    below = below_threshold(net.payload, rule, latin.show)
     # A state already listed above is not listed again for a smaller figure.
     listed = {o["party"] for o in shown}
     below = [o for o in fold_states(below, states, filed) if o["party"] not in listed]
     unnamed = unnamed_holdings(net.bods, net.subject_ids, as_of)
     test = sanctions_ownership_block(risk_signals, net, as_of)
-    screening = holders_screened(net, canon, unnamed)
+    screening = holders_screened(net, canon, unnamed, latin.show)
     if test is not None:
         test = {**test, "holders_screened": screening,
                 "summary": f"{test['summary']} {screening['summary']}"}
     caution = degraded_caution(net.degraded)
     if caution or screening["all"] is False:
         caution = " " + " ".join(x for x in (caution, screening["summary"]) if x)
-    return {
+    answer = {
         "lei": lei,
-        "legal_name": legal_name,
+        **latin.fields(legal_name, "legal_name"),
         "jurisdiction": jurisdiction,
         "rule": rule.as_dict(),
         "calculated_owners": shown,
@@ -871,7 +878,7 @@ def owners_answer(
         "listed_without_a_figure": unmeasured,
         "largest_below_threshold": below[:BELOW_MAX],
         "unnamed_holdings": unnamed,
-        "by_source": without_statements(comparison),
+        "by_source": None,
         "chain_stops": stops,
         "depth": {
             "requested": depth,
@@ -896,16 +903,21 @@ def owners_answer(
         "fullcheck_url": FULLCHECK_URL.format(lei=lei) if lei else None,
         "license_notices": license_notices or [],
         "hint": HINT,
-        "summary": _summary(legal_name, rule, shown, declared, both, stops, controllers, disclosure,
-                            below, unnamed)
-        + amlr_control.sentence(control) + _sanctions_sentence(risk_signals) + caution,
+        "summary": _summary(latin.show(legal_name or ""), rule, said(shown), said(declared), both, stops,
+                            said(controllers), disclosure, said(below), unnamed)
+        + amlr_control.sentence({**control, "people": said(control["people"])}) + _sanctions_sentence(risk_signals) + caution,
         "degraded_sources": net.degraded,
         "sanctions_ownership_test": test,
     }
+    answer.update(latin.annotate(answer))
+    # The table's names already carry their Latin forms, as the page prints them.
+    answer["by_source"] = without_statements(comparison)
+    return answer
 
 
 def holders_screened(
-    net: Network, canon: Mapping[str, str], unnamed: list[dict[str, Any]]
+    net: Network, canon: Mapping[str, str], unnamed: list[dict[str, Any]],
+    say: Callable[[str], str] = io._as_filed,
 ) -> dict[str, Any]:
     """Whether the sanctions screen behind the ownership test read every named
     current holder: ``all`` is True, False, or None when it cannot be said.
@@ -937,7 +949,7 @@ def holders_screened(
             everyone = False
             text = (
                 f"{len(missed)} of {len(holders)} named holder(s) not screened for sanctions: "
-                + "; ".join(missed[:8]) + ("; …" if len(missed) > 8 else "")
+                + "; ".join(map(say, missed[:8])) + ("; …" if len(missed) > 8 else "")
                 + ". A designation of theirs would not show here."
             )
         elif failed:
@@ -1292,7 +1304,7 @@ def ownership_map(
     from .bods.mapper import gleif_consolidation_levels, gleif_reporting_exception
     from .integrated_ownership import _excluded, canonical_names, party_name, source_key
     from .bods.consolidation import parent_words
-    from .reporting.diagram import CONSOLIDATION, _edge_label, _node_kind, _node_label, _render
+    from .reporting.diagram import CONSOLIDATION, _edge_label, _node_kind, _node_label, _render, two_names
 
     bods = net.bods
     canon = party_canon(bods, as_of)
@@ -1321,6 +1333,7 @@ def ownership_map(
 
     state_names = {g[0]: g[1] for g in states.values()}
     shown_as = {**canonical_names(bods, c), **state_names}
+    latin = LatinNames(bods, c, shown_as)
 
     def filed_as(stmt: Mapping[str, Any], party: str) -> str | None:
         """The body a folded state's edge was filed under, else None."""
@@ -1441,8 +1454,8 @@ def ownership_map(
         lines, _cat = words(stmt, consolidation_levels(stmt))
         body = filed_as(stmt, party)
         rows.append({
-            "owner": shown_as.get(party) or party,
-            **({"owner_as": body} if body else {}),
+            **latin.fields(shown_as.get(party) or party, "owner", party),
+            **(latin.fields(body, "owner_as") if body else {}),
             # A folded state is typed "state", as opencheck_owners types its
             # row (the post-deploy re-test, 7 Nov 2026).
             "owner_kind": (
@@ -1451,7 +1464,7 @@ def ownership_map(
                 else "entity"
             ),
             "interest": " · ".join(x for line in lines for x in line),
-            "owned": shown_as.get(owned) or owned,
+            **latin.fields(shown_as.get(owned) or owned, "owned", owned),
             "source": label,
             "status": "ended" if life.ended else "current",
         })
@@ -1483,6 +1496,11 @@ def ownership_map(
             continue
         seen_edges[edge_key] = [body] if body else []
         drawable.append((party, owned, stmt, label, lines, cat))
+
+    def _named_node(n: str) -> str:
+        name = shown_as.get(n) or ""
+        return two_names(name, latin.of(name, n))
+
     shown = drawable[:MAP_MAX_EDGES]
     nodes: dict[str, dict[str, Any]] = {}
     edges: list[dict[str, Any]] = []
@@ -1493,7 +1511,7 @@ def ownership_map(
                 # One line per source's figure (three at most — a folded state
                 # can carry three sources), each short enough for the column.
                 sub = "\n".join(_clip(f, 56) for f in drawn_figures.get(n, [])[:3])
-                nodes[n] = {"kind": _node_kind(st), "label": shown_as.get(n) or (_node_label(st) if st else n),
+                nodes[n] = {"kind": _node_kind(st), "label": _named_node(n) or (_node_label(st) if st else n),
                             "sublabel": sub}
         bodies = seen_edges.get((party, owned, label, repr(interest))) or []
         edges.append({
@@ -1516,7 +1534,7 @@ def ownership_map(
 
     svg: str | None = None
     if edges:
-        title = f"{legal_name or lei or 'Company'} — who owns it"
+        title = f"{latin.show(legal_name or lei or 'Company')} — who owns it"
         layer = {n: placed.get(n, 0) for n in nodes}
         depth_max = max(layer.values())
         # Past one column, room for an edge's label beside a party's name.
@@ -1532,14 +1550,14 @@ def ownership_map(
     for entry in exceptions.values():
         levels = sorted(entry["levels"], key=["direct", "ultimate"].index)
         reporting_exceptions.append({
-            "company": shown_as.get(entry["company"]) or entry["company"],
+            **latin.fields(shown_as.get(entry["company"]) or entry["company"], "company", entry["company"]),
             "parent_levels": levels,
             "reason": entry["reason"],
             "meaning": entry["meaning"],
         })
     undisclosed_parents = [
         {
-            "company": shown_as.get(e["company"]) or e["company"],
+            **latin.fields(shown_as.get(e["company"]) or e["company"], "company", e["company"]),
             "parent_levels": sorted(e["levels"], key=["direct", "ultimate"].index),
             "reason": e["reason"],
             "meaning": e["meaning"],
@@ -1548,10 +1566,10 @@ def ownership_map(
     ]
     answer = {
         "lei": lei,
-        "legal_name": legal_name,
+        **latin.fields(legal_name, "legal_name"),
         "source_filter": source,
         "summary": _map_summary(
-            legal_name or lei, len(drawable) - consolidations, reporting_exceptions,
+            latin.show(legal_name or lei or ""), len(drawable) - consolidations, reporting_exceptions,
             undisclosed_parents, consolidations=consolidations,
         ) + (
             f" {returns} edge{'s' if returns != 1 else ''} where a company holds part of one"
@@ -1655,7 +1673,7 @@ def _map_summary(
     for e in withheld or []:
         levels = " and ".join(e["parent_levels"])
         parts.append(
-            f"GLEIF records the {levels} parent of {str(e['company']).rstrip('.')} "
+            f"GLEIF records the {levels} parent of {shown_name(e, 'company').rstrip('.')} "
             f"as withheld ({e['reason']}): a parent exists but is not disclosed. "
             "It is drawn once, as an undisclosed parent."
         )
@@ -1665,7 +1683,7 @@ def _map_summary(
         meaning = f" — {e['meaning']}" if e.get("meaning") else ""
         parts.append(
             f"GLEIF records a reporting exception for the {levels} {noun} of "
-            f"{str(e['company']).rstrip('.')}: {e['reason']}{meaning}. It names no party."
+            f"{shown_name(e, 'company').rstrip('.')}: {e['reason']}{meaning}. It names no party."
         )
     return " ".join(parts)
 

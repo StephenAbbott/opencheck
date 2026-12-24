@@ -164,7 +164,7 @@ def _cell(sid: str, label: str, row: Mapping[str, Any]) -> dict[str, Any]:
     return {
         "source_id": sid,
         "named": True,
-        "name": row["name"],
+        "name": row["shown"],
         "sentence": _said(sid, label, row),
         "text": NO_FIGURE if text is None else text if row["shares"] else f"{text} of votes",
         "measure": "shares" if row["shares"] else "votes" if row["votes"] else None,
@@ -341,7 +341,7 @@ def compare(
         named = [c for c in cells if c["named"]]
         rows.append({
             "key": first["party"], "party": first["party"], "kind": first["kind"],
-            "label": first["name"], "country": first["country"], "nominee": first["nominee"],
+            "label": first["shown"], "country": first["country"], "nominee": first["nominee"],
             "matched_by": g["matched_by"],
             "differs": any(_apart(a, b) for i, a in enumerate(named) for b in named[i + 1:]),
             "ids": sorted({str(s[k]) for r in g["by"].values() for s in run.parties.get(r["party"]) or []

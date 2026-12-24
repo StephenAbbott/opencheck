@@ -1,0 +1,56 @@
+name: Deploy
+
+# Puts main live on Render (24 Dec 2026). The service has a persistent disk, so
+# every deploy is a restart with the site down; deploying each merge did that
+# more than twenty times a day. Render's auto-deploy is off (autoDeployTrigger
+# in render.yaml) and this workflow deploys instead:
+#
+#   * overnight, on the schedule below;
+#   * after the release steward's merges (07:45 and 12:45 Brussels time): the
+#     steward starts it, because GitHub starts this repository's schedules
+#     hours late, which only suits the night;
+#   * at once, for an urgent fix: Actions, Deploy, "Run workflow".
+#
+# With nothing new on main it does nothing, except that a deploy more than 20
+# hours old is repeated so the rebuilt data indexes are loaded. "force" deploys
+# regardless. The run is red unless Render reports success and /health names
+# the commit. backend/scripts/deploy_production.py holds the rules.
+#
+# Needs the repository secret RENDER_DEPLOY_HOOK_URL (Render, Settings, Deploy
+# Hook).
+on:
+  schedule:
+    - cron: "43 20 * * *" # 20:43 UTC; expect it to start between 02:00 and 05:00
+  workflow_dispatch:
+    inputs:
+      force:
+        description: Deploy even if nothing has changed
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+# One at a time, never cancelled half way through a restart.
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      deployments: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Deploy main if it has changed
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+          FORCE: ${{ inputs.force && '--force' || '' }}
+        run: python3 backend/scripts/deploy_production.py $FORCE

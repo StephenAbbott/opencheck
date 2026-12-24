@@ -123,6 +123,7 @@ from typing import Any
 import httpx
 
 from . import names, related_targets
+from .cross_check import NameScreen
 from .config import get_settings
 from .http import build_client, sanitize_name_query
 from .risk import (
@@ -291,6 +292,7 @@ async def assess_icij_names(
     min_name_sim: float = _MIN_NAME_SIM,
     degraded: list[DegradedSource] | None = None,
     subject_lei: str | None = None,
+    screen: NameScreen | None = None,
 ) -> list[RiskSignal]:
     """Return ``OFFSHORE_LEAKS`` risk signals for entities and persons in
     the BODS bundle whose names match a record in the ICIJ Offshore Leaks
@@ -339,6 +341,8 @@ async def assess_icij_names(
     targets = _subject_targets(identity) + selection.screened
     if not targets:
         return []
+    if screen is not None:
+        screen.names_screened = len(selection.screened)
     if selection.truncated and degraded is not None:
         degraded.append(
             DegradedSource(

@@ -15,6 +15,7 @@ from typing import Any
 from .. import lei_registration as _lei_reg
 from .. import lei_successor as _lei_succ
 from ..coverage import coverage_sentence, is_gleif_anchored, source_coverage
+from ..latin_names import LatinNames
 from ..risk import degraded_caution
 from ..signal_tally import lead_phrase, tally
 from ..sources import REGISTRY
@@ -235,6 +236,10 @@ def _compact_statement(st: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def _latin_names(payload: Any) -> LatinNames:
+    return LatinNames.for_run(getattr(payload, "bods", None) or [])
+
+
 #: How many holders the MCP block lists; the rest are counted.
 _INTEGRATED_LIMIT = 25
 
@@ -246,6 +251,7 @@ def _integrated_ownership(payload: Any) -> dict[str, Any] | None:
     for a payload recorded before the field existed."""
     from ..integrated_ownership import route_words
 
+    latin = _latin_names(payload)
     io = getattr(payload, "integrated_ownership", None)
     if not isinstance(io, dict):
         return None
@@ -253,7 +259,7 @@ def _integrated_ownership(payload: Any) -> dict[str, Any] | None:
     rows = []
     for h in holders[:_INTEGRATED_LIMIT]:
         row: dict[str, Any] = {
-            "name": h.get("name"),
+            **latin.fields(h.get("name"), "name", h.get("party")),
             "kind": h.get("kind"),
             "status": h.get("status"),
             "figures": [
@@ -263,7 +269,7 @@ def _integrated_ownership(payload: Any) -> dict[str, Any] | None:
                     "minimum": f.get("minimum"),
                     "maximum": f.get("maximum"),
                     "incomplete": bool(f.get("incomplete")),
-                    "route": route_words(f) or None,
+                    "route": route_words(f, latin.show) or None,
                     # The undated-relationships ticket: the figure rests on a
                     # holding no source dates — read as current, may have ended.
                     "undated": bool(f.get("undated")),
@@ -643,8 +649,9 @@ def shape_lookup(payload: Any) -> dict[str, Any]:
         if on_demand
         else ""
     )
+    latin = _latin_names(payload)
     summary = (
-        f"{payload.legal_name or 'Entity'} (LEI {payload.lei}"
+        f"{latin.show(payload.legal_name or 'Entity')} (LEI {payload.lei}"
         f"{', ' + payload.jurisdiction if payload.jurisdiction else ''}). "
         f"{lei_reg_note}{successor_note}{declared_note}"
         f"Risk signals: {risk_codes}.{_leads_note(counted)}{context_note} "
@@ -655,7 +662,7 @@ def shape_lookup(payload: Any) -> dict[str, Any]:
 
     return {
         "lei": payload.lei,
-        "legal_name": payload.legal_name,
+        **latin.fields(payload.legal_name, "legal_name"),
         "jurisdiction": payload.jurisdiction,
         "summary": summary,
         # The same one-line sentence the results page opens with
@@ -744,7 +751,7 @@ def shape_register_lookup(payload: Any) -> dict[str, Any]:
 
     subject = register_subject(payload.scheme, payload.id)
     shaped = shape_lookup(payload)
-    header = f"{payload.legal_name or 'Entity'} ({payload.scheme} {payload.id}"
+    header = f"{_latin_names(payload).show(payload.legal_name or 'Entity')} ({payload.scheme} {payload.id}"
     shaped["summary"] = (
         f"{header}{', ' + payload.jurisdiction if payload.jurisdiction else ''}; "
         "no LEI — anchored on the register, the company itself screened by "
@@ -787,9 +794,10 @@ def shape_batch_row(payload: Any) -> dict[str, Any]:
     profile = getattr(payload, "subject_profile", None) or {}
     status = profile.get("register_status") or None
     licensing = _licensing(sources, payload.risk_signals)
+    latin = _latin_names(payload)
     return {
         "lei": payload.lei,
-        "legal_name": payload.legal_name,
+        **latin.fields(payload.legal_name, "legal_name"),
         "jurisdiction": payload.jurisdiction,
         "register_status": (
             {

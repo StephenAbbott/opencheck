@@ -301,7 +301,7 @@ _REFUNDED_STATUSES = frozenset({400, 503})
 #: Events about the *wait*, not the run (Phase 238). Followers see them while
 #: the run is in the air; the replay cache — and so a saved report — keeps
 #: only what the run found.
-_TRANSIENT_EVENTS = frozenset({"queued"})
+_TRANSIENT_EVENTS = frozenset({"queued", "signals_found"})
 
 
 def _queue_wait_for(kind: str | None) -> float:
@@ -360,6 +360,7 @@ async def _run_flight(
         admitted = time.monotonic()
         _pipelinestats.record_admitted(kind, waited, gate.active, gate.queued)
         finished = False
+        signalled = False
         try:
             # Through the module, not a name bound at import: routers.lookup
             # imports this one, and a test replaces ``lookup._lookup_pipeline``.
@@ -383,6 +384,12 @@ async def _run_flight(
                         time.monotonic() - admitted,
                         timed_out=payload.get("error_type") == "timeout",
                     )
+                if name in ("signals_found", "risk_signals") and isinstance(payload, dict):
+                    if payload.get("signals") and not signalled:
+                        signalled = True
+                        _pipelinestats.record_stage("first_signal", time.monotonic() - admitted)
+                    if name == "risk_signals":
+                        _pipelinestats.record_stage("all_signals", time.monotonic() - admitted)
                 if name == "done":
                     # Phase 216: the run names itself on its last event, so a
                     # client holding a live (not replayed) run can still say
@@ -553,6 +560,8 @@ def fold_lookup_events(lei: str, events: Iterable[LookupEvent]) -> LookupRespons
     bods_issues: list[str] = []
     license_notices: list[dict[str, str]] = []
     legal_name: str | None = None
+    legal_name_latin: str | None = None
+    legal_name_latin_basis: str | None = None
     jurisdiction: str | None = None
     derived: dict[str, str] = {}
     register_record: dict[str, Any] | None = None
@@ -577,6 +586,9 @@ def fold_lookup_events(lei: str, events: Iterable[LookupEvent]) -> LookupRespons
             # ``register_done`` (Phase 290): the register-anchored run's
             # anchor event — same three fields, no LEI among the derived ids.
             legal_name = payload["legal_name"]
+            # Only for a name in another script; absent from older events.
+            legal_name_latin = payload.get("legal_name_latin")
+            legal_name_latin_basis = payload.get("legal_name_latin_basis")
             jurisdiction = payload["jurisdiction"]
             derived = payload["derived_identifiers"]
             # Phase 296; absent from events recorded before it.
@@ -698,6 +710,8 @@ def fold_lookup_events(lei: str, events: Iterable[LookupEvent]) -> LookupRespons
         register_record=register_record,
         lei=norm_lei,
         legal_name=legal_name,
+        legal_name_latin=legal_name_latin,
+        legal_name_latin_basis=legal_name_latin_basis,
         jurisdiction=jurisdiction,
         derived_identifiers=derived,
         replayed=replayed,

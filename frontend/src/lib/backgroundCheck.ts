@@ -22,6 +22,7 @@ import { personIdentifierNotes } from "./annotations";
 import { refIndex, resolveRef } from "./bodsRefs";
 import { readableDatesIn } from "./readableDate";
 import { isUnconfirmedInterest } from "./unconfirmedRole";
+import { latinNameOf, shownNameOf, type LatinName } from "./latinNames";
 import {
   ROUTE_ACSP,
   readIdentityVerification,
@@ -51,6 +52,9 @@ export interface ConnectedPerson {
    *  statementId when two people share both. */
   key: string;
   name: string;
+  /** The name in Latin letters, when it is filed in another script. For
+   *  display: the person is screened under the filed name. */
+  latin?: LatinName;
   birthDate?: string;
   birthYear?: number;
   nationalities: string[];
@@ -472,7 +476,7 @@ export function extractConnectedPeople(statements: Stmt[]): ConnectedPerson[] {
     const rd = rec(s.recordDetails);
     if (recordType === "entity" || recordType === "entityStatement") {
       const name = str(rd.name);
-      if (name) entityNames.set(id, name);
+      if (name) entityNames.set(id, shownNameOf(s, name));
       const nz = isNzStatement(s) ? nzCompanyNumberOf(rd) : undefined;
       if (nz) nzNumbers.set(id, nz);
     }
@@ -524,6 +528,10 @@ export function extractConnectedPeople(statements: Stmt[]): ConnectedPerson[] {
     }
     const s = r.stmt;
     const rd = rec(s.recordDetails);
+    const latin = latinNameOf(s, person.name);
+    if (latin && (!person.latin || (person.latin.basis === "transliteration" && latin.basis !== "transliteration"))) {
+      person.latin = latin;
+    }
     for (const n of arr(rd.nationalities).map(rec)) {
       const label = str(n.name) ?? str(n.code);
       if (label && !person.nationalities.includes(label)) {

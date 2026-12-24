@@ -36,6 +36,8 @@ import {
   type IntegratedOwnershipPayload,
 } from "../../lib/integratedOwnership";
 import { todayIso } from "../../lib/relationshipStatus";
+import { bothNames, nameReader } from "../../lib/latinNames";
+import { reconcileBods } from "../../lib/reconcile";
 import { IntegratedOwnershipList } from "./IntegratedOwnershipList";
 import { sanctionsOwnershipBandNote } from "../../lib/sanctionsOwnership";
 import { CHAIN_HEADING, CHAIN_NOTE, chainCodes } from "../../lib/knowabilityChain";
@@ -54,6 +56,7 @@ type Stmt = Record<string, unknown>;
 export default function FullCheckPanel({
   lei,
   legalName,
+  legalNameLatin = null,
   signals = [],
   onOpenSubsidiaries,
   focusStatementId = null,
@@ -64,6 +67,8 @@ export default function FullCheckPanel({
 }: {
   lei: string;
   legalName: string | null;
+  /** The legal name in Latin letters, when it is filed in another script. */
+  legalNameLatin?: string | null;
   signals?: RiskSignal[];
   /** Phase 200: a person or entity statement to select once the network has
    *  loaded, from `?focus=` — how a board row on the History tab arrives
@@ -132,6 +137,9 @@ export default function FullCheckPanel({
     subjectIds,
     frozen: Boolean(savedStatements),
   });
+  // One party per name, as the graph merges them, so a company two sources file
+  // in another script has one Latin form in the table below too.
+  const read = useMemo(() => nameReader(reconcileBods(network?.all ?? statements ?? []).statements), [network, statements]);
   const phone = useIsPhone();
   const ownershipRows = useMemo(() => ownershipByNode(ownership), [ownership]);
   const [error, setError] = useState<string | null>(null);
@@ -195,7 +203,7 @@ export default function FullCheckPanel({
               data-testid="fullcheck-intro"
               className="mb-3 text-oo-small text-oo-muted leading-[1.6] max-w-[82ch]"
             >
-              {networkIntro(legalName ?? lei, Boolean(savedStatements))}
+              {networkIntro(legalName ? bothNames(legalName, legalNameLatin) : lei, Boolean(savedStatements))}
             </p>
             <BodsGraphExplorer
               statements={statements}
@@ -223,6 +231,7 @@ export default function FullCheckPanel({
             expanding={expanding}
             readOnly={Boolean(savedStatements)}
             sanctionsNote={sanctionsOwnershipBandNote(signals)}
+            read={read}
           />
         </PanelSection>
       )}

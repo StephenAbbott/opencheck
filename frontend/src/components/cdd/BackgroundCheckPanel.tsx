@@ -18,6 +18,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { readableDate } from "../../lib/readableDate";
+import { basisWords, bothNames } from "../../lib/latinNames";
 import { companyStatusCounts, statusWords } from "../../lib/companyStatus";
 import { personLinkSentences } from "../../lib/personLinks";
 import { PERSON_VERB, sourceLabel } from "../../lib/vocab";
@@ -413,7 +414,7 @@ function PersonCard({
       <div className="px-4 py-3 flex items-start justify-between gap-3 flex-wrap">
         <div>
           <p className="font-head font-bold text-oo-lead text-oo-ink">
-            {person.name}
+            <span title={basisWords(person.latin?.basis) || undefined}>{bothNames(person.name, person.latin?.name)}</span>
             {person.identityVerification && (
               <span className="ml-1.5 inline-flex align-middle">
                 <IdentityTick size={14} />
