@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 854** — The person check now gives one PEP signal per politician naming both sources, and keeps matches on the name alone apart from strong ones.
+**Latest: Phase 855** — The beneficial ownership access data now records that Tanzania opened its register of beneficial owners to banks and other reporting persons on 2 October 2026.
 
 → [Full development history](docs/status.md)
 
