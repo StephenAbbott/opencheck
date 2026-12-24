@@ -203,7 +203,9 @@ from .mappers.france import (  # noqa: F401  (re-exported, Phase 246)
 )
 from .mappers.sweden import (  # noqa: F401  (re-exported, Phase 246)
     _bv_address,
+    _map_bolagsverket,
     map_bolagsverket,
+    winding_up,
 )
 from .mappers.croatia import (  # noqa: F401  (re-exported, Phase 246)
     _SUDREG_SOURCE_URL,
