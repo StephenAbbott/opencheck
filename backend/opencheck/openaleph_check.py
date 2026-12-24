@@ -71,6 +71,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import re
 from typing import Any
 
 from . import names
@@ -89,11 +90,16 @@ from .cross_check import (
     RELATED_SANCTIONED,
     RELATED_SANCTIONS_CONTROLLED,
     RELATED_SANCTIONS_LINKED,
+    MatchBasis,
     _birth_year_compatible,
     _collect_targets,
     _given_names_compatible,
+    _identifier_key,
     _patronymic_compatible,
+    _pool_identifiers,
+    corroborating_attributes,
     former_evidence,
+    identifier_match,
     match_confidence,
     match_summary,
     person_match_basis,
@@ -197,6 +203,7 @@ async def assess_openaleph_names(
     )
     if not targets:
         return []
+    _pool_identifiers(targets, bods)
 
     adapter = REGISTRY.get("openaleph")
     if adapter is None or not hasattr(adapter, "percolate_text"):
@@ -310,7 +317,9 @@ def _collapse_collections(signals: list[RiskSignal]) -> list[RiskSignal]:
 
     Collapse per ``(code, evidence.subject_statement_id)``. The survivor is
     the highest-(confidence, score) copy; every copy is preserved in
-    ``evidence.collections``; ``evidence.collection_count`` counts distinct
+    ``evidence.collections``; a corroborated copy wins an equal confidence, so
+    the sentence kept is never "possible name match only" over evidence that
+    says otherwise; ``evidence.collection_count`` counts distinct
     collections; ``corroboration`` becomes the union across copies (one
     list may publish the birth year another lacks) and ``name_match_only``
     is recomputed from it. A multi-collection summary says "listed across N
@@ -340,6 +349,7 @@ def _collapse_collections(signals: list[RiskSignal]) -> list[RiskSignal]:
             copies,
             key=lambda s: (
                 rank.get(s.confidence, 0),
+                bool((s.evidence or {}).get("corroboration")),
                 float((s.evidence or {}).get("score") or 0.0),
             ),
         )
@@ -361,8 +371,9 @@ def _collapse_collections(signals: list[RiskSignal]) -> list[RiskSignal]:
         evidence["collections"] = collections
         evidence["collection_count"] = len(labels)
         evidence["corroboration"] = corroboration
-        if evidence.get("kind") == _KIND_PERSON:
-            evidence["name_match_only"] = not corroboration
+        evidence["name_match_only"] = not corroboration
+        if any((s.evidence or {}).get("identifier_match") for s in copies):
+            evidence["identifier_match"] = True
         summary = survivor.summary
         if len(labels) > 1:
             # The survivor's summary was built with a single-collection
@@ -535,6 +546,17 @@ def _as_hit(item: dict[str, Any], target: dict[str, Any]) -> Any:
     return OpenAlephAdapter._hit(item, kind)
 
 
+def _is_upstream_record(target: dict[str, Any], item: dict[str, Any]) -> bool:
+    """Whether the record is OpenAleph's copy of the OpenSanctions record the
+    party's own statement came from: OpenAleph's id is that id plus ``.`` and
+    a 40-hex collection signature."""
+    base, dot, signature = str(item.get("id") or "").rpartition(".")
+    if not dot or not re.fullmatch(r"[0-9a-f]{40}", signature):
+        return False
+    key = _identifier_key(base)
+    return bool(key) and key in (target.get("identifier_keys") or ())
+
+
 def _collection_label(item: dict[str, Any]) -> str:
     collection = item.get("collection") or {}
     return str(collection.get("label") or collection.get("foreign_id") or "")
@@ -572,9 +594,20 @@ def _signals_from_percolate(
     # Same corroboration rule as cross_check: percolation matches on names,
     # so an uncorroborated person hit is a name collision candidate here for
     # exactly the same reason. One rule, two screens.
-    basis = person_match_basis(
-        target, item, caption=item.get("caption"), matched_name=matched_name
+    # A company that shares an identifier with the record is that record; one
+    # that shares nothing but its name is a possible match (24 Dec 2026).
+    same_identifier = target["kind"] != _KIND_PERSON and (
+        identifier_match(target, _as_hit(item, target))
+        or _is_upstream_record(target, item)
     )
+    if same_identifier:
+        basis = MatchBasis(
+            corroboration=("identifier", *corroborating_attributes(target, item))
+        )
+    else:
+        basis = person_match_basis(
+            target, item, caption=item.get("caption"), matched_name=matched_name
+        )
     corroboration = basis.corroboration
 
     out: list[RiskSignal] = []
@@ -609,9 +642,8 @@ def _signals_from_percolate(
                     "collection_url": _ui_url(item),
                     "topics": topics,
                     "corroboration": list(corroboration),
-                    "name_match_only": bool(
-                        target["kind"] == _KIND_PERSON and not corroboration
-                    ),
+                    "name_match_only": not corroboration,
+                    **({"identifier_match": True} if same_identifier else {}),
                     **basis.evidence(),
                     **former_evidence(target),
                 },
