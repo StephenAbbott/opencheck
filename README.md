@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 861** — Swedish companies are read from a weekly index of Bolagsverket's open bulk file, since its firewall refuses OpenCheck's server, and no source's card shows JSON parser text any more.
+**Latest: Phase 862** — Where Ukraine's or Nigeria's register files a direct and an indirect share for one owner, OpenCheck now shows both and gives the total as a range, from the larger share to the two added.
 
 → [Full development history](docs/status.md)
 
