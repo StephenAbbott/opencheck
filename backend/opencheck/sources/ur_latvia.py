@@ -699,22 +699,43 @@ class UrLatviaAdapter(SourceAdapter):
         """The entity's former names from UR's daily raw file (cached a day),
         falling back to the CKAN datastore copy — which stopped being
         reloaded on 24 March 2025 — when the download fails. The second value
-        is True when the rows are the older copy's."""
-        rows = await self._name_history_file(client)
+        is True when the rows are the older copy's.
+
+        The copy is asked for beside the file, not after it: in production
+        the wait for the file followed by the copy still used a whole fetch's
+        time (24 Dec 2026)."""
+        copy_failures: list[str] = []
+        copy = asyncio.ensure_future(
+            self._fetch_rows(client, _RES_HIST_NAMES, "regcode", regcode, copy_failures)
+        ) if self._cached_name_history() is None else None
+        try:
+            rows = await self._name_history_file(client)
+            if rows is None and copy is not None:
+                older = await copy
+                if failures is not None:
+                    failures.extend(copy_failures)
+                return older, older is not None
+        finally:
+            if copy is not None:
+                copy.cancel()
         if rows is None:
-            copy = await self._fetch_rows(client, _RES_HIST_NAMES, "regcode", regcode, failures)
-            return copy, copy is not None
+            return None, False
         code = str(int(regcode)) if regcode.isdigit() else regcode
         return [r for r in rows if str(r.get("regcode") or "").lstrip("0") == code.lstrip("0")], False
+
+    def _cached_name_history(self) -> str | None:
+        """The names file as last downloaded, while it is under a day old."""
+        cached = self._cache.get_payload(
+            f"{_CACHE_NS}/name-history-file", max_age_days=_NAME_HISTORY_CACHE_DAYS
+        )
+        return cached[0] if cached is not None else None
 
     async def _name_history_file(self, client: Any) -> list[dict[str, Any]] | None:
         """Every row of ``register_name_history.csv`` in the CKAN row shape
         (``regcode``, ``date_to`` as ``YYYY-MM-DDT00:00:00``, ``name``), or
         ``None`` when the file could not be read, or could not be within the
         last :data:`_NAME_HISTORY_PAUSE_S` (it is then not asked for)."""
-        key = f"{_CACHE_NS}/name-history-file"
-        cached = self._cache.get_payload(key, max_age_days=_NAME_HISTORY_CACHE_DAYS)
-        text: str | None = cached[0] if cached is not None else None
+        text = self._cached_name_history()
         if text is None:
             if time.monotonic() < self._names_file_paused_until:
                 return None
@@ -722,18 +743,29 @@ class UrLatviaAdapter(SourceAdapter):
             if text is None:
                 self._names_file_paused_until = time.monotonic() + _NAME_HISTORY_PAUSE_S
                 return None
-            self._cache.put(key, text)
+            self._cache.put(f"{_CACHE_NS}/name-history-file", text)
         return _parse_name_history(text)
 
     @staticmethod
     async def _download_name_history(client: Any) -> str | None:
         """The names file's text, or ``None`` when it did not arrive whole
         within :data:`_NAME_HISTORY_TIMEOUT_S`."""
+        read = asyncio.ensure_future(
+            client.get(_NAME_HISTORY_URL, timeout=_NAME_HISTORY_TIMEOUT_S)
+        )
+        # ``wait``, not ``wait_for``: ``wait_for`` also waits for the request
+        # to finish being cancelled, which can outlast the limit.
         try:
-            resp = await asyncio.wait_for(
-                client.get(_NAME_HISTORY_URL, timeout=_NAME_HISTORY_TIMEOUT_S),
-                timeout=_NAME_HISTORY_TIMEOUT_S,
-            )
+            done, _ = await asyncio.wait({read}, timeout=_NAME_HISTORY_TIMEOUT_S)
+        finally:
+            if not read.done():
+                read.add_done_callback(lambda t: t.cancelled() or t.exception())
+                read.cancel()
+        if not done:
+            _log.warning("UR Latvia name-history file: no answer in %.0f s", _NAME_HISTORY_TIMEOUT_S)
+            return None
+        try:
+            resp = read.result()
         except Exception as exc:  # noqa: BLE001
             _log.warning("UR Latvia name-history file failed: %s", type(exc).__name__)
             return None
