@@ -1028,7 +1028,13 @@ def _bh_ur_latvia(r: dict, local_id: str, ctx: _LookupCtx) -> SourceHit:
         "ur_latvia", local_id,
         name=(e.get("name") or "").strip() or ctx.legal_name or "",
         summary=f"LV-UR {local_id}",
-        identifiers={"lv_regcode": local_id}, raw=e,
+        identifiers={"lv_regcode": local_id},
+        # The day of the older names copy, when the daily file was not read:
+        # the card says it (frontend ``lib/sourceNotes.ts``).
+        raw=(
+            {**e, "former_names_as_of": r["former_names_as_of"]}
+            if r.get("former_names_as_of") else e
+        ),
     )
 
 

@@ -497,6 +497,7 @@ applies across the codebase belongs in this file.
 - `docs/dev-notes/sources/nigeria-cac.md`: read when changing that source's adapter, mapper, index builder or workflow. Sections: "Nigeria CAC BOR (cac_nigeria) — the v1 API (Phase 213)".
 - `docs/dev-notes/sources/us-new-york-dos.md`: read when changing that source's adapter, mapper, index builder or workflow. Sections: "New York DOS (ny_dos) — the All Filings family (Phase 263)".
 - `docs/dev-notes/sources/lithuania-jar.md`: read when changing that source's adapter, mapper, index builder or workflow. Sections: "Lithuania JAR is a weekly index built off-datacentre (Phase 325)".
+- `docs/dev-notes/sources/latvia-ur.md`: read when changing that source's adapter, mapper or timing. Sections: "Latvia: an optional file never costs the register card (the 30-second-limit ticket, 24 Dec 2026)".
 - `docs/dev-notes/sources/belgium-kbo.md`: read when changing that source's adapter, mapper, index builder or workflow. Sections: "Belgium is a monthly index of the KBO Open Data full file (the Belgium wiring, 29 Oct 2026)".
 - `docs/dev-notes/sources/ukraine-edr.md`: read when changing that source's adapter, mapper, index builder or workflow. Sections: "Ukraine's ЄДР is an index tier with beneficial owners (the EDR wiring, 29 Oct 2026)".
 - `docs/dev-notes/sources/taiwan-gcis.md`: read when changing that source's adapter, mapper, index builder or workflow. Sections: "Taiwan is a live read of the MOEA GCIS open data (the Taiwan GCIS ticket, 29 Oct 2026)".
