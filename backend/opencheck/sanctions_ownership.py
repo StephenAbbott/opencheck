@@ -51,7 +51,8 @@ Stephen's decisions on the ticket (15 Oct 2026), each one a rule here:
   power are never read for it.
 * **Identifier matches count; name-only matches do not.** A designated party
   is counted when its OpenSanctions match rests on a shared identifier or on
-  corroboration (birth year, nationality, country). A name-only match is
+  corroboration (a person's birth year or nationality; a company's country is
+  not enough, see ``match_basis``). A name-only match is
   listed as "would meet the test if the match is confirmed", never summed.
 * **The regime comes from the record's datasets.** A party on ``eu_fsf`` only
   is designated for the EU test only (``REGIME_DATASETS``).
@@ -423,9 +424,17 @@ class Designated:
 
 def match_basis(evidence: Mapping[str, Any]) -> str:
     """How a related-party match was made: on an identifier, with
-    corroboration, or on the name alone."""
+    corroboration, or on the name alone.
+
+    A company matched on its name and a country is still read as a name match
+    here. The related-party screens call the country corroboration (the
+    company-name ticket, 24 Dec 2026), but counting it would let this test say
+    "meets" where it said "may meet": Rosneft for Canada, on Rosneftegaz and
+    the 10.7% a securities depository holds. That is Stephen's to decide."""
     if evidence.get("identifier_match"):
         return BASIS_IDENTIFIER
+    if evidence.get("kind") == "entity" and evidence.get("corroboration") == ["country"]:
+        return BASIS_NAME_ONLY
     if evidence.get("corroboration"):
         return BASIS_CORROBORATED
     return BASIS_NAME_ONLY
