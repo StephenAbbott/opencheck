@@ -63,8 +63,8 @@
   "glossary.md": {
    "by": "human:StephenAbbott",
    "at": "2026-12-24T00:00:00Z",
-   "fingerprint": "18652da4f31aa89e",
-   "note": "Reviewed on the OKF concept reviews board, and the debarment and investor exclusion definitions on PR 955"
+   "fingerprint": "9af6feb3b045dae2",
+   "note": "Trade risk, PEP, state ownership and integrated ownership definitions, as changed by PRs 957, 959, 961 and 963"
   },
   "licensing/matrix.md": {
    "by": "human:StephenAbbott",
