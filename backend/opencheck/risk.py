@@ -207,6 +207,9 @@ REGULATORY_WARNING = "REGULATORY_WARNING"
 EXPORT_CONTROLLED = "EXPORT_CONTROLLED"
 EXPORT_CONTROL_LINKED = "EXPORT_CONTROL_LINKED"
 EXPORT_RISK = "EXPORT_RISK"
+#: ``kind="context"``. The same ``export.risk`` tag, set only by a campaign or
+#: research group's list (``trade_risk.claims``; Stephen, 24 Dec 2026).
+TRADE_RISK_REPORTED = "TRADE_RISK_REPORTED"
 OFFSHORE_LEAKS = "OFFSHORE_LEAKS"
 OPAQUE_OWNERSHIP = "OPAQUE_OWNERSHIP"
 
@@ -879,7 +882,8 @@ _DEBARMENT_TOPICS = {"debarment"}
 #   * "export.risk"           — "Trade risk": on one of the lists in
 #                               ``trade_risk``, several of them campaign
 #                               groups' or researchers'. Never an
-#                               export-control listing.
+#                               export-control listing. Those lists are
+#                               context (``TRADE_RISK_REPORTED``).
 #   * "export.control.control" — "Export control affiliate": owned or
 #                               controlled by an export-controlled party, the
 #                               export-control analogue of "sanction.control"
@@ -1766,24 +1770,26 @@ def _opensanctions_topic_signals_from_entity(
         )
     risk_export = list(exports.risk)
     if risk_export:
-        out.append(
-            RiskSignal(
-                code=EXPORT_RISK,
-                confidence="medium",
-                summary=(
-                    f"OpenSanctions flags {record} for trade risk. "
-                    f"{_trade_risk.subject_note(entity.get('datasets'))}"
-                ),
-                source_id=source_id,
-                hit_id=hit_id,
-                evidence={
-                    "topics": risk_export,
-                    "statement_id": stmt_id,
-                    **_datasets_evidence(entity),
-                    **_trade_risk.evidence_for(entity.get("datasets")),
-                },
+        for claim in _trade_risk.claims(entity.get("datasets")):
+            out.append(
+                RiskSignal(
+                    code=TRADE_RISK_REPORTED if claim.context else EXPORT_RISK,
+                    confidence="medium",
+                    kind="context" if claim.context else "risk",
+                    summary=(
+                        f"OpenSanctions flags {record} for trade risk. "
+                        f"{_trade_risk.subject_note(claim)}"
+                    ),
+                    source_id=source_id,
+                    hit_id=hit_id,
+                    evidence={
+                        "topics": risk_export,
+                        "statement_id": stmt_id,
+                        **_datasets_evidence(entity),
+                        **_trade_risk.evidence_for(claim.lists),
+                    },
+                )
             )
-        )
     return out
 
 
