@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 862** — Where Ukraine's or Nigeria's register files a direct and an indirect share for one owner, OpenCheck now shows both and gives the total as a range, from the larger share to the two added.
+**Latest: Phase 863** — A politically exposed person's relative or close associate is now called that, a mayor is no longer called a head of state or government, and a PEP record that names no public office says so.
 
 → [Full development history](docs/status.md)
 
