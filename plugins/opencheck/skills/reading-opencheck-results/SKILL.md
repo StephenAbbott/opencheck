@@ -29,15 +29,18 @@ answer" is not.
 Every signal has `kind`:
 
 - `risk` is a finding about the subject or a related party: sanctioned,
-  sanctions-linked, PEP, debarment, export control, trade risk (a list that
-  is not an export-control list; name the list and its publisher), offshore
+  sanctions-linked, PEP, debarment (say what the summary says the party is
+  excluded from), export control, trade risk (a government list
+  that is not an export-control list; name the list and its publisher), offshore
   leaks, the sanctions 50% ownership test, and the structure findings (state control,
   a trust or nominee in the chain, layered ownership, a listed
   jurisdiction).
 - `context` is an observation worth showing: an owner outside the EU and
   EEA, a permitted GLEIF reporting exception, a regulator's action or
   warning on the company's own record, subsidiaries in listed
-  jurisdictions, a PEP listed only for a role at this company, the
+  jurisdictions, an investor that will not hold the company (not a
+  debarment), a campaign or research group's trade-risk list (name the
+  publisher; it is not a government listing), a PEP listed only for a role at this company, the
   records-compared note. **Context is never a finding.** Do not list it
   among the risks or count it as one. `counts.risk_signals` and
   `counts.context_signals` are kept apart for this reason.

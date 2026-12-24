@@ -180,6 +180,7 @@ def install() -> Path:
 #: it opened on a real asset cannot outlive it.
 _STORE_RESETS: tuple[tuple[str, str], ...] = (
     ("opencheck.sources.ariregister", "reset_connection"),
+    ("opencheck.sources.bolagsverket", "reset_connection"),
     ("opencheck.sources.jar_lithuania", "reset_connection"),
     ("opencheck.sources.dart_korea", "reset_connection"),
     ("opencheck.sources.rna_index", "reset_connection"),

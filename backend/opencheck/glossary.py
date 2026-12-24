@@ -687,7 +687,21 @@ SIGNALS: tuple[Signal, ...] = (
         "The record is one step from a designated party (an owner, director, associate or "
         "family member) and is not itself designated.",
     ),
-    Signal("DEBARMENT", "Debarred", RISK, "The record is excluded from public contracts or procurement."),
+    Signal(
+        "DEBARMENT",
+        "Debarred",
+        RISK,
+        "The record is on an exclusion list. The signal says what it is excluded from: public "
+        "contracts, contracts funded by a development bank, a US health programme, or the list "
+        "by name.",
+    ),
+    Signal(
+        "INVESTOR_EXCLUSION",
+        "Investor exclusion",
+        CONTEXT,
+        "Norway's sovereign wealth fund will not invest in the company, because of what it "
+        "makes or how it has acted. It is not a bar on public contracts.",
+    ),
     Signal(
         "CRIME_RECORD",
         "Crime record",
@@ -724,9 +738,17 @@ SIGNALS: tuple[Signal, ...] = (
         "EXPORT_RISK",
         "Trade risk",
         RISK,
-        "OpenSanctions tags the record for trade risk because it is on a list such as the Iran UANI "
-        "Business Registry. The signal names the list and its publisher, which may be a campaign group. "
+        "OpenSanctions tags the record for trade risk, and the tag comes from a government's list or "
+        "from one the record does not show. The signal names the list and its publisher when it can. "
         "It is not an export-control listing.",
+    ),
+    Signal(
+        "TRADE_RISK_REPORTED",
+        "Reported trade risk",
+        CONTEXT,
+        "OpenSanctions tags the record for trade risk because a campaign or research group lists it, "
+        "as in the Iran UANI Business Registry. The signal names the list and its publisher. It is "
+        "not a government or export-control listing.",
     ),
     Signal(
         "OFFSHORE_LEAKS",
@@ -891,7 +913,14 @@ SIGNALS: tuple[Signal, ...] = (
         "RELATED_DEBARMENT",
         "Related debarred",
         RISK,
-        "A related party matches a record excluded from public contracts.",
+        "A related party matches a record on an exclusion list, and the signal says what it is "
+        "excluded from.",
+    ),
+    Signal(
+        "RELATED_INVESTOR_EXCLUSION",
+        "Related investor exclusion",
+        CONTEXT,
+        "A related party matches a record that Norway's sovereign wealth fund will not invest in.",
     ),
     Signal(
         "RELATED_EXPORT_CONTROLLED",
@@ -910,6 +939,12 @@ SIGNALS: tuple[Signal, ...] = (
         "Related trade risk",
         RISK,
         "A related party matches a record tagged for trade risk. It is not an export-control listing.",
+    ),
+    Signal(
+        "RELATED_TRADE_RISK_REPORTED",
+        "Related reported trade risk",
+        CONTEXT,
+        "A related party matches a record that a campaign or research group lists for trade risk.",
     ),
 )
 

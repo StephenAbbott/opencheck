@@ -87,7 +87,8 @@ can appear in several signals from several sources — count people, not chips.
 ### Read the signal's exact words
 `COUNTER_SANCTIONED` is a designation by a state such as Russia, not a Western
 sanction — do not call it "sanctioned". `EXPORT_RISK` is a trade-risk flag, not
-an export-control listing. `SANCTIONS_OWNERSHIP_TEST` is OpenCheck's arithmetic
+an export-control listing. `TRADE_RISK_REPORTED` is context: a campaign or
+research group's list, so name the publisher. `SANCTIONS_OWNERSHIP_TEST` is OpenCheck's arithmetic
 on filed holdings under the OFAC, EU, UK and Canadian 50% rules, never a
 determination that the company is sanctioned.
 `SANCTIONS_OWNERSHIP_TEST_POSSIBLE` is context: it would only be met on the

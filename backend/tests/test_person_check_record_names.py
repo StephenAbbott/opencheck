@@ -62,7 +62,7 @@ def _hit(source_id: str, record: dict, *, hit_id: str | None = None) -> SourceHi
 )
 def test_a_full_name_matches_the_alias_the_record_files(source_id: str, query: str) -> None:
     match = _score_hit(_hit(source_id, VELIKOV), query, None)
-    assert match.strong
+    assert match.match_level == "same_name"
     assert match.name_score >= 0.88
     assert match.matched_name == "БОРИСЛАВ ЛЮБЕНОВ ВЕЛИКОВ"
     # The caption is still what the hit is called.
@@ -71,7 +71,7 @@ def test_a_full_name_matches_the_alias_the_record_files(source_id: str, query: s
 
 def test_a_caption_that_scores_best_is_reported_as_before() -> None:
     match = _score_hit(_hit("opensanctions", VELIKOV), "Borislav Velikov", None)
-    assert match.strong and match.name_score == 1.0
+    assert match.match_level == "same_name" and match.name_score == 1.0
     assert match.matched_name == "Borislav Velikov"
 
 
@@ -80,13 +80,13 @@ def test_a_different_given_name_is_still_refused() -> None:
     the PR #657 given-name refusal keeps her off the record."""
     match = _score_hit(_hit("opensanctions", PETROVA), "Елица Петрова Рускова", None)
     assert match.name_score >= 0.88
-    assert not match.strong
+    assert match.match_level == "weak"
 
 
 def test_a_birth_year_conflict_is_still_refused() -> None:
     match = _score_hit(_hit("opensanctions", VELIKOV), "Борислав Любенов Великов", 1980)
-    assert not match.birth_year_compatible
-    assert not match.strong
+    assert match.birth_year_compatible is False
+    assert match.match_level == "weak"
 
 
 def test_a_patronymic_conflict_is_still_refused() -> None:
@@ -101,7 +101,7 @@ def test_a_patronymic_conflict_is_still_refused() -> None:
     }
     match = _score_hit(_hit("opensanctions", record), "Олександр Петрович Коваленко", None)
     assert match.name_score >= 0.88
-    assert not match.strong
+    assert match.match_level == "weak"
 
 
 def test_weak_alias_is_not_scored() -> None:
@@ -121,7 +121,7 @@ def test_a_wikidata_hit_is_scored_against_the_name_the_search_matched() -> None:
         "match": {"type": "alias", "language": "bg", "text": "Борислав Любенов Великов"},
     }
     match = _score_hit(_hit("wikidata", item), "Борислав Любенов Великов", None)
-    assert match.strong
+    assert match.match_level == "same_name"
     assert match.matched_name == "Борислав Любенов Великов"
 
 

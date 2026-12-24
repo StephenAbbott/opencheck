@@ -9,10 +9,9 @@ import { bridgeKeyLabel, sourceLabel } from "./vocab";
  * give the same identifier, and two whose names merely agree. The second is
  * evidence to weigh, never an identity, so it gets its own heading and words.
  *
- * A link with a single record is left out. The reconciler emits one for a
- * Wikidata QID only Wikidata carries (the entity report's identifier table
- * wants it), but one record is not the same person as anything; the match row
- * carries the QID instead.
+ * A link with a single record is left out: one record is not the same person
+ * as anything, and the match row carries its QID instead. The person check no
+ * longer sends one, nor any link within a single source.
  */
 export function personLinkSentences(links: CrossSourceLink[]): {
   same: string[];

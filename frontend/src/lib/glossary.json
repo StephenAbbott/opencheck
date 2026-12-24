@@ -822,7 +822,14 @@
         "code": "DEBARMENT",
         "label": "Debarred",
         "kind": "risk",
-        "meaning": "The record is excluded from public contracts or procurement.",
+        "meaning": "The record is on an exclusion list. The signal says what it is excluded from: public contracts, contracts funded by a development bank, a US health programme, or the list by name.",
+        "retired": false
+      },
+      {
+        "code": "INVESTOR_EXCLUSION",
+        "label": "Investor exclusion",
+        "kind": "context",
+        "meaning": "Norway's sovereign wealth fund will not invest in the company, because of what it makes or how it has acted. It is not a bar on public contracts.",
         "retired": false
       },
       {
@@ -864,7 +871,14 @@
         "code": "EXPORT_RISK",
         "label": "Trade risk",
         "kind": "risk",
-        "meaning": "OpenSanctions tags the record for trade risk because it is on a list such as the Iran UANI Business Registry. The signal names the list and its publisher, which may be a campaign group. It is not an export-control listing.",
+        "meaning": "OpenSanctions tags the record for trade risk, and the tag comes from a government's list or from one the record does not show. The signal names the list and its publisher when it can. It is not an export-control listing.",
+        "retired": false
+      },
+      {
+        "code": "TRADE_RISK_REPORTED",
+        "label": "Reported trade risk",
+        "kind": "context",
+        "meaning": "OpenSanctions tags the record for trade risk because a campaign or research group lists it, as in the Iran UANI Business Registry. The signal names the list and its publisher. It is not a government or export-control listing.",
         "retired": false
       },
       {
@@ -1046,7 +1060,14 @@
         "code": "RELATED_DEBARMENT",
         "label": "Related debarred",
         "kind": "risk",
-        "meaning": "A related party matches a record excluded from public contracts.",
+        "meaning": "A related party matches a record on an exclusion list, and the signal says what it is excluded from.",
+        "retired": false
+      },
+      {
+        "code": "RELATED_INVESTOR_EXCLUSION",
+        "label": "Related investor exclusion",
+        "kind": "context",
+        "meaning": "A related party matches a record that Norway's sovereign wealth fund will not invest in.",
         "retired": false
       },
       {
@@ -1068,6 +1089,13 @@
         "label": "Related trade risk",
         "kind": "risk",
         "meaning": "A related party matches a record tagged for trade risk. It is not an export-control listing.",
+        "retired": false
+      },
+      {
+        "code": "RELATED_TRADE_RISK_REPORTED",
+        "label": "Related reported trade risk",
+        "kind": "context",
+        "meaning": "A related party matches a record that a campaign or research group lists for trade risk.",
         "retired": false
       }
     ]

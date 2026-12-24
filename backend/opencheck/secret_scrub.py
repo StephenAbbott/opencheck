@@ -34,11 +34,26 @@ response, an event or a stored record.
 
 from __future__ import annotations
 
+import json
 import re
 
 import httpx
 
 REDACTED = "[redacted]"
+
+#: What a reader is told when an upstream's body did not parse as JSON. The
+#: parser's own words ("Expecting value: line 1 column 1 (char 0)") say where
+#: in an HTML page JSON stopped being JSON, which helps no reader.
+UNREADABLE_ANSWER = "the source did not return a readable answer"
+
+
+class UnreadableAnswerError(RuntimeError):
+    """An upstream answered 2xx with a body that is not what it promises.
+
+    The message is a whole sentence written for a reader, without a final
+    full stop, so :func:`describe_exception` shows it with no type name.
+    """
+
 
 # Query-parameter names that carry a credential. Matched as a whole name,
 # case-insensitively, so ``apiKey``, ``api_key``, ``API-KEY`` and ``api_token``
@@ -126,6 +141,8 @@ def safe_message(exc: BaseException) -> str:
     """The client-safe message alone, without the type-name prefix."""
     if isinstance(exc, httpx.HTTPStatusError):
         return describe_http_status_error(exc).split(": ", 1)[1]
+    if isinstance(exc, json.JSONDecodeError):
+        return UNREADABLE_ANSWER
     return scrub(str(exc))
 
 
@@ -133,4 +150,6 @@ def describe_exception(exc: BaseException) -> str:
     """The client-safe ``"<Type>: <message>"`` for a caught exception."""
     if isinstance(exc, httpx.HTTPStatusError):
         return describe_http_status_error(exc)
+    if isinstance(exc, (json.JSONDecodeError, UnreadableAnswerError)):
+        return safe_message(exc)
     return f"{type(exc).__name__}: {scrub(str(exc))}"

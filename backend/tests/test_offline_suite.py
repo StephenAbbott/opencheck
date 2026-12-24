@@ -38,6 +38,7 @@ WARM_UPS: dict[str, tuple[str, str]] = {
     "seao_quebec": ("opencheck.sources.seao_quebec", "warm_index"),
     "dgcp_dominican": ("opencheck.sources.dgcp_dominican", "warm_index"),
     "ariregister": ("opencheck.sources.ariregister", "warm_index"),
+    "bolagsverket": ("opencheck.sources.bolagsverket", "warm_index"),
     "jar_lithuania": ("opencheck.sources.jar_lithuania", "warm_index"),
     "dart_korea": ("opencheck.sources.dart_korea", "warm_index"),
     "rna": ("opencheck.sources.rna_index", "warm_index"),
