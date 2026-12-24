@@ -562,7 +562,9 @@ def threshold_clause(wording: str) -> str:
     person who holds…"). Mid-sentence the first letter is lower-cased, after
     any opening quotation mark, unless the first word is an acronym or a
     figure ("UBO", "25%"); a wording that names the person reads "it records
-    a natural person who…", never "holders of a natural person".
+    a natural person who…", never "holders of a natural person". A quoted
+    provision that is a whole sentence of law ("a shareholding of five percent
+    … shall be an indication of direct ownership") reads "the law says …".
     """
     text = wording.strip()
     lead = len(text) - len(text.lstrip("\"'\u201c\u2018("))
@@ -573,6 +575,8 @@ def threshold_clause(wording: str) -> str:
         body = body[0].lower() + body[1:]
     if not head and body.startswith(_PERSON_ARTICLES):
         return f"it records {body}"
+    if head and " shall " in body.split('"', 1)[0].split("\u201d", 1)[0]:
+        return f"the law says {head}{body}"
     return f"it records holders of {head}{body}"
 
 
