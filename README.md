@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 850** — On QuickCheck, the notes about each source and section now open inside the card when you click them, so what each source said comes first.
+**Latest: Phase 851** — The site now restarts at set times instead of on every merge, and a page opened during a restart says OpenCheck is restarting and loads again by itself.
 
 → [Full development history](docs/status.md)
 
