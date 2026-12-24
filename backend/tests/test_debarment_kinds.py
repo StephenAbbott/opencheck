@@ -85,8 +85,9 @@ def test_glencore_is_an_investors_exclusion_and_context():
 
 def test_glencores_verdict_does_not_mention_a_debarment():
     raw = {"entity_id": GLENCORE["id"], "entity": GLENCORE}
-    verdict = build_verdict([s.to_dict() for s in assess_bundle("opensanctions", raw)])
-    assert verdict and "trade-risk listing" in verdict
+    verdict = build_verdict([s.to_dict() for s in assess_bundle("opensanctions", raw)]) or ""
+    # Its other listing is a campaign group's, so context too.
+    assert "trade-risk" not in verdict
     assert "debar" not in verdict and "exclusion" not in verdict
 
 

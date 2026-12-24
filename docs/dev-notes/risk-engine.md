@@ -136,8 +136,13 @@ confidence. Things that will be re-derived otherwise:
   always the trigger and the list only names its origin.
 - A new upstream dataset that sets the topic reads "does not show which list"
   until it is added to `TRADE_RISK_LISTS`.
-- Whether campaign lists count as risk or context is Stephen's open decision;
-  the `kind` is unchanged.
+- **A campaign or research group's list is context** (Stephen, 24 Dec 2026),
+  under codes of its own, `TRADE_RISK_REPORTED` and
+  `RELATED_TRADE_RISK_REPORTED`: a code has one `kind`. The line is
+  OpenSanctions' `publisher.official`, held as `TradeRiskList.official`. A tag
+  whose list is unknown stays `EXPORT_RISK`, risk. `trade_risk.claims` makes
+  the split, for a record on both kinds too. OpenAleph's records name no
+  dataset; its collection title is the list (`datasets_for_collection`).
 
 ## Signals are counted by one rule (the signal-count ticket, 7 Dec 2026)
 

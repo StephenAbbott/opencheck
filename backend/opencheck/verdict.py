@@ -68,7 +68,9 @@ _RELATED_EXPORT = ("RELATED_EXPORT_CONTROLLED", "RELATED_EXPORT_CONTROL_LINKED")
 #: listing, so it is never read as one: until 23 Dec 2026 it shared the two
 #: clauses above, and Volkswagen, Glencore and SEB opened "export-control
 #: findings on the company itself" over a campaign group's register of
-#: companies said to do business with Iran. It has clauses of its own, which
+#: companies said to do business with Iran. Lists like that one are context
+#: since 24 Dec 2026 and never read here; a government's list, or a tag whose
+#: list the record does not show, has clauses of its own, which
 #: name the list and its publisher (``_trade_risk_source``) and are read after
 #: every listing and PEP clause, so it never crowds a firmer finding out.
 _SUBJECT_TRADE_RISK = ("EXPORT_RISK",)
@@ -541,8 +543,10 @@ def _lead_sentence(leads: list[dict[str, Any]]) -> str | None:
 #: clause that rests on such matches says "possible"; the clauses about the
 #: company itself have that form too),
 #: 16 = the Glencore ticket (23 Dec 2026: the debarment clause names the kind
-#: of exclusion, and an investor's exclusion is context, so it is not read).
-VERDICT_TEMPLATE = 16
+#: of exclusion, and an investor's exclusion is context, so it is not read),
+#: 17 = campaign lists are context (24 Dec 2026: a trade-risk tag from a
+#: campaign or research group's list is not read).
+VERDICT_TEMPLATE = 17
 
 
 def _human_day(iso: str | None) -> str | None:

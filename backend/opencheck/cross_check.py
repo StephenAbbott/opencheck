@@ -105,6 +105,7 @@ RELATED_INVESTOR_EXCLUSION = "RELATED_INVESTOR_EXCLUSION"
 RELATED_EXPORT_CONTROLLED = "RELATED_EXPORT_CONTROLLED"
 RELATED_EXPORT_CONTROL_LINKED = "RELATED_EXPORT_CONTROL_LINKED"
 RELATED_EXPORT_RISK = "RELATED_EXPORT_RISK"
+RELATED_TRADE_RISK_REPORTED = "RELATED_TRADE_RISK_REPORTED"
 
 #: Phase 290: the subject-level code each related-party code becomes when
 #: the match is the looked-up company's own name. A subject anchored on a
@@ -123,6 +124,7 @@ _SUBJECT_CODE: dict[str, str] = {
     RELATED_EXPORT_CONTROLLED: _risk.EXPORT_CONTROLLED,
     RELATED_EXPORT_CONTROL_LINKED: _risk.EXPORT_CONTROL_LINKED,
     RELATED_EXPORT_RISK: _risk.EXPORT_RISK,
+    RELATED_TRADE_RISK_REPORTED: _risk.TRADE_RISK_REPORTED,
 }
 
 #: Name of this derived check in ``DegradedSource.check`` records.
@@ -144,6 +146,7 @@ _AFFECTED_BY_SOURCE: dict[str, list[str]] = {
         RELATED_EXPORT_CONTROLLED,
         RELATED_EXPORT_CONTROL_LINKED,
         RELATED_EXPORT_RISK,
+        RELATED_TRADE_RISK_REPORTED,
         RELATED_PEP,
     ],
     "everypolitician": [RELATED_PEP],
@@ -908,12 +911,13 @@ def _signals_from_os(
         add(RELATED_SANCTIONS_LINKED, "linked to sanctioned entities")
     if exports.linked or exports.unknown:
         add(RELATED_EXPORT_CONTROL_LINKED, "linked to an export-controlled party")
-    if exports.risk:
-        record_datasets = (hit.raw or {}).get("datasets")
+    # A campaign or research group's list is context (``trade_risk.claims``).
+    for claim in trade_risk.claims((hit.raw or {}).get("datasets")) if exports.risk else []:
         add(
-            RELATED_EXPORT_RISK,
-            trade_risk.related_finding(record_datasets),
-            trade_risk.evidence_for(record_datasets),
+            RELATED_TRADE_RISK_REPORTED if claim.context else RELATED_EXPORT_RISK,
+            trade_risk.related_finding(claim),
+            trade_risk.evidence_for(claim.lists),
+            kind="context" if claim.context else "risk",
         )
     # An investor's exclusion is filed under the same topic and is context, so
     # it is read after every finding.

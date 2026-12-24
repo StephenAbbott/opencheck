@@ -112,6 +112,9 @@ export const SIGNAL_STYLE: Record<string, SignalStyle> = {
   // Context: an investor will not hold the company.
   INVESTOR_EXCLUSION:       { bg:"#f8fafc", border:"#64748b", text:"#475569", label:"IE", severity:0 },
   RELATED_INVESTOR_EXCLUSION: { bg:"#f8fafc", border:"#64748b", text:"#475569", label:"RIE", severity:0 },
+  // Context: a campaign or research group's trade-risk list.
+  TRADE_RISK_REPORTED:      { bg:"#f8fafc", border:"#64748b", text:"#475569", label:"TR", severity:0 },
+  RELATED_TRADE_RISK_REPORTED: { bg:"#f8fafc", border:"#64748b", text:"#475569", label:"RTR", severity:0 },
   REGULATORY_ACTION:        { bg:"#f8fafc", border:"#64748b", text:"#475569", label:"RA", severity:0 },
   REGULATORY_WARNING:       { bg:"#f8fafc", border:"#64748b", text:"#475569", label:"RW", severity:0 },
 };

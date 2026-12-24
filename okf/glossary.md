@@ -7,17 +7,13 @@ tags: [glossary, terminology, beneficial-ownership, risk-signals]
 status: stable
 generated:
   by: process:generate_okf
-  at: 2026-12-24T08:20:20Z
-verified:
-- by: human:StephenAbbott
-  at: 2026-12-24T00:00:00Z
-stale_after: 2027-12-24T00:00:00Z
+  at: 2026-12-24T08:45:09Z
 sources:
 - id: risk-signals
   resource: https://github.com/StephenAbbott/opencheck/blob/main/docs/risk-signals.md
   title: 'OpenCheck risk signals: the codes and their rules'
   author: team:opencheck
-  last_modified: 2026-12-24T12:22:15Z
+  last_modified: 2026-12-24T12:24:56Z
 - id: signal-tally
   resource: https://github.com/StephenAbbott/opencheck/blob/main/backend/opencheck/signal_tally.py
   title: How OpenCheck counts signals (opencheck.signal_tally)
@@ -385,7 +381,8 @@ Every code a check can return, with the label the results page gives it and its 
 | `REGULATORY_WARNING` | Regulator warning | context | The company's own record carries a supervisor's warning or notice. |
 | `EXPORT_CONTROLLED` | Export controlled | risk | The record is itself subject to export-control restrictions. |
 | `EXPORT_CONTROL_LINKED` | Export control-linked | risk | The record is adjacent to an export-controlled party and is not itself restricted. |
-| `EXPORT_RISK` | Trade risk | risk | OpenSanctions tags the record for trade risk because it is on a list such as the Iran UANI Business Registry. The signal names the list and its publisher, which may be a campaign group. It is not an export-control listing. |
+| `EXPORT_RISK` | Trade risk | risk | OpenSanctions tags the record for trade risk, and the tag comes from a government's list or from one the record does not show. The signal names the list and its publisher when it can. It is not an export-control listing. |
+| `TRADE_RISK_REPORTED` | Reported trade risk | context | OpenSanctions tags the record for trade risk because a campaign or research group lists it, as in the Iran UANI Business Registry. The signal names the list and its publisher. It is not a government or export-control listing. |
 | `OFFSHORE_LEAKS` | Offshore leaks | risk | A name on the ownership path matches a record in the ICIJ Offshore Leaks database. |
 | `OPAQUE_OWNERSHIP` | Opaque ownership | risk | A source states that an owner exists whose identity is withheld or could not be obtained. |
 | `GLEIF_REPORTING_EXCEPTION` | GLEIF parent exception | context | The company gave GLEIF a permitted reason for reporting no consolidating parent, such as control by natural persons. |
@@ -416,6 +413,7 @@ Every code a check can return, with the label the results page gives it and its 
 | `RELATED_EXPORT_CONTROLLED` | Related export controlled | risk | A related party matches a record subject to export-control restrictions. |
 | `RELATED_EXPORT_CONTROL_LINKED` | Related export control-linked | risk | A related party matches a record adjacent to an export-controlled party. |
 | `RELATED_EXPORT_RISK` | Related trade risk | risk | A related party matches a record tagged for trade risk. It is not an export-control listing. |
+| `RELATED_TRADE_RISK_REPORTED` | Related reported trade risk | context | A related party matches a record that a campaign or research group lists for trade risk. |
 
 [^risk-signals]: OpenCheck risk signals: the codes and their rules
 [^signal-tally]: How OpenCheck counts signals (opencheck.signal_tally)

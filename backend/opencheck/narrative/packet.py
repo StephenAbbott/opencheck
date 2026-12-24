@@ -227,6 +227,14 @@ _RISK_LABELS = {
     "RELATED_EXPORT_RISK": (
         "Related party flagged for trade risk (not an export-control listing)"
     ),
+    "TRADE_RISK_REPORTED": (
+        "On a campaign or research group's trade-risk list (context, not a "
+        "finding, and not a government listing)"
+    ),
+    "RELATED_TRADE_RISK_REPORTED": (
+        "Related party on a campaign or research group's trade-risk list "
+        "(context, not a finding, and not a government listing)"
+    ),
     "PEP": "Politically exposed person",
     "RELATED_PEP": "Related party politically exposed",
     "RELATED_PEP_SUBJECT_ROLE": (

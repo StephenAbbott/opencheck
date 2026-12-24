@@ -74,7 +74,7 @@ import logging
 import re
 from typing import Any
 
-from . import names
+from . import names, trade_risk
 from .config import get_settings
 from .cross_check import (
     NameScreen,
@@ -90,6 +90,7 @@ from .cross_check import (
     RELATED_SANCTIONED,
     RELATED_SANCTIONS_CONTROLLED,
     RELATED_SANCTIONS_LINKED,
+    RELATED_TRADE_RISK_REPORTED,
     MatchBasis,
     _birth_year_compatible,
     _collect_targets,
@@ -134,6 +135,7 @@ _AFFECTED_SIGNALS = [
     RELATED_EXPORT_CONTROLLED,
     RELATED_EXPORT_CONTROL_LINKED,
     RELATED_EXPORT_RISK,
+    RELATED_TRADE_RISK_REPORTED,
     RELATED_PEP,
 ]
 
@@ -674,7 +676,16 @@ def _signals_from_percolate(
             f"linked to an export-controlled party{coll_note}",
         )
     if exports.risk:
-        add(RELATED_EXPORT_RISK, f"flagged for trade risk{coll_note}")
+        # The collection is the list, so it says whose list it is; one we do
+        # not know stays a finding, as in cross_check.
+        for claim in trade_risk.claims(trade_risk.datasets_for_collection(collection)):
+            add(
+                RELATED_TRADE_RISK_REPORTED if claim.context else RELATED_EXPORT_RISK,
+                f"{trade_risk.related_finding(claim)}{'' if claim.lists else coll_note}",
+            )
+            if claim.context:
+                out[-1].kind = "context"
+            out[-1].evidence.update(trade_risk.evidence_for(claim.lists))
     # Entities can never be PEPs — only natural persons hold political
     # office (same rule as cross_check).
     if target["kind"] == _KIND_PERSON and any(t in _PEP_TOPICS for t in topics):

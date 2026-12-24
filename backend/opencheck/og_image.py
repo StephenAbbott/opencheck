@@ -71,6 +71,8 @@ SIGNAL_STYLE: dict[str, tuple[str, str, str]] = {
     "EXPORT_CONTROLLED": ("Export controlled", "#ffe4e6", "#9f1239"),
     "EXPORT_CONTROL_LINKED": ("Export control-linked", "#fffbeb", "#92400e"),
     "EXPORT_RISK": ("Trade risk", "#fff7ed", "#c2410c"),
+    # Context — a campaign or research group's list; never counted on the card.
+    "TRADE_RISK_REPORTED": ("Reported trade risk", "#f8fafc", "#475569"),
     "OFFSHORE_LEAKS": ("Offshore leaks", "#fffbeb", "#92400e"),
     "OPAQUE_OWNERSHIP": ("Opaque ownership", "#f1f5f9", "#334155"),
     # Context, not risk — a permitted GLEIF Level 2 reporting exception.
@@ -101,6 +103,7 @@ SIGNAL_STYLE: dict[str, tuple[str, str, str]] = {
     "RELATED_EXPORT_CONTROLLED": ("Related export controlled", "#ffe4e6", "#9f1239"),
     "RELATED_EXPORT_CONTROL_LINKED": ("Related export control-linked", "#fffbeb", "#92400e"),
     "RELATED_EXPORT_RISK": ("Related trade risk", "#fff7ed", "#c2410c"),
+    "RELATED_TRADE_RISK_REPORTED": ("Related reported trade risk", "#f8fafc", "#475569"),
     "FATF_BLACK_LIST": ("FATF black list", "#fee2e2", "#991b1b"),
     "EU_HIGH_RISK_THIRD_COUNTRY": ("EU high-risk country", "#fee2e2", "#b91c1c"),
     "FATF_GREY_LIST": ("FATF grey list", "#fff7ed", "#9a3412"),
