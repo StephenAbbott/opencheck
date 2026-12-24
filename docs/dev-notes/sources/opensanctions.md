@@ -77,15 +77,40 @@ will be re-derived otherwise:
   `names.normalise_name`; 20 MB under the cache dir, rebuilt per export in a
   **subprocess** so the ~2-minute hashing never holds the GIL against
   requests). `cross_check._check_target` calls `shadow()` after every answered
-  OpenSanctions or EveryPolitician name screen: four candidate rules
-  (`RULES`: `no_token`, `no_pair`, `half_tokens`, `any_token`) say whether
-  they would have skipped the name, and `opensanctionsstats.record_prefilter`
-  counts `screened` / `would_skip` / `missed_hit` / `missed_signal` per
-  purpose and rule (`/signalstats` → `opensanctions` → `prefilter`). **Nothing
+  OpenSanctions or EveryPolitician name screen: the candidate rules (`RULES`:
+  `no_token`, `no_pair`, `half_tokens`, `any_token`, and `near_name` below) say
+  whether they would have skipped the name, and
+  `opensanctionsstats.record_prefilter` counts `screened` / `would_skip` /
+  `missed_hit` / `missed_signal` / `missed_same_name` per purpose and rule (`/signalstats` → `opensanctions` → `prefilter`). **Nothing
   is ever skipped.** A rule may skip only after its `missed_signal` has stayed
   0 over a long enough window, and that is a separate change with its own
   decision. `OPENCHECK_OPENSANCTIONS_PREFILTER_MODE` is `off` by default
   (tests, local) and `shadow` in `render.yaml`. Counters take no name.
+- **`near_name`, the fifth rule (24 Dec 2026), is the screen's own comparison
+  run locally.** The word rules compare exact words; the screens accept a name
+  `NAME_MATCH_THRESHOLD` similar. So their counted "misses" were near
+  spellings, most of them other people. `near_name` skips a name only when no
+  name in `names.sqlite` that shares a word with it (under
+  `names._spelling_key`) is that similar. What to know before changing it:
+  - **The index comes from `entities.ftm.json`, not `names.txt`**, and holds
+    only the names of records whose topics can raise a signal
+    (`signal_names`). `names.txt` also names companies on no list: with it, 70
+    of BP's 243 owners and directors would be sent; with the listed records
+    20. Measured on 24 Dec: 6.2M rows, 334 MB, about 3 minutes and 206 MB of
+    memory in the subprocess, plus the 2.6 GB download. So it is rebuilt at
+    most once a day (`NEAR_MAX_AGE_S`), not on every export, and a record
+    listed since is not in it.
+  - **Recall, measured offline**: of 232 people and 104 companies with a
+    signal in a sample of 4,900 register names, it lost 15 people and no
+    company, and every one of the 15 is a different person by eye (Georg
+    Singer / George Sinner). What it can lose is a name with no word in common
+    with the listed one after the folds.
+  - A look-up takes 1 to 8 ms (up to 180), so it runs in one worker thread
+    after the answer is returned; the word rules moved there with it.
+  - **A name counts once a day for each purpose** (since the same date), so
+    counts before and after 24 Dec 2026 are not comparable.
+  - `missed_same_name` leaves out a miss whose every signal carries
+    `name_differs`. It is the count to read first.
 
 ## A debarment says who, why and until when (the MTender Black List ticket, 13 Nov 2026)
 

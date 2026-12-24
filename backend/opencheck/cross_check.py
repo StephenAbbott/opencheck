@@ -762,7 +762,13 @@ async def _check_target(
         if not isinstance(os_raw, BaseException):
             # Option 3 in shadow: what a local name prefilter would have done
             # with this name. Counts only; the answer above stands.
-            opensanctions_prefilter.shadow(os_purpose, name, hits=len(os_hits), signals=len(signals))
+            opensanctions_prefilter.shadow(
+                os_purpose,
+                name,
+                hits=len(os_hits),
+                signals=len(signals),
+                same_name=sum(1 for s in signals if not _name_differs(s)),
+            )
     # EveryPolitician hits — every hit is by construction a PEP.
     if ep_adapter is not None:
         ep_index = 0 if os_adapter is None else 1
@@ -773,17 +779,28 @@ async def _check_target(
         else:
             ep_hits = ep_raw
         ep_signals = 0
+        ep_same_name = 0
         for hit in ep_hits:
             sig = _signal_from_ep(hit, target, min_score=min_score)
             if sig is not None:
                 signals.append(sig)
                 ep_matches.append((hit, target))
                 ep_signals += 1
+                ep_same_name += not _name_differs(sig)
         if not isinstance(ep_raw, BaseException):
             opensanctions_prefilter.shadow(
-                "related_politician", name, hits=len(ep_hits), signals=ep_signals
+                "related_politician",
+                name,
+                hits=len(ep_hits),
+                signals=ep_signals,
+                same_name=ep_same_name,
             )
     return signals, failed, ep_matches
+
+
+def _name_differs(signal: Any) -> bool:
+    """Whether the match says the record bears a different person's name."""
+    return bool((getattr(signal, "evidence", None) or {}).get("name_differs"))
 
 
 def _signals_from_os(

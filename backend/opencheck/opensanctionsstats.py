@@ -318,11 +318,14 @@ def record_failure(endpoint: str, exc: BaseException, *, queries: int = 0, purpo
     record(endpoint, outcome, queries=queries, purpose_default=purpose_default)
 
 
-def record_prefilter(purpose: str, verdicts: dict[str, bool], *, hit: bool, signal: bool) -> None:
+def record_prefilter(
+    purpose: str, verdicts: dict[str, bool], *, hit: bool, signal: bool, same_name: bool
+) -> None:
     """Count one shadow check of the name prefilter
     (``opensanctions_prefilter``): the API answered a name screened for
     ``purpose``; ``verdicts`` says which rules would have skipped it; ``hit``
-    / ``signal`` whether the answer held a candidate / a gated match. Never
+    / ``signal`` whether the answer held a candidate / a gated match, and ``same_name``
+    whether one of those matches is not a different name. Never
     raises; closed vocabularies only."""
     try:
         from .opensanctions_prefilter import RULES
@@ -341,6 +344,8 @@ def record_prefilter(purpose: str, verdicts: dict[str, bool], *, hit: bool, sign
                     increments[(day, purpose, rule, "missed_hit")] += 1
                 if signal:
                     increments[(day, purpose, rule, "missed_signal")] += 1
+                if signal and same_name:
+                    increments[(day, purpose, rule, "missed_same_name")] += 1
         if not increments:
             return
         with _state.lock:

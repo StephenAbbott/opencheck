@@ -75,6 +75,10 @@ dependencies = [
     # markdown-it-py with rich; both are named because the blog imports them.
     "markdown-it-py>=3",
     "pyyaml>=6",
+    # rapidfuzz (MIT) — the OpenSanctions prefilter's near-name look-up
+    # (opencheck/opensanctions_prefilter.py) compares one name with thousands
+    # in a few milliseconds; difflib takes seconds.
+    "rapidfuzz>=3.9",
 ]
 
 # OpenCheck's pytest plugin: the contract tests a source plugin's package runs
