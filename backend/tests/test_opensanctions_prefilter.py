@@ -438,6 +438,7 @@ def test_signalstats_serves_the_prefilter(shadow: Path) -> None:
     from opencheck.signalstats import _opensanctions_stats
 
     pf.shadow("related_entity", "Zyxqv Plorth", hits=0, signals=0)
+    _stats()  # wait for the queued look-up
     out = _opensanctions_stats()["prefilter"]
     assert out["mode"] == "shadow" and out["available"] is True
     assert out["index_version"] == "v1" and out["rules"] == list(pf.RULES)
