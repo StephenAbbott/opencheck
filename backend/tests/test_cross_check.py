@@ -329,16 +329,17 @@ def test_source_display_name_falls_back_to_the_id_not_to_a_guess() -> None:
     assert source_display_name("no_such_source") == "no_such_source"
 
 
-async def test_entities_keep_the_score_only_ladder(monkeypatch) -> None:
-    """An organisation name is distinctive; a person's is not. Entities
-    must not be dragged down by the person rule."""
+async def test_an_entity_matched_on_name_alone_is_medium_and_says_so(monkeypatch) -> None:
+    """No identifier and no country in common: a possible match, capped at
+    medium (the company-name ticket, 24 Dec 2026)."""
     _stub(monkeypatch, "opensanctions",
           [_os_entity_hit("NK-g", "Gazprom", ["sanction"])])
     _stub(monkeypatch, "everypolitician", [])
 
     signals = await assess_cross_source_names([_entity("e1", "Gazprom")])
-    assert [s.confidence for s in signals] == ["high"]
-    assert signals[0].evidence["name_match_only"] is False
+    assert [s.confidence for s in signals] == ["medium"]
+    assert signals[0].evidence["name_match_only"] is True
+    assert signals[0].summary.startswith("Possible name match only: related entity 'Gazprom'")
 
 
 def test_conflicting_middle_initials_still_score_above_the_gate() -> None:
@@ -399,7 +400,7 @@ async def test_debarment_emits_related_debarment(monkeypatch) -> None:
 
     signals = await assess_cross_source_names([_entity("e1", "Acme Ltd")])
     assert [s.code for s in signals] == [RELATED_DEBARMENT]
-    assert "debarred from public contracts" in signals[0].summary
+    assert "on an exclusion list" in signals[0].summary
 
 
 async def test_debarment_and_adjacency_are_both_reported(monkeypatch) -> None:
@@ -917,7 +918,7 @@ async def test_screen_subject_words_and_codes_the_match_as_the_companys_own(monk
     assert subject_sig.evidence["subject"] is True
     assert "subject_statement_id" not in subject_sig.evidence
     assert subject_sig.summary.lower().startswith(
-        "the looked-up company's name 'metastar invest llp' matches a record on opensanctions"
+        "possible name match only: the looked-up company's name 'metastar invest llp' matches a record on opensanctions"
     )
     assert "Related entity" not in subject_sig.summary
 

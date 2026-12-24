@@ -136,8 +136,13 @@ confidence. Things that will be re-derived otherwise:
   always the trigger and the list only names its origin.
 - A new upstream dataset that sets the topic reads "does not show which list"
   until it is added to `TRADE_RISK_LISTS`.
-- Whether campaign lists count as risk or context is Stephen's open decision;
-  the `kind` is unchanged.
+- **A campaign or research group's list is context** (Stephen, 24 Dec 2026),
+  under codes of its own, `TRADE_RISK_REPORTED` and
+  `RELATED_TRADE_RISK_REPORTED`: a code has one `kind`. The line is
+  OpenSanctions' `publisher.official`, held as `TradeRiskList.official`. A tag
+  whose list is unknown stays `EXPORT_RISK`, risk. `trade_risk.claims` makes
+  the split, for a record on both kinds too. OpenAleph's records name no
+  dataset; its collection title is the list (`datasets_for_collection`).
 
 ## Signals are counted by one rule (the signal-count ticket, 7 Dec 2026)
 
@@ -518,6 +523,27 @@ an early filing risk signal", after a test on the bulk files and 710 companies:
 - Not decided here: whether an exact name with nothing else in common
   (`medium`) should make the headline at all. DZ Bank still reads as having a
   possible PEP through "Dirk Becker", an exact name match.
+
+## A company's name alone is never `high` (the company-name ticket, 24 Dec 2026)
+
+- `corroborating_attributes` reads a country for every entity, not only a
+  corporate officer; `match_confidence` caps an entity with no corroboration
+  at `medium`. A new screen that matches companies by name sets
+  `name_match_only` and words the sentence with `NO_COMPANY_CORROBORATION`.
+- **Medium, not low, on purpose** (the ticket says "cap at medium"): low
+  would make it a lead and take it out of the verdict. Only a company named
+  solely as an officer is `low`.
+- **The 50% test does not count a country** (`sanctions_ownership.match_basis`).
+  Counting it moved Rosneft from "may meet" to "meets" for Canada on live
+  records (Rosneftegaz plus a depository's 10.7%). Whether it should is
+  Stephen's open decision; if it changes, bump `watchlist.SIGNAL_RULES`.
+- OpenAleph's screen reads identifiers for companies only. Its id for an
+  OpenSanctions record is that record's id plus a signature
+  (`_is_upstream_record`).
+- A subject screened by name carries its own identifiers and countries
+  (`_subject_targets`). `_all_tentative` reads `name_match_only`, not the
+  confidence, for clauses about the company itself: `SANCTIONS_LINKED` read
+  by LEI is `medium` and is not a doubt about identity.
 
 ## A register's end date beats an open role elsewhere (the former-directors ticket, 23 Dec 2026)
 

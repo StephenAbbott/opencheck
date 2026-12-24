@@ -775,6 +775,10 @@ notable, not a risk.
 | `RELATED_PEP_SUBJECT_ROLE` | note |
 | `RELATED_PEP_NOT_CURRENT` | note |
 | `JOINT_BO_WITH_PEP` | note |
+| `INVESTOR_EXCLUSION` | note |
+| `RELATED_INVESTOR_EXCLUSION` | note |
+| `TRADE_RISK_REPORTED` | note |
+| `RELATED_TRADE_RISK_REPORTED` | note |
 | `REGULATORY_ACTION` | note |
 | `REGULATORY_WARNING` | note |
 | `RECORD_CONSISTENCY` | note |

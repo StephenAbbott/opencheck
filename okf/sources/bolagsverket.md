@@ -7,7 +7,7 @@ tags: [cdd, national-register, SE-PSI, commercial-yes]
 status: stable
 generated:
   by: process:generate_okf
-  at: 2026-12-24T09:07:49Z
+  at: 2026-12-24T09:08:15Z
 verified:
 - by: process:source-health-sweep
   at: 2026-12-21T17:10:43Z
@@ -19,7 +19,7 @@ sources:
   resource: https://github.com/StephenAbbott/opencheck/blob/main/backend/opencheck/sources/bolagsverket.py
   title: OpenCheck bolagsverket adapter
   author: team:opencheck
-  last_modified: 2026-12-24T09:07:49Z
+  last_modified: 2026-12-24T09:08:15Z
 - id: licence-matrix
   resource: /licensing/matrix.md
   title: OpenCheck licensing compatibility matrix

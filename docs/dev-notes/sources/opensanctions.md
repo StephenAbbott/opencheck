@@ -98,14 +98,29 @@ record: one sentence (authority, decision, period, reason quoted as filed) and
   by OpenCheck.** tender.gov.md refuses datacentre addresses and publishes no
   IDNO; mtender.gov.md's `api/banned-operators` is a 2021 copy whose every ban
   has ended. Do not build a reader of either without re-reading the ticket.
-- **Describes, never decides**: no new code, no confidence change, no
-  `SIGNAL_RULES` bump. An ended ban is worded as ended (`debarment_ended`).
-- On a record also on a sanctions list, only `DEBARMENT_DATASETS` (the
-  OpenSanctions debarment collection, 13 Nov 2026) count — refresh it from the
-  catalogue when a new debarment dataset appears.
+- **The terms describe, never decide**: no confidence change. An ended ban is
+  worded as ended (`debarment_ended`).
 - Name-screen matches carry no nested sanctions: `describe_debarment_signals`
   reads each record once (cached `fetch`, max 25), after the PEP
   consolidation in all three pipelines. A failed read changes nothing.
+
+## A debarment is worded by its list (the Glencore ticket, 23 Dec 2026)
+
+- **The `debarment` topic does not say what from.** It covers procurement
+  bans, development banks, US Medicaid, a UN database of companies and an
+  investor's holdings policy. `debarment.list_kind` maps the dataset; never
+  write "public contracts" from the topic alone. `topics.py` and `vocab.ts`
+  label the topic neutrally for the same reason.
+- The known datasets are those that write the topic in their published
+  `entities.ftm.json`, not OpenSanctions' `debarment` collection:
+  `no_nbim_exclusions`, `in_nse_debarred` and `ae_dfsa_prohibited` set it from
+  outside the collection. State Medicaid lists are matched by name pattern.
+  An unmapped dataset reads "on an exclusion list" until it is added.
+- **`INVESTOR_EXCLUSION` is a code of its own, context**, because a code has
+  one kind. Norges Bank's list also holds companies it only watches
+  (`description: Observation`, topic `poi`); one of those that is debarred by
+  another list must not read as excluded by the fund.
+- OpenAleph matches carry no dataset, so they read "on an exclusion list".
 
 ## A sanctions listing says when it was made and last changed (the "Use OpenSanctions' new Sanction dates" ticket, 17 Dec 2026)
 

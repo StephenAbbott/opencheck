@@ -361,7 +361,7 @@ async def test_a_register_that_did_not_answer_is_a_stub_and_a_degradation_never_
     assert payload["read_failed"] == "upstream_error"
     assert [(d.source_id, d.check) for d in recorded] == [("ur_latvia", "source_fetch")]
     assert "Remars" not in recorded[0].detail
-    assert not adapter._cache.has(f"ur_latvia/entity/{REG}")
+    assert not adapter._cache.has(f"ur_latvia/entity-v2/{REG}")
 
 
 async def test_a_table_that_did_not_answer_is_said_and_the_bundle_is_not_cached(live, httpx_mock, tmp_path):
@@ -377,7 +377,7 @@ async def test_a_table_that_did_not_answer_is_said_and_the_bundle_is_not_cached(
     assert payload["officers"] == _DATA["officers"]
     assert [(d.source_id, d.check) for d in recorded] == [("ur_latvia", "source_read")]
     assert "beneficial owners" in recorded[0].detail
-    assert not adapter._cache.has(f"ur_latvia/entity/{REG}")
+    assert not adapter._cache.has(f"ur_latvia/entity-v2/{REG}")
 
 
 async def test_an_exception_on_a_table_is_a_failure_not_an_empty_table(live, httpx_mock, tmp_path):
@@ -396,7 +396,7 @@ async def test_a_full_answer_is_cached_as_before(live, httpx_mock, tmp_path):
     adapter = _adapter(tmp_path)
     payload = await adapter.fetch(REG)
     assert "unread" not in payload
-    assert adapter._cache.has(f"ur_latvia/entity/{REG}")
+    assert adapter._cache.has(f"ur_latvia/entity-v2/{REG}")
 
 
 async def test_the_history_read_raises_when_the_register_did_not_answer(live, httpx_mock, tmp_path):

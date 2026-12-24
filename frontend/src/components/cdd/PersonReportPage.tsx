@@ -8,7 +8,7 @@
  * connected-person card (and, tentatively, the homepage person tab).
  *
  * Same evidence discipline as everywhere else: name-based potential
- * matches with scores, risk chips from strong matches only, failed
+ * matches with scores, risk chips never from weaker matches, failed
  * sources surfaced, absence never presented as proof.
  */
 
