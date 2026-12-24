@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 852** — A check now shows each risk signal as soon as it is found and says which screens of connected people and companies are still running, instead of holding every signal until the slowest screen ends.
+**Latest: Phase 853** — Owners and companies filed in Cyrillic, Greek, Chinese and other scripts now show a name in Latin letters beside the filed one, on the page, in the graph, in reports and in agent answers.
 
 → [Full development history](docs/status.md)
 
