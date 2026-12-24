@@ -55,6 +55,7 @@ from ..cross_check import (
     match_confidence,
     person_match_basis,
 )
+from ..pep_merge import explain_person_peps
 from ..ratelimit import limiter, lookup_tier
 from ..reconcile import reconcile
 from ..risk import assess_hits
@@ -296,7 +297,9 @@ async def _person_check_impl(
         query=name,
         birth_year=birth_year,
         matches=matches,
-        risk_signals=signals,
+        risk_signals=await explain_person_peps(
+            signals, {key: m.hit.raw or {} for key, m in score_by_key.items()}
+        ),
         weak_match_count=sum(1 for m in matches if not m.strong),
         sources=sources,
         caveats=list(_CAVEATS),

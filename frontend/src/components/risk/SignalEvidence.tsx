@@ -44,6 +44,7 @@
 
 import { useState, type ReactNode } from "react";
 import { chipConfidence } from "../../lib/signalKind";
+import { associateLabel } from "../../lib/pepRelation";
 import { RISK_PRESENTATION } from "./RiskChip";
 import {
   attributionSentence,
@@ -98,7 +99,8 @@ export function SignalEvidence({
 } & RecordLinks) {
   const [allParties, setAllParties] = useState(false);
   const presentation = RISK_PRESENTATION[lead.signal.code];
-  const label = presentation?.label ?? lead.signal.code;
+  const about = parties.length > 0 ? parties.map((p) => p.signal) : [lead.signal];
+  const label = associateLabel(about) ?? presentation?.label ?? lead.signal.code;
   // The chip's own border and text colours, so the box and the chip match.
   const tone = (presentation?.classes ?? "text-oo-burst border-oo-rule")
     .split(" ")

@@ -331,11 +331,20 @@ from OpenSanctions and OpenAleph on 25 Sept 2026.
 
 **AMLA category and former status (the AMLA PEP-category ticket, 18 Dec
 2026).** The same record read keeps each occupancy's dates and status
-(`evidence.pep_occupancies`). Only `gov.head` names the higher-risk category
-(Section 6, para 14); never categorise ministers from the post's name
+(`evidence.pep_occupancies`). Only `gov.head` with `gov.national` names the
+higher-risk category (Section 6, para 14): a mayor carries `gov.head` too; never categorise ministers from the post's name
 (Stephen: their topics are shared with civil servants; revisit in 2027 when
 OpenSanctions expands its PEP data). `pep_former_since` needs every occupancy
 ended with a full date. Tests: `tests/test_pep_amla_category.py`.
+
+**PEP wording (the PEP-wording ticket, 24 Dec 2026).** `pep_wording.py` holds
+the words, `frontend/src/lib/pepRelation.ts` the same labels (parity test).
+`role.rca` without `role.pep` keeps the code and changes the words and label
+(`evidence.pep_relation`); a new surface that prints a PEP label must call
+`label_for` / `associateLabel`. `unexplained_note` needs the **full** record: a
+search result never carries `positionOccupancies`, and a linked post can have
+no topics (French municipal councillors), so test for the occupancy, not its
+topics. Tests: `tests/test_pep_wording.py`.
 
 **Joint beneficial owners with a PEP (the AMLA joint-BO ticket, 18 Dec 2026).**
 `opencheck/joint_bo.py` runs after `consolidate_pep_signals` at all three call

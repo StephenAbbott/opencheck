@@ -23,6 +23,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { TreeRow } from "../lib/bodsGraph";
 import type { RiskSignal } from "../lib/api";
+import { associateLabel } from "../lib/pepRelation";
 import { RISK_PRESENTATION } from "./risk/RiskChip";
 import { IdentityTick } from "./ui/IdentityTick";
 import { IDENTITY_VERIFIED_LABEL } from "../lib/identityVerification";
@@ -43,8 +44,9 @@ function jurisdictionCode(flagUrl: string): string {
  *  Carried over from BodsRelationshipTable: the canvas draws 1–3 character
  *  badges ("RSC", "EU!"), which are unreadable as text, so the equivalent must
  *  spell the signal out. */
-function signalLabel(code: string): string {
-  return RISK_PRESENTATION[code]?.label ?? code.replace(/_/g, " ");
+function signalLabel(signal: RiskSignal): string {
+  const { code } = signal;
+  return associateLabel([signal]) ?? RISK_PRESENTATION[code]?.label ?? code.replace(/_/g, " ");
 }
 
 /** For each row, the names between its card's party (the depth-0 row above
@@ -284,7 +286,7 @@ export default function BodsTree({
                 Spelled out, not the badge's 1–3 character abbreviation. */}
             {(signalsByNode?.get(row.id)?.length ?? 0) > 0 && (
               <span className="flex-shrink-0 flex flex-wrap items-center gap-1 max-sm:order-last max-sm:basis-full">
-                {[...new Set(signalsByNode!.get(row.id)!.map((s) => signalLabel(s.code)))].map(
+                {[...new Set(signalsByNode!.get(row.id)!.map(signalLabel))].map(
                   (l) => (
                     <span
                       key={l}

@@ -7,17 +7,13 @@ tags: [glossary, terminology, beneficial-ownership, risk-signals]
 status: stable
 generated:
   by: process:generate_okf
-  at: 2026-12-23T16:18:35Z
-verified:
-- by: human:StephenAbbott
-  at: 2026-12-23T00:00:00Z
-stale_after: 2027-12-23T00:00:00Z
+  at: 2026-12-24T09:35:11Z
 sources:
 - id: risk-signals
   resource: https://github.com/StephenAbbott/opencheck/blob/main/docs/risk-signals.md
   title: 'OpenCheck risk signals: the codes and their rules'
   author: team:opencheck
-  last_modified: 2026-12-23T15:22:22Z
+  last_modified: 2026-12-24T09:35:11Z
 - id: signal-tally
   resource: https://github.com/StephenAbbott/opencheck/blob/main/backend/opencheck/signal_tally.py
   title: How OpenCheck counts signals (opencheck.signal_tally)
@@ -46,7 +42,7 @@ sources:
   resource: https://github.com/StephenAbbott/opencheck/blob/main/backend/opencheck/integrated_ownership.py
   title: Integrated ownership along the path (opencheck.integrated_ownership)
   author: team:opencheck
-  last_modified: 2026-12-23T13:56:25Z
+  last_modified: 2026-12-23T22:46:11Z
 - id: consistency
   resource: https://github.com/StephenAbbott/opencheck/blob/main/backend/opencheck/consistency.py
   title: Records compared (opencheck.consistency)
@@ -66,7 +62,7 @@ sources:
   resource: https://github.com/StephenAbbott/opencheck/blob/main/docs/data-dictionary.md
   title: The OpenCheck output data dictionary
   author: team:opencheck
-  last_modified: 2026-12-23T18:14:31Z
+  last_modified: 2026-12-23T22:46:11Z
 - id: check-modes
   resource: https://github.com/StephenAbbott/opencheck/blob/main/frontend/src/lib/checkMode.ts
   title: The check modes (frontend/src/lib/checkMode.ts)
@@ -370,7 +366,7 @@ Every code a check can return, with the label the results page gives it and its 
 
 | Code | Label | Kind | Meaning |
 |---|---|---|---|
-| `PEP` | PEP | risk | The subject's own record is a politically exposed person's. |
+| `PEP` | PEP | risk | The subject's own record is a politically exposed person's, or a relative's or close associate's. |
 | `SANCTIONED` | Sanctioned | risk | The subject's own record is on a sanctions list. |
 | `COUNTER_SANCTIONED` | Counter-sanctioned | risk | The record is listed under a counter-sanctions regime: designations a country imposes in answer to sanctions on it. |
 | `SANCTIONED_SECURITY` | Sanctioned securities | risk | Securities the company issued are subject to sanctions or an investment ban. |
@@ -402,9 +398,9 @@ Every code a check can return, with the label the results page gives it and its 
 | `EU_HIGH_RISK_THIRD_COUNTRY` | EU high-risk country | risk | The company or an owner is registered in a country on the EU's list of high-risk third countries. |
 | `EU_TAX_NON_COOPERATIVE` | EU tax list | risk | The company or an owner is registered in a jurisdiction on Annex I of the EU list of non-cooperative jurisdictions for tax purposes. |
 | `SUBSIDIARY_LISTED_JURISDICTION` | Subsidiaries in listed jurisdictions | context | Subsidiaries of the company are registered in a jurisdiction on one of the lists above. |
-| `RELATED_PEP` | Related PEP | risk | A related person matches a politically exposed person's record. |
+| `RELATED_PEP` | Related PEP | risk | A related person matches the record of a politically exposed person, or of a PEP's relative or close associate. |
 | `RELATED_PEP_SUBJECT_ROLE` | PEP by virtue of this role | context | A related person is listed as politically exposed only because of a role at this company. |
-| `RELATED_PEP_NOT_CURRENT` | PEP, not a current officer | context | A person who matches a politically exposed person's record is listed with a role at the company that its register has ended, or does not name them in. |
+| `RELATED_PEP_NOT_CURRENT` | PEP, not a current officer | context | A person who matches the record of a politically exposed person, or of a PEP's relative or close associate, is listed with a role at the company that its register has ended, or does not name them in. |
 | `JOINT_BO_WITH_PEP` | Joint beneficial owner with a PEP | context | A person recorded as a beneficial owner of the same entity as someone who matches a PEP record. |
 | `RELATED_SANCTIONED` | Related sanctioned | risk | A related party matches a record on a sanctions list. |
 | `RELATED_COUNTER_SANCTIONED` | Related counter-sanctioned | risk | A related party matches a record listed under a counter-sanctions regime. |

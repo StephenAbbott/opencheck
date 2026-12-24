@@ -36,6 +36,7 @@ import { buildSignalMap } from "../lib/signalScope";
 import { CLUSTER_NODE, EDGE_STYLE, ENDED_EDGE, signalStyle, type EdgeStyle } from "../lib/graphStyle";
 import GraphLegend from "./GraphLegend";
 import { IdentityTick } from "./ui/IdentityTick";
+import { associateLabel } from "../lib/pepRelation";
 import { RISK_PRESENTATION } from "./risk/RiskChip";
 import type { SameAsCandidate } from "../lib/reconcile";
 import type { LayerControl } from "../lib/fullCheckHeader";
@@ -1052,7 +1053,7 @@ export default function BODSGraph({
               // backend constant, not a label. RISK_PRESENTATION already holds
               // the display name every chip on the page uses.
               const tooltip = sigs
-                .map(s => `${RISK_PRESENTATION[s.code]?.label ?? s.code.replace(/_/g, " ")}: ${s.summary}`)
+                .map(s => `${associateLabel([s]) ?? RISK_PRESENTATION[s.code]?.label ?? s.code.replace(/_/g, " ")}: ${s.summary}`)
                 .join("\n");
               const key = `${item.id}::signal`;
               // One button whatever the count (Phase 243 merged the single-

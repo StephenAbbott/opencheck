@@ -73,7 +73,7 @@ import asyncio
 import logging
 from typing import Any
 
-from . import names
+from . import names, pep_wording
 from .config import get_settings
 from .cross_check import (
     NameScreen,
@@ -579,7 +579,7 @@ def _signals_from_percolate(
 
     out: list[RiskSignal] = []
 
-    def add(code: str, extra: str) -> None:
+    def add(code: str, extra: str, evidence: dict[str, Any] | None = None) -> None:
         out.append(
             RiskSignal(
                 code=code,
@@ -614,6 +614,7 @@ def _signals_from_percolate(
                     ),
                     **basis.evidence(),
                     **former_evidence(target),
+                    **(evidence or {}),
                 },
             )
         )
@@ -646,7 +647,11 @@ def _signals_from_percolate(
     # Entities can never be PEPs — only natural persons hold political
     # office (same rule as cross_check).
     if target["kind"] == _KIND_PERSON and any(t in _PEP_TOPICS for t in topics):
-        add(RELATED_PEP, f"PEP{coll_note}")
+        add(
+            RELATED_PEP,
+            f"{pep_wording.related_finding(topics)}{coll_note}",
+            pep_wording.relation_evidence(topics),
+        )
     # Last rung — same reasoning as cross_check._signals_from_os.
     if sanctions.counter:
         add(

@@ -4,6 +4,7 @@ import { SignalEvidence } from "./SignalEvidence";
 import type { RiskSignal } from "../../lib/api";
 import { signalSourceIds, type SignalEvidenceData } from "../../lib/signalEvidence";
 import { sourceList } from "../../lib/vocab";
+import { associateLabel } from "../../lib/pepRelation";
 import { chipConfidence } from "../../lib/signalKind";
 
 /** The quiet slate every *context* chip wears (kind="context") — structural
@@ -353,7 +354,7 @@ export function RiskChip({
           <span className="sr-only">{CONFIDENCE_LABEL[confidence] ?? confidence}: </span>
         </>
       )}
-      <span>{presentation.label}</span>
+      <span>{associateLabel(group ?? [signal]) ?? presentation.label}</span>
       {count > 1 && (
         <>
           <span aria-hidden className="tabular-nums">×{count}</span>

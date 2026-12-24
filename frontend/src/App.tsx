@@ -18,6 +18,7 @@ import {
 import { countLeiConfirmingSources } from "./lib/identifierBadge";
 import { rank } from "./components/risk/RiskChip";
 import { discrepancyNoteItem } from "./lib/discrepancyNote";
+import { aboutAssociate } from "./lib/pepRelation";
 import { partitionByKind } from "./lib/signalKind";
 import { tallySignals } from "./lib/signalTally";
 import { screeningNote } from "./lib/screeningProgress";
@@ -1010,12 +1011,15 @@ export default function App() {
     }
   };
 
-  // Distinct codes — used for the top-level summary chip strip.
+  // Distinct codes — used for the top-level summary chip strip. A PEP stands
+  // for the code before a PEP's relative does, whatever their confidence, so
+  // the chip is only labelled "relative" when that is all there is.
   const aggregatedCodes = useMemo(() => {
     const seen = new Map<string, RiskSignal>();
     for (const sig of riskSignals) {
       const existing = seen.get(sig.code);
-      if (!existing || rank(sig.confidence) > rank(existing.confidence)) {
+      const nearer = existing ? Number(aboutAssociate(existing)) - Number(aboutAssociate(sig)) : 0;
+      if (!existing || nearer > 0 || (nearer === 0 && rank(sig.confidence) > rank(existing.confidence))) {
         seen.set(sig.code, sig);
       }
     }
