@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 855** — The beneficial ownership access data now records that Tanzania opened its register of beneficial owners to banks and other reporting persons on 2 October 2026.
+**Latest: Phase 856** — A Latvian company keeps its register card when the register's former-names file or one of its tables is slow, and the card says when former names come from an older copy.
 
 → [Full development history](docs/status.md)
 
