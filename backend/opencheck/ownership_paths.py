@@ -72,7 +72,7 @@ Edge = dict[str, Any]
 def _edges(run: Any) -> dict[tuple[str, str], Edge]:
     """(owned, owner) → the link, in the words of the source that leads:
     an official register before another, a holding before an accounting link."""
-    from .ownership_answer import _THIRD_PARTY_ORDER, _bounds, _is_official, _source_words, _text
+    from .ownership_answer import _THIRD_PARTY_ORDER, _filed_bounds, _is_official, _source_words, _text
 
     said: dict[tuple[str, str], dict[str, Edge]] = {}
     for owned, owner, link, stmt in run.links:
@@ -91,10 +91,11 @@ def _edges(run: Any) -> dict[tuple[str, str], Edge]:
             continue  # a link of unstated nature is not ownership
         pair = ("" if owned in run.subjects else owned, owner)
         e = said.setdefault(pair, {}).setdefault(sid, {
-            "source_id": sid, "source": _source_words(sid, label).split(" — ")[0], "interests": [],
+            "source_id": sid, "source": _source_words(sid, label).split(" — ")[0], "interests": [], "filings": [],
             "since": set(), "records": set(),
         })
         e["interests"] += interests
+        e["filings"].append([i for i in interests if not consolidation_levels(i)])
         e["since"].add(link.get("since"))
         e["records"].add(link.get("record_date"))
 
@@ -103,7 +104,8 @@ def _edges(run: Any) -> dict[tuple[str, str], Edge]:
         for e in by_source.values():
             accounts = [i for i in e["interests"] if consolidation_levels(i)]
             held = [i for i in e["interests"] if not consolidation_levels(i)]
-            shares, votes = _bounds(held, io.SHAREHOLDING), _bounds(held, io.VOTING_RIGHTS)
+            shares = _filed_bounds(e["filings"], io.SHAREHOLDING)
+            votes = _filed_bounds(e["filings"], io.VOTING_RIGHTS)
             types = {i.get("type") for i in held}
             e["size"] = (shares or votes or (0.0, None))[0]
             if shares:

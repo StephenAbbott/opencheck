@@ -50,9 +50,12 @@ Source-derived signals
   suppressed when ``SANCTIONS_CONTROLLED`` fires because upstream declares
   it a superset of ``sanction.control``.
 
-* ``DEBARMENT`` — debarred / excluded from public contracts or procurement
-  (e.g. World Bank, AfDB, EU debarment lists). Fires on the OpenSanctions
-  ``debarment`` topic. A confirmed adverse listing, distinct from sanctions.
+* ``DEBARMENT`` — on an exclusion list: public contracts, development bank
+  funding, a US health programme or another list the summary names. Fires on
+  the OpenSanctions ``debarment`` topic. A confirmed adverse listing, distinct
+  from sanctions.
+* ``INVESTOR_EXCLUSION`` — ``kind="context"``. The same topic, set by an
+  investor's list of companies it will not hold.
 
 * ``OFFSHORE_LEAKS`` — appears in an ICIJ-style leak.
   Fires for OpenAleph hits whose collection is one of the known leak
@@ -149,9 +152,11 @@ import logging
 import re
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from datetime import UTC, datetime
 from typing import Any
 
 from . import debarment as _debarment
+from . import pep_wording
 from . import sanction_dates as _sanction_dates
 from . import trade_risk as _trade_risk
 from . import identity_overdue as _identity_overdue
@@ -186,6 +191,9 @@ SANCTIONS_LINKED = "SANCTIONS_LINKED"
 SANCTIONS_OWNERSHIP_TEST = "SANCTIONS_OWNERSHIP_TEST"
 SANCTIONS_OWNERSHIP_TEST_POSSIBLE = "SANCTIONS_OWNERSHIP_TEST_POSSIBLE"
 DEBARMENT = "DEBARMENT"
+#: ``kind="context"``. An investor (Norway's sovereign wealth fund) will not
+#: hold the company. OpenSanctions files it under ``debarment``; it is not one.
+INVESTOR_EXCLUSION = "INVESTOR_EXCLUSION"
 #: Enforcement, regulatory and crime topics on the subject's OWN OpenSanctions
 #: record (Notion "Enforcement, regulatory-action and financial-crime
 #: OpenSanctions topics on the subject should raise a signal"). Read only
@@ -201,6 +209,9 @@ REGULATORY_WARNING = "REGULATORY_WARNING"
 EXPORT_CONTROLLED = "EXPORT_CONTROLLED"
 EXPORT_CONTROL_LINKED = "EXPORT_CONTROL_LINKED"
 EXPORT_RISK = "EXPORT_RISK"
+#: ``kind="context"``. The same ``export.risk`` tag, set only by a campaign or
+#: research group's list (``trade_risk.claims``; Stephen, 24 Dec 2026).
+TRADE_RISK_REPORTED = "TRADE_RISK_REPORTED"
 OFFSHORE_LEAKS = "OFFSHORE_LEAKS"
 OPAQUE_OWNERSHIP = "OPAQUE_OWNERSHIP"
 
@@ -212,16 +223,23 @@ OPAQUE_OWNERSHIP = "OPAQUE_OWNERSHIP"
 # in GLEIF — but never presented as a risk finding.
 GLEIF_REPORTING_EXCEPTION = "GLEIF_REPORTING_EXCEPTION"
 
-# Code — ownership structure (BODS-derived). Fires when an owner / controlling
-# party above the subject is modelled as a state or state body (BODS entityType
-# 'state'/'stateBody', per the SOE modelling requirement). Presence-only,
+# Codes — ownership structure (BODS-derived). One fires when an owner /
+# controlling party above the subject is modelled as a state or state body
+# (BODS entityType 'state'/'stateBody', per the SOE modelling requirement):
+# STATE_CONTROLLED (risk) at 50% or more or on a stated control right
+# (``state_control``), STATE_SHAREHOLDER (context) on a stated share that does
+# not reach it, STATE_OWNERSHIP_UNSTATED (context) when no share is stated
+# (Stephen, 24 Dec 2026). Presence-only,
 # corroborating — the state nodes come from Wikidata, GEM, the EITI SOE
 # database, OpenSanctions' public bodies and (Phase 240) any owner whose LEI
 # GLEIF files as a resident government entity; every one covers part of the
-# world, so its absence means nothing. One signal per lookup, one holding per
-# state (``merge_state_controlled``). Medium confidence; not a structural
-# complexity element.
+# world, so its absence means nothing. At most one signal per code per lookup,
+# one holding per state (``merge_state_signals``), and a state is in one of
+# them only. Medium confidence; not a structural complexity element.
 STATE_CONTROLLED = "STATE_CONTROLLED"
+STATE_SHAREHOLDER = "STATE_SHAREHOLDER"
+STATE_OWNERSHIP_UNSTATED = "STATE_OWNERSHIP_UNSTATED"
+STATE_OWNERSHIP_CODES = (STATE_CONTROLLED, STATE_SHAREHOLDER, STATE_OWNERSHIP_UNSTATED)
 
 # Codes — structural complexity (BODS-derived)
 TRUST_OR_ARRANGEMENT = "TRUST_OR_ARRANGEMENT"
@@ -727,10 +745,9 @@ _NOMINEE_FRAGMENTS = (
 )
 
 
-# OpenSanctions topic taxonomy. Anything in the "role.pep" family — pep,
-# rca (relative or close associate), spouse, family — is treated as a
-# PEP signal.
-_PEP_TOPICS = {"role.pep", "role.rca", "role.spouse", "role.family"}
+# OpenSanctions topic taxonomy. A PEP and a PEP's relative or close associate
+# raise the same signal, worded for what the record says (``pep_wording``).
+_PEP_TOPICS = pep_wording.PEP_TOPICS
 
 # Sanction-family topics carry very different meanings and must NOT be
 # conflated (this is exactly the Vale S.A. false positive):
@@ -846,8 +863,8 @@ def classify_sanction_topics(topics: Iterable[str]) -> SanctionTopics:
         unknown=tuple(sorted(unknown)),
     )
 
-# Debarment: excluded from public contracts / procurement (e.g. World Bank,
-# AfDB, EU debarment lists). A confirmed adverse listing of the entity, but a
+# Debarment: on an exclusion list, of a kind ``debarment.list_kind`` reads from
+# the record's datasets. A confirmed adverse listing of the entity, but a
 # distinct category from financial sanctions — its own signal.
 # BODS person name types the nominee text heuristic does NOT read. An
 # ``alternative`` name is what a source also calls the party — an aka list,
@@ -873,7 +890,8 @@ _DEBARMENT_TOPICS = {"debarment"}
 #   * "export.risk"           — "Trade risk": on one of the lists in
 #                               ``trade_risk``, several of them campaign
 #                               groups' or researchers'. Never an
-#                               export-control listing.
+#                               export-control listing. Those lists are
+#                               context (``TRADE_RISK_REPORTED``).
 #   * "export.control.control" — "Export control affiliate": owned or
 #                               controlled by an export-controlled party, the
 #                               export-control analogue of "sanction.control"
@@ -1378,7 +1396,7 @@ def assess_bundle(
     if bods:
         signals.extend(_opaque_ownership_signals(source_id, raw, bods, hit_id=hit_id))
         signals.extend(assess_amla(source_id, raw, bods, hit_id=hit_id))
-        signals.extend(_state_controlled_signals(source_id, hit_id, bods))
+        signals.extend(_state_ownership_signals(source_id, hit_id, bods))
 
     # The advisory opacity-with-layering signal looks at the assembled
     # signal set (after every other rule has fired) — last to run.
@@ -1446,6 +1464,7 @@ def _dgcp_debarment_signals(
     )
     evidence: dict[str, Any] = {
         "register_status": supplier.get("status") or None,
+        "debarment_kinds": [_debarment.PUBLIC_CONTRACTS],
         "debarment_terms": terms,
         "rnc": raw.get("rnc") or None,
     }
@@ -1590,14 +1609,23 @@ def _opensanctions_topic_signals_from_entity(
     stmt_id = _ftm_record_id(source_id, hit_id, entity)
     if any(t in _PEP_TOPICS for t in topics):
         matched = sorted(t for t in topics if t in _PEP_TOPICS)
+        tagged_as = (
+            "a relative or close associate of a politically exposed person"
+            if pep_wording.associate_only(topics)
+            else "a politically exposed person"
+        )
         out.append(
             RiskSignal(
                 code=PEP,
                 confidence="high",
-                summary=f"OpenSanctions tags {record} as {topic_phrase(matched)}.",
+                summary=f"OpenSanctions tags {record} as {tagged_as}.",
                 source_id=source_id,
                 hit_id=hit_id,
-                evidence={"topics": matched, "statement_id": stmt_id},
+                evidence={
+                    "topics": matched,
+                    "statement_id": stmt_id,
+                    **pep_wording.relation_evidence(topics),
+                },
             )
         )
     sanctions = classify_sanction_topics(topics)
@@ -1702,28 +1730,23 @@ def _opensanctions_topic_signals_from_entity(
                 evidence={"topics": linked_topics, "statement_id": stmt_id},
             )
         )
-    # Debarment ("debarment") → excluded from public contracts/procurement.
-    # A full record (``/entities/{id}``) nests its Sanction entities; their
-    # authority, decision, reason and dates are said (``debarment``).
+    # The ``debarment`` topic → DEBARMENT, worded by what the list excludes the
+    # party from, or INVESTOR_EXCLUSION (context) when the list is an
+    # investor's own. A full record (``/entities/{id}``) nests its Sanction
+    # entities; their authority, decision, reason and dates are said.
     if any(t in _DEBARMENT_TOPICS for t in topics):
-        terms = _debarment.debarment_terms(entity)
-        summary = f"OpenSanctions lists {record} as debarred from public contracts."
-        evidence: dict[str, Any] = {"topics": ["debarment"], "statement_id": stmt_id}
-        if terms:
-            summary = f"{summary} {_debarment.terms_summary(terms)}"
-            evidence["debarment_terms"] = terms
-            if all(t.get("ended") for t in terms):
-                evidence["debarment_ended"] = True
-        out.append(
-            RiskSignal(
-                code=DEBARMENT,
-                confidence="high",
-                summary=summary,
-                source_id=source_id,
-                hit_id=hit_id,
-                evidence=evidence,
+        for investor, summary, evidence in _debarment.subject_signal(record, entity):
+            out.append(
+                RiskSignal(
+                    code=INVESTOR_EXCLUSION if investor else DEBARMENT,
+                    confidence="high",
+                    kind="context" if investor else "risk",
+                    summary=summary,
+                    source_id=source_id,
+                    hit_id=hit_id,
+                    evidence={"topics": ["debarment"], "statement_id": stmt_id, **evidence},
+                )
             )
-        )
     # Export-control family — the sanction pattern minus the suppression rule:
     # upstream declares no superset relationship among the export topics
     # (model.json, 2026-08-20), so each fires on its own merit.
@@ -1764,24 +1787,26 @@ def _opensanctions_topic_signals_from_entity(
         )
     risk_export = list(exports.risk)
     if risk_export:
-        out.append(
-            RiskSignal(
-                code=EXPORT_RISK,
-                confidence="medium",
-                summary=(
-                    f"OpenSanctions flags {record} for trade risk. "
-                    f"{_trade_risk.subject_note(entity.get('datasets'))}"
-                ),
-                source_id=source_id,
-                hit_id=hit_id,
-                evidence={
-                    "topics": risk_export,
-                    "statement_id": stmt_id,
-                    **_datasets_evidence(entity),
-                    **_trade_risk.evidence_for(entity.get("datasets")),
-                },
+        for claim in _trade_risk.claims(entity.get("datasets")):
+            out.append(
+                RiskSignal(
+                    code=TRADE_RISK_REPORTED if claim.context else EXPORT_RISK,
+                    confidence="medium",
+                    kind="context" if claim.context else "risk",
+                    summary=(
+                        f"OpenSanctions flags {record} for trade risk. "
+                        f"{_trade_risk.subject_note(claim)}"
+                    ),
+                    source_id=source_id,
+                    hit_id=hit_id,
+                    evidence={
+                        "topics": risk_export,
+                        "statement_id": stmt_id,
+                        **_datasets_evidence(entity),
+                        **_trade_risk.evidence_for(claim.lists),
+                    },
+                )
             )
-        )
     return out
 
 
@@ -2590,7 +2615,7 @@ def _interests(stmt: dict[str, Any]) -> list[dict[str, Any]]:
 # SOE modelling requirement). A relationship to such an entity = state control.
 _STATE_ENTITY_TYPES = {"state", "stateBody"}
 
-#: Per-source coverage caveat for the STATE_CONTROLLED summary. Every source
+#: Per-source coverage caveat for the state-ownership summaries. Every source
 #: that can produce a state/stateBody node covers only part of the world, so
 #: the signal names the one it actually came from rather than whichever source
 #: happened to be implemented first.
@@ -2646,27 +2671,39 @@ def _share_of(stmt: dict[str, Any]) -> dict[str, Any] | None:
     share first (Phase 338 — the figure is cash rights), else the first
     interest that states one. Every v0.4 bound is read, the exclusive ones
     included: UK PSC bands are ``exclusiveMinimum`` / ``maximum``, and until
-    Phase 338 the lower end of every band was dropped."""
-    stated: list[tuple[Any, dict[str, Any]]] = []
-    for interest in _interests(stmt):
-        share = interest.get("share")
-        if isinstance(share, dict) and any(share.get(k) is not None for k in _SHARE_KEYS):
-            stated.append((interest.get("type"), share))
-    stated.sort(key=lambda t: t[0] != "shareholding")
+    Phase 338 the lower end of every band was dropped. A direct and an
+    indirect share on one relationship read as the range they make
+    (``ownership_math.filed_share``)."""
+    stated = _stated_shares(stmt)
     if not stated:
         return None
-    share = stated[0][1]
+    if len({_is_indirect(i) for i in stated}) > 1:
+        both = _ownership_math.filed_share(_share_readings(stated))
+        if both is not None:
+            lo, hi = (None if v is None else round(v * 100.0, 6) for v in both)
+            return {"minimum": lo} if hi is None else {"minimum": lo, "maximum": hi}
+    share = stated[0]["share"]
     return {k: share[k] for k in _SHARE_KEYS if share.get(k) is not None}
 
 
-def _held_indirectly(stmt: dict[str, Any]) -> bool:
-    """Does the interest ``_share_of`` reads say it is held indirectly?"""
+def _stated_shares(stmt: dict[str, Any]) -> list[dict[str, Any]]:
+    """The interests that state a share, of one type: the shareholdings, else
+    the type stated first."""
     stated = [
         i for i in _interests(stmt)
-        if _ownership_math.share_bounds(i.get("share")) is not None
+        if isinstance(i.get("share"), dict)
+        and any(i["share"].get(k) is not None for k in _SHARE_KEYS)
     ]
     stated.sort(key=lambda i: i.get("type") != "shareholding")
-    return bool(stated) and stated[0].get("directOrIndirect") == "indirect"
+    return [i for i in stated if i.get("type") == stated[0].get("type")]
+
+
+def _is_indirect(interest: dict[str, Any]) -> bool:
+    return interest.get("directOrIndirect") == "indirect"
+
+
+def _share_readings(interests: list[dict[str, Any]]) -> list[_ownership_math.Reading]:
+    return [(_ownership_math.share_bounds(i.get("share")), _is_indirect(i)) for i in interests]
 
 
 def _share_text(share: dict[str, Any] | None) -> str | None:
@@ -2701,9 +2738,15 @@ def _state_accumulated(
     Current relationships only: an ended holding stays in the sentence as
     "formerly …", never in the figure. One bundle is one consistent graph,
     so the sum is valid inside it; two sources are never added together —
-    ``merge_state_controlled`` lists each source's figure instead."""
+    ``merge_state_signals`` lists each source's figure instead.
+
+    ``control`` on an entry says how this source shows the state to control
+    the subject (``state_control``). A state whose every holding has ended has
+    an entry only when it did, marked ``ended`` and with no figure."""
     if not subject:
         return []
+    from . import state_control  # imports this module, through the 50% rule
+
     edges: list[_ownership_math.Edge] = []
     for stmt in without_summaries(bods):
         if _stmt_kind(stmt) != "relationship" or _statement_id(stmt) in ended:
@@ -2711,19 +2754,46 @@ def _state_accumulated(
         subj, ip, _ = _relationship_endpoints(stmt, resolve)
         if not subj or not ip:
             continue
-        bounds = _ownership_math.share_bounds(_share_of(stmt))
-        lo, hi = bounds if bounds is not None else (0.0, None)
-        edges.append(_ownership_math.Edge(ip, subj, lo, hi, _held_indirectly(stmt)))
+        edges += _ownership_math.filed_edges(
+            ip, subj, _share_readings(_stated_shares(stmt)) or [(None, False)]
+        )
     # An indirect stake beside the chain it is held through counts once.
     edges, _ = _ownership_math.resolve_indirect(edges)
     groups: dict[str, set[str]] = {}
     for party_id, m in by_party.items():
         if m["current"]:
             groups.setdefault(_state_group_key(m), set()).add(party_id)
+    as_of = datetime.now(UTC).date().isoformat()
     out: list[dict[str, Any]] = []
+    holdings = state_control.Holdings(bods, subject, as_of) if groups else None
     for key in sorted(groups):
         result = _ownership_math.integrated_ownership(edges, groups[key], subject)
-        out.append({"state_key": key, "source_id": source_id, **result.as_dict()})
+        entry = {"state_key": key, "source_id": source_id, **result.as_dict()}
+        assert holdings is not None
+        if result.reason == _ownership_math.REASON_OVER_100:
+            # One stake named by several bodies: they are not added together.
+            found = [b for p in sorted(groups[key]) if (b := holdings.control({p}))]
+            basis = found[0] if found else None
+        else:
+            basis = holdings.control(groups[key])
+            if basis is None and (result.minimum or 0.0) >= state_control.THRESHOLD - 1e-9:
+                basis = state_control.BASIS_SHARES
+        if basis:
+            entry["control"] = basis
+        out.append(entry)
+    former: dict[str, set[str]] = {}
+    for party_id, m in by_party.items():
+        if _state_group_key(m) not in groups:
+            former.setdefault(_state_group_key(m), set()).add(party_id)
+    if former:
+        holdings = state_control.Holdings(bods, subject, as_of, ended=True)
+        for key in sorted(former):
+            # Bodies that held it in turn, so each is read alone.
+            found = [b for p in sorted(former[key]) if (b := holdings.control({p}))]
+            if found:
+                out.append({
+                    "state_key": key, "source_id": source_id, "ended": True, "control": found[0],
+                })
     return out
 
 
@@ -2806,6 +2876,14 @@ def _state_holdings(
         }
         if acc:
             holding["accumulated"] = acc
+        # A former control says nothing about a state another source shows
+        # holding the company today.
+        control = sorted({
+            a["control"] for a in acc
+            if a.get("control") and not (current and a.get("ended"))
+        })
+        if control:
+            holding["control"] = control
         out.append(holding)
     out.sort(key=lambda h: (not h["current"], h["state_name"] or ""))
     return out
@@ -2841,31 +2919,92 @@ def _holding_clause(holding: dict[str, Any]) -> str:
                 for f in figures
             )
         head = f"{head}, {stated}" if head else stated
-    if not head:
-        # No country to group on and no figure: the party is the holding.
-        return who
-    return f"{head} — {who}"
+    # No country to group on and no figure: the party is the holding.
+    clause = f"{head} — {who}" if head else who
+    control = holding.get("control") or []
+    if "control_at_every_level" in control and len(control) == 1:
+        clause += ", with control at every level of the chain"
+    elif "stated_control_right" in control and len(control) == 1:
+        clause += ", by a control right the source states"
+    return clause
 
 
-def _state_controlled_from_matches(
+def _state_code_for(holding: dict[str, Any]) -> str:
+    """Which of the three state-ownership codes a state's holding is."""
+    if holding.get("control"):
+        return STATE_CONTROLLED
+    if holding["figures"] or any(
+        a.get("reason") == _ownership_math.REASON_OVER_100
+        for a in holding.get("accumulated") or ()
+    ) or any(_share_text(m.get("share")) for m in holding["parties"]):
+        return STATE_SHAREHOLDER
+    return STATE_OWNERSHIP_UNSTATED
+
+
+#: Each code's sentence, before and after the holdings. ``{ended}`` takes the
+#: "including ended relationships" qualifier.
+_STATE_SENTENCES: dict[str, tuple[str, str]] = {
+    STATE_CONTROLLED: (
+        "A state or state body controls the company{ended} — a possible "
+        "state-owned enterprise.",
+        "OpenCheck says so at 50% or more of the shares or votes, or on a stated "
+        "control right.",
+    ),
+    STATE_SHAREHOLDER: (
+        "A state or state body is a shareholder in the company{ended}. No source "
+        "shows it holding 50% or a control right, so OpenCheck does not call the "
+        "company state-controlled.",
+        "A smaller holding can still carry influence that these sources do not "
+        "state. Structural context, not a risk finding.",
+    ),
+    STATE_OWNERSHIP_UNSTATED: (
+        "State ownership, share not stated: a source names a state or state body "
+        "above the company{ended}, and does not say how much it holds or whether "
+        "it controls the company.",
+        "Structural context, not a risk finding.",
+    ),
+}
+
+
+def _state_signals_from_matches(
     matches: list[dict[str, Any]],
     *,
     source_id: str,
     hit_id: str,
     subject_node: str,
     accumulated: list[dict[str, Any]] | None = None,
-) -> RiskSignal | None:
-    """One STATE_CONTROLLED signal from its state parties, however many
-    sources they came from — the per-source rule and the lookup's merge
-    (``merge_state_controlled``) both end here, so the sentence and the
-    evidence cannot differ between a source's drawer and the report."""
-    if not matches:
-        return None
+) -> list[RiskSignal]:
+    """The state-ownership signals of these state parties, however many
+    sources they came from: one per code, each state in one of them. The
+    per-source rule and the lookup's merge (``merge_state_signals``) both end
+    here, so the sentence and the evidence cannot differ between a source's
+    drawer and the report."""
     accumulated = sorted(
         accumulated or [],
         key=lambda a: (a.get("state_key") or "", a.get("source_id") or ""),
     )
-    holdings = _state_holdings(matches, accumulated)
+    by_code: dict[str, list[dict[str, Any]]] = {}
+    for h in _state_holdings(matches, accumulated):
+        by_code.setdefault(_state_code_for(h), []).append(h)
+    return [
+        _state_signal(
+            code, by_code[code], source_id=source_id, hit_id=hit_id,
+            subject_node=subject_node, accumulated=accumulated,
+        )
+        for code in STATE_OWNERSHIP_CODES if code in by_code
+    ]
+
+
+def _state_signal(
+    code: str,
+    holdings: list[dict[str, Any]],
+    *,
+    source_id: str,
+    hit_id: str,
+    subject_node: str,
+    accumulated: list[dict[str, Any]],
+) -> RiskSignal:
+    matches = [m for h in holdings for m in h["parties"]]
     ended_only = [
         rid
         for h in holdings
@@ -2873,7 +3012,6 @@ def _state_controlled_from_matches(
         for m in h["parties"]
         for rid in m.get("relationship_statement_ids") or ()
     ]
-    qualifier = f" ({INCLUDING_ENDED})" if ended_only else ""
     anchor = next((m for m in matches if m["current"]), matches[0])
     sources = sorted({m["source_id"] for m in matches if m.get("source_id")})
     caveats = [_state_source_caveat(sid) for sid in sources]
@@ -2885,12 +3023,15 @@ def _state_controlled_from_matches(
     # One sentence per holding: party names carry commas ("Ministry of Trade,
     # Industry and Fisheries"), so the holdings cannot share a list.
     clauses = " ".join(f"{_holding_clause(h)}." for h in holdings)
+    opening, closing = _STATE_SENTENCES[code]
+    keys = {_state_group_key(m) for m in matches}
     return RiskSignal(
-        code=STATE_CONTROLLED,
+        code=code,
         confidence="medium",
+        kind="risk" if code == STATE_CONTROLLED else "context",
         summary=(
-            f"A controlling owner is a state or state body{qualifier} — a "
-            f"possible state-owned enterprise. {clauses} Corroborating "
+            f"{opening.format(ended=f' ({INCLUDING_ENDED})' if ended_only else '')} "
+            f"{clauses} {closing} Corroborating "
             f"indicator ({'; '.join(caveats)}); not a determination, and its "
             "absence is not evidence the entity is privately owned."
         ),
@@ -2899,7 +3040,7 @@ def _state_controlled_from_matches(
         evidence={
             "state_owners": sorted({m.get("name") or m["statement_id"] for m in matches}),
             "statement_id": anchor["statement_id"],  # the state/stateBody node
-            "subject_statement_id": subject_node,     # the controlled entity
+            "subject_statement_id": subject_node,     # the entity it is above
             # Every state party, so each node carries the graph badge.
             "matches": matches,
             "state_holdings": [
@@ -2909,16 +3050,17 @@ def _state_controlled_from_matches(
             ],
             "sources": sources,
             # Phase 338: every source's figure per state, pooled by the merge.
-            "state_accumulated": accumulated,
+            "state_accumulated": [a for a in accumulated if a.get("state_key") in keys],
             **_ended_evidence(ended_only),
         },
     )
 
 
-def _state_controlled_signals(
+def _state_ownership_signals(
     source_id: str, hit_id: str, bods: list[dict[str, Any]]
 ) -> list[RiskSignal]:
-    """STATE_CONTROLLED — a controlling owner is a state or state body.
+    """STATE_CONTROLLED, STATE_SHAREHOLDER or STATE_OWNERSHIP_UNSTATED — a
+    state or state body is above the subject, sorted by how much it holds.
 
     BODS-derived and source-agnostic: per the BODS *Representing state-owned
     enterprises* requirement, an SOE connects (directly or indirectly) to an
@@ -3012,67 +3154,77 @@ def _state_controlled_signals(
                 _record_details(ents.get(v, {})).get("name") or v for v in m["via"]
             ]
     accumulated = _state_accumulated(
-        bods, source_id=source_id, subject=subject, by_party=by_party,
+        bods, source_id=source_id, subject=subject or subject_node, by_party=by_party,
         ended=ended, resolve=_resolve,
     )
+    if subject is None:
+        # Which company the bundle is about is not certain, so no figure is
+        # given; control of the first company a state is above still counts.
+        accumulated = [
+            {k: a[k] for k in ("state_key", "source_id", "ended", "control") if k in a}
+            for a in accumulated
+        ]
     matches = [
         {k: v for k, v in m.items() if v is not None and v != []} | {"current": m["current"]}
         for m in by_party.values()
     ]
-    sig = _state_controlled_from_matches(
+    return _state_signals_from_matches(
         matches, source_id=source_id, hit_id=hit_id, subject_node=subject_node,
         accumulated=accumulated,
     )
-    return [sig] if sig is not None else []
 
 
-def merge_state_controlled(
-    incumbent: dict[str, Any], new: dict[str, Any]
-) -> dict[str, Any]:
-    """Collapse two sources' STATE_CONTROLLED signals into one (Phase 240).
+def merge_state_signals(signals: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Every source's state-ownership signals as one set (Phase 240).
 
-    The lookup's ``_merge_signals`` calls this for the code: the parties are
-    pooled (one entry per statement), regrouped by state and the sentence
-    rebuilt, so Equinor reads "Norway, 67% — FINANSDEPARTEMENTET
-    (OpenSanctions); Ministry of Trade, Industry and Fisheries (Wikidata)"
-    once, rather than two chips with a 67% holder each.
+    The lookup's ``_merge_signals`` calls this: the parties are pooled (one
+    entry per statement), regrouped by state and the sentences rebuilt, so
+    Equinor reads "Norway, 67% — FINANSDEPARTEMENTET (OpenSanctions); Ministry
+    of Trade, Industry and Fisheries (Wikidata)" once, rather than two chips
+    with a 67% holder each. The code is decided **after** pooling: Wikidata's
+    "owned by the ministry" with no share joins OpenSanctions' 67% as state
+    control, and never stands beside it as "share not stated".
     """
     seen: set[str] = set()
     matches: list[dict[str, Any]] = []
-    for sig in (incumbent, new):
+    for sig in signals:
         for m in (sig.get("evidence") or {}).get("matches") or ():
             sid = m.get("statement_id")
             if isinstance(m, dict) and sid and sid not in seen:
                 seen.add(sid)
                 matches.append(dict(m))
     if not matches:
-        return new
+        # Nothing to regroup (a hand-built signal): the last of each code.
+        return list({s["code"]: s for s in signals}.values())
+
     # Phase 338: each source's figure per state is pooled, never summed —
     # one entry per (state, source); a source seen twice keeps its larger
     # reading, chosen the same way whichever signal arrived first.
+    def rank(x: dict[str, Any]) -> tuple[bool, float, str]:
+        return (bool(x.get("control")), x.get("minimum") or 0.0, json.dumps(x, sort_keys=True))
+
     pooled: dict[tuple[str, str], dict[str, Any]] = {}
-    for sig in (incumbent, new):
+    for sig in signals:
         for a in (sig.get("evidence") or {}).get("state_accumulated") or ():
             if not isinstance(a, dict):
                 continue
             key = (a.get("state_key") or "", a.get("source_id") or "")
-            prev = pooled.get(key)
-            def rank(x: dict[str, Any]) -> tuple[float, str]:
-                return (x.get("minimum") or 0.0, json.dumps(x, sort_keys=True))
-
-            if prev is None or rank(a) > rank(prev):
+            if key not in pooled or rank(a) > rank(pooled[key]):
                 pooled[key] = dict(a)
-    ev = incumbent.get("evidence") or {}
-    merged = _state_controlled_from_matches(
-        matches,
-        source_id=incumbent.get("source_id") or new.get("source_id") or "",
-        hit_id=incumbent.get("hit_id") or new.get("hit_id") or "",
-        subject_node=ev.get("subject_statement_id")
-        or (new.get("evidence") or {}).get("subject_statement_id")
-        or "",
-        accumulated=list(pooled.values()),
+
+    def first(key: str) -> str:
+        return next((str(s[key]) for s in signals if s.get(key)), "")
+
+    subject_node = next(
+        (str(n) for s in signals
+         if (n := (s.get("evidence") or {}).get("subject_statement_id"))), "",
     )
-    return merged.to_dict() if merged is not None else new
+    return [
+        s.to_dict() for s in _state_signals_from_matches(
+            matches, source_id=first("source_id"), hit_id=first("hit_id"),
+            subject_node=subject_node, accumulated=list(pooled.values()),
+        )
+    ]
 
 
 # ----------------------------------------------------------------------

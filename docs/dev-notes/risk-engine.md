@@ -136,8 +136,13 @@ confidence. Things that will be re-derived otherwise:
   always the trigger and the list only names its origin.
 - A new upstream dataset that sets the topic reads "does not show which list"
   until it is added to `TRADE_RISK_LISTS`.
-- Whether campaign lists count as risk or context is Stephen's open decision;
-  the `kind` is unchanged.
+- **A campaign or research group's list is context** (Stephen, 24 Dec 2026),
+  under codes of its own, `TRADE_RISK_REPORTED` and
+  `RELATED_TRADE_RISK_REPORTED`: a code has one `kind`. The line is
+  OpenSanctions' `publisher.official`, held as `TradeRiskList.official`. A tag
+  whose list is unknown stays `EXPORT_RISK`, risk. `trade_risk.claims` makes
+  the split, for a record on both kinds too. OpenAleph's records name no
+  dataset; its collection title is the list (`datasets_for_collection`).
 
 ## Signals are counted by one rule (the signal-count ticket, 7 Dec 2026)
 
@@ -237,7 +242,8 @@ GLEIF mapper exported most registration numbers with `scheme: ""`.
 
 ## State owners and STATE_CONTROLLED (Phase 240)
 
-`risk._state_controlled_signals` + `merge_state_controlled`,
+`risk._state_ownership_signals` + `merge_state_signals` (one code until the
+state-shareholder ticket below split it in three),
 `bods/state_bodies.py`, `sources/wikidata.py`, `bods/mappers/ftm.py`. Found by
 the Opus 5.5 check (DQ-5): Equinor's three 67% owners and Rosneft's
 government owners were all `registeredEntity`, so the signal never fired, and
@@ -267,8 +273,7 @@ and the things that will be re-derived otherwise:
   `_subject_entity_id`): a state owning one of the subject's subsidiaries, or
   a ministry looked up itself, is not state control of the subject.
 - **Grouped in the signal, never merged in the graph.** `STATE_CONTROLLED` is
-  in `_STRUCTURAL_SIGNAL_CODES` with `merge_state_controlled` as its collapse
-  resolver: it **pools** every source's `evidence.matches` (one per state
+  merged across sources by `merge_state_signals`: it **pools** every source's `evidence.matches` (one per state
   node, so every node keeps its badge) and regroups them by the state's ISO
   code into `state_holdings` — one sentence per state, "Norway, 67% —
   FINANSDEPARTEMENTET (OpenSanctions); Ministry of Trade, Industry and
@@ -331,11 +336,20 @@ from OpenSanctions and OpenAleph on 25 Sept 2026.
 
 **AMLA category and former status (the AMLA PEP-category ticket, 18 Dec
 2026).** The same record read keeps each occupancy's dates and status
-(`evidence.pep_occupancies`). Only `gov.head` names the higher-risk category
-(Section 6, para 14); never categorise ministers from the post's name
+(`evidence.pep_occupancies`). Only `gov.head` with `gov.national` names the
+higher-risk category (Section 6, para 14): a mayor carries `gov.head` too; never categorise ministers from the post's name
 (Stephen: their topics are shared with civil servants; revisit in 2027 when
 OpenSanctions expands its PEP data). `pep_former_since` needs every occupancy
 ended with a full date. Tests: `tests/test_pep_amla_category.py`.
+
+**PEP wording (the PEP-wording ticket, 24 Dec 2026).** `pep_wording.py` holds
+the words, `frontend/src/lib/pepRelation.ts` the same labels (parity test).
+`role.rca` without `role.pep` keeps the code and changes the words and label
+(`evidence.pep_relation`); a new surface that prints a PEP label must call
+`label_for` / `associateLabel`. `unexplained_note` needs the **full** record: a
+search result never carries `positionOccupancies`, and a linked post can have
+no topics (French municipal councillors), so test for the occupancy, not its
+topics. Tests: `tests/test_pep_wording.py`.
 
 **Joint beneficial owners with a PEP (the AMLA joint-BO ticket, 18 Dec 2026).**
 `opencheck/joint_bo.py` runs after `consolidate_pep_signals` at all three call
@@ -371,13 +385,53 @@ decisions on the Phase 338 ticket. Things that will be re-derived otherwise:
   printed the intermediate company's share as the state's.
 - `_share_of` prefers a `shareholding` interest's share (cash rights), then
   any stated share. Evidence adds `state_accumulated[]` (pooled by
-  `merge_state_controlled`, one per state × source) and, per holding,
+  `merge_state_signals`, one per state × source) and, per holding,
   `figures[]` / `accumulated[]`; `shares` is kept as the list of figure texts.
 - **No `SIGNAL_RULES` bump**: codes and confidence are unchanged, and the
   watchlist and findings regression compare those, not summaries. The curated
   narratives quote summaries — regenerate all six after deploy.
 - `integrated_ownership` is written for reuse (the FullCheck path figure is a
   separate ticket) and is wired nowhere else in this phase.
+
+## A minority state stake is a shareholder, not control (the state-shareholder ticket, 24 Dec 2026)
+
+`opencheck/state_control.py` + `risk._state_code_for` / `_state_signal` /
+`merge_state_signals`. Volkswagen was flagged `STATE_CONTROLLED`, "a
+controlling owner is a state", on Lower Saxony's 11.8%. Stephen: state
+controlled at 50% or on stated control rights (risk); below that a state
+shareholder with the share (context); no share, "State ownership, share not
+stated" (context). Things that will be re-derived otherwise:
+
+- **Three codes, one per state, chosen after pooling.** The three are one
+  group in `_merge_signals` (`STATE_OWNERSHIP_CODES`): the parties and figures
+  of every source are pooled, then each state's holding is sorted. Equinor's
+  Wikidata owner with no share does not add a second chip beside GEM's 67%.
+  Two states can be in two codes; one state never is.
+- **Read on the low end, inside one source.** `state_control.Holdings` reuses
+  the sanctions rule's graph (`so._source_graphs`, `so._limb_for`), so a
+  controlled company's stake counts in full: 60% of 60% is control, and the
+  sentence says "with control at every level of the chain" beside the 36%.
+  50% exactly counts, as the ticket says, though the OECD's and EITI's
+  definitions both say majority.
+- **`otherInfluenceOrControl` is not a control right.** It is what Wikidata's
+  "owned by" with no share maps to (Registerenheten i Brønnøysund, Rosneft).
+  Nor is `rightsGrantedByContract`, or GLEIF / MEIP consolidation.
+- **`edr_ukraine`'s `controlByLegalFramework` is not read** as control. The ЄДР
+  uses `EXECUTIVE_POWER` for state enterprises and for holdings of 25% or
+  more, and does not say which.
+- **An ended holding keeps its code** and "including ended relationships", as
+  Phases 220 and 240 decided, unless the same state has a current holding.
+- **Bodies naming one stake twice** (direct holdings over 100%) are read one
+  body at a time, never added.
+- `evidence.state_holdings[].control` lists how: `majority_of_shares`,
+  `majority_of_votes`, `control_at_every_level`, `stated_control_right`.
+- **Rosneft lost the finding.** GEM has Rosneftegaz at 40.4% and does not
+  link it to the state, and Wikidata gives no share. A source that links the
+  two would bring it back; the code does not guess.
+- `risk.py` imports `state_control` lazily (it imports `sanctions_ownership`,
+  which imports `risk`).
+
+Tests: `tests/test_state_shareholder.py`.
 
 ## The sanctions 50% rule, computed per regime (Phase 342)
 
@@ -432,6 +486,11 @@ repeat to a fixed point. Stephen's decisions on the Phase 342 ticket:
   is also reduced by the stakes of the *caught* companies it runs through
   (`_stakes_in`), because those count in full: every sum, figure and holder
   row goes through that function, so never sum `graph.shares` directly.
+- **A direct and an indirect share in one filing are a range** (24 Dec 2026,
+  `ownership-and-mcp.md`): the sum is the high reading only, so it can make
+  "may meet" and never "meets". Of 2,425 Ukrainian companies tested as if such
+  an owner were designated, 386 went from "not met" to "may meet" for OFAC and
+  none to "meets".
 - `SANCTIONS_CONTROLLED` is unchanged.
 - **Canada is the fourth regime** (the Canadian sanctions 50% rule ticket,
   12 Nov 2026; Stephen's decisions on the ticket). SEMA s.2.1 / JVCFOA
@@ -518,6 +577,27 @@ an early filing risk signal", after a test on the bulk files and 710 companies:
 - Not decided here: whether an exact name with nothing else in common
   (`medium`) should make the headline at all. DZ Bank still reads as having a
   possible PEP through "Dirk Becker", an exact name match.
+
+## A company's name alone is never `high` (the company-name ticket, 24 Dec 2026)
+
+- `corroborating_attributes` reads a country for every entity, not only a
+  corporate officer; `match_confidence` caps an entity with no corroboration
+  at `medium`. A new screen that matches companies by name sets
+  `name_match_only` and words the sentence with `NO_COMPANY_CORROBORATION`.
+- **Medium, not low, on purpose** (the ticket says "cap at medium"): low
+  would make it a lead and take it out of the verdict. Only a company named
+  solely as an officer is `low`.
+- **The 50% test does not count a country** (`sanctions_ownership.match_basis`).
+  Counting it moved Rosneft from "may meet" to "meets" for Canada on live
+  records (Rosneftegaz plus a depository's 10.7%). Whether it should is
+  Stephen's open decision; if it changes, bump `watchlist.SIGNAL_RULES`.
+- OpenAleph's screen reads identifiers for companies only. Its id for an
+  OpenSanctions record is that record's id plus a signature
+  (`_is_upstream_record`).
+- A subject screened by name carries its own identifiers and countries
+  (`_subject_targets`). `_all_tentative` reads `name_match_only`, not the
+  confidence, for clauses about the company itself: `SANCTIONS_LINKED` read
+  by LEI is `medium` and is not a doubt about identity.
 
 ## A register's end date beats an open role elsewhere (the former-directors ticket, 23 Dec 2026)
 

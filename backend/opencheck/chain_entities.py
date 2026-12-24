@@ -41,7 +41,7 @@ from .bods.identifier_kinds import LEI, REGISTER, TAX, identifier_kind
 from .bods.lifecycle import interest_ended, record_closed, statement_lifecycle
 from .bods.refs import resolver
 from .latin_names import LatinNames, shown_name
-from .ownership_math import figure_text, share_bounds
+from .ownership_math import figure_text, filed_share
 from .ui_dates import ui_date, ui_dates_in
 
 #: The words for an empty field.
@@ -211,23 +211,17 @@ def _describe(stmts: list[dict[str, Any]]) -> dict[str, Any]:
 # ----------------------------------------------------------------------
 def _size(interests: Sequence[Mapping[str, Any]], kind: str) -> str | None:
     """"77.6%" / "75–100%" for one kind of interest, the largest where one
-    record repeats it (``integrated_ownership._edge_kind``'s rule);
+    record repeats it and a range where it states a direct and an indirect
+    share (``ownership_math.filed_share``);
     ``SIZE_NOT_PUBLISHED`` where it is held but not sized; None where the
     source states no such interest."""
     held = [i for i in interests if i.get("type") == kind]
     if not held:
         return None
-    lo: float | None = None
-    hi: float | None = 0.0
-    for i in held:
-        share = i.get("share")
-        b = share_bounds(share if isinstance(share, dict) else None)
-        if b is None:
-            continue
-        lo = b[0] if lo is None else max(lo, b[0])
-        hi = None if hi is None or b[1] is None else max(hi, b[1])
-    if lo is None:
+    share = filed_share(io.share_readings(held))
+    if share is None:
         return SIZE_NOT_PUBLISHED
+    lo, hi = share
     return figure_text({
         "minimum": round(lo * 100, 6), "maximum": None if hi is None else round(hi * 100, 6),
     })

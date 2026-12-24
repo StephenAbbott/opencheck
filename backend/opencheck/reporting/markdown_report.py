@@ -337,7 +337,7 @@ def _degraded_lines(report: dict[str, Any]) -> list[str]:
 def _signal_line(sig: dict[str, Any], reg: Any) -> str:
     conf = sig.get("confidence", "medium")
     src_name = _signal_source_name(sig, reg)
-    label = _signal_label(sig.get("code", ""))
+    label = _signal_label(sig.get("code", ""), sig)
     return f"- **{label}** ({conf}) — {sig.get('summary') or ''} — *{src_name}*"
 
 

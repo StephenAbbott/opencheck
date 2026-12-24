@@ -4889,6 +4889,814 @@
      ]
     }
    ]
+  },
+  {
+   "name": "a direct and an indirect share in one filing are a range, the larger to the sum",
+   "as_of": "2026-12-24",
+   "subject_ids": [
+    "T"
+   ],
+   "statements": [
+    {
+     "statementId": "T",
+     "recordId": "T",
+     "recordType": "entity",
+     "recordDetails": {
+      "entityType": {
+       "type": "registeredEntity"
+      },
+      "name": "Target Co"
+     },
+     "source": {
+      "description": "ЄДР — Unified State Register (Ukraine)",
+      "opencheckSourceId": "edr_ukraine"
+     }
+    },
+    {
+     "statementId": "P1",
+     "recordId": "P1",
+     "recordType": "person",
+     "recordDetails": {
+      "personType": "knownPerson",
+      "names": [
+       {
+        "type": "legal",
+        "fullName": "Pat Example"
+       }
+      ]
+     },
+     "source": {
+      "description": "ЄДР — Unified State Register (Ukraine)",
+      "opencheckSourceId": "edr_ukraine"
+     }
+    },
+    {
+     "statementId": "r1",
+     "recordId": "r1",
+     "recordType": "relationship",
+     "recordDetails": {
+      "subject": "T",
+      "interestedParty": "P1",
+      "interests": [
+       {
+        "type": "shareholding",
+        "directOrIndirect": "direct",
+        "beneficialOwnershipOrControl": true,
+        "share": {
+         "exact": 30
+        }
+       },
+       {
+        "type": "shareholding",
+        "directOrIndirect": "indirect",
+        "beneficialOwnershipOrControl": true,
+        "share": {
+         "exact": 40
+        }
+       }
+      ]
+     },
+     "source": {
+      "description": "ЄДР — Unified State Register (Ukraine)",
+      "opencheckSourceId": "edr_ukraine"
+     }
+    }
+   ],
+   "expect": [
+    {
+     "party": "P1",
+     "status": "current",
+     "kind": "person",
+     "figures": [
+      {
+       "source_id": "edr_ukraine",
+       "text": "40–70%",
+       "route": "directly"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "a direct and an indirect share that add to more than 100% stop at 100%",
+   "as_of": "2026-12-24",
+   "subject_ids": [
+    "T"
+   ],
+   "statements": [
+    {
+     "statementId": "T",
+     "recordId": "T",
+     "recordType": "entity",
+     "recordDetails": {
+      "entityType": {
+       "type": "registeredEntity"
+      },
+      "name": "Target Co"
+     },
+     "source": {
+      "description": "ЄДР — Unified State Register (Ukraine)",
+      "opencheckSourceId": "edr_ukraine"
+     }
+    },
+    {
+     "statementId": "P1",
+     "recordId": "P1",
+     "recordType": "person",
+     "recordDetails": {
+      "personType": "knownPerson",
+      "names": [
+       {
+        "type": "legal",
+        "fullName": "Pat Example"
+       }
+      ]
+     },
+     "source": {
+      "description": "ЄДР — Unified State Register (Ukraine)",
+      "opencheckSourceId": "edr_ukraine"
+     }
+    },
+    {
+     "statementId": "r1",
+     "recordId": "r1",
+     "recordType": "relationship",
+     "recordDetails": {
+      "subject": "T",
+      "interestedParty": "P1",
+      "interests": [
+       {
+        "type": "shareholding",
+        "directOrIndirect": "direct",
+        "beneficialOwnershipOrControl": true,
+        "share": {
+         "exact": 80
+        }
+       },
+       {
+        "type": "shareholding",
+        "directOrIndirect": "indirect",
+        "beneficialOwnershipOrControl": true,
+        "share": {
+         "exact": 80
+        }
+       }
+      ]
+     },
+     "source": {
+      "description": "ЄДР — Unified State Register (Ukraine)",
+      "opencheckSourceId": "edr_ukraine"
+     }
+    }
+   ],
+   "expect": [
+    {
+     "party": "P1",
+     "status": "current",
+     "kind": "person",
+     "figures": [
+      {
+       "source_id": "edr_ukraine",
+       "text": "80–100%",
+       "route": "directly"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "a direct and an indirect share in one filing, the indirect one's chain stated, add",
+   "as_of": "2026-12-24",
+   "subject_ids": [
+    "T"
+   ],
+   "statements": [
+    {
+     "statementId": "T",
+     "recordId": "T",
+     "recordType": "entity",
+     "recordDetails": {
+      "entityType": {
+       "type": "registeredEntity"
+      },
+      "name": "Target Co"
+     },
+     "source": {
+      "description": "ЄДР — Unified State Register (Ukraine)",
+      "opencheckSourceId": "edr_ukraine"
+     }
+    },
+    {
+     "statementId": "P1",
+     "recordId": "P1",
+     "recordType": "person",
+     "recordDetails": {
+      "personType": "knownPerson",
+      "names": [
+       {
+        "type": "legal",
+        "fullName": "Pat Example"
+       }
+      ]
+     },
+     "source": {
+      "description": "ЄДР — Unified State Register (Ukraine)",
+      "opencheckSourceId": "edr_ukraine"
+     }
+    },
+    {
+     "statementId": "A",
+     "recordId": "A",
+     "recordType": "entity",
+     "recordDetails": {
+      "entityType": {
+       "type": "registeredEntity"
+      },
+      "name": "HoldCo A"
+     },
+     "source": {
+      "description": "ЄДР — Unified State Register (Ukraine)",
+      "opencheckSourceId": "edr_ukraine"
+     }
+    },
+    {
+     "statementId": "r1",
+     "recordId": "r1",
+     "recordType": "relationship",
+     "recordDetails": {
+      "subject": "T",
+      "interestedParty": "P1",
+      "interests": [
+       {
+        "type": "shareholding",
+        "directOrIndirect": "direct",
+        "beneficialOwnershipOrControl": true,
+        "share": {
+         "exact": 30
+        }
+       },
+       {
+        "type": "shareholding",
+        "directOrIndirect": "indirect",
+        "beneficialOwnershipOrControl": true,
+        "share": {
+         "exact": 40
+        }
+       }
+      ]
+     },
+     "source": {
+      "description": "ЄДР — Unified State Register (Ukraine)",
+      "opencheckSourceId": "edr_ukraine"
+     }
+    },
+    {
+     "statementId": "r2",
+     "recordId": "r2",
+     "recordType": "relationship",
+     "recordDetails": {
+      "subject": "A",
+      "interestedParty": "P1",
+      "interests": [
+       {
+        "type": "shareholding",
+        "directOrIndirect": "direct",
+        "beneficialOwnershipOrControl": false,
+        "share": {
+         "exact": 100
+        }
+       }
+      ]
+     },
+     "source": {
+      "description": "ЄДР — Unified State Register (Ukraine)",
+      "opencheckSourceId": "edr_ukraine"
+     }
+    },
+    {
+     "statementId": "r3",
+     "recordId": "r3",
+     "recordType": "relationship",
+     "recordDetails": {
+      "subject": "T",
+      "interestedParty": "A",
+      "interests": [
+       {
+        "type": "shareholding",
+        "directOrIndirect": "direct",
+        "beneficialOwnershipOrControl": false,
+        "share": {
+         "exact": 40
+        }
+       }
+      ]
+     },
+     "source": {
+      "description": "ЄДР — Unified State Register (Ukraine)",
+      "opencheckSourceId": "edr_ukraine"
+     }
+    }
+   ],
+   "expect": [
+    {
+     "party": "P1",
+     "status": "current",
+     "kind": "person",
+     "figures": [
+      {
+       "source_id": "edr_ukraine",
+       "text": "70%",
+       "route": "directly and through HoldCo A"
+      }
+     ]
+    },
+    {
+     "party": "A",
+     "status": "current",
+     "kind": "entity",
+     "figures": [
+      {
+       "source_id": "edr_ukraine",
+       "text": "40%",
+       "route": "directly"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "a chain that explains part of the indirect share leaves the range",
+   "as_of": "2026-12-24",
+   "subject_ids": [
+    "T"
+   ],
+   "statements": [
+    {
+     "statementId": "T",
+     "recordId": "T",
+     "recordType": "entity",
+     "recordDetails": {
+      "entityType": {
+       "type": "registeredEntity"
+      },
+      "name": "Target Co"
+     },
+     "source": {
+      "description": "ЄДР — Unified State Register (Ukraine)",
+      "opencheckSourceId": "edr_ukraine"
+     }
+    },
+    {
+     "statementId": "P1",
+     "recordId": "P1",
+     "recordType": "person",
+     "recordDetails": {
+      "personType": "knownPerson",
+      "names": [
+       {
+        "type": "legal",
+        "fullName": "Pat Example"
+       }
+      ]
+     },
+     "source": {
+      "description": "ЄДР — Unified State Register (Ukraine)",
+      "opencheckSourceId": "edr_ukraine"
+     }
+    },
+    {
+     "statementId": "A",
+     "recordId": "A",
+     "recordType": "entity",
+     "recordDetails": {
+      "entityType": {
+       "type": "registeredEntity"
+      },
+      "name": "HoldCo A"
+     },
+     "source": {
+      "description": "ЄДР — Unified State Register (Ukraine)",
+      "opencheckSourceId": "edr_ukraine"
+     }
+    },
+    {
+     "statementId": "r1",
+     "recordId": "r1",
+     "recordType": "relationship",
+     "recordDetails": {
+      "subject": "T",
+      "interestedParty": "P1",
+      "interests": [
+       {
+        "type": "shareholding",
+        "directOrIndirect": "direct",
+        "beneficialOwnershipOrControl": true,
+        "share": {
+         "exact": 30
+        }
+       },
+       {
+        "type": "shareholding",
+        "directOrIndirect": "indirect",
+        "beneficialOwnershipOrControl": true,
+        "share": {
+         "exact": 40
+        }
+       }
+      ]
+     },
+     "source": {
+      "description": "ЄДР — Unified State Register (Ukraine)",
+      "opencheckSourceId": "edr_ukraine"
+     }
+    },
+    {
+     "statementId": "r2",
+     "recordId": "r2",
+     "recordType": "relationship",
+     "recordDetails": {
+      "subject": "A",
+      "interestedParty": "P1",
+      "interests": [
+       {
+        "type": "shareholding",
+        "directOrIndirect": "direct",
+        "beneficialOwnershipOrControl": false,
+        "share": {
+         "exact": 100
+        }
+       }
+      ]
+     },
+     "source": {
+      "description": "ЄДР — Unified State Register (Ukraine)",
+      "opencheckSourceId": "edr_ukraine"
+     }
+    },
+    {
+     "statementId": "r3",
+     "recordId": "r3",
+     "recordType": "relationship",
+     "recordDetails": {
+      "subject": "T",
+      "interestedParty": "A",
+      "interests": [
+       {
+        "type": "shareholding",
+        "directOrIndirect": "direct",
+        "beneficialOwnershipOrControl": false,
+        "share": {
+         "exact": 10
+        }
+       }
+      ]
+     },
+     "source": {
+      "description": "ЄДР — Unified State Register (Ukraine)",
+      "opencheckSourceId": "edr_ukraine"
+     }
+    }
+   ],
+   "expect": [
+    {
+     "party": "P1",
+     "status": "current",
+     "kind": "person",
+     "figures": [
+      {
+       "source_id": "edr_ukraine",
+       "text": "40–70%",
+       "route": "directly and through HoldCo A"
+      }
+     ]
+    },
+    {
+     "party": "A",
+     "status": "current",
+     "kind": "entity",
+     "figures": [
+      {
+       "source_id": "edr_ukraine",
+       "text": "10%",
+       "route": "directly"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "a direct and an indirect share in two filings are one holding, the larger",
+   "as_of": "2026-12-24",
+   "subject_ids": [
+    "T"
+   ],
+   "statements": [
+    {
+     "statementId": "T",
+     "recordId": "T",
+     "recordType": "entity",
+     "recordDetails": {
+      "entityType": {
+       "type": "registeredEntity"
+      },
+      "name": "Target Co"
+     },
+     "source": {
+      "description": "ЄДР — Unified State Register (Ukraine)",
+      "opencheckSourceId": "edr_ukraine"
+     }
+    },
+    {
+     "statementId": "P1",
+     "recordId": "P1",
+     "recordType": "person",
+     "recordDetails": {
+      "personType": "knownPerson",
+      "names": [
+       {
+        "type": "legal",
+        "fullName": "Pat Example"
+       }
+      ]
+     },
+     "source": {
+      "description": "ЄДР — Unified State Register (Ukraine)",
+      "opencheckSourceId": "edr_ukraine"
+     }
+    },
+    {
+     "statementId": "r1",
+     "recordId": "r1",
+     "recordType": "relationship",
+     "recordDetails": {
+      "subject": "T",
+      "interestedParty": "P1",
+      "interests": [
+       {
+        "type": "shareholding",
+        "directOrIndirect": "direct",
+        "beneficialOwnershipOrControl": false,
+        "share": {
+         "exact": 30
+        }
+       }
+      ]
+     },
+     "source": {
+      "description": "ЄДР — Unified State Register (Ukraine)",
+      "opencheckSourceId": "edr_ukraine"
+     }
+    },
+    {
+     "statementId": "r2",
+     "recordId": "r2",
+     "recordType": "relationship",
+     "recordDetails": {
+      "subject": "T",
+      "interestedParty": "P1",
+      "interests": [
+       {
+        "type": "shareholding",
+        "directOrIndirect": "indirect",
+        "beneficialOwnershipOrControl": true,
+        "share": {
+         "exact": 40
+        }
+       }
+      ]
+     },
+     "source": {
+      "description": "ЄДР — Unified State Register (Ukraine)",
+      "opencheckSourceId": "edr_ukraine"
+     }
+    }
+   ],
+   "expect": [
+    {
+     "party": "P1",
+     "status": "current",
+     "kind": "person",
+     "figures": [
+      {
+       "source_id": "edr_ukraine",
+       "text": "40%",
+       "route": "directly"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "a range beside a founder's larger direct share starts at the founder's",
+   "as_of": "2026-12-24",
+   "subject_ids": [
+    "T"
+   ],
+   "statements": [
+    {
+     "statementId": "T",
+     "recordId": "T",
+     "recordType": "entity",
+     "recordDetails": {
+      "entityType": {
+       "type": "registeredEntity"
+      },
+      "name": "Target Co"
+     },
+     "source": {
+      "description": "ЄДР — Unified State Register (Ukraine)",
+      "opencheckSourceId": "edr_ukraine"
+     }
+    },
+    {
+     "statementId": "P1",
+     "recordId": "P1",
+     "recordType": "person",
+     "recordDetails": {
+      "personType": "knownPerson",
+      "names": [
+       {
+        "type": "legal",
+        "fullName": "Pat Example"
+       }
+      ]
+     },
+     "source": {
+      "description": "ЄДР — Unified State Register (Ukraine)",
+      "opencheckSourceId": "edr_ukraine"
+     }
+    },
+    {
+     "statementId": "P2",
+     "recordId": "P2",
+     "recordType": "person",
+     "recordDetails": {
+      "personType": "knownPerson",
+      "names": [
+       {
+        "type": "legal",
+        "fullName": "Pat Example"
+       }
+      ]
+     },
+     "source": {
+      "description": "ЄДР — Unified State Register (Ukraine)",
+      "opencheckSourceId": "edr_ukraine"
+     }
+    },
+    {
+     "statementId": "r1",
+     "recordId": "r1",
+     "recordType": "relationship",
+     "recordDetails": {
+      "subject": "T",
+      "interestedParty": "P1",
+      "interests": [
+       {
+        "type": "shareholding",
+        "directOrIndirect": "direct",
+        "beneficialOwnershipOrControl": true,
+        "share": {
+         "exact": 30
+        }
+       },
+       {
+        "type": "shareholding",
+        "directOrIndirect": "indirect",
+        "beneficialOwnershipOrControl": true,
+        "share": {
+         "exact": 40
+        }
+       }
+      ]
+     },
+     "source": {
+      "description": "ЄДР — Unified State Register (Ukraine)",
+      "opencheckSourceId": "edr_ukraine"
+     }
+    },
+    {
+     "statementId": "r2",
+     "recordId": "r2",
+     "recordType": "relationship",
+     "recordDetails": {
+      "subject": "T",
+      "interestedParty": "P2",
+      "interests": [
+       {
+        "type": "shareholding",
+        "directOrIndirect": "direct",
+        "beneficialOwnershipOrControl": false,
+        "share": {
+         "exact": 50
+        }
+       }
+      ]
+     },
+     "source": {
+      "description": "ЄДР — Unified State Register (Ukraine)",
+      "opencheckSourceId": "edr_ukraine"
+     }
+    }
+   ],
+   "expect": [
+    {
+     "party": "P1",
+     "status": "current",
+     "kind": "person",
+     "figures": [
+      {
+       "source_id": "edr_ukraine",
+       "text": "50–70%",
+       "route": "directly"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "a direct holding with no share leaves the indirect share as it is",
+   "as_of": "2026-12-24",
+   "subject_ids": [
+    "T"
+   ],
+   "statements": [
+    {
+     "statementId": "T",
+     "recordId": "T",
+     "recordType": "entity",
+     "recordDetails": {
+      "entityType": {
+       "type": "registeredEntity"
+      },
+      "name": "Target Co"
+     },
+     "source": {
+      "description": "ЄДР — Unified State Register (Ukraine)",
+      "opencheckSourceId": "edr_ukraine"
+     }
+    },
+    {
+     "statementId": "P1",
+     "recordId": "P1",
+     "recordType": "person",
+     "recordDetails": {
+      "personType": "knownPerson",
+      "names": [
+       {
+        "type": "legal",
+        "fullName": "Pat Example"
+       }
+      ]
+     },
+     "source": {
+      "description": "ЄДР — Unified State Register (Ukraine)",
+      "opencheckSourceId": "edr_ukraine"
+     }
+    },
+    {
+     "statementId": "r1",
+     "recordId": "r1",
+     "recordType": "relationship",
+     "recordDetails": {
+      "subject": "T",
+      "interestedParty": "P1",
+      "interests": [
+       {
+        "type": "shareholding",
+        "directOrIndirect": "direct",
+        "beneficialOwnershipOrControl": true
+       },
+       {
+        "type": "shareholding",
+        "directOrIndirect": "indirect",
+        "beneficialOwnershipOrControl": true,
+        "share": {
+         "exact": 40
+        }
+       }
+      ]
+     },
+     "source": {
+      "description": "ЄДР — Unified State Register (Ukraine)",
+      "opencheckSourceId": "edr_ukraine"
+     }
+    }
+   ],
+   "expect": [
+    {
+     "party": "P1",
+     "status": "current",
+     "kind": "person",
+     "figures": [
+      {
+       "source_id": "edr_ukraine",
+       "text": "40%",
+       "route": "directly"
+      }
+     ]
+    }
+   ]
   }
  ]
 }

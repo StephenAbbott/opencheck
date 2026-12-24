@@ -641,7 +641,8 @@ CONTEXT = "context"
 #: One row per code the backend can emit (pinned to the engine's own list),
 #: grouped the way ``docs/risk-signals.md`` groups them.
 SIGNALS: tuple[Signal, ...] = (
-    Signal("PEP", "PEP", RISK, "The subject's own record is a politically exposed person's."),
+    Signal("PEP", "PEP", RISK, "The subject's own record is a politically exposed person's, or a relative's or "
+           "close associate's."),
     Signal("SANCTIONED", "Sanctioned", RISK, "The subject's own record is on a sanctions list."),
     Signal(
         "COUNTER_SANCTIONED",
@@ -687,7 +688,21 @@ SIGNALS: tuple[Signal, ...] = (
         "The record is one step from a designated party (an owner, director, associate or "
         "family member) and is not itself designated.",
     ),
-    Signal("DEBARMENT", "Debarred", RISK, "The record is excluded from public contracts or procurement."),
+    Signal(
+        "DEBARMENT",
+        "Debarred",
+        RISK,
+        "The record is on an exclusion list. The signal says what it is excluded from: public "
+        "contracts, contracts funded by a development bank, a US health programme, or the list "
+        "by name.",
+    ),
+    Signal(
+        "INVESTOR_EXCLUSION",
+        "Investor exclusion",
+        CONTEXT,
+        "Norway's sovereign wealth fund will not invest in the company, because of what it "
+        "makes or how it has acted. It is not a bar on public contracts.",
+    ),
     Signal(
         "CRIME_RECORD",
         "Crime record",
@@ -724,9 +739,17 @@ SIGNALS: tuple[Signal, ...] = (
         "EXPORT_RISK",
         "Trade risk",
         RISK,
-        "OpenSanctions tags the record for trade risk because it is on a list such as the Iran UANI "
-        "Business Registry. The signal names the list and its publisher, which may be a campaign group. "
+        "OpenSanctions tags the record for trade risk, and the tag comes from a government's list or "
+        "from one the record does not show. The signal names the list and its publisher when it can. "
         "It is not an export-control listing.",
+    ),
+    Signal(
+        "TRADE_RISK_REPORTED",
+        "Reported trade risk",
+        CONTEXT,
+        "OpenSanctions tags the record for trade risk because a campaign or research group lists it, "
+        "as in the Iran UANI Business Registry. The signal names the list and its publisher. It is "
+        "not a government or export-control listing.",
     ),
     Signal(
         "OFFSHORE_LEAKS",
@@ -767,7 +790,24 @@ SIGNALS: tuple[Signal, ...] = (
         "STATE_CONTROLLED",
         "State-controlled",
         RISK,
-        "A state or state body owns or controls the company, directly or further up the path.",
+        "A state or state body holds 50% or more of the company's shares or votes, directly or "
+        "through companies it controls, or a source states that it has a right to control the "
+        "company. A smaller holding is a state shareholder, never state control.",
+    ),
+    Signal(
+        "STATE_SHAREHOLDER",
+        "State shareholder",
+        CONTEXT,
+        "A state or state body holds shares in the company, directly or further up the path, "
+        "and no source shows it holding 50% or a right to control the company. The summary "
+        "gives the share. A smaller holding can still carry influence the sources do not state.",
+    ),
+    Signal(
+        "STATE_OWNERSHIP_UNSTATED",
+        "State ownership, share not stated",
+        CONTEXT,
+        "A source names a state or state body above the company without saying how much it "
+        "holds or whether it controls the company.",
     ),
     Signal(
         "TRUST_OR_ARRANGEMENT",
@@ -845,7 +885,8 @@ SIGNALS: tuple[Signal, ...] = (
         "RELATED_PEP",
         "Related PEP",
         RISK,
-        "A related person matches a politically exposed person's record.",
+        "A related person matches the record of a politically exposed person, or of a "
+        "PEP's relative or close associate.",
     ),
     Signal(
         "RELATED_PEP_SUBJECT_ROLE",
@@ -858,7 +899,8 @@ SIGNALS: tuple[Signal, ...] = (
         "RELATED_PEP_NOT_CURRENT",
         "PEP, not a current officer",
         CONTEXT,
-        "A person who matches a politically exposed person's record is listed with a role at "
+        "A person who matches the record of a politically exposed person, or of a PEP's "
+        "relative or close associate, is listed with a role at "
         "the company that its register has ended, or does not name them in.",
     ),
     Signal(
@@ -891,7 +933,14 @@ SIGNALS: tuple[Signal, ...] = (
         "RELATED_DEBARMENT",
         "Related debarred",
         RISK,
-        "A related party matches a record excluded from public contracts.",
+        "A related party matches a record on an exclusion list, and the signal says what it is "
+        "excluded from.",
+    ),
+    Signal(
+        "RELATED_INVESTOR_EXCLUSION",
+        "Related investor exclusion",
+        CONTEXT,
+        "A related party matches a record that Norway's sovereign wealth fund will not invest in.",
     ),
     Signal(
         "RELATED_EXPORT_CONTROLLED",
@@ -910,6 +959,12 @@ SIGNALS: tuple[Signal, ...] = (
         "Related trade risk",
         RISK,
         "A related party matches a record tagged for trade risk. It is not an export-control listing.",
+    ),
+    Signal(
+        "RELATED_TRADE_RISK_REPORTED",
+        "Related reported trade risk",
+        CONTEXT,
+        "A related party matches a record that a campaign or research group lists for trade risk.",
     ),
 )
 

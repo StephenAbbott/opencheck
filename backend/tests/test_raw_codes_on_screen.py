@@ -212,7 +212,7 @@ def test_the_abr_card_carries_a_sentence() -> None:
 #: to the identifier fragment in ``summary``. Remove a name when its template
 #: lands; never add one — write the template instead (``findings.py`` rules).
 _NO_FINDING_YET = frozenset({
-    "_bh_kvk", "_bh_bolagsverket", "_bh_cro", "_bh_cnpj_brazil",
+    "_bh_kvk", "_bh_cro", "_bh_cnpj_brazil",
     "_bh_nz_companies", "_bh_malta_mbr",
     "_bh_ares", "_bh_krs_poland", "_bh_firmenbuch", "_bh_rpo_slovakia",
     "_bh_rpvs_slovakia", "_bh_cvr_denmark", "_bh_sudreg_croatia",

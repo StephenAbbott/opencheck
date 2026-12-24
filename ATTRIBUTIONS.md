@@ -462,7 +462,8 @@ OpenCheck's own source code is MIT-licensed (see [`LICENSE`](LICENSE)).
 
 ## Bolagsverket (Sweden)
 
-- **Data:** company profiles and board-level officers from the Swedish Companies Registration Office
+- **Data:** company profiles and register status from the Swedish Companies Registration Office
+- **How OpenCheck reads it:** a SQLite index of the weekly open bulk file, built by `backend/scripts/build_bolagsverket_index.py`, without sole traders, estates, c/o lines or business descriptions; the API answers for a number the index lacks
 - **API:** <https://bolagsverket.se/apierochoppnadata>
 - **License:** Open (PSI Directive / Swedish open data policy)
 - **Attribution:** "Contains data from Bolagsverket (Swedish Companies Registration Office), open data."

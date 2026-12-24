@@ -33,14 +33,21 @@ export const REASON_WORDS: Record<string, string> = {
 
 /** `owner` holds `low`–`high` (fractions, 0–1) of `owned`; `high` null when
  *  the share is not stated. `indirect`: the source says the stake is held
- *  through other companies (`resolveIndirect`). */
+ *  through other companies (`resolveIndirect`). `beside`: on an indirect
+ *  stake, the high end of the direct one the same filing states
+ *  (`filedEdges`). */
 export interface Edge {
   owner: string;
   owned: string;
   low: number;
   high: number | null;
   indirect?: boolean;
+  beside?: number;
 }
+
+/** One interest's share, null when it states none, and whether the source
+ *  calls it indirect. */
+export type Reading = [[number, number | null] | null, boolean];
 
 export interface Integrated {
   minimum?: number;
@@ -220,13 +227,38 @@ function widest(prev: Edge | undefined, e: Edge): Edge {
   if (!prev || (unstatedEdge(prev) && !unstatedEdge(e))) return e;
   if (unstatedEdge(e)) return prev;
   const high = prev.high === null || e.high === null ? null : Math.max(prev.high, e.high);
+  const beside = [prev.beside, e.beside].filter((x): x is number => x !== undefined);
   return {
     owner: e.owner,
     owned: e.owned,
     low: Math.max(prev.low, e.low),
     high,
     indirect: Boolean(prev.indirect && e.indirect),
+    ...(beside.length ? { beside: Math.max(...beside) } : {}),
   };
+}
+
+/** A holder's direct stake and its indirect one as one holding. One filing
+ *  that states both does not say whether they overlap: at least the larger,
+ *  at most the two added. In separate filings they may be one holding
+ *  reported twice, and the larger is used (`ownership_math._together`). */
+function together(own: Edge | undefined, e: Edge): Edge {
+  if (!own || e.beside === undefined || unstatedEdge(own)) return widest(own, e);
+  const high = own.high === null || e.high === null ? null : Math.min(1, Math.max(own.high, e.beside + e.high));
+  return { owner: e.owner, owned: e.owned, low: Math.max(own.low, e.low), high };
+}
+
+/** The interests of one filing as edges, each indirect one marked with the
+ *  direct share it is stated beside (`ownership_math.filed_edges`). */
+export function filedEdges(owner: string, owned: string, readings: Reading[]): Edge[] {
+  const edges = readings.map(([b, indirect]): Edge => {
+    const [low, high] = b ?? [0, null];
+    return { owner, owned, low, high, indirect };
+  });
+  const direct = edges.filter((e) => !e.indirect && !unstatedEdge(e)).map((e) => e.high ?? 1);
+  if (!direct.length) return edges;
+  const beside = Math.max(...direct);
+  return edges.map((e) => (e.indirect && !unstatedEdge(e) ? { ...e, beside } : e));
 }
 
 /** Below this an indirect stake is explained by its chain: the rounding of a
@@ -249,7 +281,7 @@ function less(e: Edge, low: number, high: number): Edge | null {
   if (lo <= EXPLAINED) lo = 0;
   if (hi !== null && hi <= EXPLAINED) hi = 0;
   if (lo === 0 && hi === 0) return null;
-  return { owner: e.owner, owned: e.owned, low: lo, high: hi, indirect: true };
+  return { ...e, low: lo, high: hi, indirect: true };
 }
 
 /** One edge per (owner, owned) pair, each indirect stake counted once: a
@@ -265,7 +297,7 @@ export function resolveIndirect(edges: Iterable<Edge>): Edge[] {
     side.set(k, widest(side.get(k), e));
   }
   const pairs = new Map(direct);
-  for (const [k, e] of indirect) pairs.set(k, widest(direct.get(k), e));
+  for (const [k, e] of indirect) pairs.set(k, together(direct.get(k), e));
 
   // Nearest the top first: a chain is read after the stakes on it are.
   const owners = new Map<string, Set<string>>();
@@ -293,7 +325,7 @@ export function resolveIndirect(edges: Iterable<Edge>): Edge[] {
     if (low <= 0 && high <= 0) continue;
     const rest = less(e, low, high);
     const own = direct.get(k);
-    if (rest) pairs.set(k, widest(own, rest));
+    if (rest) pairs.set(k, together(own, rest));
     else if (own && !unstatedEdge(own)) pairs.set(k, own);
     else pairs.delete(k);
   }

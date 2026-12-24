@@ -91,6 +91,7 @@ def test_event_recheck_types_are_disjoint_from_terminal_and_excluded() -> None:
         ({"kind": "signal_new", "code": "RELATED_PEP"}, "recheck"),
         ({"kind": "signal_new", "code": "OFFSHORE_LEAKS"}, "note"),
         ({"kind": "signal_new", "code": "STATE_CONTROLLED"}, "note"),
+        ({"kind": "context_new", "code": "STATE_SHAREHOLDER"}, "note"),
         ({"kind": "signal_new", "code": "SANCTIONS_OWNERSHIP_TEST_POSSIBLE"}, "note"),
         ({"kind": "signal_new", "code": "RECORD_CONSISTENCY"}, "note"),
         # a code the table does not know is recheck, never silent

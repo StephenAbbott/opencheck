@@ -47,50 +47,46 @@ def _cac_interests(psc: dict[str, Any], record_kind: str) -> list[dict[str, Any]
         pct_direct: Any = None,
         pct_indirect: Any = None,
         details: str | None = None,
-    ) -> dict[str, Any]:
+    ) -> None:
         # CAMA's conditions read "directly or indirectly", so the flag alone
         # says neither. Only a usable percentage in one column says which;
-        # without one the interest is "unknown", never assumed direct.
+        # without one the interest is "unknown", never assumed direct. With
+        # one in each, the register states two holdings: two interests.
         # A percentage over 100 (NIPCO files 120%) is carried as no share.
-        if _valid(pct_direct):
-            how, share_val = "direct", pct_direct
-        elif _valid(pct_indirect):
-            how, share_val = "indirect", pct_indirect
-        else:
-            how, share_val = "unknown", None
-        i: dict[str, Any] = set_beneficial_ownership(
-            {"type": itype, "directOrIndirect": how},
-            "cac_nigeria",
-            record_kind=record_kind,
-        )
-        if share_val is not None:
-            i["share"] = {"exact": share_val}
-        if details:
-            i["details"] = details
-        if start:
-            i["startDate"] = start
-        return i
+        filed = [
+            (how, pct) for how, pct in (("direct", pct_direct), ("indirect", pct_indirect))
+            if _valid(pct)
+        ]
+        for how, share_val in filed or [("unknown", None)]:
+            i: dict[str, Any] = set_beneficial_ownership(
+                {"type": itype, "directOrIndirect": how},
+                "cac_nigeria",
+                record_kind=record_kind,
+            )
+            if share_val is not None:
+                i["share"] = {"exact": share_val}
+            if details:
+                i["details"] = details
+            if start:
+                i["startDate"] = start
+            out.append(i)
 
     if psc.get("shares"):
-        out.append(_mk(
-            "shareholding", psc.get("share_pct_direct"), psc.get("share_pct_indirect"),
-        ))
+        _mk("shareholding", psc.get("share_pct_direct"), psc.get("share_pct_indirect"))
     if psc.get("voting"):
-        out.append(_mk(
-            "votingRights", psc.get("voting_pct_direct"), psc.get("voting_pct_indirect"),
-        ))
+        _mk("votingRights", psc.get("voting_pct_direct"), psc.get("voting_pct_indirect"))
     if psc.get("appoint_board"):
-        out.append(_mk("appointmentOfBoard"))
+        _mk("appointmentOfBoard")
     if psc.get("sig_influence_company"):
-        out.append(_mk(
+        _mk(
             "otherInfluenceOrControl",
             details="Significant influence or control over the company/LLP (CAMA condition 4)",
-        ))
+        )
     if psc.get("sig_influence_trust_firm"):
-        out.append(_mk(
+        _mk(
             "otherInfluenceOrControl",
             details="Significant influence or control over a trust or firm (CAMA condition 5)",
-        ))
+        )
     if not out:
         out.append(set_beneficial_ownership(
             {"type": "unknownInterest", "directOrIndirect": "unknown"},
@@ -102,12 +98,13 @@ def _cac_interests(psc: dict[str, Any], record_kind: str) -> list[dict[str, Any]
 
 def _cac_merge_interests(lists: list[list[dict[str, Any]]]) -> list[dict[str, Any]]:
     """Combine interests from several PSC rows for the same (subject, owner):
-    dedupe by (type, details), keeping the variant with the largest share."""
-    best: dict[tuple[str, str | None], dict[str, Any]] = {}
-    order: list[tuple[str, str | None]] = []
+    one per type, details and direction, keeping the largest share. One that
+    states no share gives way to one that does."""
+    best: dict[tuple[str, str | None, str], dict[str, Any]] = {}
+    order: list[tuple[str, str | None, str]] = []
     for lst in lists:
         for i in lst:
-            key = (i["type"], i.get("details"))
+            key = (i["type"], i.get("details"), i["directOrIndirect"])
             if key not in best:
                 best[key] = i
                 order.append(key)
@@ -116,7 +113,8 @@ def _cac_merge_interests(lists: list[list[dict[str, Any]]]) -> list[dict[str, An
                 old_s = best[key].get("share", {}).get("exact")
                 if new_s is not None and (old_s is None or new_s > old_s):
                     best[key] = i
-    return [best[k] for k in order]
+    sized = {k[:2] for k in order if "share" in best[k]}
+    return [best[k] for k in order if "share" in best[k] or k[:2] not in sized]
 
 
 def _cac_owner_statements(

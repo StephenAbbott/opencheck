@@ -587,6 +587,18 @@ def test_a_wording_that_names_the_person_is_not_holders_of_a_person():
     )
 
 
+def test_a_quoted_sentence_of_law_is_not_holders_of_a_sentence():
+    assert _kn.threshold_clause('"A shareholding of 5% shall be an indication"; or control') == (
+        'the law says "a shareholding of 5% shall be an indication"; or control'
+    )
+
+
+def test_tanzania_reads_as_a_sentence_and_dates_its_access():
+    st = statement_for("TZ", date(2026, 12, 24))
+    assert "open to authorities and obliged entities only, since 2 Oct 2026" in st.sentence
+    assert 'The law says "a shareholding of five percent or more' in st.sentence
+
+
 def test_no_row_puts_a_capital_or_a_person_after_holders_of():
     """Every row of the synced table, whatever its access status today."""
     import re

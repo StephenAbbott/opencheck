@@ -1080,6 +1080,13 @@ def _signal_from_match(
     if not keep:
         return None
 
+    # A company with no country in common is matched on its name alone, and the
+    # sentence and the evidence say so (24 Dec 2026). ICIJ publishes no
+    # identifier, so the country is the only thing that can confirm one.
+    name_only = target["kind"] == _KIND_ENTITY and (
+        gate_evidence["jurisdiction_gate"]["status"] != "corroborated"
+    )
+
     relation = "Related party" if target["kind"] == _KIND_PERSON else "Related entity"
     # Phase 220: a party whose every link has ended is still screened, and
     # the sentence says so — same wording as cross_check.related_party_label.
@@ -1132,6 +1139,12 @@ def _signal_from_match(
             f"{dataset_label}{qual_note}."
         )
 
+    if name_only:
+        summary = (
+            f"Possible name match only: {summary[0].lower()}{summary[1:-1]}, "
+            "with no country in common to confirm they are the same organisation."
+        )
+
     return RiskSignal(
         code=OFFSHORE_LEAKS,
         confidence=confidence,
@@ -1159,6 +1172,7 @@ def _signal_from_match(
             "node_url": node_url,
             "kind": target["kind"],
             **gate_evidence,
+            **({"name_match_only": name_only} if target["kind"] == _KIND_ENTITY else {}),
             **({"former": True} if target.get("former") else {}),
         },
     )

@@ -183,7 +183,7 @@
         {
           "id": "integrated-ownership",
           "term": "Integrated ownership",
-          "definition": "How much of the company each party holds, directly and through the companies it holds: shares are multiplied along each path and added across paths, and a company's own shares are given back to its other holders. Each source is computed on its own; figures from two sources are listed side by side, never added. Shareholdings only — voting rights, roles and control are not shares. For a person it is arithmetic on what was filed, not a determination of beneficial ownership. Context, not a finding.",
+          "definition": "How much of the company each party holds, directly and through the companies it holds: shares are multiplied along each path and added across paths, and a company's own shares are given back to its other holders. Where one filing states a direct and an indirect share without saying whether they overlap, the figure is a range, from the larger to the two added. Each source is computed on its own; figures from two sources are listed side by side, never added. Shareholdings only — voting rights, roles and control are not shares. For a person it is arithmetic on what was filed, not a determination of beneficial ownership. Context, not a finding.",
           "names": [
             "integrated_ownership"
           ],
@@ -766,7 +766,7 @@
         "code": "PEP",
         "label": "PEP",
         "kind": "risk",
-        "meaning": "The subject's own record is a politically exposed person's.",
+        "meaning": "The subject's own record is a politically exposed person's, or a relative's or close associate's.",
         "retired": false
       },
       {
@@ -822,7 +822,14 @@
         "code": "DEBARMENT",
         "label": "Debarred",
         "kind": "risk",
-        "meaning": "The record is excluded from public contracts or procurement.",
+        "meaning": "The record is on an exclusion list. The signal says what it is excluded from: public contracts, contracts funded by a development bank, a US health programme, or the list by name.",
+        "retired": false
+      },
+      {
+        "code": "INVESTOR_EXCLUSION",
+        "label": "Investor exclusion",
+        "kind": "context",
+        "meaning": "Norway's sovereign wealth fund will not invest in the company, because of what it makes or how it has acted. It is not a bar on public contracts.",
         "retired": false
       },
       {
@@ -864,7 +871,14 @@
         "code": "EXPORT_RISK",
         "label": "Trade risk",
         "kind": "risk",
-        "meaning": "OpenSanctions tags the record for trade risk because it is on a list such as the Iran UANI Business Registry. The signal names the list and its publisher, which may be a campaign group. It is not an export-control listing.",
+        "meaning": "OpenSanctions tags the record for trade risk, and the tag comes from a government's list or from one the record does not show. The signal names the list and its publisher when it can. It is not an export-control listing.",
+        "retired": false
+      },
+      {
+        "code": "TRADE_RISK_REPORTED",
+        "label": "Reported trade risk",
+        "kind": "context",
+        "meaning": "OpenSanctions tags the record for trade risk because a campaign or research group lists it, as in the Iran UANI Business Registry. The signal names the list and its publisher. It is not a government or export-control listing.",
         "retired": false
       },
       {
@@ -906,7 +920,21 @@
         "code": "STATE_CONTROLLED",
         "label": "State-controlled",
         "kind": "risk",
-        "meaning": "A state or state body owns or controls the company, directly or further up the path.",
+        "meaning": "A state or state body holds 50% or more of the company's shares or votes, directly or through companies it controls, or a source states that it has a right to control the company. A smaller holding is a state shareholder, never state control.",
+        "retired": false
+      },
+      {
+        "code": "STATE_SHAREHOLDER",
+        "label": "State shareholder",
+        "kind": "context",
+        "meaning": "A state or state body holds shares in the company, directly or further up the path, and no source shows it holding 50% or a right to control the company. The summary gives the share. A smaller holding can still carry influence the sources do not state.",
+        "retired": false
+      },
+      {
+        "code": "STATE_OWNERSHIP_UNSTATED",
+        "label": "State ownership, share not stated",
+        "kind": "context",
+        "meaning": "A source names a state or state body above the company without saying how much it holds or whether it controls the company.",
         "retired": false
       },
       {
@@ -990,7 +1018,7 @@
         "code": "RELATED_PEP",
         "label": "Related PEP",
         "kind": "risk",
-        "meaning": "A related person matches a politically exposed person's record.",
+        "meaning": "A related person matches the record of a politically exposed person, or of a PEP's relative or close associate.",
         "retired": false
       },
       {
@@ -1004,7 +1032,7 @@
         "code": "RELATED_PEP_NOT_CURRENT",
         "label": "PEP, not a current officer",
         "kind": "context",
-        "meaning": "A person who matches a politically exposed person's record is listed with a role at the company that its register has ended, or does not name them in.",
+        "meaning": "A person who matches the record of a politically exposed person, or of a PEP's relative or close associate, is listed with a role at the company that its register has ended, or does not name them in.",
         "retired": false
       },
       {
@@ -1046,7 +1074,14 @@
         "code": "RELATED_DEBARMENT",
         "label": "Related debarred",
         "kind": "risk",
-        "meaning": "A related party matches a record excluded from public contracts.",
+        "meaning": "A related party matches a record on an exclusion list, and the signal says what it is excluded from.",
+        "retired": false
+      },
+      {
+        "code": "RELATED_INVESTOR_EXCLUSION",
+        "label": "Related investor exclusion",
+        "kind": "context",
+        "meaning": "A related party matches a record that Norway's sovereign wealth fund will not invest in.",
         "retired": false
       },
       {
@@ -1068,6 +1103,13 @@
         "label": "Related trade risk",
         "kind": "risk",
         "meaning": "A related party matches a record tagged for trade risk. It is not an export-control listing.",
+        "retired": false
+      },
+      {
+        "code": "RELATED_TRADE_RISK_REPORTED",
+        "label": "Related reported trade risk",
+        "kind": "context",
+        "meaning": "A related party matches a record that a campaign or research group lists for trade risk.",
         "retired": false
       }
     ]

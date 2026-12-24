@@ -39,7 +39,7 @@ from opencheck.risk import (
     OPAQUE_OWNERSHIP,
     STATE_CONTROLLED,
     _ended_relationship_ids,
-    _state_controlled_signals,
+    _state_ownership_signals,
     _subject_entity_id,
     assess_amla,
     assess_bundle,
@@ -248,12 +248,14 @@ def test_state_control_through_an_ended_holding_still_fires_and_says_so() -> Non
     bods = [
         _entity("S", name="Subject Co"),
         _entity("M", entity_type="stateBody", name="Ministry of Energy"),
-        _rel("R1", "S", "M", end_date=PAST),
+        _rel("R1", "S", "M", interests=[
+            {"type": "shareholding", "share": {"exact": 67}, "endDate": PAST},
+        ]),
     ]
-    [sig] = _state_controlled_signals("wikidata", "Q1", bods)
+    [sig] = _state_ownership_signals("wikidata", "Q1", bods)
     assert sig.code == STATE_CONTROLLED
     assert sig.summary.startswith(
-        f"A controlling owner is a state or state body ({INCLUDING_ENDED}) — "
+        f"A state or state body controls the company ({INCLUDING_ENDED}) — "
     )
     assert sig.evidence["ended_relationship_statement_ids"] == ["R1"]
     assert sig.evidence["statement_id"] == "M"
@@ -267,7 +269,7 @@ def test_state_control_with_a_current_holding_is_unqualified_and_anchors_on_it()
         _rel("R0", "OLD", "M", closed=True),   # ended, listed first
         _rel("R1", "S", "M"),                  # current
     ]
-    [sig] = _state_controlled_signals("wikidata", "Q1", bods)
+    [sig] = _state_ownership_signals("wikidata", "Q1", bods)
     assert INCLUDING_ENDED not in sig.summary
     assert "includes_ended_relationships" not in sig.evidence
     assert sig.evidence["subject_statement_id"] == "S"
@@ -484,7 +486,9 @@ def test_openaleph_signal_and_screening_entry_carry_former() -> None:
     sigs = _signals_from_percolate(item, target, "Old Parent Ltd", "Old Parent Ltd", 1.0)
     assert sigs, "a sanction topic must produce a signal"
     assert all(s.evidence["former"] is True for s in sigs)
-    assert all(s.summary.startswith("Former related entity") for s in sigs)
+    assert all(
+        s.summary.startswith("Possible name match only: former related entity") for s in sigs
+    )
     assert _screening_entry(item, target, "Old Parent Ltd", "Old Parent Ltd", 1.0)["former"] is True
 
 

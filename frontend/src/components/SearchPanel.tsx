@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { COUNTRY_OPTIONS, RA_CODES, raCodeFor } from "../lib/raCodes";
 import { formerlyMatchedLine, matchedFormerName } from "../lib/formerNames";
 import { leiInputMessage } from "../lib/api";
@@ -15,9 +16,13 @@ import {
   type LegalForm,
 } from "../lib/searchFilters";
 import { MoreFilters } from "./MoreFilters";
-import { RegisterResults } from "./RegisterResults";
 import { registerCheckRef } from "../lib/registerSubject";
+import { lazyNamedWithRetry } from "../lib/chunkLoad";
 import { Button, Chip, FilterChip, Icon, buttonClasses, sectionLabelClasses } from "./ui";
+import { PanelBoundary } from "./ui/PanelBoundary";
+
+// Drawn only once a name search has run, so the homepage does not download it.
+const RegisterResults = lazyNamedWithRetry(() => import("./RegisterResults"), "RegisterResults");
 
 /** "LEI issued" — the LEI record's status, worded as such (Phase 242: it is
  *  not the company's status, and green read as a clean bill of health). */
@@ -436,17 +441,21 @@ export function SearchPanel({
             )}
 
             {registerSearch && (
-              <RegisterResults
-                state={registerSearch}
-                jurisdiction={filters.jurisdiction}
-                onOpen={(ref) => {
-                  nameSearchMutation.reset();
-                  clearRegisterSearch();
-                  setNameQuery("");
-                  onLookup(ref);
-                  onPicked();
-                }}
-              />
+              <PanelBoundary label="register results" kind="part" compact>
+                <Suspense fallback={null}>
+                  <RegisterResults
+                    state={registerSearch}
+                    jurisdiction={filters.jurisdiction}
+                    onOpen={(ref) => {
+                      nameSearchMutation.reset();
+                      clearRegisterSearch();
+                      setNameQuery("");
+                      onLookup(ref);
+                      onPicked();
+                    }}
+                  />
+                </Suspense>
+              </PanelBoundary>
             )}
           </div>
         )}

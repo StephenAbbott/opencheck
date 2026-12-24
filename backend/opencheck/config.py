@@ -762,6 +762,21 @@ class Settings(BaseSettings):
     # BOLAGSVERKET_CLIENT_SECRET is the OAuth2 client_secret (Consumer Secret).
     bolagsverket_api_key: str | None = Field(default=None, alias="BOLAGSVERKET_API_KEY")
     bolagsverket_client_secret: str | None = Field(default=None, alias="BOLAGSVERKET_CLIENT_SECRET")
+    # The index packed by scripts/build_bolagsverket_index.py from the weekly
+    # open bulk file. The firewall in front of that file and the API refuses
+    # cloud addresses (24 Dec 2026), so it is built on a home connection
+    # (scripts/refresh_bolagsverket_index.sh) and shipped in as a release
+    # asset. Unset: the data-root default (``bolagsverket.sqlite``).
+    bolagsverket_db_file: str | None = Field(default=None, alias="BOLAGSVERKET_DB_FILE")
+    # Downloaded at boot when absent, replaced when the asset changed. Empty
+    # string disables the download.
+    bolagsverket_db_url: str = Field(
+        default=(
+            "https://github.com/StephenAbbott/opencheck/releases/download/"
+            "bolagsverket-index/bolagsverket.sqlite.gz"
+        ),
+        alias="BOLAGSVERKET_DB_URL",
+    )
 
     # --- Singapore ACRA (data.gov.sg datastore_search) ---
     # Optional. The API answers without a key at 4 requests per 10 seconds; a

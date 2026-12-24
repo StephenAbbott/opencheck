@@ -4,6 +4,7 @@ import { SignalEvidence } from "./SignalEvidence";
 import type { RiskSignal } from "../../lib/api";
 import { signalSourceIds, type SignalEvidenceData } from "../../lib/signalEvidence";
 import { sourceList } from "../../lib/vocab";
+import { associateLabel } from "../../lib/pepRelation";
 import { chipConfidence } from "../../lib/signalKind";
 
 /** The quiet slate every *context* chip wears (kind="context") — structural
@@ -160,6 +161,17 @@ export const RISK_PRESENTATION: Record<
     label: "State-controlled",
     classes: "bg-orange-50 text-orange-700 border-orange-200",
   },
+  // Context, not risk (the state-shareholder ticket, 24 Dec 2026): a state
+  // above the company that no source shows with 50% or a control right, or
+  // whose share no source states. Only STATE_CONTROLLED says "controlled".
+  STATE_SHAREHOLDER: {
+    label: "State shareholder",
+    classes: CONTEXT_CLASSES,
+  },
+  STATE_OWNERSHIP_UNSTATED: {
+    label: "State ownership, share not stated",
+    classes: CONTEXT_CLASSES,
+  },
   NOMINEE: {
     label: "Nominee",
     classes: "bg-fuchsia-50 text-fuchsia-700 border-fuchsia-200",
@@ -202,6 +214,24 @@ export const RISK_PRESENTATION: Record<
   // corroborated PEP. Quiet slate, never the PEP violet.
   JOINT_BO_WITH_PEP: {
     label: "Joint beneficial owner with a PEP",
+    classes: CONTEXT_CLASSES,
+  },
+  // Context: an investor will not hold the company. Never the debarment orange.
+  INVESTOR_EXCLUSION: {
+    label: "Investor exclusion",
+    classes: CONTEXT_CLASSES,
+  },
+  RELATED_INVESTOR_EXCLUSION: {
+    label: "Related investor exclusion",
+    classes: CONTEXT_CLASSES,
+  },
+  // Context: a campaign or research group's list. Never the trade-risk orange.
+  TRADE_RISK_REPORTED: {
+    label: "Reported trade risk",
+    classes: CONTEXT_CLASSES,
+  },
+  RELATED_TRADE_RISK_REPORTED: {
+    label: "Related reported trade risk",
     classes: CONTEXT_CLASSES,
   },
   RELATED_SANCTIONED: {
@@ -353,7 +383,7 @@ export function RiskChip({
           <span className="sr-only">{CONFIDENCE_LABEL[confidence] ?? confidence}: </span>
         </>
       )}
-      <span>{presentation.label}</span>
+      <span>{associateLabel(group ?? [signal]) ?? presentation.label}</span>
       {count > 1 && (
         <>
           <span aria-hidden className="tabular-nums">×{count}</span>

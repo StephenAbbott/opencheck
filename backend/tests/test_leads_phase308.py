@@ -78,10 +78,10 @@ def test_candidates_are_active_others_ranked_by_tier_and_always_name_only() -> N
     out = leads.rank_candidates(NAME, SEARCH["data"], exclude=BARRICK)
     assert [c["lei"] for c in out] == [
         "549300BBBBBBBBBBBBB2",  # exact (case folds)
-        MINING,  # every word, through its former legal name — GLEIF's order within a tier
-        "549300AAAAAAAAAAAAA1",  # every word of the name
+        MINING,  # the same name, through its former legal name — GLEIF's order within a tier
+        "549300AAAAAAAAAAAAA1",  # the same name, another form
     ]
-    assert [c["match"] for c in out] == ["exact", "all_tokens", "all_tokens"]
+    assert [c["match"] for c in out] == ["exact", "same_name", "same_name"]
     assert all(c["name_only"] is True for c in out)
     # The subject itself and INACTIVE records never appear; a name sharing
     # one word (BARRICK INTERNATIONAL HOLDINGS, GOLD FIELDS) is fuzzy at best.
@@ -94,7 +94,7 @@ def test_candidates_are_active_others_ranked_by_tier_and_always_name_only() -> N
         "name": "BARRICK MINING CORPORATION",
         "jurisdiction": "CA-BC",
         "registration_status": "ISSUED",
-        "match": "all_tokens",
+        "match": "same_name",
         "matched_name": "Barrick Gold Corporation",
         "matched_name_type": "PREVIOUS_LEGAL_NAME",
         "name_only": True,
