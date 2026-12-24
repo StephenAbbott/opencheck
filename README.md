@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 853** — Owners and companies filed in Cyrillic, Greek, Chinese and other scripts now show a name in Latin letters beside the filed one, on the page, in the graph, in reports and in agent answers.
+**Latest: Phase 854** — The person check now gives one PEP signal per politician naming both sources, and keeps matches on the name alone apart from strong ones.
 
 → [Full development history](docs/status.md)
 
