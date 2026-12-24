@@ -9,4 +9,6 @@ tests: backend +66
 
 From 10 July 2027 the AML Regulation applies directly in every member state, and the answer switches to its rule on that day, for the four states already recorded as well. Two effects to know about: until then the Regulation's control test (`owners_through_control`) no longer runs by default for these countries and has to be asked for with `rule="amlr"`; and `rule="national"` now works for them instead of returning an error.
 
-Check in production: `opencheck_owners` on a German, a Hungarian and a Norwegian company, reading `rule.text`.
+Stephen accepted the 23 threshold wordings in the access database on 24 Dec 2026. `jurisdictions.json` and `docs/knowability.md` carry them, so the sentence on what each country's register records now gives the threshold, the provision and the 10 July 2027 change.
+
+Check in production: `opencheck_owners` on a German, a Hungarian and a Norwegian company, reading `rule.text`. The knowability page for Germany gives the threshold too.
