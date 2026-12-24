@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 860** — A trade-risk tag that comes only from a campaign or research group's list, such as the Iran UANI Business Registry, is now shown as context instead of a risk finding, and the verdict no longer mentions it.
+**Latest: Phase 861** — Swedish companies are read from a weekly index of Bolagsverket's open bulk file, since its firewall refuses OpenCheck's server, and no source's card shows JSON parser text any more.
 
 → [Full development history](docs/status.md)
 
