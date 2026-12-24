@@ -389,7 +389,8 @@ otherwise:
   `distinctive_token_agreement`, which would pass ":-) INVEST AS" against
   "Metastar Invest"), `fuzzy` — then register status read from the hit's
   `summary` segments (unrecognised ranks with live, never guessed), then
-  LEI, then similarity, then original order. The web picker does not read
+  LEI, then similarity, then original order (record type, size and the group
+  parent since the Volkswagen ticket: `search.md`). The web picker does not read
   `/search` (it queries GLEIF directly), so this orders the REST response
   and the MCP tool. `opencheck_search` cuts at `limit` (default 15, max 50)
   and says so with `total`/`truncated` — a silent cap is the Phase 279

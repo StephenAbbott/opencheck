@@ -64,6 +64,22 @@ decisions on the Phase 339 ticket. Things that will be re-derived otherwise:
     total is the larger reading. It is **not** simply skipped: a stated 60%
     beside a chain that explains 10% stays 60%, or a real majority would read
     as "not met". `unknown` is not `indirect` (every PSC is `unknown`).
+- **A direct and an indirect share in one filing are a range (the direct and
+  indirect ticket, 24 Dec 2026).** "30% directly, 40% indirectly" reads
+  40–70%: the register does not say whether the two overlap. The rule is
+  `ownership_math.filed_edges` / `filed_share` / `_together` (mirror
+  `ownershipMath.ts`), and every reader of a relationship's size goes through
+  it (integrated ownership, the ownership answer, the path, the chain table,
+  `STATE_CONTROLLED`, the sanctions rule's own `_together`): never take the
+  largest interest yourself. **One filing only**: in two filings they may be
+  one holding reported twice, and the larger stands. When the chain is stated
+  too, it takes its part off the indirect share first, so a chain that
+  explains all of it gives the plain sum. Measured on the 1 Dec 2026 ЄДР
+  index: 2,856 current owners of 2,425 active companies carry both; 633 of
+  them the same figure twice, which is left as a range (50–100%), since the
+  register does not say that it is a repeat. An upper end is not cut by what
+  other holders have: one of them may be the company the indirect share runs
+  through.
 - **A summary relationship is not a holding (the UK chains ticket, 23 Dec
   2026).** One that lists `componentRecords` repeats the filings it is built
   from. `bods/components.py::without_summaries` (mirror

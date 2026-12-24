@@ -120,12 +120,39 @@ registers alone. Things that will be re-derived otherwise:
   (`register_search.register_leis`) and returns `register_leis` **beside** the
   hits. Never write it to `SourceHit.identifiers`: the reconciler would count
   the register as confirming the LEI. `/stream` does not carry it.
-- **ASA, A/S and the written-out Nordic forms** are legal forms in
+- **ASA, A/S, the written-out Nordic forms and "Corporation"** are legal forms in
   `search_rank._residue` only, and only as the last word. Not in `names`:
   `has_org_form_tokens` decides person or company screening there.
 - **`filters.left_out` is shortened for MCP only** (`compact_filters`);
   `/search` and `/stream` keep one row a source. An adapter whose `search`
   only returns `[]` joins `NO_NAME_SEARCH` (a test reads the adapters).
+
+## A one-word name finds the company, not its namesakes (the Volkswagen ticket, 24 Dec 2026)
+
+`search_rank.py`, `search_evidence.py`. "Volkswagen" put a trader, two tender
+parties and a brand above Volkswagen AG, because they are filed as exactly
+"Volkswagen". The order is in `search_rank`'s docstring. Things that will be
+re-derived otherwise:
+
+- **`exact` and `same_name` are one band only when the query names no legal
+  form.** The label on the row stays as it was.
+- **The group parent is raised by one row.** "Samsung", "Amazon" and
+  "Santander" are not the legal name of the company meant. The largest group
+  (5 or more GLEIF subsidiaries) whose name contains the query goes under the
+  same-name rows that have an LEI and above those that do not. So "Tata" gives
+  Tata AS (Oslo) and Tata Limited (London), then Tata Sons.
+- **`search_evidence` reads the mirror on its own connection**, never the
+  entity store's (its lock is shared with the event loop). No mirror → no size
+  and no group parent. The subsidiary count orders rows and is never shown.
+- **A Wikidata search row has no type**, only a description, so
+  `is_company_record` reads that. An OpenAleph row is a tender party when its
+  collection's category is `procurement`.
+- **Ranking cannot add a company the sources did not return.** On 24 Dec 2026
+  no source returned the parent for "HSBC", "Sony", "Volvo" or "Ericsson"
+  (GLEIF's name search stops at ten records), and "Toyota" gives Toyota Tsusho,
+  which GLEIF files with more subsidiaries than Toyota Motor.
+- `tests/fixtures/search_rank_well_known.json` holds 30 names as production
+  answered them; the right company must be first or second.
 
 ## A register number finds its LEI however it is typed (the UK leading-zeros ticket, 23 Dec 2026)
 

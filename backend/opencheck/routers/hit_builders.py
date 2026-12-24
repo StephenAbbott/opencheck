@@ -256,14 +256,35 @@ def _bh_sirene(r: dict, local_id: str, ctx: _LookupCtx) -> SourceHit:
 
 
 def _bh_bolagsverket(r: dict, local_id: str, ctx: _LookupCtx) -> SourceHit:
-    c = r.get("company") or {}
+    """Hit builder for Bolagsverket, from the index or the API (one shape).
+
+    A number neither holds is a note card: the row sentence says so and no
+    identifier is asserted, since the register published none.
+    """
+    from ..findings import finding_bolagsverket
+
     display = (
         f"{local_id[:6]}-{local_id[6:]}" if len(local_id) == 10 else local_id
     )
+    if r.get("not_found"):
+        return _hit(
+            "bolagsverket", local_id,
+            name=ctx.legal_name or "",
+            summary=f"SE-BLV {display} · not in the index",
+            finding=finding_bolagsverket(r),
+            identifiers={},
+            raw={"coverage_note": r.get("coverage_note"), "not_found": True},
+        )
+    c = r.get("company") or {}
+    names = (c.get("organisationsnamn") or {}).get("organisationsnamnLista") or [{}]
+    summary = f"SE-BLV {display}"
+    if (c.get("avregistreradOrganisation") or {}).get("avregistreringsdatum"):
+        summary += " · deregistered"
     return _hit(
         "bolagsverket", local_id,
-        name=c.get("namn") or c.get("name") or ctx.legal_name or "",
-        summary=f"SE-BLV {display}",
+        name=names[0].get("namn") or ctx.legal_name or "",
+        summary=summary,
+        finding=finding_bolagsverket(r),
         identifiers={"se_org_number": local_id}, raw=c,
     )
 
@@ -1028,7 +1049,13 @@ def _bh_ur_latvia(r: dict, local_id: str, ctx: _LookupCtx) -> SourceHit:
         "ur_latvia", local_id,
         name=(e.get("name") or "").strip() or ctx.legal_name or "",
         summary=f"LV-UR {local_id}",
-        identifiers={"lv_regcode": local_id}, raw=e,
+        identifiers={"lv_regcode": local_id},
+        # The day of the older names copy, when the daily file was not read:
+        # the card says it (frontend ``lib/sourceNotes.ts``).
+        raw=(
+            {**e, "former_names_as_of": r["former_names_as_of"]}
+            if r.get("former_names_as_of") else e
+        ),
     )
 
 

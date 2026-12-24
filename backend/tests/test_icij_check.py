@@ -290,8 +290,9 @@ def test_signal_summary_reads_cleanly_on_v02_description() -> None:
     )
     assert sig is not None
     assert sig.summary == (
-        "Related entity 'GLENCORE INTERNATIONAL AG' matches a record in "
-        "the Panama Papers."
+        "Possible name match only: related entity 'GLENCORE INTERNATIONAL AG' "
+        "matches a record in the Panama Papers, with no country in common to "
+        "confirm they are the same organisation."
     )
     # The score is on the record, not in the sentence (Phase 136).
     assert sig.evidence["icij_score"] == 100
@@ -322,8 +323,9 @@ def test_intermediary_match_is_worded_as_a_different_finding() -> None:
     )
     assert sig is not None
     assert sig.summary == (
-        "Related entity 'GLENCORE INTERNATIONAL AG' appears as an "
-        "offshore-services intermediary in the Panama Papers."
+        "Possible name match only: related entity 'GLENCORE INTERNATIONAL AG' "
+        "appears as an offshore-services intermediary in the Panama Papers, with "
+        "no country in common to confirm they are the same organisation."
     )
     assert sig.evidence["node_type"] == "Intermediary"
 

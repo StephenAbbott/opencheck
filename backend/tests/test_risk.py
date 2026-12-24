@@ -209,13 +209,14 @@ def test_unknown_sanction_subtopic_still_reports_as_linked() -> None:
 
 
 def test_debarment_signal_from_opensanctions_topic() -> None:
-    """The `debarment` topic → a DEBARMENT signal (excluded from public
-    contracts), independent of any sanctions status."""
+    """The `debarment` topic → a DEBARMENT signal, independent of any
+    sanctions status. A record naming no list is not said to be barred from
+    public contracts (``test_debarment_kinds`` has the wording per list)."""
     hit = _hit("opensanctions", "NK-debar", topics=["debarment"])
     signals = assess_hit(hit)
     assert [s.code for s in signals] == [DEBARMENT]
     assert signals[0].confidence == "high"
-    assert "public contracts" in signals[0].summary
+    assert signals[0].summary == "OpenSanctions lists this record on an exclusion list."
     assert SANCTIONED not in {s.code for s in signals}
 
 

@@ -156,6 +156,13 @@ SIGNAL_RULES = 13
 #: power as context (Stephen, 23 Dec 2026), and a UK chain is read from its
 #: filings, not its summary: SANCTIONS_OWNERSHIP_TEST_POSSIBLE can appear, or
 #: go for a party on OFAC's list only, with nothing in the records changed.
+#: 11 = the Glencore ticket (23 Dec 2026): an investor's exclusion moved from
+#: DEBARMENT to the context code INVESTOR_EXCLUSION, for the company and for
+#: its related parties, with nothing in the records changed.
+#: 12 = campaign lists are context (Stephen, 24 Dec 2026): a trade-risk tag
+#: from a campaign or research group's list moved from EXPORT_RISK and
+#: RELATED_EXPORT_RISK to the context codes TRADE_RISK_REPORTED and
+#: RELATED_TRADE_RISK_REPORTED, with nothing in the records changed.
 #: 13 = the PEP-wording ticket (24 Dec 2026): a PEP's relative or associate is
 #: no longer read as a PEP by a role at this company, nor as the PEP a
 #: co-owner shares ownership with.
@@ -190,6 +197,22 @@ SIGNAL_RULES_CHANGED: dict[int, frozenset[str]] = {
     8: frozenset({"DEBARMENT"}),
     9: frozenset({"RELATED_PEP", "RELATED_PEP_NOT_CURRENT"}),
     10: frozenset({"SANCTIONS_OWNERSHIP_TEST_POSSIBLE"}),
+    11: frozenset(
+        {
+            "DEBARMENT",
+            "INVESTOR_EXCLUSION",
+            "RELATED_DEBARMENT",
+            "RELATED_INVESTOR_EXCLUSION",
+        }
+    ),
+    12: frozenset(
+        {
+            "EXPORT_RISK",
+            "RELATED_EXPORT_RISK",
+            "TRADE_RISK_REPORTED",
+            "RELATED_TRADE_RISK_REPORTED",
+        }
+    ),
     13: frozenset({"RELATED_PEP", "RELATED_PEP_SUBJECT_ROLE", "JOINT_BO_WITH_PEP"}),
 }
 

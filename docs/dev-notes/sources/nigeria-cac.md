@@ -39,3 +39,9 @@ cost debugging time.
   Ralph Mupita 73.39%). Carried as filed.
 
 ---
+- **A percentage in each column is two interests** (the direct and indirect
+  ticket, 24 Dec 2026). Until then the direct one was kept and the indirect
+  one dropped: Abdulrazaq Isa's 10.96% direct and 40.2% indirect of
+  `2549003SWUXG6GFAMT35` read as 10.96%. The figure is now 40.2–51.16%
+  (`ownership-and-mcp.md`). Some rows repeat one number in both columns
+  (49 and 49; NIPCO's 120 and 120, still carried as no share).

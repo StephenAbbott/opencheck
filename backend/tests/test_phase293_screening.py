@@ -169,12 +169,13 @@ def test_os_targets_carry_the_officer_flag_and_countries() -> None:
     assert "officer_entity" not in person
 
 
-def test_os_country_corroborates_only_a_corporate_officer() -> None:
+def test_os_country_corroborates_a_company() -> None:
     officer = {"kind": "entity", "name": "X", "officer_entity": True, "countries": ["bz"]}
-    plain = {"kind": "entity", "name": "X", "nationalities": ()}
+    plain = {"kind": "entity", "name": "X", "nationalities": (), "countries": ["bz"]}
     raw = {"properties": {"country": ["bz"]}}
     assert corroborating_attributes(officer, raw) == ("country",)
-    assert corroborating_attributes(plain, raw) == ()
+    # Every company since the company-name ticket (24 Dec 2026).
+    assert corroborating_attributes(plain, raw) == ("country",)
     assert corroborating_attributes(officer, {"properties": {"jurisdiction": ["bz"]}}) == ("country",)
     assert corroborating_attributes(officer, {"properties": {"country": ["pa"]}}) == ()
 
@@ -183,7 +184,7 @@ def test_os_confidence_for_a_corporate_officer() -> None:
     officer = {"kind": "entity", "name": "X", "officer_entity": True}
     assert match_confidence(officer, 1.0, ()) == "low"
     assert match_confidence(officer, 1.0, ("country",)) == "high"
-    assert match_confidence({"kind": "entity", "name": "X"}, 1.0, ()) == "high"
+    assert match_confidence({"kind": "entity", "name": "X"}, 1.0, ()) == "medium"
 
 
 @pytest.fixture
@@ -215,7 +216,8 @@ async def test_os_screen_of_metastar_members(monkeypatch, _live) -> None:
     assert corp.confidence == "low"
     assert corp.evidence["name_match_only"] is True
     assert corp.summary.startswith("Possible name match only:")
-    assert "no country in common" in corp.summary
+    assert "(named as an officer)" in corp.summary
+    assert "no identifier or country in common" in corp.summary
     adv = by_name["ADVANCE DEVELOPMENTS LIMITED"]
     assert adv.confidence == "high"
     assert adv.evidence["corroboration"] == ["country"]

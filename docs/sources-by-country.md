@@ -522,8 +522,8 @@ CVR — Det Centrale Virksomhedsregister also names fully liable partners (fuldt
 
 | Field | Sources |
 |---|---|
-| Name, number, legal form and address | Bolagsverket — Swedish Companies Registration Office (`bolagsverket`; read live; SE-PSI; needs an API key) |
-| Register status | Bolagsverket — Swedish Companies Registration Office (`bolagsverket`; read live; SE-PSI; needs an API key) |
+| Name, number, legal form and address | Bolagsverket — Swedish Companies Registration Office (`bolagsverket`; read from an index OpenCheck builds; SE-PSI) |
+| Register status | Bolagsverket — Swedish Companies Registration Office (`bolagsverket`; read from an index OpenCheck builds; SE-PSI) |
 | Officers and directors | — no OpenCheck source |
 | Shareholders and registered holders | — no OpenCheck source |
 | Beneficial owners | — no OpenCheck source |

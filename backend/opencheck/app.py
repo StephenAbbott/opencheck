@@ -334,6 +334,18 @@ async def _warm_caches_background() -> None:
         raise
     except Exception as exc:  # noqa: BLE001
         log.warning("ariregister index warm-up failed (the page answers instead): %s", exc)
+    # Bolagsverket's open data index (Sweden): the same arrangement. It cannot
+    # be built here, since the register's firewall refuses cloud addresses.
+    # Until it lands, the API is asked.
+    try:
+        from .sources.bolagsverket import warm_index as warm_bolagsverket_index
+
+        stats = await asyncio.to_thread(warm_bolagsverket_index)
+        log.info("Bolagsverket index warm-up: %s", stats)
+    except asyncio.CancelledError:
+        raise
+    except Exception as exc:  # noqa: BLE001
+        log.warning("Bolagsverket index warm-up failed (the API answers instead): %s", exc)
     # Phase 325: the Lithuanian Register of Legal Entities index — download the
     # release asset when absent, replace it when the asset changed, keep it
     # otherwise. It cannot be built here: the register's open-data files sit

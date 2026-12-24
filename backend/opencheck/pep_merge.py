@@ -115,24 +115,36 @@ def _source_list(ids: list[str]) -> str:
     return f"{', '.join(labels[:-1])} and {labels[-1]}"
 
 
+def _screened_name(signal: dict[str, Any]) -> str:
+    """The person a PEP signal is about, or ``""`` when it is not mergeable:
+    a related party's name on ``RELATED_PEP``, and the name asked about on a
+    person check's ``PEP`` (``evidence.match``, which only that check writes).
+    """
+    evidence = signal.get("evidence") or {}
+    if signal.get("code") == RELATED_PEP:
+        return str(evidence.get("search_name") or "")
+    if signal.get("code") == PEP:
+        return str((evidence.get("match") or {}).get("query_name") or "")
+    return ""
+
+
 def merge_derived_pep(signals: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """One ``RELATED_PEP`` per (upstream record, related party's name).
+    """One ``RELATED_PEP`` per (upstream record, related party's name), and one
+    ``PEP`` per upstream record on a person check.
 
     Order is preserved: a merged signal takes the place of the first member of
     its group. Signals that resolve to no upstream record pass through.
     """
-    groups: dict[tuple[str, str], list[int]] = {}
+    groups: dict[tuple[str, str, str], list[int]] = {}
     for i, sig in enumerate(signals):
-        if sig.get("code") != RELATED_PEP:
+        name = names.normalise_name(_screened_name(sig))
+        upstream = upstream_record_id(sig) if name else None
+        if not upstream:
             continue
-        upstream = upstream_record_id(sig)
-        name = names.normalise_name(str((sig.get("evidence") or {}).get("search_name") or ""))
-        if not upstream or not name:
-            continue
-        groups.setdefault((upstream, name), []).append(i)
+        groups.setdefault((str(sig["code"]), upstream, name), []).append(i)
 
     replaced: dict[int, dict[str, Any] | None] = {}
-    for (upstream, _name), idxs in groups.items():
+    for (_code, upstream, _name), idxs in groups.items():
         members = [signals[i] for i in idxs]
         sources = [str(m.get("source_id") or "") for m in members]
         ranked = sorted(
