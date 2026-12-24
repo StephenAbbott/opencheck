@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 863** — A politically exposed person's relative or close associate is now called that, a mayor is no longer called a head of state or government, and a PEP record that names no public office says so.
+**Latest: Phase 864** — OpenCheck now says "State-controlled" only at 50% or more or on a stated control right, and calls a smaller or unstated state holding what it is, as context.
 
 → [Full development history](docs/status.md)
 
