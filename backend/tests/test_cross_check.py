@@ -973,6 +973,28 @@ async def test_boilerplate_legal_form_collision_is_not_a_signal(monkeypatch) -> 
     assert await assess_cross_source_names([_entity("e1", target)]) == []
 
 
+@pytest.mark.parametrize(
+    ("target", "matched"),
+    [
+        # A shared last word, and one letter apart: both cleared 0.88 on the
+        # legal form and passed the token rule (24 Dec 2026).
+        ("Товариство з обмеженою відповідальністю «Баварія Центр»", "Товариство з обмеженою відповідальністю «Центр»"),
+        ("Товариство з обмеженою відповідальністю «Контакт Б»", "Товариство з обмеженою відповідальністю «Контракт»"),
+    ],
+)
+async def test_a_long_legal_form_does_not_carry_a_different_company(
+    monkeypatch, target: str, matched: str
+) -> None:
+    from opencheck import names
+
+    assert names.name_similarity(target, matched) >= names.NAME_MATCH_THRESHOLD
+    _stub(monkeypatch, "opensanctions", [_os_linked_entity_hit(matched)])
+    assert await assess_cross_source_names([_entity("e1", target)]) == []
+    # The same company still matches.
+    _stub(monkeypatch, "opensanctions", [_os_linked_entity_hit(target)])
+    assert await assess_cross_source_names([_entity("e1", target)]) != []
+
+
 async def test_same_company_with_and_without_legal_form_still_matches(
     monkeypatch,
 ) -> None:

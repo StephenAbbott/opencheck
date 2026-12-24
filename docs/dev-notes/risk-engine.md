@@ -578,6 +578,19 @@ an early filing risk signal", after a test on the bulk files and 710 companies:
   (`medium`) should make the headline at all. DZ Bank still reads as having a
   possible PEP through "Dirk Becker", an exact name match.
 
+## A legal form never carries a company match (the lookalikes fix, 24 Dec 2026)
+
+- `names.organisation_names_match` is the organisation gate for the
+  OpenSanctions and OpenAleph screens: the distinctive tokens agree **and** the
+  names are `NAME_MATCH_THRESHOLD` similar without their legal forms. An
+  identifier match skips it, as it skips every name gate.
+- Measured on 24 Dec 2026: it drops 100 of the 101 possible matches among 700
+  Ukrainian companies (the one left is Мрія / Марія), none of 3 in Cyprus and 2
+  of 42 at 20 large companies ("ENI IN AMENAS LIMITED B.P", an export risk
+  report, is the one real loss).
+- Accepting an exact subset of words instead would keep 55 of the 101
+  ("Центр" against "Баварія Центр"), so it was not done.
+
 ## A company's name alone is never `high` (the company-name ticket, 24 Dec 2026)
 
 - `corroborating_attributes` reads a country for every entity, not only a

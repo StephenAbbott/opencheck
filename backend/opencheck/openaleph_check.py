@@ -488,7 +488,7 @@ def _process_results(
                 continue
             if names.screens_as_organisation(
                 target["kind"] == _KIND_PERSON, target["name"], best_name
-            ) and not names.distinctive_token_agreement(target["name"], best_name):
+            ) and not names.organisation_names_match(target["name"], best_name):
                 # Entity-side analogue of the guard above — the same
                 # distinctive-token gate as ``cross_check`` and the ICIJ
                 # screen, so the three cannot diverge. It subsumes the

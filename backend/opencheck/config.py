@@ -234,8 +234,9 @@ class Settings(BaseSettings):
         default=24.0, alias="OPENCHECK_OPENSANCTIONS_LOCAL_SCREEN_MAX_LAG_HOURS"
     )
     # Option 3, the local name prefilter (opencheck/opensanctions_prefilter.py):
-    # "shadow" builds a word index from OpenSanctions' names.txt on the cache
-    # disk and counts, beside every name screen, what each candidate rule would
+    # "shadow" builds a word index and a near-name index (~340 MB, from a 2.6 GB
+    # download once a day) from OpenSanctions' bulk files on the cache disk and
+    # counts, beside every name screen, what each candidate rule would
     # have skipped and missed. It never skips. "off" (the default) builds
     # nothing.
     opensanctions_prefilter_mode: str = Field(
