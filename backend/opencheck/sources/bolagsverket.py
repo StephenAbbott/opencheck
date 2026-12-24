@@ -42,6 +42,14 @@ API endpoint: POST /vardefulla-datamangder/v1/organisationer
   Required OAuth2 scope: vardefulla-datamangder:read
 Gateway host: gw.api.bolagsverket.se
 
+**A refusal arrives as HTTP 200** (the missing Swedish cards ticket, 24 Dec
+2026). Since about 22 Dec 2026 the firewall in front of ``*.api.bolagsverket.se``
+answers cloud addresses with ``200 text/html`` and a "Request Rejected" page,
+for every path, before any credential is read; the same pages load from a home
+connection. ``raise_for_status`` lets that through, so every body is read by
+:func:`_read_json`, which says what came back. Nothing in the request changes
+the answer: the block is on the address. It is never cached as "no record".
+
 License: PSI-compliant open data. Bolagsverket publishes this data under
 Swedish public sector information legislation (PSI-lagen), consistent with
 the EU Open Data Directive. Attribution required.
@@ -51,14 +59,18 @@ from __future__ import annotations
 
 import base64
 import json
+import logging
 import re
 import time
 from typing import Any
+
+import httpx
 
 from .. import identifiers
 from ..cache import Cache
 from ..config import get_settings
 from ..http import build_client
+from ..secret_scrub import UnreadableAnswerError, scrub
 from .base import LookupDeriver, SearchKind, SourceAdapter, SourceHit, SourceInfo
 from .schemas import validate_raw
 from .schemas.bolagsverket import BVBundle
@@ -73,6 +85,15 @@ _ORGANISATIONER_URL = f"{_GATEWAY_BASE}/organisationer"
 _TOKEN_URL = "https://portal.api.bolagsverket.se/oauth2/token"
 
 _CACHE_NS = "bolagsverket"
+
+_LOG = logging.getLogger(__name__)
+
+#: The title of the firewall's refusal page.
+_REJECTED_MARK = "Request Rejected"
+
+#: Shown on the card after "Did not answer — ", so no final full stop.
+BLOCKED = "Bolagsverket's firewall refused OpenCheck's request"
+UNREADABLE = "Bolagsverket did not return a readable answer"
 
 # GLEIF Registration Authority code for Bolagsverket.
 # All Swedish entities in GLEIF carry registeredAt.id == "RA000544".
@@ -116,6 +137,31 @@ def format_org_number(org_number: str) -> str:
     return f"{raw[:6]}-{raw[6:]}"
 
 
+def _read_json(response: httpx.Response, what: str) -> dict[str, Any]:
+    """The JSON object in a successful ``response``, or a sentence saying why not.
+
+    The log line carries the status, the content type and the start of the
+    body. A body that parsed is never logged: the token answer is one.
+    """
+    try:
+        data = response.json()
+    except ValueError:  # JSONDecodeError, or bytes that are not UTF-8
+        data = None
+        start = scrub(" ".join(response.text[:300].split()))
+        _LOG.warning(
+            "bolagsverket: %s answered HTTP %s, %s, not JSON: %s",
+            what,
+            response.status_code,
+            response.headers.get("content-type") or "no content type",
+            start or "(empty body)",
+        )
+        if _REJECTED_MARK in start:
+            raise UnreadableAnswerError(BLOCKED) from None
+    if not isinstance(data, dict):
+        raise UnreadableAnswerError(UNREADABLE)
+    return data
+
+
 async def _get_access_token(client_id: str, client_secret: str) -> str:
     """Obtain a Bearer token via OAuth2 Client Credentials Grant.
 
@@ -143,7 +189,7 @@ async def _get_access_token(client_id: str, client_secret: str) -> str:
             content="grant_type=client_credentials&scope=vardefulla-datamangder%3Aread",
         )
         response.raise_for_status()
-        data = response.json()
+        data = _read_json(response, "the token endpoint")
 
     token = data["access_token"]
     expires_in = int(data.get("expires_in", 3600))
@@ -211,6 +257,36 @@ class BolagsverketAdapter(SourceAdapter):
     # Fetch
     # ------------------------------------------------------------------
 
+    async def _post_organisation(self, org_number: str) -> dict[str, Any]:
+        """POST one organisation number and return the parsed answer.
+
+        A 401 means the token was withdrawn before its stated expiry: it is
+        dropped and a new one tried, once.
+        """
+        global _token_cache
+        settings = get_settings()
+        for attempt in (1, 2):
+            token = await _get_access_token(
+                settings.bolagsverket_api_key,
+                settings.bolagsverket_client_secret,
+            )
+            async with build_client() as client:
+                # Response: {"organisationer": [{...}, ...]}
+                response = await client.post(
+                    _ORGANISATIONER_URL,
+                    headers={
+                        "Authorization": f"Bearer {token}",
+                        "Content-Type": "application/json",
+                    },
+                    content=json.dumps({"identitetsbeteckning": org_number}),
+                )
+            if response.status_code == 401 and attempt == 1:
+                _token_cache = None
+                continue
+            break
+        response.raise_for_status()
+        return _read_json(response, "/organisationer")
+
     async def fetch(self, hit_id: str, *, legal_name: str = "") -> dict[str, Any]:
         """Return the Bolagsverket record for a Swedish organisation number.
 
@@ -256,25 +332,7 @@ class BolagsverketAdapter(SourceAdapter):
                 "is_stub": True,
             }
         else:
-            settings = get_settings()
-            token = await _get_access_token(
-                settings.bolagsverket_api_key,
-                settings.bolagsverket_client_secret,
-            )
-            async with build_client() as client:
-                # POST /organisationer with a JSON object containing the
-                # organisation number as identitetsbeteckning.
-                # Response: {"organisationer": [{...}, ...]}
-                response = await client.post(
-                    _ORGANISATIONER_URL,
-                    headers={
-                        "Authorization": f"Bearer {token}",
-                        "Content-Type": "application/json",
-                    },
-                    content=json.dumps({"identitetsbeteckning": org_number}),
-                )
-                response.raise_for_status()
-                raw = response.json()
+            raw = await self._post_organisation(org_number)
 
             # We posted a single org number so take the first element.
             organisationer = raw.get("organisationer") or []
