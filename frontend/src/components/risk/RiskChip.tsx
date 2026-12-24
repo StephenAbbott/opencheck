@@ -204,6 +204,15 @@ export const RISK_PRESENTATION: Record<
     label: "Joint beneficial owner with a PEP",
     classes: CONTEXT_CLASSES,
   },
+  // Context: an investor will not hold the company. Never the debarment orange.
+  INVESTOR_EXCLUSION: {
+    label: "Investor exclusion",
+    classes: CONTEXT_CLASSES,
+  },
+  RELATED_INVESTOR_EXCLUSION: {
+    label: "Related investor exclusion",
+    classes: CONTEXT_CLASSES,
+  },
   RELATED_SANCTIONED: {
     label: "Related sanctioned",
     classes: "bg-rose-50 text-rose-700 border-rose-300 font-semibold",

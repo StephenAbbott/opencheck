@@ -658,7 +658,7 @@ def _signals_from_percolate(
             f"inside a sanctioned party's ownership chain{coll_note}",
         )
     if any(t in _DEBARMENT_TOPICS for t in topics):
-        add(RELATED_DEBARMENT, f"debarred from public contracts{coll_note}")
+        add(RELATED_DEBARMENT, f"on an exclusion list{coll_note}")
     # Export-control listing outranks plain sanction adjacency; no
     # suppression within the export family (same rule as cross_check).
     if exports.control:

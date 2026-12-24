@@ -434,8 +434,8 @@ export const OPENALEPH_TOPIC: Record<string, string> = {
   // Investment restrictions.
   "invest.ban": "investment ban",
   "invest.risk": "investment risk",
-  // Procurement exclusion and corporate disqualification.
-  debarment: "debarred from public contracts",
+  // Exclusion lists of every kind, not only public contracts, and corporate disqualification.
+  debarment: "exclusion or debarment listing",
   "corp.disqual": "disqualified",
   "corp.clone": "clone of a real firm",
   // Political exposure.

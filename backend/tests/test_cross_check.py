@@ -400,7 +400,7 @@ async def test_debarment_emits_related_debarment(monkeypatch) -> None:
 
     signals = await assess_cross_source_names([_entity("e1", "Acme Ltd")])
     assert [s.code for s in signals] == [RELATED_DEBARMENT]
-    assert "debarred from public contracts" in signals[0].summary
+    assert "on an exclusion list" in signals[0].summary
 
 
 async def test_debarment_and_adjacency_are_both_reported(monkeypatch) -> None:

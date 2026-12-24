@@ -31,7 +31,7 @@ Rules, each of which will be re-derived otherwise:
   them by dataset and authority. Rosneft's record read "Dates for all 16
   listings" while it nested 18 (the post-deploy test of 18 Dec 2026).
 * **Which ``Sanction`` is a designation.** One from a debarment list
-  (``debarment.DEBARMENT_DATASETS``) keeps the debarment wording it has, and
+  (``debarment.is_debarment_list``) keeps the debarment wording it has, and
   one from a counter-sanctions list (``COUNTER_DATASETS``) belongs to
   ``COUNTER_SANCTIONED``, never to an OFAC-style listing.
 * **The authority as the source names it.** OpenSanctions' ``authority``
@@ -48,7 +48,7 @@ import asyncio
 import logging
 from typing import Any, Iterable
 
-from .debarment import DEBARMENT_DATASETS, _read_record
+from .debarment import _read_record, is_debarment_list
 from .findings import human_date
 
 _LOG = logging.getLogger(__name__)
@@ -115,7 +115,7 @@ def _listings(entity: dict[str, Any] | None) -> tuple[list[dict[str, Any]], list
         if not isinstance(item, dict):
             continue
         datasets = sorted({str(d) for d in item.get("datasets") or [] if d})
-        if set(datasets) & (DEBARMENT_DATASETS | COUNTER_DATASETS):
+        if is_debarment_list(datasets) or set(datasets) & COUNTER_DATASETS:
             continue
         p = item.get("properties") or {}
         listed = _day(_values(p, "listingDate"))

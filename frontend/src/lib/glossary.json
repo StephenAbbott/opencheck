@@ -822,7 +822,14 @@
         "code": "DEBARMENT",
         "label": "Debarred",
         "kind": "risk",
-        "meaning": "The record is excluded from public contracts or procurement.",
+        "meaning": "The record is on an exclusion list. The signal says what it is excluded from: public contracts, contracts funded by a development bank, a US health programme, or the list by name.",
+        "retired": false
+      },
+      {
+        "code": "INVESTOR_EXCLUSION",
+        "label": "Investor exclusion",
+        "kind": "context",
+        "meaning": "Norway's sovereign wealth fund will not invest in the company, because of what it makes or how it has acted. It is not a bar on public contracts.",
         "retired": false
       },
       {
@@ -1046,7 +1053,14 @@
         "code": "RELATED_DEBARMENT",
         "label": "Related debarred",
         "kind": "risk",
-        "meaning": "A related party matches a record excluded from public contracts.",
+        "meaning": "A related party matches a record on an exclusion list, and the signal says what it is excluded from.",
+        "retired": false
+      },
+      {
+        "code": "RELATED_INVESTOR_EXCLUSION",
+        "label": "Related investor exclusion",
+        "kind": "context",
+        "meaning": "A related party matches a record that Norway's sovereign wealth fund will not invest in.",
         "retired": false
       },
       {
