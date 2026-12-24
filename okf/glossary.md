@@ -7,7 +7,7 @@ tags: [glossary, terminology, beneficial-ownership, risk-signals]
 status: stable
 generated:
   by: process:generate_okf
-  at: 2026-12-23T16:18:35Z
+  at: 2026-12-23T22:46:11Z
 verified:
 - by: human:StephenAbbott
   at: 2026-12-23T00:00:00Z
@@ -17,7 +17,7 @@ sources:
   resource: https://github.com/StephenAbbott/opencheck/blob/main/docs/risk-signals.md
   title: 'OpenCheck risk signals: the codes and their rules'
   author: team:opencheck
-  last_modified: 2026-12-23T15:22:22Z
+  last_modified: 2026-12-23T22:25:14Z
 - id: signal-tally
   resource: https://github.com/StephenAbbott/opencheck/blob/main/backend/opencheck/signal_tally.py
   title: How OpenCheck counts signals (opencheck.signal_tally)
@@ -46,7 +46,7 @@ sources:
   resource: https://github.com/StephenAbbott/opencheck/blob/main/backend/opencheck/integrated_ownership.py
   title: Integrated ownership along the path (opencheck.integrated_ownership)
   author: team:opencheck
-  last_modified: 2026-12-23T13:56:25Z
+  last_modified: 2026-12-23T22:46:11Z
 - id: consistency
   resource: https://github.com/StephenAbbott/opencheck/blob/main/backend/opencheck/consistency.py
   title: Records compared (opencheck.consistency)
@@ -66,7 +66,7 @@ sources:
   resource: https://github.com/StephenAbbott/opencheck/blob/main/docs/data-dictionary.md
   title: The OpenCheck output data dictionary
   author: team:opencheck
-  last_modified: 2026-12-23T18:14:31Z
+  last_modified: 2026-12-24T08:19:10Z
 - id: check-modes
   resource: https://github.com/StephenAbbott/opencheck/blob/main/frontend/src/lib/checkMode.ts
   title: The check modes (frontend/src/lib/checkMode.ts)

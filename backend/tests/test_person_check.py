@@ -87,10 +87,27 @@ def test_stub_hits_never_produce_risk_signals(client: TestClient) -> None:
 # ---------------------------------------------------------------------
 
 
-def test_exact_name_is_strong_match() -> None:
+def test_an_exact_name_alone_is_the_same_name_not_a_strong_match() -> None:
     m = _score_hit(_hit("opensanctions", "Jane Example"), "Jane Example", None)
     assert m.name_score == 1.0
-    assert m.strong
+    assert m.match_level == "same_name"
+    assert not m.strong
+
+
+def test_a_near_name_alone_is_a_similar_name() -> None:
+    m = _score_hit(_hit("openaleph", "KAREN T PIERCE"), "Karen Pierce", None)
+    assert STRONG_MATCH_THRESHOLD <= m.name_score < 0.95
+    assert m.match_level == "similar_name"
+    assert not m.strong
+
+
+@pytest.mark.parametrize(("asked", "stated"), [(None, "1959-09-23"), (1959, None), (None, None)])
+def test_birth_years_that_were_not_compared_are_null(asked: int | None, stated: str | None) -> None:
+    raw = {"properties": {"birthDate": [stated]}} if stated else {}
+    m = _score_hit(_hit("opensanctions", "Karen Pierce", raw=raw), "Karen Pierce", asked)
+    assert m.birth_year_checked is False
+    assert m.birth_year_compatible is None
+    assert m.match_level == "same_name"
 
 
 def test_dissimilar_name_is_weak_match() -> None:
@@ -105,7 +122,9 @@ def test_birth_year_mismatch_blocks_strong_match() -> None:
     raw = {"properties": {"birthDate": ["1950-01-01"]}}
     m = _score_hit(_hit("opensanctions", "Jane Example", raw=raw), "Jane Example", 1980)
     assert m.name_score == 1.0
-    assert not m.birth_year_compatible
+    assert m.birth_year_checked is True
+    assert m.birth_year_compatible is False
+    assert m.match_level == "weak"
     assert not m.strong
 
 
@@ -120,8 +139,9 @@ def test_companies_house_officer_birth_year_is_read() -> None:
     assert not wrong.birth_year_compatible
     assert not wrong.strong
 
-    for year in (1956, 1957, None):
+    for year in (1956, 1957):
         assert _score_hit(officer, "Jane Example", year).strong
+    assert _score_hit(officer, "Jane Example", None).match_level == "same_name"
     assert corroborating_attributes({"birth_year": 1956}, raw) == ("birth_year",)
 
 
@@ -137,7 +157,7 @@ def test_birth_year_match_corroborates() -> None:
 # ---------------------------------------------------------------------
 
 
-def test_signals_only_from_strong_matches_and_carry_match_evidence(
+def test_signals_never_come_from_weak_matches_and_carry_match_evidence(
     client: TestClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     strong = _hit(
@@ -165,13 +185,14 @@ def test_signals_only_from_strong_matches_and_carry_match_evidence(
     assert r.status_code == 200
     body = r.json()
 
-    # Both hits returned, strong first.
+    # Both hits returned, the better match first. The record states no birth
+    # year, so 1980 was compared with nothing.
     assert [m["hit"]["hit_id"] for m in body["matches"]] == ["ep-strong", "ep-weak"]
-    assert body["matches"][0]["strong"] is True
-    assert body["matches"][1]["strong"] is False
+    assert [m["match_level"] for m in body["matches"]] == ["same_name", "weak"]
+    assert [m["strong"] for m in body["matches"]] == [False, False]
     assert body["weak_match_count"] == 1
 
-    # Exactly one PEP signal — from the strong hit only — with the
+    # Exactly one PEP signal — from the hit that is not weak — with the
     # match block in its evidence.
     assert len(body["risk_signals"]) == 1
     sig = body["risk_signals"][0]
@@ -180,7 +201,71 @@ def test_signals_only_from_strong_matches_and_carry_match_evidence(
     match_ev = sig["evidence"]["match"]
     assert match_ev["query_name"] == "Jane Example"
     assert match_ev["name_score"] == 1.0
-    assert match_ev["birth_year_checked"] is True
+    assert match_ev["birth_year_checked"] is False
+    assert match_ev["birth_year_compatible"] is None
+    assert match_ev["match_level"] == "same_name"
+
+
+def _karen_pierce_hits() -> dict[str, list[SourceHit]]:
+    """The records the live check returned on 23 Dec 2026, cut down."""
+
+    def hit(source_id: str, hit_id: str, topics: list[str] = [], **ids: str) -> SourceHit:
+        h = _hit(source_id, "Karen Pierce", hit_id=hit_id, raw={"properties": {"topics": topics}, "topics": topics})
+        return h.model_copy(update={"identifiers": ids})
+
+    ids = {"opensanctions_id": "Q6369958", "wikidata_qid": "Q6369958"}
+    return {
+        "opensanctions": [
+            hit("opensanctions", "Q6369958", ["role.pep"], **ids),
+            hit("opensanctions", "NK-bxC5iiacnSfwWdXqvxu5LS", ["debarment"]),
+        ],
+        "everypolitician": [hit("everypolitician", "Q6369958", ["role.pep"], **ids)],
+        "wikidata": [
+            hit("wikidata", "Q6369958", wikidata_qid="Q6369958"),
+            hit("wikidata", "Q123171276", wikidata_qid="Q123171276"),
+        ],
+    }
+
+
+def test_one_politician_is_one_pep_signal_naming_both_sources(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    async def fake_run_adapters(q, kind):
+        return _karen_pierce_hits(), {}
+
+    monkeypatch.setattr("opencheck.routers.person_check._run_adapters", fake_run_adapters)
+    body = client.get("/person-check", params={"name": "Karen Pierce"}).json()
+
+    (pep,) = [s for s in body["risk_signals"] if s["code"] == "PEP"]
+    assert pep["source_id"] == "opensanctions"
+    assert "OpenSanctions" in pep["summary"] and "EveryPolitician" in pep["summary"]
+    assert [o["source_id"] for o in pep["evidence"]["also_reported_by"]] == ["everypolitician"]
+    # Another person's record keeps its own signal.
+    assert [s["hit_id"] for s in body["risk_signals"] if s["code"] == "DEBARMENT"] == [
+        "NK-bxC5iiacnSfwWdXqvxu5LS"
+    ]
+    # Every link joins two sources; the American scientist's item is not one.
+    assert body["cross_source_links"]
+    for link in body["cross_source_links"]:
+        assert len({h["source_id"] for h in link["hits"]}) >= 2
+    assert "Q123171276" not in {link["key_value"] for link in body["cross_source_links"]}
+    assert {m["match_level"] for m in body["matches"]} == {"same_name"}
+
+
+def test_two_politicians_of_one_name_stay_two_signals(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    raw = {"properties": {"topics": ["role.pep"]}, "topics": ["role.pep"]}
+
+    async def fake_run_adapters(q, kind):
+        return {
+            "opensanctions": [_hit("opensanctions", "Karen Pierce", hit_id="Q1", raw=raw)],
+            "everypolitician": [_hit("everypolitician", "Karen Pierce", hit_id="Q2", raw=raw)],
+        }, {}
+
+    monkeypatch.setattr("opencheck.routers.person_check._run_adapters", fake_run_adapters)
+    body = client.get("/person-check", params={"name": "Karen Pierce"}).json()
+    assert sorted(s["hit_id"] for s in body["risk_signals"] if s["code"] == "PEP") == ["Q1", "Q2"]
 
 
 def test_source_errors_are_reported_not_silent(

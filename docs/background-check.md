@@ -19,9 +19,12 @@ plan's Phase 3 ("person lookups", `docs/plan.md` §3).
 person-capable adapter (`SearchKind.PERSON` in `info.supports`: Companies
 House officers, OpenSanctions, EveryPolitician, Wikidata, OpenAleph, …),
 scores every hit against the queried name with the cross-check module's
-`_name_score` / `_birth_year_compatible` helpers (same 0.88 threshold, so
-"strong match" means one thing product-wide), and derives risk signals via
-`assess_hits` **from strong matches only**. Every signal carries a
+helpers (same 0.88 name threshold) and gives each a `match_level`: `strong`
+(a birth year agrees too), `same_name` or `similar_name` (only the name
+agrees), or `weak`. Risk signals come via `assess_hits` **from every level but
+`weak`**. `birth_year_compatible` is `null` unless both sides gave a year
+(`birth_year_checked`). A PEP that OpenSanctions and EveryPolitician both list
+under one record id is one signal naming both. Every signal carries a
 `evidence.match` block (query name, similarity, birth-year corroboration);
 the response lists every checked source with attribution/licence/hit-count/
 error so "no hit" renders honestly. Tests: `tests/test_person_check.py`.
@@ -49,7 +52,7 @@ error so "no hit" renders honestly. Tests: `tests/test_person_check.py`.
 - `src/components/cdd/BackgroundCheckPanel.tsx` — lists connected people with
   their roles/sources; per-person "Run background check" (plus a capped
   "check all") calls `/person-check` on demand and renders risk chips,
-  strong/weak matches with similarity percentages, failed-source warnings and
+  strong, name-only and weak matches with similarity percentages, failed-source warnings and
   a checked-sources attribution footer.
 
 ## Deliberate constraints (evidence discipline)
@@ -57,7 +60,7 @@ error so "no hit" renders honestly. Tests: `tests/test_person_check.py`.
 - Person screening is **name-based** — UK PSC/officer records expose no stable
   public person identifier. Everything is framed as a *potential match* with
   its evidence; risk chips never derive from weak matches; birth-year
-  mismatch blocks a strong match.
+  mismatch makes a match weak.
 - Checks run **on demand**, not during the main lookup — bounded upstream API
   load (OpenSanctions free tier) and no unsolicited claims about people.
 - "No signals" is always qualified: which sources were checked, which failed,
@@ -88,7 +91,7 @@ person + relationship statements joins for free.
 
 - **`GET /person-appointments?officer_id=`** — every CH appointment under one
   officer id (register-asserted same-person, stronger than a name match);
-  "View appointments across companies" on strong CH matches. The BODS output
+  "View appointments across companies" on CH matches. The BODS output
   carries the `GB-COH-OFFICER` identifier.
 - **`GET /person-appointments?scheme=EE-ARIREGISTER-HASH&id=<uuid>`** (the
   Estonian person index) — every Estonian company whose current lists (registry
@@ -98,8 +101,8 @@ person + relationship statements joins for free.
   and on an Estonian person statement, fetched on demand, never drawn as graph
   nodes, hidden on a saved report. Keyed on the hash only — never a name
   search. MCP: `opencheck_person_positions(scheme, id)`.
-- **Q-ID bridging** — `/person-check` reconciles strong matches only into
-  `cross_source_links`. Two or more records sharing an identifier are listed
+- **Q-ID bridging** — `/person-check` reconciles every match but the weak ones
+  into `cross_source_links`, keeping links between two or more sources. Two or more records sharing an identifier are listed
   under "Same person across sources"; records that only share a name are listed
   under "Possibly the same person", never as an identity, and not at all when
   their birth years conflict (`lib/personLinks.ts`). Weak matches excluded by
@@ -131,7 +134,7 @@ person + relationship statements joins for free.
   statements + subject entity statements as a valid flat BODS array (source
   blocks kept; full licence bundle remains the entity export's job).
 - **MCP tool `opencheck_person_check`** — evidence-shaped agent access
-  (signals from strong matches only, raw payloads dropped, caveats included).
+  (signals never from weak matches, raw payloads dropped, caveats included).
 - **TENTATIVE homepage "Person name" tab** — isolated in commit `3ff518d`
   for a clean single-commit revert; Stephen's instinct is entity-anchored
   person search only. Panel copy signposts BackgroundCheck for role context.
