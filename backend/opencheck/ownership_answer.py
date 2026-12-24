@@ -159,17 +159,22 @@ def _larger(a: tuple[float, float | None] | None, b: tuple[float, float | None] 
 
 
 def _bounds(interests: list[dict[str, Any]], kind: str) -> tuple[float, float | None] | None:
-    """The size stated for one kind of interest, in percent."""
-    from .ownership_math import share_bounds
+    """The size one filing states for one kind of interest, in percent."""
+    from .ownership_math import filed_share
 
+    b = filed_share(io.share_readings(i for i in interests if i.get("type") == kind))
+    return None if b is None else (
+        round(b[0] * 100, 6), None if b[1] is None else round(b[1] * 100, 6)
+    )
+
+
+def _filed_bounds(
+    filings: Iterable[list[dict[str, Any]]], kind: str
+) -> tuple[float, float | None] | None:
+    """The size a source states across its filings of one holding: the larger."""
     out: tuple[float, float | None] | None = None
-    for i in interests:
-        share = i.get("share")
-        if i.get("type") != kind or not isinstance(share, dict):
-            continue
-        b = share_bounds(share)
-        if b is not None:
-            out = _larger(out, (round(b[0] * 100, 6), None if b[1] is None else round(b[1] * 100, 6)))
+    for interests in filings:
+        out = _larger(out, _bounds(interests, kind))
     return out
 
 
@@ -804,11 +809,11 @@ def _bar(rows: list[dict[str, Any]], unnamed: list[dict[str, Any]]) -> list[dict
     return out
 
 
-def _edge_text(interests: list[dict[str, Any]]) -> str | None:
-    share = _bounds(interests, io.SHAREHOLDING)
+def _edge_text(filings: list[list[dict[str, Any]]]) -> str | None:
+    share = _filed_bounds(filings, io.SHAREHOLDING)
     if share:
         return _text(share)
-    votes = _bounds(interests, io.VOTING_RIGHTS)
+    votes = _filed_bounds(filings, io.VOTING_RIGHTS)
     return f"{_text(votes)} of votes" if votes else None
 
 
@@ -822,7 +827,7 @@ def _diagram(
         return None
     if source["id"] == "wikidata" and not any(r["shares"] or r["votes"] for r in rows):
         return None  # "owner or parent": not enough to draw a holding from
-    held_by: dict[str, dict[str, dict[str, Any]]] = {}
+    held_by: dict[str, dict[str, list[list[dict[str, Any]]]]] = {}
     for owned, owner, _, stmt in run.links:
         if (source_id_of(stmt) or io.source_key(stmt)[0]) != source["id"] or owner in run.subjects:
             continue
@@ -830,8 +835,7 @@ def _diagram(
         interests = [i for i in (stmt.get("recordDetails") or {}).get("interests") or []
                      if isinstance(i, dict) and not interest_ended(i, closed, run.as_of)]
         below = "" if owned in run.subjects else owned
-        edge = held_by.setdefault(below, {}).setdefault(owner, {"interests": []})
-        edge["interests"] += interests
+        held_by.setdefault(below, {}).setdefault(owner, []).append(interests)
     tops = {r["party"]: r for r in rows}
 
     # Every way up from the subject to a party the sentence names.
@@ -890,8 +894,8 @@ def _diagram(
         })
     edges = [{
         "owner": owner, "owned": owned or "subject",
-        "text": _edge_text(held_by[owned][owner]["interests"]),
-        "minimum": (_bounds(held_by[owned][owner]["interests"], io.SHAREHOLDING) or (None, None))[0],
+        "text": _edge_text(held_by[owned][owner]),
+        "minimum": (_filed_bounds(held_by[owned][owner], io.SHAREHOLDING) or (None, None))[0],
     } for owner, owned in sorted(pairs, key=lambda e: (layer[e[1]], first[e[0]], e))]
     return {"nodes": nodes, "edges": edges}
 

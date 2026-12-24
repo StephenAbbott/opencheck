@@ -19,7 +19,7 @@
 import { withoutSummaries } from "./bodsComponents";
 import { refIndex, resolveRef } from "./bodsRefs";
 import { interestEnded, recordClosed } from "./relationshipStatus";
-import { REASON_WORDS, figureText, integratedOwnership, pyRound, resolveIndirect, shareBounds, type Edge } from "./ownershipMath";
+import { REASON_WORDS, figureText, filedEdges, integratedOwnership, pyRound, resolveIndirect, shareBounds, type Edge, type Reading } from "./ownershipMath";
 import { isUndatedRelationship } from "./undated";
 
 type Stmt = Record<string, unknown>;
@@ -33,7 +33,9 @@ export const METHOD_DESCRIPTION =
   "How much of the company each party holds, directly and through the " +
   "companies it holds: shares are multiplied along each path and added " +
   "across paths, and a company's own shares are given back to its other " +
-  "holders. Each source is computed on its own; figures from two sources " +
+  "holders. Where one filing states a direct and an indirect share without " +
+  "saying whether they overlap, the figure is a range, from the larger to " +
+  "the two added. Each source is computed on its own; figures from two sources " +
   "are listed side by side, never added. Shareholdings only — voting " +
   "rights, roles and control are not shares. For a person it is arithmetic " +
   "on what was filed, not a determination of beneficial ownership. Context, " +
@@ -147,12 +149,10 @@ export function partyName(s: Stmt | undefined): string {
  *  everything else (`share_edges`). */
 function shareEdges(s: Stmt, owner: string, owned: string, asOf: string): Edge[] {
   const closed = recordClosed(s);
-  return ((rd(s).interests ?? []) as Stmt[])
+  const readings = ((rd(s).interests ?? []) as Stmt[])
     .filter((i) => i && i.type === SHAREHOLDING && !interestEnded(i, closed, asOf))
-    .map((i) => {
-      const b = shareBounds(i.share) ?? [0, null];
-      return { owner, owned, low: b[0]!, high: b[1], indirect: i.directOrIndirect === "indirect" };
-    });
+    .map((i): Reading => [shareBounds(i.share), i.directOrIndirect === "indirect"]);
+  return filedEdges(owner, owned, readings);
 }
 
 const nameKey = (s: Stmt): string =>
@@ -250,7 +250,7 @@ function sameHolderCanon(statements: Stmt[], asOf: string, c: (x: string) => str
   return merged;
 }
 
-type EdgeKind = ["share", [number, number | null] | null] | ["voting", null] | ["ended", null] | null;
+type EdgeKind = "share" | "voting" | "ended" | null;
 
 function edgeKind(s: Stmt, asOf: string): EdgeKind {
   const closed = recordClosed(s);
@@ -258,26 +258,9 @@ function edgeKind(s: Stmt, asOf: string): EdgeKind {
     (i) => i && (i.type === SHAREHOLDING || i.type === VOTING_RIGHTS),
   );
   if (kinds.length === 0) return null;
-  const currentShare = kinds.filter((i) => i.type === SHAREHOLDING && !interestEnded(i, closed, asOf));
-  if (currentShare.length) {
-    let lo: number | null = null;
-    let hi: number | null = null;
-    let stated = false;
-    let unstated = false;
-    for (const i of currentShare) {
-      const b = shareBounds(i.share);
-      // No share beside a stated one: the same holding read twice.
-      if (b === null) continue;
-      stated = true;
-      lo = lo === null ? b[0] : Math.max(lo, b[0]);
-      if (b[1] === null) unstated = true;
-      else hi = hi === null ? b[1] : Math.max(hi, b[1]);
-    }
-    if (!stated) return ["share", null];
-    return ["share", [lo ?? 0, unstated ? null : hi]];
-  }
-  if (kinds.some((i) => i.type === VOTING_RIGHTS && !interestEnded(i, closed, asOf))) return ["voting", null];
-  return ["ended", null];
+  const current = kinds.filter((i) => !interestEnded(i, closed, asOf));
+  if (current.some((i) => i.type === SHAREHOLDING)) return "share";
+  return current.length ? "voting" : "ended";
 }
 
 function upstream(edges: [string, string][], target: string): Set<string> {
@@ -393,10 +376,10 @@ export function computeIntegratedOwnership(
     if (!kind) continue;
     const [k, label] = sourceKey(s);
     if (!labels.has(k)) labels.set(k, label);
-    if (kind[0] === "share") {
+    if (kind === "share") {
       for (const e of shareEdges(s, owner, owned, asOf)) push(share, k, e);
       if (isUndatedRelationship(s)) push(undated, k, [owner, owned] as [string, string]);
-    } else if (kind[0] === "voting") push(voting, k, [owner, owned] as [string, string]);
+    } else if (kind === "voting") push(voting, k, [owner, owned] as [string, string]);
     else push(ended, k, [owner, owned] as [string, string]);
   }
 

@@ -31,7 +31,7 @@ Rules that keep the figure honest, each one a decision (Stephen, 15 Oct 2026):
 from __future__ import annotations
 
 from collections.abc import Iterable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any
 
 #: Iterations for the fixed point. Ownership graphs above one company are
@@ -64,13 +64,16 @@ class Edge:
 
     ``high is None`` means the share is not stated (or stated with no upper
     end); ``low`` is then 0 or the stated lower end. ``indirect``: the source
-    says the stake is held through other companies (``resolve_indirect``)."""
+    says the stake is held through other companies (``resolve_indirect``).
+    ``beside``: on an indirect stake, the high end of the direct one the same
+    filing states (``filed_edges``); None when it states no direct share."""
 
     owner: str
     owned: str
     low: float
     high: float | None
     indirect: bool = False
+    beside: float | None = None
 
 
 @dataclass
@@ -268,7 +271,60 @@ def _widest(prev: Edge | None, e: Edge) -> Edge:
     if _unstated(e):
         return prev
     high = None if prev.high is None or e.high is None else max(prev.high, e.high)
-    return Edge(e.owner, e.owned, max(prev.low, e.low), high, prev.indirect and e.indirect)
+    beside = max((x.beside for x in (prev, e) if x.beside is not None), default=None)
+    return Edge(
+        e.owner, e.owned, max(prev.low, e.low), high, prev.indirect and e.indirect, beside
+    )
+
+
+def _together(own: Edge | None, e: Edge) -> Edge:
+    """A holder's direct stake and its indirect one as one holding.
+
+    Where one filing states both ("30% directly, 40% indirectly") it does not
+    say whether they overlap, so they are a range: at least the larger, at
+    most the two added. Stated in separate filings, they may be one holding
+    reported twice, and the larger is used."""
+    if own is None or e.beside is None or _unstated(own):
+        return _widest(own, e)
+    high = None
+    if own.high is not None and e.high is not None:
+        high = min(1.0, max(own.high, e.beside + e.high))
+    return Edge(e.owner, e.owned, max(own.low, e.low), high)
+
+
+#: One interest's share as (low, high) fractions, None when it states none,
+#: and whether the source calls it indirect.
+Reading = tuple[tuple[float, float | None] | None, bool]
+
+
+def filed_edges(owner: str, owned: str, readings: Iterable[Reading]) -> list[Edge]:
+    """The interests of one filing as edges, each indirect one marked with
+    the direct share it is stated beside."""
+    edges = [Edge(owner, owned, *(b or (0.0, None)), indirect) for b, indirect in readings]
+    direct = [
+        1.0 if e.high is None else e.high
+        for e in edges if not e.indirect and not _unstated(e)
+    ]
+    if not direct:
+        return edges
+    return [
+        replace(e, beside=max(direct)) if e.indirect and not _unstated(e) else e for e in edges
+    ]
+
+
+def filed_share(readings: Iterable[Reading]) -> tuple[float, float | None] | None:
+    """What one filing says its holder has in all, as (low, high) fractions:
+    the largest reading, or a range where it states a direct and an indirect
+    share. None when it states no share."""
+    direct: Edge | None = None
+    indirect: Edge | None = None
+    for e in filed_edges("", "", readings):
+        if e.indirect:
+            indirect = _widest(indirect, e)
+        else:
+            direct = _widest(direct, e)
+    both = direct if indirect is None else _together(direct, indirect)
+    return None if both is None or _unstated(both) else (both.low, both.high)
 
 
 #: What is left of an indirect stake once its chain is taken off, below which
@@ -304,6 +360,8 @@ def resolve_indirect(
     chain already gives, so the total is the larger of the two readings, and
     it is dropped when the chain explains all of it. A stake larger than its
     chain keeps the rest: the source may know a route it does not state.
+    What is left beside a direct stake of the same filing makes a range
+    (``_together``).
 
     Also returns, for each indirect stake with a chain, the chain's own share
     (low, high), for a caller that counts a chain by another rule (the
@@ -315,7 +373,7 @@ def resolve_indirect(
         side[(e.owner, e.owned)] = _widest(side.get((e.owner, e.owned)), e)
     pairs = dict(direct)
     for key, e in indirect.items():
-        pairs[key] = _widest(direct.get(key), e)
+        pairs[key] = _together(direct.get(key), e)
 
     # Nearest the top first: a chain is read after the stakes on it are.
     owners: dict[str, set[str]] = {}
@@ -346,7 +404,7 @@ def resolve_indirect(
         rest = _less(indirect[key], low, high)
         own = direct.get(key)
         if rest is not None:
-            pairs[key] = _widest(own, rest)
+            pairs[key] = _together(own, rest)
         elif own is not None and not _unstated(own):
             pairs[key] = own
         else:
@@ -366,7 +424,7 @@ def _less(e: Edge, low: float, high: float) -> Edge | None:
         hi = 0.0
     if lo == 0.0 and hi == 0.0:
         return None
-    return Edge(e.owner, e.owned, lo, hi, True)
+    return Edge(e.owner, e.owned, lo, hi, True, e.beside)
 
 
 def integrated_ownership(
