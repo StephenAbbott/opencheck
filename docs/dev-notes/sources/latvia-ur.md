@@ -20,8 +20,11 @@ since 21 Dec 2026. The names are optional; the card is not.
   `former_names_as_of` (on the hit's `raw` too), is not cached, puts a line
   under the finding (`frontend/src/lib/sourceNotes.ts`) and makes the History
   tab's Latvian read `partial`.
-- **Production is slower than a development machine here.** On 24 Dec 2026 the
-  old code took about 15 s locally and between about 17 s and 36 s in
-  production for the same work; the cause of the difference was not found.
-  Measure a change with `/lookup-source?lei=…&source_id=ur_latvia` on the
-  deployed service.
+- **The older copy is asked for beside the file**, unless the file is already
+  cached, and the wait for the file ends at 10 s even if the request is slow to
+  cancel. In production on 24 Dec 2026, with the copy read after the file, the
+  first check still took the whole 25 s; checks during the pause took 3 to 9 s.
+  Why that first check was so slow was not found (it is about 12 s in a cloud
+  container, on Python 3.13 and through a proxy; production is 3.11). Measure a
+  change with `/lookup-source?lei=…&source_id=ur_latvia` on the deployed
+  service, once more than an hour after the last failure.

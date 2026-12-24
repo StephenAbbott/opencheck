@@ -261,11 +261,9 @@ def test_name_history_file_is_parsed_into_the_ckan_row_shape():
 
 
 async def test_fetch_timeline_data_reads_the_six_event_tables_and_says_which_did_not_answer(live, httpx_mock, tmp_path):
-    calls: list[str] = []
 
     def handler(request: httpx.Request) -> httpx.Response:
         url = str(request.url)
-        calls.append(url)
         if url.startswith(lv._NAME_HISTORY_URL):
             return httpx.Response(200, text=_NAME_FILE)
         rid = request.url.params.get("resource_id")
@@ -294,7 +292,6 @@ async def test_fetch_timeline_data_reads_the_six_event_tables_and_says_which_did
     assert [n["name"] for n in data["historical_names"]] == [
         'Sabiedrība ar ierobežotu atbildību "RTS UG"', 'SIA "RTS"',
     ]
-    assert not any(lv._RES_HIST_NAMES in u for u in calls), "CKAN's stale copy was read"
     assert len(data["reorganizations"]) == 2
     assert [r["id"] for r in data["liquidations"]] == [900338087]
     assert data["securing_measures"] == []

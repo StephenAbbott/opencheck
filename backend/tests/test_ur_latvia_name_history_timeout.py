@@ -149,6 +149,33 @@ async def test_the_names_file_is_read_beside_the_other_tables(live, httpx_mock, 
     assert payload["officers"] and "unread" not in payload
 
 
+async def test_the_older_copy_is_read_beside_the_file_not_after_it(live, httpx_mock, tmp_path):
+    """One after the other these two waits are 1.0 s."""
+    _portal(httpx_mock, names_file_s=0.5, slow={lv._RES_HIST_NAMES: 0.5})
+    started = time.monotonic()
+    payload = await _adapter(tmp_path).fetch(REG)
+    assert time.monotonic() - started < 0.8
+    assert [n["name"] for n in payload["historical_names"]] == ["Old"]
+
+
+async def test_a_request_slow_to_cancel_does_not_extend_the_wait(tmp_path, monkeypatch):
+    monkeypatch.setattr(lv, "_NAME_HISTORY_TIMEOUT_S", 0.2)
+
+    class Stubborn:
+        async def get(self, url: str, **_: Any) -> httpx.Response:
+            try:
+                await asyncio.sleep(30)
+            except asyncio.CancelledError:
+                await asyncio.sleep(1.0)
+            raise httpx.ConnectTimeout("late")
+
+    adapter = _adapter(tmp_path)
+    started = time.monotonic()
+    assert await adapter._name_history_file(Stubborn()) is None
+    assert time.monotonic() - started < 0.6
+    assert adapter._names_file_paused_until > time.monotonic()  # and it is paused
+
+
 async def test_the_older_names_are_dated_on_the_hit_and_not_cached(live, httpx_mock, tmp_path):
     asked = _portal(httpx_mock)
     adapter = _adapter(tmp_path)
