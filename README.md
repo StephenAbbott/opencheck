@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 859** — Exclusion-list findings now say whether a party is barred from public contracts, development bank funding or a US health programme, and an investor's decision not to hold a company is shown as context instead of a debarment.
+**Latest: Phase 860** — A trade-risk tag that comes only from a campaign or research group's list, such as the Iran UANI Business Registry, is now shown as context instead of a risk finding, and the verdict no longer mentions it.
 
 → [Full development history](docs/status.md)
 
