@@ -77,8 +77,11 @@ _ROWS = (
     NationalThreshold(
         "CY", "Cyprus", ">", 25.0,
         "Law 188(I)/2007, s. 2",
-        "συμμετοχή είκοσι πέντε τοις εκατό (25%) συν μια (1) μετοχή",
-        "https://www.cylaw.org/nomoi/enop/non-ind/2007_1_188/full.html",
+        "a shareholding of 25% plus one share or an ownership interest of more than 25%",
+        "https://www.companies.gov.cy/en/business-entities/2-company/5-lifecycle/1-running-a-company/"
+        "5-guidance/updating-the-register-of-beneficial-owners/"
+        "what-is-the-meaning-of-bo-and-the-obligation-of-submission",
+        caveat="The Registrar's own words; the law's text was read on CyLaw, which is not a government site.",
     ),
     NationalThreshold(
         "CZ", "Czechia", ">", 25.0,
@@ -128,7 +131,9 @@ _ROWS = (
         "HU", "Hungary", ">=", 25.0,
         "Act LIII of 2017 (Pmt.), § 3, 38(a)",
         "a szavazati jogok vagy a tulajdoni hányad legalább huszonöt százalékával rendelkezik",
-        "https://net.jogtar.hu/jogszabaly?docid=a1700053.tv",
+        "https://api-pei.nav.gov.hu/file/shared/files/2555",
+        caveat="Read in the tax authority's model anti-money laundering rules, which repeat the Act's words; "
+        "the official law database could not be opened.",
     ),
     NationalThreshold(
         "IE", "Ireland", ">", 25.0,

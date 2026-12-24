@@ -45,7 +45,7 @@ def test_a_holder_at_exactly_25_is_on_the_side_the_law_puts_them(code):
 def test_a_row_carries_its_source_and_a_date(row):
     assert row.operator in (">", ">=") and row.value == 25.0
     assert row.provision and row.url.startswith("https://")
-    assert re.search(r"25|twenty-five|vingt-cinq|huszonöt|είκοσι πέντε", row.wording)
+    assert re.search(r"25|twenty-five|vingt-cinq|huszonöt", row.wording)
     assert date.fromisoformat(row.last_verified)
 
 
