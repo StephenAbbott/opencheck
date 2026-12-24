@@ -93,6 +93,13 @@ disk. To reuse it:
 4. Leave `OPENCHECK_INDEXNOW_KEY` unset unless you run your own search-engine
    submission.
 5. Enter your keys as the dashboard's secret variables.
+6. Choose how it deploys. The Blueprint turns Render's auto-deploy off,
+   because a service with a disk is down while it restarts; opencheck.world
+   deploys from `.github/workflows/deploy.yml` instead. To deploy on every
+   commit, set `autoDeployTrigger: commit`. To use the workflow, add your
+   service's deploy hook as the repository secret `RENDER_DEPLOY_HOOK_URL` and
+   change the service name and health address in
+   `backend/scripts/deploy_production.py`.
 
 Two things stay with opencheck.world unless you switch them on:
 

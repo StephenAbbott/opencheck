@@ -69,9 +69,3 @@ jobs:
           bash backend/scripts/replace_release_asset.sh find-tender-index \
             "$RUNNER_TEMP/find_tender_uk.sqlite.gz" find_tender_uk.sqlite.gz \
             "Rebuilt automatically by refresh-find-tender-index on $(date -u +%Y-%m-%d)."
-
-      - name: Trigger a Render redeploy (optional)
-        env:
-          HOOK: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
-        if: ${{ env.HOOK != '' }}
-        run: curl -fsS -X POST "$HOOK"

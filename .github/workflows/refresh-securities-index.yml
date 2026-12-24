@@ -8,9 +8,7 @@ name: Refresh sanctioned-securities index
 #
 # Prerequisites (one-off):
 #   * a published Release tagged `securities-index` (the asset's stable URL).
-#   * optional repo secret RENDER_DEPLOY_HOOK_URL to redeploy the backend so the
-#     refreshed index is picked up immediately (otherwise it loads on the next
-#     cold start / deploy).
+# The refreshed index is loaded by the next deploy (deploy.yml, within a day).
 on:
   schedule:
     - cron: "0 8 * * 1" # Mondays 08:00 UTC (after the drift + smoke checks)
@@ -53,9 +51,3 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release upload securities-index sanctioned_isins.json --clobber
-
-      - name: Trigger a Render redeploy (optional)
-        env:
-          HOOK: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
-        if: ${{ env.HOOK != '' }}
-        run: curl -fsS -X POST "$HOOK"
