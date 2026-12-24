@@ -32,7 +32,8 @@
   deregistration date can be the text `null`.
 - **People stay out.** 1.04M of the 3.0M rows are sole traders and estates filed under
   a personal identity number. The builder keeps organisation numbers only and drops the
-  c/o line and the business description. A sole trader with an LEI therefore gets the
+  c/o line and the business description. It also drops 14 rows labelled as organisation
+  numbers whose third digit is 0 or 1, which only a personal identity number has. A sole trader with an LEI therefore gets the
   note card.
 - **No code list comes with the file.** `FORMS` and `PENDING` in the adapter word only
   codes that are certain: `KK`, `LI` and `FR` are the ones that mean a company may be

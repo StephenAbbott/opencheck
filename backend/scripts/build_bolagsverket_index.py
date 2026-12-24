@@ -30,7 +30,9 @@ What is left out, and why
 * **People.** Sole traders and estates are filed under a personal identity
   number (``$PERSON-IDORG``, ``$DODSBO-IDORG``): 1.04M of the rows. Only
   organisation numbers are kept, and a sole trader (``E-ORGFO``) filed under
-  one is dropped as well.
+  one is dropped as well. So is any "organisation number" whose third digit is
+  0 or 1: an organisation number's is always 2 or more, which is what tells it
+  from a personal identity number (14 rows on 21 Dec 2026).
 * **The c/o line** of an address, which often names a private person, and the
   business description.
 * **Secondary and foreign-language names.** The first name is the registered one.
@@ -92,6 +94,9 @@ MAX_MALFORMED = 100
 USER_AGENT = "OpenCheck Bolagsverket index builder (+https://opencheck.world)"
 
 _ORG_RE = re.compile(r"^\d{10}$")
+#: The third digit of an organisation number is at least 2, so that it can never
+#: be read as the month of a personal identity number.
+_PERSONAL_RE = re.compile(r"^\d{2}[01]\d{7}$")
 _DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 #: The start of a record: a quoted identity.
 _ROW_START_RE = re.compile(r'^"\d+\$')
@@ -322,7 +327,7 @@ def _load(conn: sqlite3.Connection, zip_path: Path) -> dict[str, int]:
                 counts["rows"] += 1
                 number, _, kind = f[0].partition("$")
                 form = _code(f[4])
-                if kind != "ORGNR-IDORG" or form == "E":
+                if kind != "ORGNR-IDORG" or form == "E" or _PERSONAL_RE.match(number):
                     counts["people"] += 1
                     continue
                 if not _ORG_RE.match(number):

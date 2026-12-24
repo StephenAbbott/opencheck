@@ -51,10 +51,10 @@ fi
 
 if ! gh release view "$tag" --repo "$repo" >/dev/null 2>&1; then
   echo "creating release $tag"
-  gh release create "$tag" --repo "$repo" --title "Sweden Bolagsverket index" \
+  gh release create "$tag" --repo "$repo" --latest=false --title "Sweden Bolagsverket index" \
     --notes "An index of the organisations registered with Bolagsverket (the Swedish Companies Registration Office), without sole traders, built from its open bulk file by backend/scripts/refresh_bolagsverket_index.sh. Downloaded by the backend at boot (BOLAGSVERKET_DB_URL)."
 fi
 
-GITHUB_REPOSITORY="$repo" "$here/replace_release_asset.sh" "$tag" "$work/$asset" "$asset"
+GH_REPO="$repo" GITHUB_REPOSITORY="$repo" "$here/replace_release_asset.sh" "$tag" "$work/$asset" "$asset"
 echo "uploaded $asset to $repo release $tag; production picks it up on its next boot"
 echo "the build directory $work can be deleted"

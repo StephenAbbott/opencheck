@@ -51,9 +51,10 @@ ROWS = [
          address="$$KISTA$16440$SE-LAND"),
     # The acquiring side of a merger is not winding up.
     _row(ACQUIRER, "Köparen AB", "AB", since="2001-01-01", pending="|FUOT-AVOMFO$2026-11-01"),
-    # Left out: a sole trader by identity, one by form, an estate.
+    # Left out: a sole trader by identity, one by form, a partnership under a personal number, an estate.
     _row("190001010000", "Exempel Person", "E", kind="PERSON"),
     _row("5560000002", "Exempel Firma", "E"),
+    _row("0001010000", "Exempel Handelsbolag", "HB"),  # reads as a birth date
     _row("190001010001", "Exempel Dödsbo", "E", kind="DODSBO"),
     # One number, two protected names: the row still registered stands.
     _row("8020000001", "Gamla namnet", "S", gone="2001-01-01", why="OVERK", nth="1"),
@@ -100,7 +101,7 @@ def test_schema_versions_agree() -> None:
 
 def test_people_are_left_out_and_everything_is_counted(index) -> None:
     assert {k: index[k] for k in ("rows_read", "organisations", "people_left_out", "repeated", "malformed")} == {
-        "rows_read": "10", "organisations": "6", "people_left_out": "3", "repeated": "1", "malformed": "0",
+        "rows_read": "11", "organisations": "6", "people_left_out": "4", "repeated": "1", "malformed": "0",
     }
     raw = bv.db_path().read_bytes()
     for private in ("Exempel", "Anna Andersson", "driva"):
