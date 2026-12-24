@@ -36,7 +36,7 @@ from __future__ import annotations
 
 from typing import Any, Iterable
 
-from . import names
+from . import names, pep_wording
 from .bods.lifecycle import statement_lifecycle, interest_ended
 from .bods.refs import resolver
 from .cross_check import JOINT_BO_WITH_PEP, RELATED_PEP
@@ -89,7 +89,8 @@ def _corroborated_pep(signal: dict[str, Any]) -> bool:
 
     if signal.get("code") != RELATED_PEP or (signal.get("kind") or "risk") != "risk":
         return False
-    return not is_name_only_lead(signal)
+    # Section 6 is about the PEP's own co-owners, not a relative's.
+    return not is_name_only_lead(signal) and not pep_wording.about_associate(signal)
 
 
 def _pep_statement_ids(signal: dict[str, Any]) -> list[str]:

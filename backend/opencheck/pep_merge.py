@@ -59,7 +59,7 @@ import logging
 import re
 from typing import Any, Iterable
 
-from . import names
+from . import names, pep_wording
 from .cross_check import RELATED_PEP, RELATED_PEP_SUBJECT_ROLE
 from .risk import PEP
 from .sources import REGISTRY, source_display_name
@@ -314,24 +314,30 @@ def _iso_day(value: Any) -> str | None:
     return text if _ISO_DAY.match(text) else None
 
 
-#: OpenSanctions' position topic for heads of state and heads of government
-#: (Prime Minister of the United Kingdom, President of the United States).
+#: OpenSanctions' position topic for heads of an executive at any level: Prime
+#: Minister of the United Kingdom, and Mayor of Terminiers. Only with
+#: ``gov.national`` beside it is the post a head of state or government.
 #: Ministers carry ``gov.executive`` + ``gov.national``, which civil servants
 #: and presidential aides share, so they are not categorised (Stephen,
 #: 18 Dec 2026: ``gov.head`` only, revisit when OpenSanctions expands its PEP
 #: data in 2027).
-HEAD_OF_STATE_OR_GOVERNMENT_TOPIC = "gov.head"
+HEAD_TOPIC = "gov.head"
+NATIONAL_TOPIC = "gov.national"
 
 
 def higher_risk_positions(positions: Iterable[dict[str, Any]]) -> list[str]:
     """Positions in the group AMLA's draft risk factor guidelines name as a
     higher inherent risk (Section 6, para 14), as far as the topics can say:
-    heads of state or government only."""
-    return [
+    heads of state or government only, each post once however many terms."""
+    return _each_once(
         str(p["name"])
         for p in positions
-        if HEAD_OF_STATE_OR_GOVERNMENT_TOPIC in (p.get("topics") or ())
-    ]
+        if {HEAD_TOPIC, NATIONAL_TOPIC} <= set(p.get("topics") or ())
+    )
+
+
+def _each_once(values: Iterable[str]) -> list[str]:
+    return list(dict.fromkeys(values))
 
 
 def latest_end_if_former(positions: list[dict[str, Any]]) -> str | None:
@@ -437,6 +443,36 @@ async def _read_record(upstream_id: str) -> dict[str, Any] | None:
     return entity if isinstance(entity, dict) else None
 
 
+async def explain_person_peps(
+    signals: list[dict[str, Any]], records: dict[tuple[str, str], dict[str, Any]]
+) -> list[dict[str, Any]]:
+    """The person check's PEP signals, saying so when the record names no
+    public office. ``records`` holds each hit's search result, by source and
+    hit id.
+
+    The full record is read only when the search result lists positions and
+    none reads like an office, which is rare; the read is cached.
+    """
+    out: list[dict[str, Any]] = []
+    for sig in signals:
+        raw = records.get((str(sig.get("source_id")), str(sig.get("hit_id")))) or {}
+        upstream = upstream_record_id(sig) if sig.get("code") == PEP else None
+        if (
+            upstream
+            and not pep_wording.about_associate(sig)
+            and pep_wording.names_no_office(pep_wording.flat_positions(raw))
+        ):
+            note = pep_wording.unexplained_note(await _read_record(upstream) or {})
+            if note:
+                sig = {
+                    **sig,
+                    "summary": f"{str(sig.get('summary') or '').rstrip()} {note}",
+                    "evidence": {**(sig.get("evidence") or {}), "pep_reason_stated": False},
+                }
+        out.append(sig)
+    return out
+
+
 async def label_subject_role_peps(
     signals: list[dict[str, Any]],
     *,
@@ -447,7 +483,8 @@ async def label_subject_role_peps(
 
     Adds ``pep_role_checked``, ``pep_positions``, ``pep_occupancies``,
     ``subject_role_positions`` and ``pep_by_subject_role`` (and, when the record
-    states them, ``pep_higher_risk_positions`` and ``pep_former_since``) to the
+    states them, ``pep_higher_risk_positions`` and ``pep_former_since``; and
+    ``pep_reason_stated: false`` when it names no public office) to the
     evidence of every ``RELATED_PEP`` it could
     check, and turns the circular ones into ``RELATED_PEP_SUBJECT_ROLE``
     context signals. Signals it could not check keep their shape, with
@@ -491,9 +528,14 @@ async def label_subject_role_peps(
                 for p in positions
                 if position_at_subject(p, subject_names, subject_record_ids)
             ]
-            circular = bool(positions) and len(at_subject) == len(positions)
+            # A relative or associate is not one through a role here.
+            associate = pep_wording.about_associate(sig)
+            circular = (
+                bool(positions) and len(at_subject) == len(positions) and not associate
+            )
+            at_subject = _each_once(at_subject)
             evidence["pep_role_checked"] = True
-            evidence["pep_positions"] = [p["name"] for p in positions]
+            evidence["pep_positions"] = _each_once(p["name"] for p in positions)
             evidence["pep_by_subject_role"] = circular
             evidence["pep_occupancies"] = [
                 {k: p[k] for k in ("name", "start_date", "end_date", "status")}
@@ -510,7 +552,12 @@ async def label_subject_role_peps(
                 summary += (
                     f" The record also lists a role at this company ({'; '.join(at_subject)})."
                 )
-            summary += _amla_pep_clauses(evidence, positions)
+            if not associate:
+                summary += _amla_pep_clauses(evidence, positions)
+                note = pep_wording.unexplained_note(entity)
+                if note:
+                    evidence["pep_reason_stated"] = False
+                    summary += f" {note}"
             updated["summary"] = summary
             out[i] = updated
     return out
@@ -581,8 +628,10 @@ async def consolidate_pep_signals(
 
 
 __all__ = [
-    "HEAD_OF_STATE_OR_GOVERNMENT_TOPIC",
+    "HEAD_TOPIC",
+    "NATIONAL_TOPIC",
     "consolidate_pep_signals",
+    "explain_person_peps",
     "higher_risk_positions",
     "latest_end_if_former",
     "label_subject_role_peps",

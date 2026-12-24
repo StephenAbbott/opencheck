@@ -155,6 +155,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from . import debarment as _debarment
+from . import pep_wording
 from . import sanction_dates as _sanction_dates
 from . import trade_risk as _trade_risk
 from . import identity_overdue as _identity_overdue
@@ -736,10 +737,9 @@ _NOMINEE_FRAGMENTS = (
 )
 
 
-# OpenSanctions topic taxonomy. Anything in the "role.pep" family — pep,
-# rca (relative or close associate), spouse, family — is treated as a
-# PEP signal.
-_PEP_TOPICS = {"role.pep", "role.rca", "role.spouse", "role.family"}
+# OpenSanctions topic taxonomy. A PEP and a PEP's relative or close associate
+# raise the same signal, worded for what the record says (``pep_wording``).
+_PEP_TOPICS = pep_wording.PEP_TOPICS
 
 # Sanction-family topics carry very different meanings and must NOT be
 # conflated (this is exactly the Vale S.A. false positive):
@@ -1601,14 +1601,23 @@ def _opensanctions_topic_signals_from_entity(
     stmt_id = _ftm_record_id(source_id, hit_id, entity)
     if any(t in _PEP_TOPICS for t in topics):
         matched = sorted(t for t in topics if t in _PEP_TOPICS)
+        tagged_as = (
+            "a relative or close associate of a politically exposed person"
+            if pep_wording.associate_only(topics)
+            else "a politically exposed person"
+        )
         out.append(
             RiskSignal(
                 code=PEP,
                 confidence="high",
-                summary=f"OpenSanctions tags {record} as {topic_phrase(matched)}.",
+                summary=f"OpenSanctions tags {record} as {tagged_as}.",
                 source_id=source_id,
                 hit_id=hit_id,
-                evidence={"topics": matched, "statement_id": stmt_id},
+                evidence={
+                    "topics": matched,
+                    "statement_id": stmt_id,
+                    **pep_wording.relation_evidence(topics),
+                },
             )
         )
     sanctions = classify_sanction_topics(topics)

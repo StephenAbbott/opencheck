@@ -318,11 +318,11 @@ def test_watchlist_rules_codes_exist_in_the_risk_engine() -> None:
     from opencheck.watchlist import SIGNAL_RULES, SIGNAL_RULES_CHANGED
 
     assert SIGNAL_RULES == max(SIGNAL_RULES_CHANGED)
-    # The RELATED_* codes are defined by the related-party screen, the rest
-    # by the risk engine; every code named must exist in one of them.
+    # The RELATED_* codes and JOINT_BO_WITH_PEP are defined by the related-party
+    # screen, the rest by the risk engine; every code must exist in one of them.
     for codes in SIGNAL_RULES_CHANGED.values():
         for code in codes:
-            owner = cross_check if code.startswith("RELATED_") else risk
+            owner = cross_check if hasattr(cross_check, code) else risk
             assert getattr(owner, code) == code
 
 
