@@ -287,6 +287,6 @@ def test_a_record_with_its_own_lei_goes_before_one_found_by_number() -> None:
     own = _hit("gleif", _ASA_LEI, "EQUINOR ASA", "NO · active", lei=_ASA_LEI)
     register = _equinor_fixture()[0]
     ranked = search_rank.rank_hits(
-        "Equinor", [register, own], bridged={("brreg", "923609016")}
+        "Equinor", [register, own], bridged={("brreg", "923609016"): {"lei": _ASA_LEI, "lei_registration_status": "ISSUED"}}
     )
     assert [h.source_id for h in ranked] == ["gleif", "brreg"]
