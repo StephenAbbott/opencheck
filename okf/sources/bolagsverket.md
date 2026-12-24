@@ -1,19 +1,16 @@
 ---
 type: Data Source
 title: Bolagsverket — Swedish Companies Registration Office
-description: Swedish company data from Bolagsverket's open data API (värdefulla datamängder), including entity details and registered address.
+description: 'Swedish company data from Bolagsverket''s open data (värdefulla datamängder): name, organisation number, postal address, registration date, and any deregistration, bankruptcy or liquidation. Read from a weekly index of the bulk file, which leaves out sole traders; a number the index lacks is asked of the API. It publishes no officers or beneficial owners.'
 resource: https://www.bolagsverket.se/
 tags: [cdd, national-register, SE-PSI, commercial-yes]
 status: stable
 generated:
   by: process:generate_okf
-  at: 2026-12-01T10:27:11Z
+  at: 2026-12-24T09:07:49Z
 verified:
-- by: human:StephenAbbott
-  at: 2026-12-16T00:00:00Z
 - by: process:source-health-sweep
   at: 2026-12-21T17:10:43Z
-stale_after: 2027-12-16T00:00:00Z
 sources:
 - id: register
   resource: https://www.bolagsverket.se/
@@ -22,7 +19,7 @@ sources:
   resource: https://github.com/StephenAbbott/opencheck/blob/main/backend/opencheck/sources/bolagsverket.py
   title: OpenCheck bolagsverket adapter
   author: team:opencheck
-  last_modified: 2026-12-01T10:27:11Z
+  last_modified: 2026-12-24T09:07:49Z
 - id: licence-matrix
   resource: /licensing/matrix.md
   title: OpenCheck licensing compatibility matrix
@@ -35,12 +32,12 @@ national_register: true
 
 # Overview
 
-Swedish company data from Bolagsverket's open data API (värdefulla datamängder), including entity details and registered address. Official national company / beneficial ownership register.[^register]
+Swedish company data from Bolagsverket's open data (värdefulla datamängder): name, organisation number, postal address, registration date, and any deregistration, bankruptcy or liquidation. Read from a weekly index of the bulk file, which leaves out sole traders; a number the index lacks is asked of the API. It publishes no officers or beneficial owners. Official national company / beneficial ownership register.[^register]
 
 - **Source id:** `bolagsverket`
 - **Category:** cdd (customer due diligence / compliance)
 - **Search kinds:** entity
-- **Requires API key:** yes
+- **Requires API key:** no
 - **National register:** yes
 - **Lookup keys (LEI-anchored dispatch):** `se_org_number`
 

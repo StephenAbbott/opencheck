@@ -265,13 +265,17 @@ CREDENTIALS: tuple[Credential, ...] = (
     Credential(
         "BOLAGSVERKET_API_KEY", ("bolagsverket",), "free_on_approval",
         "Bolagsverket (Sweden) OAuth client id (Consumer Key), from the "
-        "developer portal after access is granted.",
+        "developer portal after access is granted. Optional: the index of "
+        "the register's bulk file answers without it, and only numbers the "
+        "index lacks go unread.",
         "https://portal.api.bolagsverket.se/",
+        optional=True,
     ),
     Credential(
         "BOLAGSVERKET_CLIENT_SECRET", ("bolagsverket",), "free_on_approval",
         "The client secret (Consumer Secret) issued with BOLAGSVERKET_API_KEY.",
         "https://portal.api.bolagsverket.se/",
+        optional=True,
     ),
     Credential(
         "NTA_JAPAN_APP_ID", ("nta_japan",), "free_on_approval",

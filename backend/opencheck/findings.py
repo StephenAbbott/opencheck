@@ -2598,6 +2598,49 @@ def finding_onrc_romania(bundle: dict[str, Any]) -> str | None:
     return clauses_to_sentence([lead, form or None, rep_clause])
 
 
+def finding_bolagsverket(bundle: dict[str, Any]) -> str | None:
+    """What Bolagsverket's open data says: whether the organisation is still
+    registered, a bankruptcy, liquidation or reorganisation, and its legal
+    form (the missing Swedish cards ticket, 24 Dec 2026).
+
+    A code the register does not explain is not worded: a deregistration
+    reason is left out, and a proceeding OpenCheck cannot name is said to
+    exist without a name. That no officers are on file is not said, because
+    the open data carries them for nobody.
+    """
+    from .bods.mappers.sweden import winding_up
+    from .sources.bolagsverket import FORMS, PENDING
+
+    if not bundle or bundle.get("is_stub"):
+        return None
+    if bundle.get("not_found"):
+        return "Not in the register's open data as indexed, which leaves out sole traders."
+    company = bundle.get("company") or {}
+    if not company:
+        return None
+    gone = str(
+        (company.get("avregistreradOrganisation") or {}).get("avregistreringsdatum") or ""
+    )[:10]
+    listed = (
+        company.get("pagaendeAvvecklingsEllerOmstruktureringsforfarande") or {}
+    ).get("pagaendeAvvecklingsEllerOmstruktureringsforfarandeLista") or []
+    since = (company.get("organisationsdatum") or {}).get("registreringsdatum")
+    registered = f"registered since {human_date(since)}" if since else "registered"
+    pending = winding_up(listed)
+    if gone:
+        clauses = [f"deregistered on {human_date(gone)}"]
+    elif pending:
+        words = PENDING[str(pending["kod"]).split("-")[0]][1]
+        day = str(pending.get("fromDatum") or "")[:10]
+        clauses = [f"{words} since {human_date(day)}" if day else words, registered]
+    elif listed:
+        clauses = [registered, "with another proceeding on file"]
+    else:
+        clauses = [registered]
+    form = FORMS.get(str((company.get("organisationsform") or {}).get("kod") or "").split("-")[0])
+    return clauses_to_sentence([*clauses, f"{form[1]} ({form[0].lower()})" if form else None])
+
+
 def finding_jar_lithuania(bundle: dict[str, Any]) -> str | None:
     """What Lithuania's Register of Legal Entities says: whether the entity is
     still registered and in what state, and its legal form (Phase 325).

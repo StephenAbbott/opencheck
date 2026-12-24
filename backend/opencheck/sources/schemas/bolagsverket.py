@@ -1,4 +1,5 @@
-"""Pydantic schema for Bolagsverket (Sweden) API responses.
+"""Pydantic schema for Bolagsverket (Sweden) records, in the API's shape
+whichever tier answered (``bolagsverket.company_from_index``).
 
 Only the fields the BODS mapper (map_bolagsverket) actually reads are
 declared.  Everything else passes through via ``extra="allow"``.
@@ -39,3 +40,6 @@ class BVBundle(_Base):
     org_number: str  # required — mapper key
     company: BVCompany | None = None
     legal_name: str | None = None
+    #: ``index`` or ``api``: which tier answered; ``cut`` dates the index's file.
+    tier: str | None = None
+    cut: str | None = None

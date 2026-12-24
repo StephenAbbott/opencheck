@@ -263,12 +263,26 @@ PROBES: dict[str, SourceProbe] = {
         ),
     ),
     "bolagsverket": _p(
-        tier="live",
+        tier="index",
         subject="Telefonaktiebolaget LM Ericsson",
         args=("5560160680",),
         anchor_lei="549300W9JLPW15XIFM52",
-        requires_env=("BOLAGSVERKET_API_KEY", "BOLAGSVERKET_CLIENT_SECRET"),
+        expect_fields=("company",),
+        # SKIP without an index, never allow_empty: the API behind it refuses
+        # the runner's address. warm_bulk_stores.py downloads the asset first.
+        requires_files=("bolagsverket.sqlite",),
+        expect_liveness=frozenset({"snapshot"}),
+        # The register replaces the file every Monday and
+        # refresh_bolagsverket_index.sh is run by hand; three weeks means a
+        # missed rebuild or two, not a broken source.
+        snapshot_max_age_days=21,
         bods_mapper="map_bolagsverket",
+        notes=(
+            "An index of the open bulk file, built on a home connection "
+            "because Bolagsverket's firewall refuses cloud addresses with "
+            "HTTP 200 and an HTML page (24 Dec 2026). A refresh-due amber "
+            "means refresh_bolagsverket_index.sh has not been run."
+        ),
     ),
     "brreg": _p(
         tier="live",

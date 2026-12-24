@@ -257,6 +257,8 @@ services:
         value: /var/data/oece_rnp.sqlite
       - key: SI_PRS_DB_FILE
         value: /var/data/si_prs.sqlite
+      - key: BOLAGSVERKET_DB_FILE
+        value: /var/data/bolagsverket.sqlite
       - key: JAR_LITHUANIA_DB_FILE
         value: /var/data/jar_lithuania.sqlite
       - key: SEAO_QUEBEC_DB_FILE
