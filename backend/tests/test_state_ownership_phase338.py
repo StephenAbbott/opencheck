@@ -18,8 +18,10 @@ from __future__ import annotations
 from opencheck.risk import (
     INCLUDING_ENDED,
     STATE_CONTROLLED,
-    _state_controlled_signals,
-    merge_state_controlled,
+    STATE_OWNERSHIP_UNSTATED,
+    STATE_SHAREHOLDER,
+    _state_ownership_signals,
+    merge_state_signals,
 )
 
 TODAY_PAST = "2020-01-01"
@@ -50,9 +52,14 @@ def _rel(sid, subject, ip, share=None, *, end=None, itype="shareholding"):
     return stmt
 
 
-def _one(bods, source="opensanctions"):
-    (sig,) = _state_controlled_signals(source, "", bods)
-    assert sig.code == STATE_CONTROLLED
+def _one(bods, source="opensanctions", code=STATE_CONTROLLED):
+    (sig,) = _state_ownership_signals(source, "", bods)
+    assert sig.code == code
+    return sig
+
+
+def _merged(*signals):
+    (sig,) = merge_state_signals(list(signals))
     return sig
 
 
@@ -67,7 +74,7 @@ def test_an_indirect_state_party_shows_the_states_share_in_the_subject():
         _rel("r1", "A", "S", {"exact": 60}),
         _rel("r2", "T", "A", {"exact": 40}),
     ]
-    sig = _one(bods)
+    sig = _one(bods, code=STATE_SHAREHOLDER)
     assert "Norway, 24% — " in sig.summary
     assert "60%" not in sig.summary
     assert "through Holding A" in sig.summary
@@ -113,7 +120,7 @@ def test_a_missing_share_on_a_path_reads_at_least():
         _rel("r2", "A", "S"),                     # no share stated
         _rel("r3", "T", "A", {"exact": 20}),
     ]
-    sig = _one(bods)
+    sig = _one(bods, code=STATE_SHAREHOLDER)
     assert "Norway, at least 30% — " in sig.summary
     (fig,) = sig.evidence["state_holdings"][0]["accumulated"]
     assert fig["incomplete"] is True and "maximum" not in fig
@@ -134,7 +141,7 @@ def test_no_shares_at_all_keeps_the_phase_240_sentence():
         _entity("S", "Government of Russia", etype="stateBody", country="RU"),
         _rel("r1", "T", "S", itype="otherInfluenceOrControl"),
     ]
-    sig = _one(bods, "wikidata")
+    sig = _one(bods, "wikidata", STATE_OWNERSHIP_UNSTATED)
     assert "Russian Federation — Government of Russia (Wikidata)" in sig.summary
     assert sig.evidence["state_holdings"][0]["shares"] == []
 
@@ -191,7 +198,7 @@ def _norway(source, name, sid, pct):
 def test_sources_that_agree_read_one_figure_never_a_sum():
     a = _one(_norway("opensanctions", "FINANSDEPARTEMENTET", "os-1", 67)).to_dict()
     b = _one(_norway("wikidata", "Ministry of Trade", "wd-1", 67), "wikidata").to_dict()
-    merged = merge_state_controlled(a, b)
+    merged = _merged(a, b)
     assert "Norway, 67% — " in merged["summary"]
     assert "134" not in merged["summary"]
     (h,) = merged["evidence"]["state_holdings"]
@@ -204,7 +211,7 @@ def test_sources_that_disagree_are_each_listed():
     b = _one(
         _norway("climatetrace", "Government of Norway", "gem-1", 50.1), "climatetrace"
     ).to_dict()
-    merged = merge_state_controlled(a, b)
+    merged = _merged(a, b)
     assert (
         "Norway, 67% (OpenSanctions) or 50.1% (Global Energy Monitor / Climate TRACE) — "
         in merged["summary"]
@@ -217,7 +224,7 @@ def test_merge_is_order_independent():
         _norway("climatetrace", "Government of Norway", "gem-1", 50.1), "climatetrace"
     ).to_dict()
     assert (
-        merge_state_controlled(a, b)["evidence"]["state_holdings"]
-        == merge_state_controlled(b, a)["evidence"]["state_holdings"]
+        _merged(a, b)["evidence"]["state_holdings"]
+        == _merged(b, a)["evidence"]["state_holdings"]
     )
-    assert merge_state_controlled(a, b)["summary"] == merge_state_controlled(b, a)["summary"]
+    assert _merged(a, b)["summary"] == _merged(b, a)["summary"]

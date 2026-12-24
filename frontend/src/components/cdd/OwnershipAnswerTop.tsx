@@ -5,6 +5,7 @@ import { coverageCopy } from "../../lib/lookupProgress";
 import { answerRows, riskBox, sourceLine, type AnswerRow, type OwnershipAnswer } from "../../lib/ownershipAnswer";
 import { tableRows } from "../../lib/ownerComparison";
 import { leadPhrase } from "../../lib/signalTally";
+import { associateLabel } from "../../lib/pepRelation";
 import { RISK_PRESENTATION } from "../risk/RiskChip";
 import { Button, Icon, SectionLabel } from "../ui";
 import { gapCopy } from "../../lib/gapCopy";
@@ -373,7 +374,7 @@ function RiskBox({
   const box =
     screening && codes.length === 0
       ? { count: "Risk signals", detail: "Still checking" }
-      : riskBox(codes.map((s) => RISK_PRESENTATION[s.code]?.label ?? s.code));
+      : riskBox(codes.map((s) => associateLabel([s]) ?? RISK_PRESENTATION[s.code]?.label ?? s.code));
   const found = codes.length > 0;
   const count = found && screening ? `${box.count} so far` : box.count;
   const detail = !found && !screening && leads > 0 ? `${leadPhrase(leads)} to review` : box.detail;

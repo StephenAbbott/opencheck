@@ -20,6 +20,7 @@ UTC = timezone.utc
 from html import escape
 from typing import Any
 
+from .. import pep_wording
 from ..bods.refs import statement_index
 from ..identifier_labels import identifier_label
 from ..knowability import (
@@ -538,8 +539,8 @@ def _degraded_block(report: dict[str, Any]) -> str:
     )
 
 
-def _signal_label(code: str) -> str:
-    """Curated display label for a signal code.
+def _signal_label(code: str, signal: dict[str, Any] | None = None) -> str:
+    """Curated display label for a signal code, or for one signal of it.
 
     ``og_image.SIGNAL_STYLE`` is the backend's hand-maintained label map
     (kept in sync with ``RISK_PRESENTATION`` in the frontend's RiskChip),
@@ -550,6 +551,9 @@ def _signal_label(code: str) -> str:
     """
     from ..og_image import SIGNAL_STYLE  # lazy — Pillow import lives there
 
+    own = pep_wording.label_for(code, [signal]) if signal else None
+    if own:
+        return own
     style = SIGNAL_STYLE.get(code)
     if style:
         return style[0]
@@ -620,7 +624,7 @@ def _signal_source_name(sig: dict[str, Any], reg: Any) -> str:
 def _signal_div(sig: dict[str, Any], reg: Any, *, extra_class: str = "") -> str:
     conf = sig.get("confidence", "medium")
     src_name = _signal_source_name(sig, reg)
-    label = _signal_label(sig.get("code", ""))
+    label = _signal_label(sig.get("code", ""), sig)
     return (
         f'<div class="signal {escape(conf)}{extra_class}"><span class="h">{escape(label)}</span> '
         f'<span class="badge">{escape(conf)}</span><br>'
@@ -661,7 +665,7 @@ def tally_sentence(report: dict[str, Any]) -> str:
 def lead_line_parts(group: dict[str, Any], reg: Any) -> tuple[str, str, str]:
     """``(label, sentence, sources)`` for one folded name-only lead."""
     sig = group["lead"]
-    label = _signal_label(group["code"])
+    label = _signal_label(group["code"], sig)
     n = group["records"]
     party = group["party"] or "A related party"
     records = "1 record shares this name" if n == 1 else f"{n} records share this name"

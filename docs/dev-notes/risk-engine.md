@@ -242,7 +242,8 @@ GLEIF mapper exported most registration numbers with `scheme: ""`.
 
 ## State owners and STATE_CONTROLLED (Phase 240)
 
-`risk._state_controlled_signals` + `merge_state_controlled`,
+`risk._state_ownership_signals` + `merge_state_signals` (one code until the
+state-shareholder ticket below split it in three),
 `bods/state_bodies.py`, `sources/wikidata.py`, `bods/mappers/ftm.py`. Found by
 the Opus 5.5 check (DQ-5): Equinor's three 67% owners and Rosneft's
 government owners were all `registeredEntity`, so the signal never fired, and
@@ -272,8 +273,7 @@ and the things that will be re-derived otherwise:
   `_subject_entity_id`): a state owning one of the subject's subsidiaries, or
   a ministry looked up itself, is not state control of the subject.
 - **Grouped in the signal, never merged in the graph.** `STATE_CONTROLLED` is
-  in `_STRUCTURAL_SIGNAL_CODES` with `merge_state_controlled` as its collapse
-  resolver: it **pools** every source's `evidence.matches` (one per state
+  merged across sources by `merge_state_signals`: it **pools** every source's `evidence.matches` (one per state
   node, so every node keeps its badge) and regroups them by the state's ISO
   code into `state_holdings` — one sentence per state, "Norway, 67% —
   FINANSDEPARTEMENTET (OpenSanctions); Ministry of Trade, Industry and
@@ -336,11 +336,20 @@ from OpenSanctions and OpenAleph on 25 Sept 2026.
 
 **AMLA category and former status (the AMLA PEP-category ticket, 18 Dec
 2026).** The same record read keeps each occupancy's dates and status
-(`evidence.pep_occupancies`). Only `gov.head` names the higher-risk category
-(Section 6, para 14); never categorise ministers from the post's name
+(`evidence.pep_occupancies`). Only `gov.head` with `gov.national` names the
+higher-risk category (Section 6, para 14): a mayor carries `gov.head` too; never categorise ministers from the post's name
 (Stephen: their topics are shared with civil servants; revisit in 2027 when
 OpenSanctions expands its PEP data). `pep_former_since` needs every occupancy
 ended with a full date. Tests: `tests/test_pep_amla_category.py`.
+
+**PEP wording (the PEP-wording ticket, 24 Dec 2026).** `pep_wording.py` holds
+the words, `frontend/src/lib/pepRelation.ts` the same labels (parity test).
+`role.rca` without `role.pep` keeps the code and changes the words and label
+(`evidence.pep_relation`); a new surface that prints a PEP label must call
+`label_for` / `associateLabel`. `unexplained_note` needs the **full** record: a
+search result never carries `positionOccupancies`, and a linked post can have
+no topics (French municipal councillors), so test for the occupancy, not its
+topics. Tests: `tests/test_pep_wording.py`.
 
 **Joint beneficial owners with a PEP (the AMLA joint-BO ticket, 18 Dec 2026).**
 `opencheck/joint_bo.py` runs after `consolidate_pep_signals` at all three call
@@ -376,13 +385,53 @@ decisions on the Phase 338 ticket. Things that will be re-derived otherwise:
   printed the intermediate company's share as the state's.
 - `_share_of` prefers a `shareholding` interest's share (cash rights), then
   any stated share. Evidence adds `state_accumulated[]` (pooled by
-  `merge_state_controlled`, one per state × source) and, per holding,
+  `merge_state_signals`, one per state × source) and, per holding,
   `figures[]` / `accumulated[]`; `shares` is kept as the list of figure texts.
 - **No `SIGNAL_RULES` bump**: codes and confidence are unchanged, and the
   watchlist and findings regression compare those, not summaries. The curated
   narratives quote summaries — regenerate all six after deploy.
 - `integrated_ownership` is written for reuse (the FullCheck path figure is a
   separate ticket) and is wired nowhere else in this phase.
+
+## A minority state stake is a shareholder, not control (the state-shareholder ticket, 24 Dec 2026)
+
+`opencheck/state_control.py` + `risk._state_code_for` / `_state_signal` /
+`merge_state_signals`. Volkswagen was flagged `STATE_CONTROLLED`, "a
+controlling owner is a state", on Lower Saxony's 11.8%. Stephen: state
+controlled at 50% or on stated control rights (risk); below that a state
+shareholder with the share (context); no share, "State ownership, share not
+stated" (context). Things that will be re-derived otherwise:
+
+- **Three codes, one per state, chosen after pooling.** The three are one
+  group in `_merge_signals` (`STATE_OWNERSHIP_CODES`): the parties and figures
+  of every source are pooled, then each state's holding is sorted. Equinor's
+  Wikidata owner with no share does not add a second chip beside GEM's 67%.
+  Two states can be in two codes; one state never is.
+- **Read on the low end, inside one source.** `state_control.Holdings` reuses
+  the sanctions rule's graph (`so._source_graphs`, `so._limb_for`), so a
+  controlled company's stake counts in full: 60% of 60% is control, and the
+  sentence says "with control at every level of the chain" beside the 36%.
+  50% exactly counts, as the ticket says, though the OECD's and EITI's
+  definitions both say majority.
+- **`otherInfluenceOrControl` is not a control right.** It is what Wikidata's
+  "owned by" with no share maps to (Registerenheten i Brønnøysund, Rosneft).
+  Nor is `rightsGrantedByContract`, or GLEIF / MEIP consolidation.
+- **`edr_ukraine`'s `controlByLegalFramework` is not read** as control. The ЄДР
+  uses `EXECUTIVE_POWER` for state enterprises and for holdings of 25% or
+  more, and does not say which.
+- **An ended holding keeps its code** and "including ended relationships", as
+  Phases 220 and 240 decided, unless the same state has a current holding.
+- **Bodies naming one stake twice** (direct holdings over 100%) are read one
+  body at a time, never added.
+- `evidence.state_holdings[].control` lists how: `majority_of_shares`,
+  `majority_of_votes`, `control_at_every_level`, `stated_control_right`.
+- **Rosneft lost the finding.** GEM has Rosneftegaz at 40.4% and does not
+  link it to the state, and Wikidata gives no share. A source that links the
+  two would bring it back; the code does not guess.
+- `risk.py` imports `state_control` lazily (it imports `sanctions_ownership`,
+  which imports `risk`).
+
+Tests: `tests/test_state_shareholder.py`.
 
 ## The sanctions 50% rule, computed per regime (Phase 342)
 

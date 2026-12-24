@@ -73,7 +73,7 @@ from .risk import (
     former_party_ids,
     pick_degradation_reason,
 )
-from . import debarment, related_targets, risk as _risk, trade_risk
+from . import debarment, pep_wording, related_targets, risk as _risk, trade_risk
 from .sources import REGISTRY, SearchKind, SourceHit, source_display_name
 from .subject_identity import subject_identity
 
@@ -929,7 +929,11 @@ def _signals_from_os(
     # ``role.pep`` topic (which it sometimes does for legal vehicles
     # owned by a PEP).
     if target["kind"] == _KIND_PERSON and any(t in _PEP_TOPICS for t in topics):
-        add(RELATED_PEP, "PEP")
+        add(
+            RELATED_PEP,
+            pep_wording.related_finding(topics),
+            pep_wording.relation_evidence(topics),
+        )
     # Last rung deliberately. A counter-sanction is a direct listing of the
     # related party, but by a regime the reader almost certainly owes no
     # obligation to — so it must never be the headline finding a caller gets
@@ -968,27 +972,31 @@ def _signal_from_ep(
     # say "political office-holder" for every EveryPolitician record — an
     # employee-elected director of a state company is in the dataset as a PEP
     # without holding any political office.
-    return _make_signal(
+    signal = _make_signal(
         code=RELATED_PEP,
         target=target,
         hit=hit,
         score=score,
         summary_extra=_ep_finding(hit),
     )
+    signal.evidence.update(pep_wording.relation_evidence(_extract_topics(hit.raw or {})))
+    return signal
 
 
 def _ep_finding(hit: SourceHit) -> str:
     """"PEP (Member of the Storting)" — the position the record names, or
-    just "PEP" when it names none."""
-    props = (hit.raw or {}).get("properties") or {}
-    positions = props.get("position") or []
-    if isinstance(positions, str):
-        positions = [positions]
-    # " ".join(split()) and not strip(): from 15 Dec 2026 OpenSanctions passes
-    # a source's \r / \r\n through in ``position`` (au_parliament, se_riksdag),
-    # and a line break inside a signal summary breaks the report tables.
-    first = next((" ".join(str(p).split()) for p in positions if str(p).strip()), "")
-    return f"PEP ({first})" if first else "PEP"
+    just "PEP" when it names none, or none that reads like a public office
+    ("Booker Prize judge" is not why anyone is a PEP)."""
+    topics = _extract_topics(hit.raw or {})
+    if pep_wording.associate_only(topics):
+        return pep_wording.ASSOCIATE_PHRASE
+    # Whitespace collapsed (``flat_positions``): from 15 Dec 2026 OpenSanctions
+    # passes a source's \r / \r\n through in ``position`` (au_parliament,
+    # se_riksdag), and a line break in a summary breaks the report tables.
+    positions = pep_wording.flat_positions(hit.raw or {})
+    if not positions or pep_wording.names_no_office(positions):
+        return "PEP"
+    return f"PEP ({positions[0]})"
 
 
 def match_confidence(

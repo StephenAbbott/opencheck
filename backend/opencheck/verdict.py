@@ -33,7 +33,7 @@ import re
 
 from typing import Any
 
-from . import trade_risk
+from . import pep_wording, trade_risk
 from .risk import INCLUDING_ENDED
 
 # Signal codes, grouped by the clause they contribute to. Kept as literal
@@ -90,6 +90,13 @@ _DEBARMENT_WORDS = {
 #: the sentence. Stated as what the record is tagged, never as a conviction.
 _CRIME_RECORD = ("CRIME_RECORD",)
 _PEP = ("PEP", "RELATED_PEP")
+#: The PEP clause when every signal behind it is about a relative or close
+#: associate (``pep_wording``): nobody the records name is a PEP then.
+_PEP_ASSOCIATE_CLAUSE = (
+    "a relative or close associate of a politically exposed person among the parties named",
+    "a possible relative or close associate of a politically exposed person among the "
+    "parties named",
+)
 _JURISDICTION = ("FATF_BLACK_LIST", "FATF_GREY_LIST", "EU_HIGH_RISK_THIRD_COUNTRY")
 #: Phase 319 — Annex I of the EU tax list. A clause of its own, never folded
 #: into the watch-list clause above: that one stands for the AML lists, and a
@@ -180,7 +187,7 @@ _RISK_CLAUSES: tuple[tuple[tuple[str, ...], str, str | None], ...] = (
         "a possible appearance in offshore-leaks data",
     ),
     (_OPACITY, "ownership recorded in a form that obscures who benefits", None),
-    (_STATE, "state ownership recorded on the company", None),
+    (_STATE, "control of the company by a state or state body", None),
     (_TAX_LIST, "a jurisdiction on the EU's tax non-cooperation list", None),
     (
         _COUNTER_SANCTIONS,
@@ -242,6 +249,23 @@ def _all_include_ended(signals: list[dict[str, Any]], codes: tuple[str, ...]) ->
         if s.get("code") in codes and (s.get("kind") or "risk") == "risk"
     ]
     return bool(behind) and all(_includes_ended(s) for s in behind)
+
+
+def _pep_clause(
+    signals: list[dict[str, Any]], phrase: str, possible: str | None
+) -> tuple[str, str | None, list[dict[str, Any]]]:
+    """The PEP clause's two wordings and the signals its confidence is read
+    from. A PEP outranks an associate, and an associate's firm match never
+    makes a possible PEP certain."""
+    peps = [
+        s for s in signals
+        if s.get("code") in _PEP
+        and (s.get("kind") or "risk") == "risk"
+        and not pep_wording.about_associate(s)
+    ]
+    if peps:
+        return phrase, possible, peps
+    return (*_PEP_ASSOCIATE_CLAUSE, signals)
 
 
 def _debarment_words(signals: list[dict[str, Any]]) -> str:
@@ -545,8 +569,13 @@ def _lead_sentence(leads: list[dict[str, Any]]) -> str | None:
 #: 16 = the Glencore ticket (23 Dec 2026: the debarment clause names the kind
 #: of exclusion, and an investor's exclusion is context, so it is not read),
 #: 17 = campaign lists are context (24 Dec 2026: a trade-risk tag from a
-#: campaign or research group's list is not read).
-VERDICT_TEMPLATE = 17
+#: campaign or research group's list is not read),
+#: 18 = the PEP-wording ticket (24 Dec 2026: a PEP's relative or close
+#: associate is called that, never a PEP),
+#: 19 = the state-shareholder ticket (24 Dec 2026: the state clause names
+#: control, since only STATE_CONTROLLED reaches it; a minority or unstated
+#: state holding is context and never enters the sentence).
+VERDICT_TEMPLATE = 19
 
 
 def _human_day(iso: str | None) -> str | None:
@@ -647,10 +676,13 @@ def _build_verdict(signals: list[dict[str, Any]], degraded: list[dict[str, Any]]
     named_source: str | None = None
     for codes, phrase, possible in _RISK_CLAUSES:
         if risk_codes.intersection(codes):
-            clause = possible if possible and _all_tentative(signals, codes) else phrase
+            behind = signals
+            if codes == _PEP:
+                phrase, possible, behind = _pep_clause(signals, phrase, possible)
+            clause = possible if possible and _all_tentative(behind, codes) else phrase
             if codes == _DEBARMENT:
                 clause = clause.format(_debarment_words(signals))
-            if _all_include_ended(signals, codes):
+            if _all_include_ended(behind, codes):
                 clause += f" ({INCLUDING_ENDED})"
             if codes in (_SUBJECT_TRADE_RISK, _RELATED_TRADE_RISK):
                 source = _trade_risk_source(signals, codes)

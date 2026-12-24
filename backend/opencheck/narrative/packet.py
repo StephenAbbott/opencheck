@@ -16,6 +16,7 @@ from typing import Any
 
 from pydantic import BaseModel, Field, field_validator
 
+from .. import pep_wording
 from ..bods.refs import party_ref, statement_index
 from ..register_roles import UNCONFIRMED_LABEL, is_unconfirmed
 
@@ -277,6 +278,8 @@ _RISK_LABELS = {
         "Complex corporate structure (withdrawn consultation-draft rule)"
     ),
     "STATE_CONTROLLED": "State-controlled (possible SOE)",
+    "STATE_SHAREHOLDER": "State shareholder, below control (context, not a finding)",
+    "STATE_OWNERSHIP_UNSTATED": "State ownership, share not stated (context, not a finding)",
 }
 
 
@@ -392,7 +395,8 @@ def build_evidence_packet(
             RiskItem(
                 id=f"r{i}",
                 code=code,
-                label=_RISK_LABELS.get(code, code.replace("_", " ").title()),
+                label=pep_wording.label_for(code, [sig])
+                or _RISK_LABELS.get(code, code.replace("_", " ").title()),
                 confidence=sig.get("confidence", "medium"),
                 rationale=sig.get("summary") or "Flagged by the OpenCheck risk engine.",
                 source_name=source_name,

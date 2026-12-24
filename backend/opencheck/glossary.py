@@ -641,7 +641,8 @@ CONTEXT = "context"
 #: One row per code the backend can emit (pinned to the engine's own list),
 #: grouped the way ``docs/risk-signals.md`` groups them.
 SIGNALS: tuple[Signal, ...] = (
-    Signal("PEP", "PEP", RISK, "The subject's own record is a politically exposed person's."),
+    Signal("PEP", "PEP", RISK, "The subject's own record is a politically exposed person's, or a relative's or "
+           "close associate's."),
     Signal("SANCTIONED", "Sanctioned", RISK, "The subject's own record is on a sanctions list."),
     Signal(
         "COUNTER_SANCTIONED",
@@ -789,7 +790,24 @@ SIGNALS: tuple[Signal, ...] = (
         "STATE_CONTROLLED",
         "State-controlled",
         RISK,
-        "A state or state body owns or controls the company, directly or further up the path.",
+        "A state or state body holds 50% or more of the company's shares or votes, directly or "
+        "through companies it controls, or a source states that it has a right to control the "
+        "company. A smaller holding is a state shareholder, never state control.",
+    ),
+    Signal(
+        "STATE_SHAREHOLDER",
+        "State shareholder",
+        CONTEXT,
+        "A state or state body holds shares in the company, directly or further up the path, "
+        "and no source shows it holding 50% or a right to control the company. The summary "
+        "gives the share. A smaller holding can still carry influence the sources do not state.",
+    ),
+    Signal(
+        "STATE_OWNERSHIP_UNSTATED",
+        "State ownership, share not stated",
+        CONTEXT,
+        "A source names a state or state body above the company without saying how much it "
+        "holds or whether it controls the company.",
     ),
     Signal(
         "TRUST_OR_ARRANGEMENT",
@@ -867,7 +885,8 @@ SIGNALS: tuple[Signal, ...] = (
         "RELATED_PEP",
         "Related PEP",
         RISK,
-        "A related person matches a politically exposed person's record.",
+        "A related person matches the record of a politically exposed person, or of a "
+        "PEP's relative or close associate.",
     ),
     Signal(
         "RELATED_PEP_SUBJECT_ROLE",
@@ -880,7 +899,8 @@ SIGNALS: tuple[Signal, ...] = (
         "RELATED_PEP_NOT_CURRENT",
         "PEP, not a current officer",
         CONTEXT,
-        "A person who matches a politically exposed person's record is listed with a role at "
+        "A person who matches the record of a politically exposed person, or of a PEP's "
+        "relative or close associate, is listed with a role at "
         "the company that its register has ended, or does not name them in.",
     ),
     Signal(

@@ -27,7 +27,7 @@ from typing import Any
 
 from PIL import Image, ImageDraw, ImageFont
 
-from . import names as _names_mod
+from . import names as _names_mod, pep_wording
 from .signal_tally import lead_phrase, split, tally
 from .ui_dates import ui_date
 
@@ -84,6 +84,9 @@ SIGNAL_STYLE: dict[str, tuple[str, str, str]] = {
     # Context (the early-filing ticket) — never counted on the card.
     "IDENTITY_VERIFICATION_OVERDUE": ("Identity verification overdue", "#f8fafc", "#475569"),
     "STATE_CONTROLLED": ("State-controlled", "#fff7ed", "#c2410c"),
+    # Context (the state-shareholder ticket) — never counted on the card.
+    "STATE_SHAREHOLDER": ("State shareholder", "#f8fafc", "#475569"),
+    "STATE_OWNERSHIP_UNSTATED": ("State ownership, share not stated", "#f8fafc", "#475569"),
     "NOMINEE": ("Nominee", "#fdf4ff", "#a21caf"),
     "COMPLEX_OWNERSHIP_LAYERS": ("Layered ownership", "#f0f9ff", "#0369a1"),
     # Retired in Phase 272 — never emitted; labelled for stored reports.
@@ -244,7 +247,8 @@ def card_alt_text(
         )
 
     labels = [
-        str(SIGNAL_STYLE[c][0]) if c in SIGNAL_STYLE else c.replace("_", " ").lower()
+        pep_wording.label_for(c, signals)
+        or (str(SIGNAL_STYLE[c][0]) if c in SIGNAL_STYLE else c.replace("_", " ").lower())
         for c in codes[:3]
     ]
     named = ", ".join(labels[:-1]) + (f" and {labels[-1]}" if len(labels) > 1 else labels[0])
@@ -499,6 +503,7 @@ def render_share_card(
         for sig in chips:
             code = str(sig.get("code") or "")
             label, bg, fg = SIGNAL_STYLE.get(code, (code, *_DEFAULT_STYLE))
+            label = pep_wording.label_for(code, signals) or label
             confidence = str(sig.get("confidence") or "high")
             dot_r = 7 * s
             text_max = panel_w - 30 * s * 2 - dot_r * 2 - 12 * s

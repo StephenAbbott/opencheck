@@ -409,7 +409,7 @@ def test_the_qualifier_belongs_to_the_chain_that_is_counted() -> None:
 @pytest.mark.parametrize(
     ("code", "phrase"),
     [
-        ("STATE_CONTROLLED", "state ownership recorded on the company"),
+        ("STATE_CONTROLLED", "control of the company by a state or state body"),
         ("FATF_BLACK_LIST", "a jurisdiction on an international watch list"),
         ("EU_TAX_NON_COOPERATIVE", "a jurisdiction on the EU's tax non-cooperation list"),
         ("OPAQUE_OWNERSHIP", "ownership recorded in a form that obscures who benefits"),

@@ -268,3 +268,14 @@ def test_feature_pictures_are_declared_at_their_real_size() -> None:
         header = (_LIB.parents[1] / "public" / "features" / name).read_bytes()[:24]
         real = (int.from_bytes(header[16:20], "big"), int.from_bytes(header[20:24], "big"))
         assert (int(width), int(height)) == real, name
+
+
+def test_a_peps_relative_has_the_same_labels() -> None:
+    """``pepRelation.ts`` ↔ ``pep_wording``."""
+    from opencheck import pep_wording
+
+    src = _ts("pepRelation.ts")
+    block = re.search(r"ASSOCIATE_LABELS[^=]*= \{(.*?)\n\};", src, re.S)
+    assert block
+    assert dict(re.findall(r'(\w+): "([^"]+)"', block.group(1))) == pep_wording._ASSOCIATE_LABELS
+    assert f'{pep_wording.RELATION_KEY} === "{pep_wording.ASSOCIATE}"' in src

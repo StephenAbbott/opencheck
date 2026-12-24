@@ -91,6 +91,10 @@ export const SIGNAL_STYLE: Record<string, SignalStyle> = {
   // severity 0: a fact about the register, never the person's own risk.
   IDENTITY_VERIFICATION_OVERDUE: { bg:"#f8fafc", border:"#64748b", text:"#475569", label:"Iv", severity:0 },
   STATE_CONTROLLED:         { bg:"#fff7ed", border:"#c2410c", text:"#c2410c", label:"St", severity:2 },
+  // Context (the state-shareholder ticket): a state holding below control, or
+  // with no share stated. Slate and severity 0, unlike state control above.
+  STATE_SHAREHOLDER:        { bg:"#f8fafc", border:"#64748b", text:"#475569", label:"Ss", severity:0 },
+  STATE_OWNERSHIP_UNSTATED: { bg:"#f8fafc", border:"#64748b", text:"#475569", label:"Su", severity:0 },
   OFFSHORE_LEAKS:           { bg:"#fef3c7", border:"#92400e", text:"#92400e", label:"OL", severity:2 },
   TRUST_OR_ARRANGEMENT:     { bg:"#eef2ff", border:"#4338ca", text:"#4338ca", label:"T",  severity:1 },
   COMPLEX_OWNERSHIP_LAYERS: { bg:"#f0f9ff", border:"#0369a1", text:"#0369a1", label:"L",  severity:1 },
