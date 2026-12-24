@@ -81,6 +81,7 @@ wired in the `jar_lithuania` shape. Things that will be re-derived otherwise:
   `omit` the flag and are emitted (a percentage only where the hryvnia
   holdings reconcile to the declared capital within 1 %, annotated as
   OpenCheck's arithmetic); `EXECUTIVE_POWER` → `stateBody` +
-  `controlByLegalFramework` → `STATE_CONTROLLED`.
+  `controlByLegalFramework` → `STATE_OWNERSHIP_UNSTATED` (context) since 24 Dec
+  2026: the role covers state enterprises and holdings of 25% or more alike.
 
 ---

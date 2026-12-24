@@ -34,15 +34,17 @@ Every signal has `kind`:
   that is not an export-control list; name the list and its publisher), offshore
   leaks, the sanctions 50% ownership test, and the structure findings (state control,
   a trust or nominee in the chain, layered ownership, a listed
-  jurisdiction).
+  jurisdiction). State control means 50% or more, or a stated right to
+  control; call anything less a state shareholder, never a controller.
 - `context` is an observation worth showing: an owner outside the EU and
   EEA, a permitted GLEIF reporting exception, a regulator's action or
   warning on the company's own record, subsidiaries in listed
   jurisdictions, an investor that will not hold the company (not a
   debarment), a campaign or research group's trade-risk list (name the
-  publisher; it is not a government listing), a PEP listed only for a role at this company, the
-  records-compared note. **Context is never a finding.** Do not list it
-  among the risks or count it as one. `counts.risk_signals` and
+  publisher; it is not a government listing), a PEP listed only for a role at
+  this company, a state shareholder below 50% or one whose share is not
+  stated, the records-compared note. **Context is never a finding.** Do not
+  list it among the risks or count it as one. `counts.risk_signals` and
   `counts.context_signals` are kept apart for this reason.
 
 Read `kind` from the signal itself; do not infer it from the code's name.

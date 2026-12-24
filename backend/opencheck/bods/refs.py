@@ -363,7 +363,7 @@ def remap_signal_references(
     key of ``repl`` replaced by its value: the fields
     ``resolve_signal_references`` names (``SIGNAL_REFERENCE_FIELDS``) **and**,
     because the risk engine nests ids the named list does not reach —
-    ``STATE_CONTROLLED``'s ``state_holdings[].parties[].statement_id`` and
+    the state-ownership codes' ``state_holdings[].parties[].statement_id`` and
     ``party_statement_ids``, ``TRUST_OR_ARRANGEMENT``'s
     ``elements[].statement_ids``, ``relationship_statement_ids`` — any
     ``statement_id`` key or key ending ``statement_ids`` at any depth of

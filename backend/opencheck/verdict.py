@@ -187,7 +187,7 @@ _RISK_CLAUSES: tuple[tuple[tuple[str, ...], str, str | None], ...] = (
         "a possible appearance in offshore-leaks data",
     ),
     (_OPACITY, "ownership recorded in a form that obscures who benefits", None),
-    (_STATE, "state ownership recorded on the company", None),
+    (_STATE, "control of the company by a state or state body", None),
     (_TAX_LIST, "a jurisdiction on the EU's tax non-cooperation list", None),
     (
         _COUNTER_SANCTIONS,
@@ -571,8 +571,11 @@ def _lead_sentence(leads: list[dict[str, Any]]) -> str | None:
 #: 17 = campaign lists are context (24 Dec 2026: a trade-risk tag from a
 #: campaign or research group's list is not read),
 #: 18 = the PEP-wording ticket (24 Dec 2026: a PEP's relative or close
-#: associate is called that, never a PEP).
-VERDICT_TEMPLATE = 18
+#: associate is called that, never a PEP),
+#: 19 = the state-shareholder ticket (24 Dec 2026: the state clause names
+#: control, since only STATE_CONTROLLED reaches it; a minority or unstated
+#: state holding is context and never enters the sentence).
+VERDICT_TEMPLATE = 19
 
 
 def _human_day(iso: str | None) -> str | None:

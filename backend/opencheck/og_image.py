@@ -84,6 +84,9 @@ SIGNAL_STYLE: dict[str, tuple[str, str, str]] = {
     # Context (the early-filing ticket) — never counted on the card.
     "IDENTITY_VERIFICATION_OVERDUE": ("Identity verification overdue", "#f8fafc", "#475569"),
     "STATE_CONTROLLED": ("State-controlled", "#fff7ed", "#c2410c"),
+    # Context (the state-shareholder ticket) — never counted on the card.
+    "STATE_SHAREHOLDER": ("State shareholder", "#f8fafc", "#475569"),
+    "STATE_OWNERSHIP_UNSTATED": ("State ownership, share not stated", "#f8fafc", "#475569"),
     "NOMINEE": ("Nominee", "#fdf4ff", "#a21caf"),
     "COMPLEX_OWNERSHIP_LAYERS": ("Layered ownership", "#f0f9ff", "#0369a1"),
     # Retired in Phase 272 — never emitted; labelled for stored reports.

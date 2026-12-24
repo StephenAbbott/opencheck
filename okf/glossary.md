@@ -7,13 +7,13 @@ tags: [glossary, terminology, beneficial-ownership, risk-signals]
 status: stable
 generated:
   by: process:generate_okf
-  at: 2026-12-24T12:27:59Z
+  at: 2026-12-24T12:29:21Z
 sources:
 - id: risk-signals
   resource: https://github.com/StephenAbbott/opencheck/blob/main/docs/risk-signals.md
   title: 'OpenCheck risk signals: the codes and their rules'
   author: team:opencheck
-  last_modified: 2026-12-24T12:27:59Z
+  last_modified: 2026-12-24T12:29:21Z
 - id: signal-tally
   resource: https://github.com/StephenAbbott/opencheck/blob/main/backend/opencheck/signal_tally.py
   title: How OpenCheck counts signals (opencheck.signal_tally)
@@ -388,7 +388,9 @@ Every code a check can return, with the label the results page gives it and its 
 | `GLEIF_REPORTING_EXCEPTION` | GLEIF parent exception | context | The company gave GLEIF a permitted reason for reporting no consolidating parent, such as control by natural persons. |
 | `IDENTITY_VERIFICATION_OVERDUE` | Identity verification overdue | context | Companies House shows an officer or individual person with significant control of the company with no identity verification statement after the register's own due date. Common, so never a finding on its own. |
 | `RECORD_CONSISTENCY` | Records compared | context | Where two or more sources describe the company: what they agree on and each disagreement, with both values. |
-| `STATE_CONTROLLED` | State-controlled | risk | A state or state body owns or controls the company, directly or further up the path. |
+| `STATE_CONTROLLED` | State-controlled | risk | A state or state body holds 50% or more of the company's shares or votes, directly or through companies it controls, or a source states that it has a right to control the company. A smaller holding is a state shareholder, never state control. |
+| `STATE_SHAREHOLDER` | State shareholder | context | A state or state body holds shares in the company, directly or further up the path, and no source shows it holding 50% or a right to control the company. The summary gives the share. A smaller holding can still carry influence the sources do not state. |
+| `STATE_OWNERSHIP_UNSTATED` | State ownership, share not stated | context | A source names a state or state body above the company without saying how much it holds or whether it controls the company. |
 | `TRUST_OR_ARRANGEMENT` | Trust / arrangement | risk | The company, or an entity above it on the ownership path, is a trust, foundation or similar legal arrangement. |
 | `NON_EU_JURISDICTION` | Outside EU/EEA | context | An entity above the company on the ownership path is registered outside the EU and EEA. |
 | `NOMINEE` | Nominee | risk | A register or filing states a nominee shareholder or director arrangement. |

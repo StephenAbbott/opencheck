@@ -98,7 +98,7 @@ from ..risk import (
 from ..risk import merge_listed_jurisdiction as _risk_merge_listed
 from ..risk import merge_non_eu_jurisdiction as _risk_merge_non_eu
 from ..risk import merge_subsidiary_listed_jurisdiction as _risk_merge_subsidiary_listed
-from ..risk import merge_state_controlled as _risk_merge_state_controlled
+from ..risk import STATE_OWNERSHIP_CODES, merge_state_signals
 from ..bods import republished as _republished
 from ..bods.declaration import apply_network_subjects, network_subjects, stamp_bundle
 from ..bods.refs import resolve_signal_references
@@ -1999,9 +1999,6 @@ def _prefer_deeper_chain(
 
 _COLLAPSE_RESOLVERS = {
     "COMPLEX_OWNERSHIP_LAYERS": _prefer_deeper_chain,
-    # Phase 240: pools every source's state parties and regroups them by
-    # state, so one 67% holding named by two sources is one holding.
-    "STATE_CONTROLLED": _risk_merge_state_controlled,
     # Phase 259: one "outside the EU/EEA" note per lookup, pooling every
     # source's jurisdictions (so every graph badge stays) and naming the
     # sources in ``evidence.reported_by``.
@@ -2040,10 +2037,10 @@ _COLLAPSE_RESOLVERS = {
 # COMPLEX_OWNERSHIP_LAYERS keeps its global collapse and resolves the
 # conflict with ``_prefer_deeper_chain`` above instead.
 #
-# STATE_CONTROLLED (Phase 240) collapses globally too, and its resolver
-# COMBINES rather than picks: ``merge_state_controlled`` pools every
-# source's ``evidence.matches``, so no node loses its badge — the one
-# condition the paragraph above sets for living here.
+# The three state-ownership codes (Phase 240, split 24 Dec 2026) collapse
+# globally too, but together: ``merge_state_signals`` pools every source's
+# ``evidence.matches``, so no node loses its badge, and only then decides which
+# code each state is. ``_merge_signals`` calls it, so they are not listed here.
 #
 # NON_EU_JURISDICTION (Phase 259) joins on the same terms:
 # ``merge_non_eu_jurisdiction`` pools every source's
@@ -2061,7 +2058,6 @@ _STRUCTURAL_SIGNAL_CODES = {
     "EU_HIGH_RISK_THIRD_COUNTRY",
     "EU_TAX_NON_COOPERATIVE",
     "SUBSIDIARY_LISTED_JURISDICTION",
-    "STATE_CONTROLLED",
     "COMPLEX_CORPORATE_STRUCTURE",
     "POSSIBLE_OBFUSCATION",
     "SANCTIONED_SECURITY",
@@ -2119,10 +2115,16 @@ def _merge_signals(
     predicted recordId dedupes with one anchored on the statement itself.
     """
     merged: dict[tuple, dict[str, Any]] = {}
+    state_key = ("STATE_OWNERSHIP",)
+    state_signals: list[dict[str, Any]] = []
     for signals in signal_lists:
         if bods is not None:
             signals = resolve_signal_references(signals, bods)
         for sig in signals:
+            if sig["code"] in STATE_OWNERSHIP_CODES:
+                state_signals.append(sig)
+                merged[state_key] = sig  # holds their place in the list
+                continue
             if sig["code"] in _STRUCTURAL_SIGNAL_CODES:
                 key: tuple = (sig["code"],)
             elif sig["code"] in _STATEMENT_SCOPED_SIGNAL_CODES or (
@@ -2144,7 +2146,9 @@ def _merge_signals(
             merged[key] = (
                 resolver(incumbent, sig) if incumbent is not None and resolver else sig
             )
-    out = list(merged.values())
+    out: list[dict[str, Any]] = []
+    for key, sig in merged.items():
+        out.extend(merge_state_signals(state_signals) if key == state_key else [sig])
     if record_as:
         signalstats.record_signals(out)
     return out

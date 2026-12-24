@@ -117,7 +117,7 @@ RETIRED_SIGNAL_CODES: frozenset[str] = frozenset({"COMPLEX_CORPORATE_STRUCTURE"}
 #: Phase 245's ``verdict_template``. Bump it whenever a rule change moves which
 #: codes fire for an unchanged company, and record the codes it moved below.
 #: A snapshot written before Phase 273 carries no number: it was version 1.
-SIGNAL_RULES = 13
+SIGNAL_RULES = 14
 
 #: version -> the codes whose firing that rules version changed. Comparing a
 #: baseline from an older version, appearances and disappearances of these
@@ -166,6 +166,9 @@ SIGNAL_RULES = 13
 #: 13 = the PEP-wording ticket (24 Dec 2026): a PEP's relative or associate is
 #: no longer read as a PEP by a role at this company, nor as the PEP a
 #: co-owner shares ownership with.
+#: 14 = the state-shareholder ticket (24 Dec 2026): STATE_CONTROLLED needs 50%
+#: or a stated control right, so a company with a smaller or unstated state
+#: holding moved to one of the two context codes.
 SIGNAL_RULES_CHANGED: dict[int, frozenset[str]] = {
     2: frozenset(
         {
@@ -214,6 +217,7 @@ SIGNAL_RULES_CHANGED: dict[int, frozenset[str]] = {
         }
     ),
     13: frozenset({"RELATED_PEP", "RELATED_PEP_SUBJECT_ROLE", "JOINT_BO_WITH_PEP"}),
+    14: frozenset({"STATE_CONTROLLED", "STATE_SHAREHOLDER", "STATE_OWNERSHIP_UNSTATED"}),
 }
 
 

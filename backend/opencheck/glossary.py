@@ -790,7 +790,24 @@ SIGNALS: tuple[Signal, ...] = (
         "STATE_CONTROLLED",
         "State-controlled",
         RISK,
-        "A state or state body owns or controls the company, directly or further up the path.",
+        "A state or state body holds 50% or more of the company's shares or votes, directly or "
+        "through companies it controls, or a source states that it has a right to control the "
+        "company. A smaller holding is a state shareholder, never state control.",
+    ),
+    Signal(
+        "STATE_SHAREHOLDER",
+        "State shareholder",
+        CONTEXT,
+        "A state or state body holds shares in the company, directly or further up the path, "
+        "and no source shows it holding 50% or a right to control the company. The summary "
+        "gives the share. A smaller holding can still carry influence the sources do not state.",
+    ),
+    Signal(
+        "STATE_OWNERSHIP_UNSTATED",
+        "State ownership, share not stated",
+        CONTEXT,
+        "A source names a state or state body above the company without saying how much it "
+        "holds or whether it controls the company.",
     ),
     Signal(
         "TRUST_OR_ARRANGEMENT",

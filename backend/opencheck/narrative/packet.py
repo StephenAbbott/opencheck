@@ -278,6 +278,8 @@ _RISK_LABELS = {
         "Complex corporate structure (withdrawn consultation-draft rule)"
     ),
     "STATE_CONTROLLED": "State-controlled (possible SOE)",
+    "STATE_SHAREHOLDER": "State shareholder, below control (context, not a finding)",
+    "STATE_OWNERSHIP_UNSTATED": "State ownership, share not stated (context, not a finding)",
 }
 
 

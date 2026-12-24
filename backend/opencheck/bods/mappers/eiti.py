@@ -103,7 +103,7 @@ def _map_eiti_soe(bundle: dict[str, Any]) -> Iterable[dict[str, Any]]:
     Emits the state-owned enterprise as an entity, the controlling government
     body as a ``stateBody`` entity, and a ``controlByLegalFramework``
     relationship between them. That relationship shape is exactly what the risk
-    engine's ``_state_controlled_signals`` reads to raise ``STATE_CONTROLLED`` —
+    engine's ``_state_ownership_signals`` reads to raise ``STATE_CONTROLLED`` —
     so the state-ownership signal falls out of the BODS graph with no bespoke
     risk rule (and EITI is a far more authoritative source for it than the
     existing Wikidata path).
@@ -191,7 +191,7 @@ def _map_eiti_soe(bundle: dict[str, Any]) -> Iterable[dict[str, Any]]:
     # ministry, a fund — and `state` is "a country, nation or community with
     # legal sovereignty within a territory". "Government of Norway" is the
     # latter. So a body EITI names is a `stateBody`; the sovereign the fallback
-    # names is a `state`. `risk._state_controlled_signals` reads both
+    # names is a `state`. `risk._state_ownership_signals` reads both
     # (`_STATE_ENTITY_TYPES`), so STATE_CONTROLLED is unchanged either way.
     government = make_entity_statement(
         source_id="eiti_soe",

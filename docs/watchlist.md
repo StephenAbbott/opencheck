@@ -779,6 +779,8 @@ notable, not a risk.
 | `RELATED_INVESTOR_EXCLUSION` | note |
 | `TRADE_RISK_REPORTED` | note |
 | `RELATED_TRADE_RISK_REPORTED` | note |
+| `STATE_SHAREHOLDER` | note |
+| `STATE_OWNERSHIP_UNSTATED` | note |
 | `REGULATORY_ACTION` | note |
 | `REGULATORY_WARNING` | note |
 | `RECORD_CONSISTENCY` | note |
