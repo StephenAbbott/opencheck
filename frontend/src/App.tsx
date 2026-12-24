@@ -1015,11 +1015,11 @@ export default function App() {
   // for the code before a PEP's relative does, whatever their confidence, so
   // the chip is only labelled "relative" when that is all there is.
   const aggregatedCodes = useMemo(() => {
+    const standing = (s: RiskSignal) => rank(s.confidence) + (aboutAssociate(s) ? 0 : 3);
     const seen = new Map<string, RiskSignal>();
     for (const sig of riskSignals) {
       const existing = seen.get(sig.code);
-      const nearer = existing ? Number(aboutAssociate(existing)) - Number(aboutAssociate(sig)) : 0;
-      if (!existing || nearer > 0 || (nearer === 0 && rank(sig.confidence) > rank(existing.confidence))) {
+      if (!existing || standing(sig) > standing(existing)) {
         seen.set(sig.code, sig);
       }
     }
