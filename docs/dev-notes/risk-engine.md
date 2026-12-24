@@ -432,6 +432,11 @@ repeat to a fixed point. Stephen's decisions on the Phase 342 ticket:
   is also reduced by the stakes of the *caught* companies it runs through
   (`_stakes_in`), because those count in full: every sum, figure and holder
   row goes through that function, so never sum `graph.shares` directly.
+- **A direct and an indirect share in one filing are a range** (24 Dec 2026,
+  `ownership-and-mcp.md`): the sum is the high reading only, so it can make
+  "may meet" and never "meets". Of 2,425 Ukrainian companies tested as if such
+  an owner were designated, 386 went from "not met" to "may meet" for OFAC and
+  none to "meets".
 - `SANCTIONS_CONTROLLED` is unchanged.
 - **Canada is the fourth regime** (the Canadian sanctions 50% rule ticket,
   12 Nov 2026; Stephen's decisions on the ticket). SEMA s.2.1 / JVCFOA

@@ -63,6 +63,9 @@ Stephen's decisions on the ticket (15 Oct 2026), each one a rule here:
   added. GLEIF and MEIP edges are not ownership and are left out.
 * **One stake per holder per company per source.** When a source states the
   same holding twice, the larger reading is used; the two are never added.
+  Where one filing states a direct and an indirect share, it does not say
+  whether they overlap: the stake runs from the larger to the two added, so
+  the added figure can make "may meet" and never "meets" (``_together``).
 
 ``SANCTIONS_CONTROLLED`` (OpenSanctions' ``sanction.control`` topic) is
 unchanged: that is the publisher's own judgement, this is OpenCheck's
@@ -390,6 +393,20 @@ def _larger(a: Stake, b: Stake) -> Stake:
     return Stake(lo, lo_s, hi, not hi_neg)
 
 
+def _together(direct: Stake, indirect: Stake, beside: Stake) -> Stake:
+    """A direct stake and an indirect one that a single filing states, as one:
+    at least the larger, at most ``beside`` (that filing's direct share) and
+    the indirect one added (``ownership_math._together``)."""
+    most = _larger(direct, indirect)
+    if most.hi is None or beside.hi is None or indirect.hi is None:
+        return replace(most, hi=None, hi_strict=False)
+    added = beside.hi + indirect.hi
+    if added <= most.hi:
+        return most
+    strict = added <= 1.0 and (beside.hi_strict or indirect.hi_strict)
+    return replace(most, hi=min(1.0, added), hi_strict=strict)
+
+
 def stake_text(lo: float, lo_strict: bool, hi: float | None, hi_strict: bool) -> str:
     """A stake or a sum in words: "60%", "more than 25% up to 50%",
     "at least 10%", "share not stated"."""
@@ -489,6 +506,8 @@ class _Indirect:
     chain: tuple[float, float]
     #: The company's holders the chain passes through.
     through: frozenset[str]
+    #: The direct share the same filing states, when one does.
+    beside: Stake | None = None
 
 
 @dataclass
@@ -584,7 +603,12 @@ def _stakes_in(graph: _Graph, limb: str, x: str, group: set[str]) -> Edges:
         )
         parts = [s for s in (i.direct, rest) if s is not None]
         if parts:
-            out[(owner, owned)] = parts[0] if len(parts) == 1 else _larger(*parts)
+            if len(parts) == 1:
+                out[(owner, owned)] = parts[0]
+            elif i.beside is not None:
+                out[(owner, owned)] = _together(parts[0], parts[1], i.beside)
+            else:
+                out[(owner, owned)] = _larger(*parts)
     return out
 
 
@@ -730,6 +754,8 @@ def _source_graphs(
     by_source: dict[str, _Graph] = {}
     # source key → limb → its readings, direct (False) and indirect (True)
     read: dict[str, dict[str, dict[bool, Edges]]] = {}
+    # source key → limb → the direct share filed with an indirect one
+    beside: dict[str, dict[str, Edges]] = {}
     labels: dict[str, str] = {}
     for s in statements:
         if s.get("recordType") != "relationship":
@@ -762,11 +788,22 @@ def _source_graphs(
             edges = read.setdefault(key, {}).setdefault(limb, {}).setdefault(side, {})
             prev = edges.get((owner, owned))
             edges[(owner, owned)] = value if prev is None else _one_reading(prev, value)
+        for limb in (LIMB_SHARES, LIMB_VOTES):
+            own, rest = stakes[(limb, False)], stakes[(limb, True)]
+            if own in (None, _UNSTATED) or rest in (None, _UNSTATED):
+                continue
+            assert own is not None
+            filed = beside.setdefault(key, {}).setdefault(limb, {})
+            was = filed.get((owner, owned))
+            filed[(owner, owned)] = own if was is None else _larger(was, own)
         if board:
             graph.board.add((owner, owned))
     for key, limbs in read.items():
         for limb, sides in limbs.items():
-            _fill(by_source[key], limb, sides.get(False, {}), sides.get(True, {}))
+            _fill(
+                by_source[key], limb, sides.get(False, {}), sides.get(True, {}),
+                beside.get(key, {}).get(limb, {}),
+            )
     return by_source, labels
 
 
@@ -778,17 +815,22 @@ def _one_reading(a: Stake, b: Stake) -> Stake:
     return a if b == _UNSTATED else _larger(a, b)
 
 
-def _fill(graph: _Graph, limb: str, direct: Edges, indirect: Edges) -> None:
+def _fill(
+    graph: _Graph, limb: str, direct: Edges, indirect: Edges, beside: Edges
+) -> None:
     """One limb of one source: every stake, and which of the indirect ones
     the source also states a chain for."""
     edges = _limb_edges(graph, limb)
     edges.update(direct)
     for pair, stake in indirect.items():
-        edges[pair] = _one_reading(direct[pair], stake) if pair in direct else stake
+        if pair in beside:
+            edges[pair] = _together(direct[pair], stake, beside[pair])
+        else:
+            edges[pair] = _one_reading(direct[pair], stake) if pair in direct else stake
     if not indirect:
         return
     _, chains = resolve_indirect([
-        Edge(o, x, s.lo, s.hi, side)
+        Edge(o, x, s.lo, s.hi, side, _high_of(beside.get((o, x))) if side else None)
         for side, stakes in ((False, direct), (True, indirect))
         for (o, x), s in stakes.items()
     ])
@@ -807,8 +849,14 @@ def _fill(graph: _Graph, limb: str, direct: Edges, indirect: Edges) -> None:
         through = frozenset(y for y in reached if (y, owned) in edges)
         if through:
             found[(owner, owned)] = _Indirect(
-                stake, direct.get((owner, owned)), chains.get((owner, owned), (0.0, 0.0)), through
+                stake, direct.get((owner, owned)), chains.get((owner, owned), (0.0, 0.0)), through,
+                beside.get((owner, owned)),
             )
+
+
+def _high_of(stake: Stake | None) -> float | None:
+    """The most a stake can be; None when there is no stake."""
+    return None if stake is None else 1.0 if stake.hi is None else stake.hi
 
 
 # ----------------------------------------------------------------------

@@ -33,6 +33,9 @@ and a 2% holder are stated the same way. Stephen's decisions on the ticket
   is held through is not added to that chain (``resolve_indirect``). A
   relationship that only sums up the filings it lists is not read beside
   them (``bods.components``).
+* **A direct and an indirect share in one filing are a range**, from the
+  larger to the two added: the filing does not say whether they overlap
+  (``ownership_math.filed_edges``).
 * **No stand-ins.** An unstated share adds nothing to the lower bound and
   leaves the upper bound open ("at least X%"), as in Phase 338.
 
@@ -61,7 +64,7 @@ from .bods.refs import resolver
 from .bods.undated import is_undated
 from .ownership_math import REASON_WORDS, Edge, figure_text, share_bounds
 from .ownership_math import integrated_ownership as _integrated
-from .ownership_math import resolve_indirect
+from .ownership_math import Reading, filed_edges, filed_share, resolve_indirect
 
 METHOD = "integrated_ownership"
 
@@ -72,7 +75,9 @@ METHOD_DESCRIPTION = (
     "How much of the company each party holds, directly and through the "
     "companies it holds: shares are multiplied along each path and added "
     "across paths, and a company's own shares are given back to its other "
-    "holders. Each source is computed on its own; figures from two sources "
+    "holders. Where one filing states a direct and an indirect share without "
+    "saying whether they overlap, the figure is a range, from the larger to "
+    "the two added. Each source is computed on its own; figures from two sources "
     "are listed side by side, never added. Shareholdings only — voting "
     "rights, roles and control are not shares. For a person it is arithmetic "
     "on what was filed, not a determination of beneficial ownership. Context, "
@@ -191,24 +196,26 @@ def _is_indirect(interest: Mapping[str, Any]) -> bool:
     return interest.get("directOrIndirect") == "indirect"
 
 
+def share_readings(interests: Iterable[Mapping[str, Any]]) -> list[Reading]:
+    """Each interest's share and side, for ``ownership_math.filed_share``."""
+    return [
+        (share_bounds(i.get("share") if isinstance(i.get("share"), dict) else None),
+         _is_indirect(i))
+        for i in interests
+    ]
+
+
 def share_edges(
     stmt: Mapping[str, Any], owner: str, owned: str, as_of: str
 ) -> list[Edge]:
-    """A relationship's current shareholding as at most two edges: what the
-    source calls indirect, and everything else. Each is the widest of its
-    readings, never their sum."""
+    """A relationship's current shareholding: what the source calls indirect,
+    and everything else."""
     closed = record_closed(dict(stmt))
-    out: dict[bool, list[Edge]] = {}
-    for i in _rd(stmt).get("interests") or []:
-        if (
-            not isinstance(i, Mapping) or i.get("type") != SHAREHOLDING
-            or interest_ended(dict(i), closed, as_of)
-        ):
-            continue
-        b = share_bounds(i.get("share") if isinstance(i.get("share"), dict) else None)
-        side = _is_indirect(i)
-        out.setdefault(side, []).append(Edge(owner, owned, *(b or (0.0, None)), side))
-    return [e for side in out.values() for e in side]
+    return filed_edges(owner, owned, share_readings(
+        i for i in _rd(stmt).get("interests") or []
+        if isinstance(i, Mapping) and i.get("type") == SHAREHOLDING
+        and not interest_ended(dict(i), closed, as_of)
+    ))
 
 
 def _name_key(stmt: Mapping[str, Any]) -> str:
@@ -360,23 +367,7 @@ def _edge_kind(
         if i.get("type") == SHAREHOLDING and not interest_ended(dict(i), closed, as_of)
     ]
     if current_share:
-        lo: float | None = None
-        hi: float | None = None
-        stated = False
-        unstated = False
-        for i in current_share:
-            b = share_bounds(i.get("share") if isinstance(i.get("share"), dict) else None)
-            if b is None:
-                continue
-            stated = True
-            lo = b[0] if lo is None else max(lo, b[0])
-            if b[1] is None:
-                unstated = True
-            else:
-                hi = b[1] if hi is None else max(hi, b[1])
-        if not stated:
-            return "share", None
-        return "share", (lo or 0.0, None if unstated else hi)
+        return "share", filed_share(share_readings(current_share))
     if any(
         i.get("type") == VOTING_RIGHTS and not interest_ended(dict(i), closed, as_of)
         for i in kinds
