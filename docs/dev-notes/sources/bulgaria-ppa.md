@@ -59,3 +59,11 @@ that will be re-derived otherwise:
   roughly 1 MB/s (27 minutes). The full build gave 15,219 suppliers and
   202,310 contracts (164,204 JSON, 38,106 OCDS) in a 24 MB SQLite file, and
   325 ISSUED Bulgarian LEIs reach the card.
+- **A refused day is left out, a refused month is not** (24 Dec 2026). The
+  agency's bucket for 17 December 2026 answered 403 AccessDenied, listing and
+  files, while every other day opened, and the weekly build stopped on it. The
+  builder now leaves out up to two refused days (`MAX_REFUSED_DAYS`), with a
+  warning on the run and the days in the index's `meta.refused_days`. More
+  than two, or any refused month or year, still stops it: that looks like a
+  block on us, and the published index is better left alone. Each build is a
+  full rebuild, so the day is read once its bucket or its month's opens.
