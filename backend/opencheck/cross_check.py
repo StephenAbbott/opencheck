@@ -536,13 +536,14 @@ def _collect_targets(
                 "birth_year": None,
                 "nationalities": (),
                 "former": sid in former,
+                # Its jurisdiction and address countries: what a company
+                # offers, beside an identifier, to confirm a name match.
+                "countries": sorted(_entity_countries(rd)),
             }
             if sid in officers:
                 # Phase 293: a company named only as an officer must share a
-                # country with the record to count for more than ``low``;
-                # its jurisdiction and address countries are what it offers.
+                # country with the record to count for more than ``low``.
                 target["officer_entity"] = True
-                target["countries"] = sorted(_entity_countries(rd))
             out.append(target)
     return out
 
@@ -995,13 +996,17 @@ def match_confidence(
 ) -> str:
     """Confidence for a name-derived related-party signal.
 
-    Entities keep the historical score-only ladder: an organisation name
-    is distinctive enough that "Gazprom PJSC" matching "Gazprom" is a
-    finding on its own. **Persons are capped one rung down** when nothing
-    but the name agrees — never ``high``, since "high confidence this is
-    the same person" is precisely the claim a name alone cannot support.
+    Nothing matched on its name alone is ever ``high``: "high confidence
+    this is the same party" is precisely the claim a name cannot support.
+    **Entities** are capped at ``medium`` unless an identifier or a country
+    agrees (the company-name ticket, 24 Dec 2026). Until then they kept a
+    score-only ladder and said nothing of what a match rested on: Shell's
+    1.2% holder "Clearstream" is one of several companies of that name. (It
+    still reads ``high``: both records say Luxembourg, and the sentence now
+    says so.) **Persons are capped one
+    rung further down** in the fuzzy band.
 
-    The cap is two-tier rather than a flat ``low``, and the distinction
+    The persons' cap is two-tier rather than a flat ``low``, and the distinction
     matters. Sanctions screening *is* name-based: an exact match against a
     designated person is something a reviewer must adjudicate, and burying
     every such hit at ``low`` would misreport standard practice as a weak
@@ -1031,6 +1036,8 @@ def match_confidence(
         # Phase 293 (Stephen, 6 Oct 2026): a company named only as an officer
         # needs a country in common before it counts for more than ``low``.
         return "low"
+    if not corroboration:
+        return "medium"
     return "high" if score >= 0.95 else "medium"
 
 
@@ -1051,6 +1058,13 @@ def former_evidence(target: dict[str, Any]) -> dict[str, Any]:
     return {"former": True} if target.get("former") else {}
 
 
+#: What a company matched on its name alone lacks, said the same way by every
+#: screen (OpenSanctions, OpenAleph and, for the country, ICIJ).
+NO_COMPANY_CORROBORATION = (
+    "with no identifier or country in common to confirm they are the same organisation"
+)
+
+
 def match_summary(
     *,
     target: dict[str, Any],
@@ -1061,12 +1075,12 @@ def match_summary(
     name_differs: bool = False,
     agrees_on: tuple[str, ...] = (),
 ) -> str:
-    """Signal prose. An uncorroborated person match must not read as an
-    assertion that the related party *is* the listed record.
+    """Signal prose. An uncorroborated match must not read as an assertion
+    that the related party *is* the listed record.
 
-    ``matched_name`` is printed for a person whenever the record writes the
-    name differently, so a reader sees both names and can judge (the Ahrens /
-    Åhrén ticket)."""
+    ``matched_name`` is printed for a person, and for a company matched on its
+    name alone, whenever the record writes the name differently, so a reader
+    sees both names and can judge (the Ahrens / Åhrén ticket)."""
     relation = related_party_label(target)
     # The source's own name, not its adapter id. This sentence is read on the
     # report — "shares a name with a record on openaleph" put a snake_case
@@ -1075,7 +1089,7 @@ def match_summary(
     source = source_display_name(source_id)
     record = f"a record on {source}"
     if (
-        target["kind"] == _KIND_PERSON
+        (target["kind"] == _KIND_PERSON or not corroboration)
         and matched_name
         and not names.same_name_as_written(target["name"], matched_name)
     ):
@@ -1099,11 +1113,11 @@ def match_summary(
             f"or nationality in common to confirm they are the same person "
             f"— {summary_extra}."
         )
-    if target.get("officer_entity") and not corroboration:
+    if not corroboration:
+        role = " (named as an officer)" if target.get("officer_entity") else ""
         return (
-            f"Possible name match only: {relation.lower()} '{target['name']}' "
-            f"(named as an officer) shares a name with a record on {source}, "
-            f"with no country in common to confirm they are the same company "
+            f"Possible name match only: {relation.lower()} '{target['name']}'"
+            f"{role} shares a name with {record}, {NO_COMPANY_CORROBORATION} "
             f"— {summary_extra}."
         )
     via = f" ({_agreement_clause(corroboration)})" if corroboration else ""
@@ -1215,14 +1229,25 @@ def _make_signal(
         # A subject-level code, anchored on ``statement_id`` the way the
         # LEI-keyed adapters' SANCTIONED / PEP signals are, and a sentence
         # that says whose name matched — never "Related entity".
+        source = source_display_name(hit.source_id)
+        record = f"a record on {source}"
+        if corroboration:
+            summary = (
+                f"The looked-up company's name '{target['name']}' matches "
+                f"{record} ({_agreement_clause(corroboration)}): {summary_extra}."
+            )
+        else:
+            if not names.same_name_as_written(target["name"], matched):
+                record = f"{record} under the name '{matched}'"
+            summary = (
+                f"Possible name match only: the looked-up company's name "
+                f"'{target['name']}' matches {record}, "
+                f"{NO_COMPANY_CORROBORATION} — {summary_extra}."
+            )
         return RiskSignal(
             code=_SUBJECT_CODE.get(code, code),
             confidence=match_confidence(target, score, corroboration),
-            summary=(
-                f"The looked-up company's name '{target['name']}' matches a "
-                f"record on {source_display_name(hit.source_id)}: "
-                f"{summary_extra}."
-            ),
+            summary=summary,
             source_id=hit.source_id,
             hit_id=hit.hit_id,
             evidence={
@@ -1233,7 +1258,7 @@ def _make_signal(
                 "score": round(score, 3),
                 "kind": target["kind"],
                 "corroboration": list(corroboration),
-                "name_match_only": False,
+                "name_match_only": not corroboration,
                 **({"topics": list(topics)} if topics else {}),
                 **_listing_evidence(target, hit),
             },
@@ -1261,10 +1286,7 @@ def _make_signal(
             "score": round(score, 3),
             "kind": target["kind"],
             "corroboration": list(corroboration),
-            "name_match_only": bool(
-                (target["kind"] == _KIND_PERSON or target.get("officer_entity"))
-                and not corroboration
-            ),
+            "name_match_only": not corroboration,
             **basis.evidence(),
             **({"topics": list(topics)} if topics else {}),
             **_listing_evidence(target, hit),
@@ -1410,6 +1432,17 @@ def _hit_countries(raw: dict[str, Any]) -> set[str]:
     }
 
 
+def _hit_entity_countries(raw: dict[str, Any]) -> set[str]:
+    """Alpha-2 countries of a company record: its country, main country and
+    jurisdiction, a subdivision ("us-de") read as its country. Codes that are
+    not alpha-2 (``suhh``, the Soviet Union) are never cut down to two letters."""
+    return {
+        v.strip().lower()[:2]
+        for v in _prop_values(raw, "country", "mainCountry", "jurisdiction")
+        if re.match(r"^[A-Za-z]{2}(-|$)", v.strip())
+    }
+
+
 def corroborating_attributes(
     target: dict[str, Any], raw: dict[str, Any]
 ) -> tuple[str, ...]:
@@ -1441,17 +1474,12 @@ def corroborating_attributes(
         theirs = _hit_countries(raw)
         if theirs and (ours & theirs):
             found.append("nationality")
-    # Phase 293: a corporate officer's jurisdiction / address countries
-    # against the record's country and jurisdiction. Read only for those
-    # targets, so no other entity's evidence or prose changes.
-    if target.get("officer_entity"):
+    # A company's jurisdiction / address countries against the record's
+    # country and jurisdiction: corporate officers since Phase 293, every
+    # company since the company-name ticket (24 Dec 2026).
+    if target.get("kind") == _KIND_ENTITY:
         mine = {c.lower() for c in (target.get("countries") or ()) if c}
-        theirs = _hit_countries(raw) | {
-            v.strip().lower()[:2]
-            for v in _prop_values(raw, "jurisdiction", "mainCountry")
-            if v.strip()
-        }
-        if mine and theirs and (mine & theirs):
+        if mine & _hit_entity_countries(raw):
             found.append("country")
     return tuple(found)
 
@@ -1535,6 +1563,12 @@ def _subject_targets(identity: Any) -> list[dict[str, Any]]:
     ordered = sorted(
         identity.statements, key=lambda s: 0 if s.get("statementId") == anchor else 1
     )
+    # What can confirm a match on its name: every identifier and country its
+    # own statements carry, whichever spelling is being screened.
+    keys = sorted({k for s in ordered for k in _statement_identifier_keys(s)})
+    countries = sorted(
+        {c for s in ordered for c in _entity_countries(s.get("recordDetails") or {})}
+    )
     seen: set[str] = set()
     out: list[dict[str, Any]] = []
     for stmt in ordered:
@@ -1552,6 +1586,8 @@ def _subject_targets(identity: Any) -> list[dict[str, Any]]:
                 "nationalities": (),
                 "former": False,
                 "subject": True,
+                "countries": countries,
+                "identifier_keys": keys,
             }
         )
     return out

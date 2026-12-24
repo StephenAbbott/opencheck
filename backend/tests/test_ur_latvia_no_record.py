@@ -91,7 +91,7 @@ async def test_no_row_is_a_not_found_bundle_cached_as_an_absence(httpx_mock, tmp
     # regcode UR does not hold.
     assert len(seen) == 1 and lv._RES_BUSINESS in seen[0]
 
-    cached = adapter._cache.get_payload(f"{lv._CACHE_NS}/entity/{REGCODE}")
+    cached = adapter._cache.get_payload(f"{lv._CACHE_NS}/entity-v2/{REGCODE}")
     assert cached is not None and cached[0] is None
     assert await adapter.fetch(REGCODE, legal_name=GLEIF_NAME) == _not_found_bundle()
     assert len(seen) == 1
@@ -104,7 +104,7 @@ async def test_a_failure_is_never_a_miss(httpx_mock, tmp_path) -> None:
     assert bundle["is_stub"] is True
     assert bundle.get("read_failed")
     assert "not_found" not in bundle
-    assert adapter._cache.get_payload(f"{lv._CACHE_NS}/entity/{REGCODE}") is None
+    assert adapter._cache.get_payload(f"{lv._CACHE_NS}/entity-v2/{REGCODE}") is None
 
 
 async def test_the_history_tab_has_nothing_for_a_miss(httpx_mock, tmp_path) -> None:

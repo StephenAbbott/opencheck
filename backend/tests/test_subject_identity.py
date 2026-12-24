@@ -376,11 +376,15 @@ async def test_icij_screens_the_subject_once_and_words_it_as_the_subject(
     s = subject[0]
     assert s.evidence["statement_id"] == "gleif-clp"
     assert "subject_statement_id" not in s.evidence
-    assert s.summary.startswith("The looked-up company's name 'CLP HOLDINGS LIMITED'")
+    assert s.summary.startswith(
+        "Possible name match only: the looked-up company's name 'CLP HOLDINGS LIMITED'"
+    )
     assert "Related" not in s.summary
     # A real related party keeps its related-party wording.
     assert [r.evidence["subject_statement_id"] for r in related] == ["owner"]
-    assert related[0].summary.startswith("Related entity 'Offshore Vehicle Ltd'")
+    assert related[0].summary.startswith(
+        "Possible name match only: related entity 'Offshore Vehicle Ltd'"
+    )
 
 
 # ---------------------------------------------------------------------

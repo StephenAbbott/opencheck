@@ -37,7 +37,8 @@ The historical-names table on the CKAN datastore stopped being reloaded
 on 24 March 2025 (90,974 rows; the raw file had 94,241 on 3 Nov 2026), so
 both readings take the names from the daily raw file at
 ``dati.ur.gov.lv/register/register_name_history.csv`` (cached a day) and
-fall back to the CKAN copy only when that download fails.
+fall back to the CKAN copy only when that download fails. The bundle
+then carries ``former_names_as_of`` and the card and the History tab say so.
 
 The flow with GLEIF
 -------------------
@@ -61,7 +62,9 @@ import asyncio
 import hashlib
 import json
 import logging
-from typing import Any
+import time
+from collections.abc import Awaitable
+from typing import Any, TypeVar
 from urllib.parse import quote
 
 from .. import degradation
@@ -72,6 +75,8 @@ from ..search_rank import clean_bare_name, match_tier
 from .base import LookupDeriver, SearchKind, SourceAdapter, SourceHit, SourceInfo
 
 _log = logging.getLogger(__name__)
+
+_T = TypeVar("_T")
 
 # CKAN base URL for Latvia's open-data portal.
 _CKAN_BASE = "https://data.gov.lv/dati/api/3/action"
@@ -107,6 +112,20 @@ _NAME_HISTORY_CACHE_DAYS = 1.0
 #: ``timeout`` waited about 47 s on 21-22 Dec 2026 and still lost the card.
 #: The CKAN tables need several seconds of the 30 s ``lookup_timeout_s`` too.
 _NAME_HISTORY_TIMEOUT_S = 10.0
+#: After one failure the file is not asked for again for this long, so an
+#: outage of ``dati.ur.gov.lv`` costs one check an hour the wait above, not
+#: every check. Held in this process only, never in the response cache.
+_NAME_HISTORY_PAUSE_S = 3600.0
+#: The day the CKAN copy of the names was last reloaded (see the module
+#: docstring). A bundle that used the copy carries it as
+#: ``former_names_as_of``, and the card says it.
+_CKAN_NAMES_AS_OF = "2025-03-24"
+
+#: The limit on one whole ``fetch``, under the lookup's 30 s
+#: (``lookup_timeout_s``): what has not answered by then is reported as unread
+#: and the card is shown with the rest. Without it one slow table cost the
+#: company its register card (FUDEKS SIA, 22 Dec 2026).
+_FETCH_DEADLINE_S = 25.0
 
 _CACHE_NS = "ur_latvia"
 
@@ -269,6 +288,18 @@ def _parse_name_history(text: str) -> list[dict[str, Any]]:
     return rows
 
 
+async def _by_deadline(
+    deadline: float, read: Awaitable[_T], failures: list[str]
+) -> _T | None:
+    """``read``'s answer, or ``None`` (a failed read) once ``deadline``, a
+    ``time.monotonic()`` value, has passed."""
+    try:
+        return await asyncio.wait_for(read, timeout=max(deadline - time.monotonic(), 0.0))
+    except TimeoutError:
+        failures.append("TimeoutError")
+        return None
+
+
 def _slug(text: str) -> str:
     return hashlib.sha256(text.lower().strip().encode()).hexdigest()[:16]
 
@@ -375,6 +406,8 @@ class UrLatviaAdapter(SourceAdapter):
 
     def __init__(self) -> None:
         self._cache = Cache()
+        #: ``time.monotonic()`` before which the names file is not asked for.
+        self._names_file_paused_until = 0.0
 
     @property
     def info(self) -> SourceInfo:
@@ -439,7 +472,9 @@ class UrLatviaAdapter(SourceAdapter):
         ``hit_id`` is the 11-digit regcode (may arrive as a string from GLEIF).
         """
         regcode = normalise_regcode(hit_id)
-        cache_key = f"{_CACHE_NS}/entity/{regcode}"
+        # v2: before 24 Dec 2026 a bundle built from the older names copy was
+        # kept with nothing to say so.
+        cache_key = f"{_CACHE_NS}/entity-v2/{regcode}"
 
         if not self.info.live_available and not self._cache.has(cache_key):
             return self._stub_payload(regcode, legal_name)
@@ -456,8 +491,11 @@ class UrLatviaAdapter(SourceAdapter):
         # answering 502/503 once must not make a company read "none filed"
         # until the cache expires (AS "Remars-Rīga", 19 Nov 2026).
         failures: list[str] = []
+        deadline = time.monotonic() + _FETCH_DEADLINE_S
         async with build_client() as client:
-            entity = await self._fetch_entity(client, regcode, failures)
+            entity = await _by_deadline(
+                deadline, self._fetch_entity(client, regcode, failures), failures
+            )
             if entity is None:
                 reason = degradation.reason_for_failure(failures[-1] if failures else "")
                 degradation.record(self.id, _ENTITY_FAILED_DETAIL, reason=reason)
@@ -471,16 +509,24 @@ class UrLatviaAdapter(SourceAdapter):
                 # regcode. Remembered as an absence, which expires (Phase 262).
                 self._cache.put_absent(cache_key)
                 return self._not_found_payload(regcode, legal_name)
-            hist_names = await self._name_history(client, regcode, failures)
-            bowners = await self._fetch_rows(
-                client, _RES_BOWNERS, "legal_entity_registration_number", regcode, failures
+            # Read together, so the wait for the optional names file is not
+            # added to the other tables'.
+            names, bowners, officers, members = await asyncio.gather(
+                _by_deadline(deadline, self._name_history(client, regcode, failures), failures),
+                *(
+                    _by_deadline(
+                        deadline,
+                        self._fetch_rows(client, resource, field, regcode, failures),
+                        failures,
+                    )
+                    for resource, field in (
+                        (_RES_BOWNERS, "legal_entity_registration_number"),
+                        (_RES_OFFICERS, "at_legal_entity_registration_number"),
+                        (_RES_MEMBERS, "at_legal_entity_registration_number"),
+                    )
+                ),
             )
-            officers = await self._fetch_rows(
-                client, _RES_OFFICERS, "at_legal_entity_registration_number", regcode, failures
-            )
-            members = await self._fetch_rows(
-                client, _RES_MEMBERS, "at_legal_entity_registration_number", regcode, failures
-            )
+        hist_names, older_copy = names or (None, False)
 
         tables = {
             "historical_names": hist_names,
@@ -498,6 +544,8 @@ class UrLatviaAdapter(SourceAdapter):
             **{name: rows or [] for name, rows in tables.items()},
             "is_stub": False,
         }
+        if older_copy:
+            payload["former_names_as_of"] = _CKAN_NAMES_AS_OF
         if unread:
             payload["unread"] = unread
             degradation.record(
@@ -509,7 +557,10 @@ class UrLatviaAdapter(SourceAdapter):
                 reason=degradation.reason_for_failure(failures[-1] if failures else ""),
             )
             return payload
-        self._cache.put(cache_key, payload)
+        if not older_copy:
+            # A bundle with the older names is not kept either: the names file
+            # failed, and the next read may have it.
+            self._cache.put(cache_key, payload)
         return payload
 
     # ------------------------------------------------------------------
@@ -542,6 +593,9 @@ class UrLatviaAdapter(SourceAdapter):
             return None
         tables: dict[str, list[dict[str, Any]]] = {}
         unavailable: list[str] = list(payload.get("unread") or [])
+        if payload.get("former_names_as_of"):
+            # Renames since the older copy are unread, not absent.
+            unavailable.append("historical_names")
         withheld: list[str] = []
         joint_stock = is_joint_stock(payload.get("entity"))
         async with build_client() as client:
@@ -641,41 +695,56 @@ class UrLatviaAdapter(SourceAdapter):
 
     async def _name_history(
         self, client: Any, regcode: str, failures: list[str] | None = None,
-    ) -> list[dict[str, Any]] | None:
+    ) -> tuple[list[dict[str, Any]] | None, bool]:
         """The entity's former names from UR's daily raw file (cached a day),
         falling back to the CKAN datastore copy — which stopped being
-        reloaded on 24 March 2025 — when the download fails."""
+        reloaded on 24 March 2025 — when the download fails. The second value
+        is True when the rows are the older copy's."""
         rows = await self._name_history_file(client)
         if rows is None:
-            return await self._fetch_rows(client, _RES_HIST_NAMES, "regcode", regcode, failures)
+            copy = await self._fetch_rows(client, _RES_HIST_NAMES, "regcode", regcode, failures)
+            return copy, copy is not None
         code = str(int(regcode)) if regcode.isdigit() else regcode
-        return [r for r in rows if str(r.get("regcode") or "").lstrip("0") == code.lstrip("0")]
+        return [r for r in rows if str(r.get("regcode") or "").lstrip("0") == code.lstrip("0")], False
 
     async def _name_history_file(self, client: Any) -> list[dict[str, Any]] | None:
         """Every row of ``register_name_history.csv`` in the CKAN row shape
         (``regcode``, ``date_to`` as ``YYYY-MM-DDT00:00:00``, ``name``), or
-        ``None`` when the file could not be read."""
+        ``None`` when the file could not be read, or could not be within the
+        last :data:`_NAME_HISTORY_PAUSE_S` (it is then not asked for)."""
         key = f"{_CACHE_NS}/name-history-file"
         cached = self._cache.get_payload(key, max_age_days=_NAME_HISTORY_CACHE_DAYS)
         text: str | None = cached[0] if cached is not None else None
         if text is None:
-            try:
-                resp = await asyncio.wait_for(
-                    client.get(_NAME_HISTORY_URL, timeout=_NAME_HISTORY_TIMEOUT_S),
-                    timeout=_NAME_HISTORY_TIMEOUT_S,
-                )
-            except Exception as exc:  # noqa: BLE001
-                _log.warning("UR Latvia name-history file failed: %s", type(exc).__name__)
+            if time.monotonic() < self._names_file_paused_until:
                 return None
-            if not resp.is_success:
-                _log.warning("UR Latvia name-history file: HTTP %s", resp.status_code)
-                return None
-            text = resp.text
-            if not text.startswith("regcode;"):
-                _log.warning("UR Latvia name-history file: unexpected header")
+            text = await self._download_name_history(client)
+            if text is None:
+                self._names_file_paused_until = time.monotonic() + _NAME_HISTORY_PAUSE_S
                 return None
             self._cache.put(key, text)
         return _parse_name_history(text)
+
+    @staticmethod
+    async def _download_name_history(client: Any) -> str | None:
+        """The names file's text, or ``None`` when it did not arrive whole
+        within :data:`_NAME_HISTORY_TIMEOUT_S`."""
+        try:
+            resp = await asyncio.wait_for(
+                client.get(_NAME_HISTORY_URL, timeout=_NAME_HISTORY_TIMEOUT_S),
+                timeout=_NAME_HISTORY_TIMEOUT_S,
+            )
+        except Exception as exc:  # noqa: BLE001
+            _log.warning("UR Latvia name-history file failed: %s", type(exc).__name__)
+            return None
+        if not resp.is_success:
+            _log.warning("UR Latvia name-history file: HTTP %s", resp.status_code)
+            return None
+        text: str = resp.text
+        if not text.startswith("regcode;"):
+            _log.warning("UR Latvia name-history file: unexpected header")
+            return None
+        return text
 
     # ------------------------------------------------------------------
     # Private helpers
