@@ -556,10 +556,10 @@ BackgroundCheck: a person screened by name across the watchlist sources, and the
 | `birth_year` | `int \| None` | `required` | — |
 | `matches` | `list[PersonMatch]` | `required` | — |
 | `risk_signals` | `list[dict[str, Any]]` | `required` | — |
-| `weak_match_count` | `int` | `required` | — |
+| `weak_match_count` | `int` | `required` | Matches whose `match_level` is `weak`. They raise no signal. |
 | `sources` | `list[CheckedSource]` | `required` | — |
 | `caveats` | `list[str]` | `required` | — |
-| `cross_source_links` | `list[dict[str, Any]]` | `[]` | Links between STRONG matches only — the person-world version of the entity report's cross-source panel. `confidence: strong` is a shared identifier (wikidata_qid / opensanctions_id / …); `possible`, keyed `name`, is only names that agree, never an identity. Weak matches are excluded: bridging two below-threshold hits would manufacture a same-person claim the name evidence doesn't support. |
+| `cross_source_links` | `list[dict[str, Any]]` | `[]` | Links between records of two or more sources — the person-world version of the entity report's cross-source panel. `confidence: strong` is a shared identifier (wikidata_qid / opensanctions_id / …), so the records describe one person, not necessarily the one asked about; `possible`, keyed `name`, is only names that agree, never an identity. Weak matches are excluded: bridging two below-threshold hits would manufacture a same-person claim the name evidence doesn't support. |
 
 #### `CheckedSource`
 
@@ -584,8 +584,10 @@ One hit, scored against the queried person.
 |---|---|---|---|
 | `hit` | `SourceHit` | `required` | — |
 | `name_score` | `float` | `required` | — |
-| `birth_year_compatible` | `bool` | `required` | — |
-| `strong` | `bool` | `required` | — |
+| `birth_year_checked` | `bool` | `False` | Whether a birth year was given and the record states one, so the two were compared. |
+| `birth_year_compatible` | `bool \| None` | `None` | Whether the years agree (one apart counts). `None` when they were not compared, which supports nothing. |
+| `match_level` | `MatchLevel` | `required` | What the match rests on: `strong` (the name and a birth year agree), `same_name` or `similar_name` (only the name does), or `weak`. |
+| `strong` | `bool` | `required` | `match_level` is `strong`. Never true on the name alone. |
 | `matched_name` | `str \| None` | `None` | The name on the record that `name_score` was measured against: the caption, or another name the record files (an alias, a name in the original script). Can differ from `hit.name`, which is the caption. |
 
 #### `PersonAppointmentsResponse`
@@ -1356,7 +1358,7 @@ Screen one person for PEP / sanctions / offshore-leaks signals.
 
 Arguments: `name`, `birth_year`.
 
-Keys: `query`, `birth_year`, `risk_signals`, `strong_matches`, `weak_match_count`, `cross_source_links`, `sources_checked`, `caveats`, `hint`.
+Keys: `query`, `birth_year`, `risk_signals`, `strong_matches`, `name_only_matches`, `weak_match_count`, `cross_source_links`, `sources_checked`, `caveats`, `hint`.
 
 On a refused call: `error`.
 

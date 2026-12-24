@@ -101,7 +101,9 @@ describe("records that may be one person", () => {
             is_stub: false,
           },
           name_score: 1,
+          birth_year_checked: true,
           birth_year_compatible: false,
+          match_level: "weak",
           strong: false,
         },
       ],
@@ -127,11 +129,18 @@ describe("records that may be one person", () => {
             is_stub: false,
           },
           name_score: 1,
-          birth_year_compatible: true,
-          strong: true,
+          birth_year_checked: false,
+          birth_year_compatible: null,
+          match_level: "same_name",
+          strong: false,
         },
       ],
     );
+    // An exact name with no birth year compared is a name match, not a strong
+    // one, and it is not said to differ on a year nobody compared.
+    expect(screen.queryByText("Strong matches")).toBeNull();
+    expect(itemsUnder("Name matches only")).toHaveLength(1);
+    expect(screen.getByText(/^same name · 100%/).textContent).not.toMatch(/birth year/);
     expect(screen.queryByText("Same person across sources")).toBeNull();
     expect(screen.getByRole("link", { name: "Wikidata QID Q15042554" })).toHaveAttribute(
       "href",

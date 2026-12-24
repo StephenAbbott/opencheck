@@ -31,6 +31,23 @@ control per person on BackgroundCheck, the shape of the Estonian
 
 ---
 
+## A person check says what each match rests on (the Karen Pierce ticket, 23 Dec 2026)
+
+- `match_level` on `/person-check` is `strong` only when something beyond the
+  name agrees (`cross_check.person_match_basis`). `same_name` and
+  `similar_name` rest on the name alone; without a birth year nothing is
+  strong. They still raise signals: an exact name on a sanctions list is
+  something a reviewer must adjudicate, and the signal says it is only a name.
+- Years that were not compared are `birth_year_compatible: null`, never true.
+- The signals go through `pep_merge.consolidate_pep_signals`, like a lookup's.
+  `merge_derived_pep` reads the asked-for name from `evidence.match` on a
+  plain `PEP`, which only this check writes, so a company report's own `PEP`
+  signals are not touched.
+- `cross_source_links` here needs two different sources. `reconcile` still
+  returns a lone Wikidata item, which the entity report wants.
+
+---
+
 ## BackgroundCheck merges people on identifiers first (20 Oct 2026)
 
 `groupPersonRecords` in `frontend/src/lib/backgroundCheck.ts`, pinned by

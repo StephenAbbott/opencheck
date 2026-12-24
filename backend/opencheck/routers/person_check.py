@@ -10,11 +10,12 @@ House officers, OpenSanctions, EveryPolitician, Wikidata, OpenAleph, …)
 and returns:
 
 * every hit, scored against the queried name (and birth year where both
-  sides carry one) so the UI can distinguish strong matches from
-  same-name noise;
-* deterministic risk signals (PEP / SANCTIONED / …) derived **only from
-  strong matches** — a weak fuzzy match must never put a risk chip next
-  to a real person's name;
+  sides carry one) and given a ``match_level``: ``strong`` needs something
+  beyond the name to agree, ``same_name`` / ``similar_name`` rest on the name
+  alone, ``weak`` is below the name bar or conflicts with what is known;
+* deterministic risk signals (PEP / SANCTIONED / …) derived from every level
+  but ``weak`` — a weak fuzzy match must never put a risk chip next to a real
+  person's name, and a name-only one says it is a possible match;
 * per-source attribution, licence and error records, so "no hit" can be
   presented honestly ("checked, nothing found in these sources") and a
   failed source is never silently dropped.
@@ -33,15 +34,15 @@ rule-derived from source records, never inferred.
 
 Scoring reuses the cross-check module's reading — every name the record
 files (`names.best_ftm_name`), the 0.88 similarity threshold and the
-birth-year, patronymic and given-name filters — so a "strong match" means
-the same thing here as it does for the RELATED_PEP / RELATED_SANCTIONED
-signals on the entity report.
+birth-year, patronymic and given-name filters — so a record is screened here
+when it is screened for the RELATED_PEP / RELATED_SANCTIONED signals on the
+entity report.
 """
 
 from __future__ import annotations
 
 import uuid
-from typing import Any
+from typing import Any, Literal
 
 from fastapi import APIRouter, HTTPException, Query, Request, Response
 from pydantic import BaseModel
@@ -55,8 +56,9 @@ from ..cross_check import (
     match_confidence,
     person_match_basis,
 )
+from ..pep_merge import consolidate_pep_signals
 from ..ratelimit import limiter, lookup_tier
-from ..reconcile import reconcile
+from ..reconcile import birth_years, reconcile
 from ..risk import assess_hits
 from ..sources import REGISTRY, SearchKind, SourceHit
 from .search import _run_adapters
@@ -64,7 +66,7 @@ from .search import _run_adapters
 router = APIRouter()
 
 #: Same threshold as ``cross_check.assess_cross_source_names`` — both read
-#: ``names.NAME_MATCH_THRESHOLD``, so "strong match" is one concept
+#: ``names.NAME_MATCH_THRESHOLD``, so the name bar is one concept
 #: product-wide. Kept as an alias because callers and tests import it.
 STRONG_MATCH_THRESHOLD = names.NAME_MATCH_THRESHOLD
 
@@ -89,12 +91,34 @@ _CAVEATS = [
 ]
 
 
+#: What a match rests on. ``strong``: the name agrees and so does something
+#: else (a birth year). ``same_name`` / ``similar_name``: only the name does.
+#: ``weak``: the name is below the bar, or a birth year, patronymic or given
+#: name conflicts.
+MatchLevel = Literal["strong", "same_name", "similar_name", "weak"]
+
+_LEVEL_ORDER: dict[str, int] = {"strong": 0, "same_name": 1, "similar_name": 2, "weak": 3}
+
+#: From this score a name counts as the same name, not a similar one: the
+#: rung ``cross_check.match_confidence`` rates ``medium`` on the name alone.
+_SAME_NAME_THRESHOLD = 0.95
+
+
 class PersonMatch(BaseModel):
     """One hit, scored against the queried person."""
 
     hit: SourceHit
     name_score: float
-    birth_year_compatible: bool
+    #: Whether a birth year was given and the record states one, so the two
+    #: were compared.
+    birth_year_checked: bool = False
+    #: Whether the years agree (one apart counts). ``None`` when they were not
+    #: compared, which supports nothing.
+    birth_year_compatible: bool | None = None
+    #: What the match rests on: ``strong`` (the name and a birth year agree),
+    #: ``same_name`` or ``similar_name`` (only the name does), or ``weak``.
+    match_level: MatchLevel
+    #: ``match_level`` is ``strong``. Never true on the name alone.
     strong: bool
     #: The name on the record that ``name_score`` was measured against: the
     #: caption, or another name the record files (an alias, a name in the
@@ -120,12 +144,14 @@ class PersonCheckResponse(BaseModel):
     birth_year: int | None
     matches: list[PersonMatch]
     risk_signals: list[dict[str, Any]]
+    #: Matches whose ``match_level`` is ``weak``. They raise no signal.
     weak_match_count: int
     sources: list[CheckedSource]
     caveats: list[str]
-    #: Links between STRONG matches only — the person-world version of the
-    #: entity report's cross-source panel. ``confidence: strong`` is a shared
-    #: identifier (wikidata_qid / opensanctions_id / …); ``possible``, keyed
+    #: Links between records of two or more sources — the person-world version
+    #: of the entity report's cross-source panel. ``confidence: strong`` is a
+    #: shared identifier (wikidata_qid / opensanctions_id / …), so the records
+    #: describe one person, not necessarily the one asked about; ``possible``, keyed
     #: ``name``, is only names that agree, never an identity. Weak matches are excluded:
     #: bridging two below-threshold hits would manufacture a same-person
     #: claim the name evidence doesn't support.
@@ -160,25 +186,42 @@ def _score_hit(
     names since the Rosneftegaz ticket; this is the same reading
     (``names.best_ftm_name``), so a person matches here when they match there.
 
-    A strong match then passes the same hard filters as that screen: the
+    A match then has to pass the same hard filters as that screen: the
     birth year, the patronymic and the different-given-name refusal of the
     Bulgarian PEP ticket. The more names are scored, the more those filters
     carry, so none is optional here.
+
+    Passing them is not corroboration. Only something beyond the name makes a
+    match ``strong`` (``cross_check.person_match_basis``); until Dec 2026 an
+    exact name did, so doctors who share a diplomat's name were "strong".
     """
     matched_name, score = names.best_ftm_name(query, _record_names(hit))
     by_ok = _birth_year_compatible(birth_year, hit)
+    by_checked = birth_year is not None and bool(birth_years(hit.raw))
     target = {"kind": "person", "name": query, "birth_year": birth_year}
-    strong = (
+    level: MatchLevel = "weak"
+    if (
         score >= STRONG_MATCH_THRESHOLD
         and by_ok
         and _patronymic_compatible(target, hit)
         and _given_names_compatible(target, hit)
-    )
+    ):
+        basis = person_match_basis(
+            target, hit.raw or {}, caption=hit.name, matched_name=matched_name
+        )
+        if basis.corroboration:
+            level = "strong"
+        elif score >= _SAME_NAME_THRESHOLD and not basis.name_differs:
+            level = "same_name"
+        else:
+            level = "similar_name"
     return PersonMatch(
         hit=hit,
         name_score=round(score, 3),
-        birth_year_compatible=by_ok,
-        strong=strong,
+        birth_year_checked=by_checked,
+        birth_year_compatible=by_ok if by_checked else None,
+        match_level=level,
+        strong=level == "strong",
         matched_name=matched_name or hit.name,
     )
 
@@ -209,14 +252,15 @@ async def _person_check_impl(
             matches.append(_score_hit(hit, name, birth_year))
     # Strong matches first, then by descending similarity — the UI reads
     # top-to-bottom as "most likely the same person" downwards.
-    matches.sort(key=lambda m: (not m.strong, -m.name_score))
+    matches.sort(key=lambda m: (_LEVEL_ORDER[m.match_level], -m.name_score))
 
-    strong_hits = [m.hit for m in matches if m.strong]
-    score_by_key = {
-        (m.hit.source_id, m.hit.hit_id): m for m in matches if m.strong
-    }
+    # Name-only matches are screened too: an exact name on a sanctions list is
+    # something a reviewer must adjudicate. The signal says it is only a name.
+    screened = [m for m in matches if m.match_level != "weak"]
+    screened_hits = [m.hit for m in screened]
+    score_by_key = {(m.hit.source_id, m.hit.hit_id): m for m in screened}
     signals = []
-    for signal in assess_hits(strong_hits):
+    for signal in assess_hits(screened_hits):
         payload = signal.to_dict()
         match = score_by_key.get((signal.source_id, signal.hit_id))
         if match is not None:
@@ -233,7 +277,8 @@ async def _person_check_impl(
                 "query_name": name,
                 "matched_name": match.matched_name,
                 "name_score": match.name_score,
-                "birth_year_checked": birth_year is not None,
+                "match_level": match.match_level,
+                "birth_year_checked": match.birth_year_checked,
                 "birth_year_compatible": match.birth_year_compatible,
                 "corroboration": list(corroboration),
                 "name_match_only": not corroboration,
@@ -273,6 +318,9 @@ async def _person_check_impl(
                     f"in common to confirm the same person: {payload.get('summary') or ''}"
                 )
         signals.append(payload)
+    # EveryPolitician republishes OpenSanctions' record under the same id: one
+    # politician, one signal, naming both. No company here, so no role check.
+    signals = await consolidate_pep_signals(signals, subject_names=())
 
     sources: list[CheckedSource] = []
     for source_id, adapter in REGISTRY.items():
@@ -297,10 +345,16 @@ async def _person_check_impl(
         birth_year=birth_year,
         matches=matches,
         risk_signals=signals,
-        weak_match_count=sum(1 for m in matches if not m.strong),
+        weak_match_count=sum(1 for m in matches if m.match_level == "weak"),
         sources=sources,
         caveats=list(_CAVEATS),
-        cross_source_links=[link.to_dict() for link in reconcile(strong_hits)],
+        # The reconciler also returns a Wikidata item only Wikidata carries,
+        # for the entity report's identifier table. One source is no link.
+        cross_source_links=[
+            link.to_dict()
+            for link in reconcile(screened_hits)
+            if len({h.source_id for h in link.hits}) > 1
+        ],
     )
 
 

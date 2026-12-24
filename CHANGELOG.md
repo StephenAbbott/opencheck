@@ -18,6 +18,7 @@ Everything else that changed is in [docs/status.md](docs/status.md).
 - Phase 806: A new index source, fintrac_msb, downloads the fintrac-msb-index release asset at boot (FINTRAC_MSB_DB_URL; FINTRAC_MSB_DB_FILE to place it); run refresh-fintrac-msb-index.yml once to publish it.
 - Phase 832: The statementId of an OpenSanctions, EveryPolitician or OpenAleph statement changes once where its name changes; its recordId does not.
 - Phase 851: The Render Blueprint turns auto-deploy off (`autoDeployTrigger`) and has a `buildFilter`; set the trigger to `commit` to deploy on every commit, and add any path your own Dockerfile copies.
+- Phase 854: On /person-check, birth_year_compatible can now be null, strong is true only when a birth year agrees too, and match_level says what each match rests on; the MCP person check lists the rest under name_only_matches.
 
 ## v2026.12.1 (12 December 2026)
 

@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 853** — Owners and companies filed in Cyrillic, Greek, Chinese and other scripts now show a name in Latin letters beside the filed one, on the page, in the graph, in reports and in agent answers.
+**Latest: Phase 858** — A search for a well-known company name now puts the company with an LEI first, ahead of traders, brands and tender parties that share its name.
 
 → [Full development history](docs/status.md)
 

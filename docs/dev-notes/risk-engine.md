@@ -524,6 +524,27 @@ an early filing risk signal", after a test on the bulk files and 710 companies:
   (`medium`) should make the headline at all. DZ Bank still reads as having a
   possible PEP through "Dirk Becker", an exact name match.
 
+## A company's name alone is never `high` (the company-name ticket, 24 Dec 2026)
+
+- `corroborating_attributes` reads a country for every entity, not only a
+  corporate officer; `match_confidence` caps an entity with no corroboration
+  at `medium`. A new screen that matches companies by name sets
+  `name_match_only` and words the sentence with `NO_COMPANY_CORROBORATION`.
+- **Medium, not low, on purpose** (the ticket says "cap at medium"): low
+  would make it a lead and take it out of the verdict. Only a company named
+  solely as an officer is `low`.
+- **The 50% test does not count a country** (`sanctions_ownership.match_basis`).
+  Counting it moved Rosneft from "may meet" to "meets" for Canada on live
+  records (Rosneftegaz plus a depository's 10.7%). Whether it should is
+  Stephen's open decision; if it changes, bump `watchlist.SIGNAL_RULES`.
+- OpenAleph's screen reads identifiers for companies only. Its id for an
+  OpenSanctions record is that record's id plus a signature
+  (`_is_upstream_record`).
+- A subject screened by name carries its own identifiers and countries
+  (`_subject_targets`). `_all_tentative` reads `name_match_only`, not the
+  confidence, for clauses about the company itself: `SANCTIONS_LINKED` read
+  by LEI is `medium` and is not a doubt about identity.
+
 ## A register's end date beats an open role elsewhere (the former-directors ticket, 23 Dec 2026)
 
 `backend/opencheck/register_roles.py` reads Wikidata and OpenCorporates roles

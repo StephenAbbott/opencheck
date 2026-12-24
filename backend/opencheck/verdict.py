@@ -122,13 +122,21 @@ _STRUCTURE_CODES = frozenset({"COMPLEX_OWNERSHIP_LAYERS", "GLEIF_REPORTING_EXCEP
 #: shape of the ownership are read off the company's own records; their
 #: confidence is about something else, and they keep one wording.
 _RISK_CLAUSES: tuple[tuple[tuple[str, ...], str, str | None], ...] = (
-    (_SUBJECT_SANCTIONS, "sanctions findings on the company itself", None),
+    (
+        _SUBJECT_SANCTIONS,
+        "sanctions findings on the company itself",
+        "possible sanctions findings on the company itself",
+    ),
     (
         _SANCTIONS_OWNERSHIP,
         "designated parties holding enough of it to meet a sanctions ownership test",
         None,
     ),
-    (_SUBJECT_EXPORT, "export-control findings on the company itself", None),
+    (
+        _SUBJECT_EXPORT,
+        "export-control findings on the company itself",
+        "possible export-control findings on the company itself",
+    ),
     (
         _CRIME_RECORD,
         "a record on the company itself tagged with a crime topic",
@@ -155,7 +163,11 @@ _RISK_CLAUSES: tuple[tuple[tuple[str, ...], str, str | None], ...] = (
         "a politically exposed person among the parties named",
         "a possible politically exposed person among the parties named",
     ),
-    (_SUBJECT_TRADE_RISK, "a trade-risk listing on the company itself", None),
+    (
+        _SUBJECT_TRADE_RISK,
+        "a trade-risk listing on the company itself",
+        "a possible trade-risk listing on the company itself",
+    ),
     (
         _RELATED_TRADE_RISK,
         "trade-risk listings on parties connected to it",
@@ -177,6 +189,12 @@ _RISK_CLAUSES: tuple[tuple[tuple[str, ...], str, str | None], ...] = (
     ),
 )
 
+#: Clauses about the company itself. Its listings are read by LEI, where a
+#: medium confidence is about the listing and not about identity, so these are
+#: "possible" only when every signal behind them is a name match and nothing
+#: more: a company looked up by register number, screened by name (Phase 290).
+_SUBJECT_LISTINGS = (_SUBJECT_SANCTIONS, _SUBJECT_EXPORT, _SUBJECT_TRADE_RISK)
+
 #: Confidences that make a name-match clause "possible".
 _TENTATIVE = frozenset({"medium", "low"})
 
@@ -194,11 +212,16 @@ def _codes(signals: list[dict[str, Any]], kind: str | None = None) -> set[str]:
 
 
 def _all_tentative(signals: list[dict[str, Any]], codes: tuple[str, ...]) -> bool:
-    """True when every risk signal behind a clause is medium or lower."""
+    """True when every risk signal behind a clause is medium or lower; for a
+    clause about the company itself, when every one is a name match only."""
     behind = [
         s for s in signals
         if s.get("code") in codes and (s.get("kind") or "risk") == "risk"
     ]
+    if codes in _SUBJECT_LISTINGS:
+        return bool(behind) and all(
+            (s.get("evidence") or {}).get("name_match_only") for s in behind
+        )
     return bool(behind) and all(
         str(s.get("confidence") or "").lower() in _TENTATIVE for s in behind
     )
@@ -423,7 +446,9 @@ def is_name_only_lead(signal: dict[str, Any]) -> bool:
     the related-party PEP and sanctions screens (``_RELATED_LEAD_CODES``): a
     ``low`` signal whose evidence says ``name_match_only`` and that no
     identifier joined. A medium or high match, a match on the company's own
-    name, an identifier match and any entity match keep driving the verdict.
+    name and an identifier match keep driving the verdict. So does a company
+    matched on its name alone, which is ``medium`` (24 Dec 2026), unless it is
+    named only as an officer (``low``).
     """
     if (signal.get("kind") or "risk") != "risk":
         return False
@@ -513,11 +538,15 @@ def _lead_sentence(leads: list[dict[str, Any]]) -> str | None:
 #: 14 = the Ahrens / Åhrén ticket (23 Dec 2026: a person match whose name
 #: differs from the record's is a lead whatever birth year or nationality they
 #: share, and so are two people matched to one record),
-#: 15 = the Glencore ticket (23 Dec 2026: the debarment clause names the kind
+#: 15 = the company-name ticket (24 Dec 2026: a company matched on its name
+#: alone, with no identifier or country in common, is at most medium, so a
+#: clause that rests on such matches says "possible"; the clauses about the
+#: company itself have that form too),
+#: 16 = the Glencore ticket (23 Dec 2026: the debarment clause names the kind
 #: of exclusion, and an investor's exclusion is context, so it is not read),
-#: 16 = campaign lists are context (24 Dec 2026: a trade-risk tag from a
+#: 17 = campaign lists are context (24 Dec 2026: a trade-risk tag from a
 #: campaign or research group's list is not read).
-VERDICT_TEMPLATE = 16
+VERDICT_TEMPLATE = 17
 
 
 def _human_day(iso: str | None) -> str | None:

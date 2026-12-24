@@ -82,6 +82,12 @@ export function rowLimits(hit: SourceHit): string[] {
       }
       break;
     }
+    case "ur_latvia": {
+      // The daily names file did not answer, so an older copy stood in.
+      const asOf = readableDate(raw.former_names_as_of as string | null | undefined);
+      if (asOf) out.push(`Former names are from an older copy, dated ${asOf}. Later name changes were not read.`);
+      break;
+    }
     case "dgcp_dominican":
       if (raw.truncated) out.push("Older contracts may not be counted.");
       break;

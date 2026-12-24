@@ -27,9 +27,8 @@
   },
   "api/person-check.md": {
    "by": "human:StephenAbbott",
-   "at": "2026-12-16T00:00:00Z",
-   "fingerprint": "fe10aba37afd7b8d",
-   "note": "Reviewed on the OKF concept reviews board"
+   "at": "2026-12-23T00:00:00Z",
+   "fingerprint": "771fa97faba74966"
   },
   "api/saved-reports.md": {
    "by": "human:StephenAbbott",
