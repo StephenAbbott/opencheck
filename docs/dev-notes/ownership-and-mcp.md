@@ -111,9 +111,21 @@ decisions on the Phase 340 ticket. Things that will be re-derived otherwise:
   formerly holders go to `listed_without_a_figure`.
 - **The rule** (`resolve_rule`): the subject jurisdiction's `bo_register`
   regime in `bo_regimes.py` (exact subdivision first, then the country), its
-  operator kept even when the caller sets `threshold`; else ">= 25" with the
+  operator kept even when the caller sets `threshold`; else the country's
+  statute from `bods/national_thresholds.py` (23 EU states, Norway and
+  Switzerland; all "more than 25%" except Hungary and Switzerland, "at least
+  25%"); else ">= 25" with the
   text saying no national rule is recorded. `rule="amlr"` forces ">=";
-  `rule="national"` with no regime is a 400, not a silent fallback.
+  `rule="national"` with neither is a 400, not a silent fallback. From
+  **10 July 2027** `amlr_in_force` makes the AMLR the rule in every EU member
+  state, `bo_regimes` countries included, so its control test (below) comes on
+  there by default. Until then a national rule means it is off: `rule="amlr"`
+  asks for it.
+- **A row in `national_thresholds.py` needs an official page** (statute,
+  gazette, regulator, register), its own words and the day it was read; a page
+  that is not the current consolidated law says so in `caveat`. Changing one:
+  regenerate `docs/national-thresholds.md`. Denmark's number is guidance, not
+  statute, and Sweden's law counts votes only.
 - **Under the AMLR, multiplying is not the whole test (the T-Rank AMLR
   ticket, 22 Dec 2026).** Article 52 multiplies "unless Article 54 applies":
   60% of a company that holds 30%, or 30% of one that holds 60%, is a

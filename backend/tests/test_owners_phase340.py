@@ -59,6 +59,12 @@ def rel(i, subj, party, share=None, s="opensanctions", t="shareholding", bo=None
                               "interests": [it, *extra]}, "source": src(s)}
 
 
+@pytest.fixture(autouse=True)
+def _before_the_amlr_applies(monkeypatch):
+    """National rules hold in the EU until 10 July 2027 (``test_national_thresholds``)."""
+    monkeypatch.setattr(O, "today_iso", lambda: "2026-12-24")
+
+
 X = lambda p: {"exact": p}  # noqa: E731
 BAND = lambda lo, hi: {"exclusiveMinimum": lo, "maximum": hi}  # noqa: E731
 
@@ -89,7 +95,8 @@ def answer(bods, jurisdiction="GB", subject_ids=("T",), **kw):
     ("SK", ">=", 25.0, "25% or more — Slovakia"),
     ("US-DC", ">", 10.0, "more than 10%"),
     ("GB-ENG", ">", 25.0, "more than 25% — United Kingdom"),
-    ("NO", ">=", 25.0, "no national rule recorded"),
+    ("NO", ">", 25.0, "more than 25% — Norway (Hvitvaskingsloven § 14)"),
+    ("BR", ">=", 25.0, "no national rule recorded"),
     (None, ">=", 25.0, "no national rule recorded"),
 ])
 def test_the_default_rule_is_the_national_one_else_25_or_more(jur, op, value, words):
@@ -107,7 +114,7 @@ def test_the_caller_can_set_the_threshold_and_the_reading():
     with pytest.raises(ValueError):
         O.resolve_rule("EE", threshold=120)
     with pytest.raises(ValueError):
-        O.resolve_rule("NO", rule="national")  # nothing recorded to apply
+        O.resolve_rule("BR", rule="national")  # nothing recorded to apply
 
 
 # --- bands, Equinor, Estonia --------------------------------------------------

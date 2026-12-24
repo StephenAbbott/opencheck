@@ -131,7 +131,8 @@ def test_the_disclosure_status_counts_named_holders_only():
 @pytest.mark.parametrize("jur,rule,own_words", [
     ("GB", None, "own rule is more than 25% (Companies Act 2006"),
     ("GB", "amlr", "the EU AML Regulation's own rule is 25% or more"),
-    ("NO", None, "no national rule recorded for this jurisdiction"),
+    ("NO", None, "Norway's own rule is more than 25% (Hvitvaskingsloven"),
+    ("BR", None, "no national rule recorded for this jurisdiction"),
 ])
 def test_a_caller_threshold_is_never_the_laws(jur, rule, own_words):
     r = O.resolve_rule(jur, 1, rule)
