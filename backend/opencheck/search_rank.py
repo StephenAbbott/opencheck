@@ -36,12 +36,33 @@ residue must be covered by the longer): that rule is right for "are these
 two records the same company?" but wrong for ranking, where ":-) INVEST AS"
 would pass against "Metastar Invest" because {invest} ⊆ {metastar, invest}.
 
-Ties within a tier are broken, in order, by register status as the source's
-own summary line states it (live or unstated → in a terminal process →
-dissolved), by whether the hit has an LEI (its own, or the one GLEIF files for
-its register number), by whole-name similarity, by whether that LEI is the
-hit's own, and finally by the original order (registry order, then the source's own order),
-so the sort is stable and deterministic.
+A query that names no legal form ("Volkswagen") asks for the company under any
+form, so its ``exact`` and ``same_name`` rows are one *band*: until the
+Volkswagen ticket (24 Dec 2026) every row filed as plain "VOLKSWAGEN" (a sole
+trader's trading name, a party to a tender, a brand) came before VOLKSWAGEN
+AKTIENGESELLSCHAFT. A query that names a form ("Acme Ltd") keeps them apart.
+The label on the row does not change.
+
+Ties within a band are broken, in order, by
+
+1. whether the row is a company record at all (:func:`is_company_record`: a
+   tender party or a Wikidata town is not);
+2. register status as the source's own summary line states it (live or
+   unstated → in a terminal process → dissolved);
+3. what identifies it (:func:`_standing`: a current LEI, its own or the one
+   GLEIF files for its register number → a lapsed LEI → a register number →
+   neither);
+4. evidence of size (:class:`LeiEvidence`): GLEIF subsidiaries, then a listing;
+5. the match tier, whole-name similarity, whether that LEI is the hit's own,
+   and finally the original order (registry order, then the source's own
+   order), so the sort is stable and deterministic.
+
+One row may leave its band: **the group parent** (:func:`_group_parent`).
+"Samsung" is nobody's legal name, so SAMSUNG ELECTRONICS sat below an
+Australian trader called Samsung. The largest group whose name contains every
+word of the query goes after the rows of that exact name that have an LEI and
+before those that do not. One row only, so a small company searched by its
+exact name loses one place at most.
 
 Status is read from the hit's ``summary`` segments only, against a short
 vocabulary of the labels adapters actually print there (Companies House
@@ -54,9 +75,10 @@ finding, and an unclassified status must not be guessed either way.
 from __future__ import annotations
 
 import re
-from collections.abc import Container
-from dataclasses import dataclass
-from typing import Any, Iterable
+from collections.abc import Iterable, Mapping
+from dataclasses import astuple, dataclass, replace
+from functools import cache
+from typing import Any
 
 from . import names
 from .names import _distinctive_tokens, _token_agrees
@@ -138,22 +160,30 @@ def status_segment(summary: str | None) -> str | None:
     return terminal or pending
 
 
-#: Nordic public- and private-company forms ``rigour``'s table does not know
-#: ("AS" and "ApS" it does), so "EQUINOR ASA" was not the same name as
-#: "Equinor" and ranked with the funds named after it. Read only as the last
-#: word of a longer name: "Asa Foods Ltd" keeps its "Asa". Kept here rather
-#: than in ``names``, whose legal-form test also decides whether a party is
-#: screened as a person ("Kim Asa").
-_NORDIC_FORM_TAIL = re.compile(
-    r"(?<=\S)\s+(?:asa|a/s|aksjeselskap|allmennaksjeselskap|aktieselskab)\.?\s*$",
+#: Legal forms ``rigour``'s table does not know: the Nordic public and private
+#: ones ("AS" and "ApS" it does), so "EQUINOR ASA" was not the same name as
+#: "Equinor" and ranked with the funds named after it, and "Corporation"
+#: ("Microsoft Corporation"). Read only as the last word of a longer name:
+#: "Asa Foods Ltd" keeps its "Asa". Kept here rather than in ``names``, whose
+#: legal-form test also decides whether a party is screened as a person
+#: ("Kim Asa").
+_FORM_TAIL = re.compile(
+    r"(?<=\S)\s+(?:asa|a/s|aksjeselskap|allmennaksjeselskap|aktieselskab|corporation|corp)"
+    r"\.?\s*$",
     re.IGNORECASE,
 )
 
 
 def _residue(name: str) -> str:
-    """:func:`names.org_name_residue`, with a trailing Nordic form removed
-    as well (:data:`_NORDIC_FORM_TAIL`)."""
-    return names.org_name_residue(_NORDIC_FORM_TAIL.sub("", name or ""))
+    """:func:`names.org_name_residue`, with a trailing form it does not
+    know removed as well (:data:`_FORM_TAIL`)."""
+    return names.org_name_residue(_FORM_TAIL.sub("", name or ""))
+
+
+def names_a_form(query: str) -> bool:
+    """Whether the query says which legal form it wants ("Shell plc")."""
+    residue = _residue(query)
+    return bool(residue) and names.despace(residue) != names.despace(names.normalise_name(query))
 
 
 def _query_tokens(query: str) -> list[str]:
@@ -204,16 +234,91 @@ def match_tier(query: str, name: str, *, person: bool = False) -> int:
 
 
 @dataclass(frozen=True)
+class LeiEvidence:
+    """What GLEIF's records say about one LEI (``opencheck.search_evidence``)."""
+
+    #: The LEI's own registration status ("ISSUED", "LAPSED", "RETIRED"…).
+    registration_status: str | None = None
+    #: Companies GLEIF files as consolidated by it, directly or ultimately.
+    subsidiaries: int = 0
+
+
+@dataclass(frozen=True)
 class RankKey:
-    """Sort key for one hit — exposed so tests can pin each component."""
+    """Sort key for one hit, compared field by field in this order. Exposed
+    so tests can pin each component."""
 
     stub: int
-    tier: int
+    band: int
+    not_company: int
     status: int
-    no_lei: int
+    standing: int
+    neg_subsidiaries: int
+    not_listed: int
+    tier: int
     neg_similarity: float
     lei_not_own: int
     position: int
+
+
+#: :func:`_standing` values.
+LEI_CURRENT, LEI_LAPSED, GROUP_PARENT, REGISTER_NUMBER, UNIDENTIFIED = range(5)
+
+#: Fewest GLEIF subsidiaries for a company to be read as the group's parent.
+GROUP_PARENT_MIN_SUBSIDIARIES = 5
+
+#: LEI registration statuses under which the LEI no longer names a company:
+#: such a row stands on its register number alone. LAPSED is not one: a fee
+#: not renewed says nothing about the company (Phase 242).
+_ENDED_LEI = frozenset({"RETIRED", "ANNULLED", "CANCELLED", "DUPLICATE", "MERGED", "TRANSFERRED"})
+
+#: What a Wikidata description calls a company. The search answer carries no
+#: type, only this line ("Japanese electronics manufacturer", "town in
+#: northwestern Hungary").
+_WIKIDATA_COMPANY = re.compile(
+    r"\b(?:compan(?:y|ies)|corporation|conglomerate|enterprise|manufacturer|bank|insurer|"
+    r"airline|retailer|automaker|business|firm|(?:defen[cs]e|industrial|energy) group)\b",
+    re.IGNORECASE,
+)
+#: What follows describes something else: "pale lager beer *by* the Dutch
+#: brewing company…", "registered trademark *owned by* Apple".
+_WIKIDATA_ASIDE = re.compile(r"\b(?:by|of|from|for)\b|[.;]", re.IGNORECASE)
+
+
+def is_company_record(hit: Any) -> bool:
+    """Whether the source's row is a record of a company, as far as the row
+    itself says: not a party named in an OpenAleph procurement collection,
+    and not a Wikidata item unless its description calls it a company."""
+    raw = hit.raw if isinstance(getattr(hit, "raw", None), dict) else {}
+    if hit.source_id == "openaleph":
+        return (raw.get("collection") or {}).get("category") != "procurement"
+    if hit.source_id == "wikidata":
+        head = _WIKIDATA_ASIDE.split(str(raw.get("description") or ""), maxsplit=1)[0]
+        return bool(_WIKIDATA_COMPANY.search(head)) and "brand" not in head.lower()
+    return True
+
+
+@cache
+def _register_keys() -> frozenset[str]:
+    """Identifier keys that are a register number OpenCheck can look up."""
+    from .register_hops import hop_schemes
+
+    return frozenset(hop.derived_key for hop in hop_schemes().values() if hop.derived_key)
+
+
+def lei_of_hit(hit: Any, bridged: Mapping[tuple[str, str], Mapping[str, Any]]) -> str | None:
+    """The hit's own LEI, else the one GLEIF files for its register number."""
+    own = hit.identifiers.get("lei") or (hit.hit_id if hit.source_id == "gleif" else None)
+    return own or (bridged.get((hit.source_id, hit.hit_id)) or {}).get("lei")
+
+
+def _standing(hit: Any, lei: str | None, lei_status: str | None) -> int:
+    status = str(lei_status or "").upper()
+    if lei and status not in _ENDED_LEI:
+        return LEI_LAPSED if status == "LAPSED" else LEI_CURRENT
+    if lei or any(hit.identifiers.get(k) for k in _register_keys()):
+        return REGISTER_NUMBER
+    return UNIDENTIFIED
 
 
 def _has_lei(hit: Any) -> bool:
@@ -310,8 +415,11 @@ def rank_key(
     position: int,
     *,
     person: bool = False,
-    bridged: Container[tuple[str, str]] = (),
+    bridged: Mapping[tuple[str, str], Mapping[str, Any]] | None = None,
+    evidence: Mapping[str, LeiEvidence] | None = None,
+    listed: frozenset[str] = frozenset(),
 ) -> RankKey:
+    bridged = bridged or {}
     own_lei = _has_lei(hit)
     tier, matched = best_match(query, hit, person=person)
     if matched:
@@ -321,15 +429,51 @@ def rank_key(
             names.name_similarity(query, n)
             for n in [hit.name, *([] if person else bare_names_of_hit(hit))]
         )
+    lei = lei_of_hit(hit, bridged)
+    known = (evidence or {}).get(lei or "") or LeiEvidence()
+    lei_status = known.registration_status or (
+        bridged.get((hit.source_id, hit.hit_id)) or {}
+    ).get("lei_registration_status")
     return RankKey(
         stub=1 if getattr(hit, "is_stub", False) else 0,
-        tier=tier,
+        band=0 if tier == 1 and not person and not names_a_form(query) else tier,
+        not_company=0 if person or is_company_record(hit) else 1,
         status=status_rank(hit.summary),
-        no_lei=0 if own_lei or (hit.source_id, hit.hit_id) in bridged else 1,
+        standing=_standing(hit, lei, lei_status),
+        neg_subsidiaries=-known.subsidiaries,
+        not_listed=0 if lei in listed else 1,
+        tier=tier,
         neg_similarity=-round(similarity, 4),
         lei_not_own=0 if own_lei else 1,
         position=position,
     )
+
+
+def _listed_leis(
+    hits: Iterable[Any], bridged: Mapping[tuple[str, str], Mapping[str, Any]]
+) -> frozenset[str]:
+    """LEIs a source among the hits calls a public listed company
+    (OpenSanctions' topic, as its summary line words it)."""
+    return frozenset(
+        lei
+        for hit in hits
+        if "public listed company" in str(hit.summary or "") and (lei := lei_of_hit(hit, bridged))
+    )
+
+
+def _group_parent(keys: list[RankKey]) -> int | None:
+    """Index of the one row to raise into the first band: the largest group
+    among the live rows with a current LEI whose names contain the whole
+    query. ``None`` when none has :data:`GROUP_PARENT_MIN_SUBSIDIARIES`."""
+    parents = [
+        i
+        for i, k in enumerate(keys)
+        if k.tier == 2
+        and not (k.stub or k.not_company or k.status)
+        and k.standing == LEI_CURRENT
+        and -k.neg_subsidiaries >= GROUP_PARENT_MIN_SUBSIDIARIES
+    ]
+    return min(parents, key=lambda i: astuple(keys[i]), default=None)
 
 
 def rank_hits(
@@ -337,30 +481,26 @@ def rank_hits(
     hits: Iterable[Any],
     *,
     person: bool = False,
-    bridged: Container[tuple[str, str]] = (),
+    bridged: Mapping[tuple[str, str], Mapping[str, Any]] | None = None,
+    evidence: Mapping[str, LeiEvidence] | None = None,
 ) -> list[Any]:
     """Return ``hits`` ordered best-first across sources. Stubs (placeholder
     rows from an adapter without live access) always sink to the bottom.
 
-    ``bridged`` names the hits, as ``(source_id, hit_id)``, whose register
-    number GLEIF files under one LEI (``register_search.register_leis``):
-    they tie with hits that carry an LEI themselves."""
-    indexed = list(enumerate(hits))
-    keyed = [
-        (rank_key(query, h, i, person=person, bridged=bridged), h) for i, h in indexed
+    ``bridged`` holds, by ``(source_id, hit_id)``, the rows of
+    ``register_search.register_leis`` that found one LEI for the hit's
+    register number. ``evidence`` is what GLEIF's mirror says about each LEI
+    (``search_evidence.for_leis``); without it size is not compared and no
+    group parent is raised."""
+    hits = list(hits)
+    listed = frozenset() if person else _listed_leis(hits, bridged or {})
+    keys = [
+        rank_key(query, h, i, person=person, bridged=bridged, evidence=evidence, listed=listed)
+        for i, h in enumerate(hits)
     ]
-    keyed.sort(
-        key=lambda kh: (
-            kh[0].stub,
-            kh[0].tier,
-            kh[0].status,
-            kh[0].no_lei,
-            kh[0].neg_similarity,
-            kh[0].lei_not_own,
-            kh[0].position,
-        )
-    )
-    return [h for _, h in keyed]
+    if not person and (parent := _group_parent(keys)) is not None:
+        keys[parent] = replace(keys[parent], band=0, standing=GROUP_PARENT)
+    return [hits[k.position] for k in sorted(keys, key=astuple)]
 
 
 def match_label(query: str, name: str, *, person: bool = False) -> str:

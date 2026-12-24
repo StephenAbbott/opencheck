@@ -16,6 +16,7 @@ from typing import Any
 
 from pydantic import BaseModel, Field, field_validator
 
+from .. import pep_wording
 from ..bods.refs import party_ref, statement_index
 from ..register_roles import UNCONFIRMED_LABEL, is_unconfirmed
 
@@ -193,7 +194,11 @@ _RISK_LABELS = {
     "RELATED_SANCTIONS_CONTROLLED": "Related party under sanction ownership or control",
     "SANCTIONS_LINKED": "Linked to a sanctioned party",
     "RELATED_SANCTIONS_LINKED": "Related party linked to a sanctioned party",
-    "DEBARMENT": "Debarred from public contracts",
+    "DEBARMENT": "On an exclusion or debarment list (the summary says what it covers)",
+    "INVESTOR_EXCLUSION": (
+        "An investor excludes the company from what it holds (context, not a "
+        "finding, and not a bar on public contracts)"
+    ),
     "CRIME_RECORD": (
         "OpenSanctions tags the company's own record (matched on its LEI) "
         "with a crime topic; the tag does not say how any case ended"
@@ -207,7 +212,14 @@ _RISK_LABELS = {
         "A regulator's warning recorded on the company's own OpenSanctions "
         "record (matched on its LEI; context, not a finding)"
     ),
-    "RELATED_DEBARMENT": "Related party debarred from public contracts",
+    "RELATED_DEBARMENT": (
+        "Related party on an exclusion or debarment list (the summary says what "
+        "it covers)"
+    ),
+    "RELATED_INVESTOR_EXCLUSION": (
+        "An investor excludes a related party from what it holds (context, not "
+        "a finding, and not a bar on public contracts)"
+    ),
     "EXPORT_CONTROLLED": "Subject to export-control restrictions",
     "RELATED_EXPORT_CONTROLLED": "Related party subject to export-control restrictions",
     "EXPORT_CONTROL_LINKED": "Linked to an export-controlled party",
@@ -215,6 +227,14 @@ _RISK_LABELS = {
     "EXPORT_RISK": "Flagged for trade risk (not an export-control listing)",
     "RELATED_EXPORT_RISK": (
         "Related party flagged for trade risk (not an export-control listing)"
+    ),
+    "TRADE_RISK_REPORTED": (
+        "On a campaign or research group's trade-risk list (context, not a "
+        "finding, and not a government listing)"
+    ),
+    "RELATED_TRADE_RISK_REPORTED": (
+        "Related party on a campaign or research group's trade-risk list "
+        "(context, not a finding, and not a government listing)"
     ),
     "PEP": "Politically exposed person",
     "RELATED_PEP": "Related party politically exposed",
@@ -375,7 +395,8 @@ def build_evidence_packet(
             RiskItem(
                 id=f"r{i}",
                 code=code,
-                label=_RISK_LABELS.get(code, code.replace("_", " ").title()),
+                label=pep_wording.label_for(code, [sig])
+                or _RISK_LABELS.get(code, code.replace("_", " ").title()),
                 confidence=sig.get("confidence", "medium"),
                 rationale=sig.get("summary") or "Flagged by the OpenCheck risk engine.",
                 source_name=source_name,

@@ -33,7 +33,7 @@ import re
 
 from typing import Any
 
-from . import trade_risk
+from . import pep_wording, trade_risk
 from .risk import INCLUDING_ENDED
 
 # Signal codes, grouped by the clause they contribute to. Kept as literal
@@ -68,17 +68,35 @@ _RELATED_EXPORT = ("RELATED_EXPORT_CONTROLLED", "RELATED_EXPORT_CONTROL_LINKED")
 #: listing, so it is never read as one: until 23 Dec 2026 it shared the two
 #: clauses above, and Volkswagen, Glencore and SEB opened "export-control
 #: findings on the company itself" over a campaign group's register of
-#: companies said to do business with Iran. It has clauses of its own, which
+#: companies said to do business with Iran. Lists like that one are context
+#: since 24 Dec 2026 and never read here; a government's list, or a tag whose
+#: list the record does not show, has clauses of its own, which
 #: name the list and its publisher (``_trade_risk_source``) and are read after
 #: every listing and PEP clause, so it never crowds a firmer finding out.
 _SUBJECT_TRADE_RISK = ("EXPORT_RISK",)
 _RELATED_TRADE_RISK = ("RELATED_EXPORT_RISK",)
+#: OpenSanctions' ``debarment`` topic covers exclusion lists of several kinds,
+#: so the clause is worded from the kinds behind it (``_debarment_words``).
+#: Until 23 Dec 2026 every one read "procurement debarment findings", Glencore's
+#: over an investor's coal exclusion, which is now context and never read here.
 _DEBARMENT = ("DEBARMENT", "RELATED_DEBARMENT")
+_DEBARMENT_WORDS = {
+    "public_contracts": "procurement debarment",
+    "development_bank": "development bank debarment",
+    "health_programme": "health programme exclusion",
+}
 #: A crime topic on the company's own OpenSanctions record, matched on its
 #: LEI. The regulatory action and warning codes are context and never reach
 #: the sentence. Stated as what the record is tagged, never as a conviction.
 _CRIME_RECORD = ("CRIME_RECORD",)
 _PEP = ("PEP", "RELATED_PEP")
+#: The PEP clause when every signal behind it is about a relative or close
+#: associate (``pep_wording``): nobody the records name is a PEP then.
+_PEP_ASSOCIATE_CLAUSE = (
+    "a relative or close associate of a politically exposed person among the parties named",
+    "a possible relative or close associate of a politically exposed person among the "
+    "parties named",
+)
 _JURISDICTION = ("FATF_BLACK_LIST", "FATF_GREY_LIST", "EU_HIGH_RISK_THIRD_COUNTRY")
 #: Phase 319 — Annex I of the EU tax list. A clause of its own, never folded
 #: into the watch-list clause above: that one stands for the AML lists, and a
@@ -111,13 +129,21 @@ _STRUCTURE_CODES = frozenset({"COMPLEX_OWNERSHIP_LAYERS", "GLEIF_REPORTING_EXCEP
 #: shape of the ownership are read off the company's own records; their
 #: confidence is about something else, and they keep one wording.
 _RISK_CLAUSES: tuple[tuple[tuple[str, ...], str, str | None], ...] = (
-    (_SUBJECT_SANCTIONS, "sanctions findings on the company itself", None),
+    (
+        _SUBJECT_SANCTIONS,
+        "sanctions findings on the company itself",
+        "possible sanctions findings on the company itself",
+    ),
     (
         _SANCTIONS_OWNERSHIP,
         "designated parties holding enough of it to meet a sanctions ownership test",
         None,
     ),
-    (_SUBJECT_EXPORT, "export-control findings on the company itself", None),
+    (
+        _SUBJECT_EXPORT,
+        "export-control findings on the company itself",
+        "possible export-control findings on the company itself",
+    ),
     (
         _CRIME_RECORD,
         "a record on the company itself tagged with a crime topic",
@@ -125,8 +151,8 @@ _RISK_CLAUSES: tuple[tuple[tuple[str, ...], str, str | None], ...] = (
     ),
     (
         _DEBARMENT,
-        "procurement debarment findings",
-        "possible procurement debarment findings",
+        "{} findings",
+        "possible {} findings",
     ),
     (
         _RELATED_SANCTIONS,
@@ -144,7 +170,11 @@ _RISK_CLAUSES: tuple[tuple[tuple[str, ...], str, str | None], ...] = (
         "a politically exposed person among the parties named",
         "a possible politically exposed person among the parties named",
     ),
-    (_SUBJECT_TRADE_RISK, "a trade-risk listing on the company itself", None),
+    (
+        _SUBJECT_TRADE_RISK,
+        "a trade-risk listing on the company itself",
+        "a possible trade-risk listing on the company itself",
+    ),
     (
         _RELATED_TRADE_RISK,
         "trade-risk listings on parties connected to it",
@@ -166,6 +196,12 @@ _RISK_CLAUSES: tuple[tuple[tuple[str, ...], str, str | None], ...] = (
     ),
 )
 
+#: Clauses about the company itself. Its listings are read by LEI, where a
+#: medium confidence is about the listing and not about identity, so these are
+#: "possible" only when every signal behind them is a name match and nothing
+#: more: a company looked up by register number, screened by name (Phase 290).
+_SUBJECT_LISTINGS = (_SUBJECT_SANCTIONS, _SUBJECT_EXPORT, _SUBJECT_TRADE_RISK)
+
 #: Confidences that make a name-match clause "possible".
 _TENTATIVE = frozenset({"medium", "low"})
 
@@ -183,11 +219,16 @@ def _codes(signals: list[dict[str, Any]], kind: str | None = None) -> set[str]:
 
 
 def _all_tentative(signals: list[dict[str, Any]], codes: tuple[str, ...]) -> bool:
-    """True when every risk signal behind a clause is medium or lower."""
+    """True when every risk signal behind a clause is medium or lower; for a
+    clause about the company itself, when every one is a name match only."""
     behind = [
         s for s in signals
         if s.get("code") in codes and (s.get("kind") or "risk") == "risk"
     ]
+    if codes in _SUBJECT_LISTINGS:
+        return bool(behind) and all(
+            (s.get("evidence") or {}).get("name_match_only") for s in behind
+        )
     return bool(behind) and all(
         str(s.get("confidence") or "").lower() in _TENTATIVE for s in behind
     )
@@ -208,6 +249,36 @@ def _all_include_ended(signals: list[dict[str, Any]], codes: tuple[str, ...]) ->
         if s.get("code") in codes and (s.get("kind") or "risk") == "risk"
     ]
     return bool(behind) and all(_includes_ended(s) for s in behind)
+
+
+def _pep_clause(
+    signals: list[dict[str, Any]], phrase: str, possible: str | None
+) -> tuple[str, str | None, list[dict[str, Any]]]:
+    """The PEP clause's two wordings and the signals its confidence is read
+    from. A PEP outranks an associate, and an associate's firm match never
+    makes a possible PEP certain."""
+    peps = [
+        s for s in signals
+        if s.get("code") in _PEP
+        and (s.get("kind") or "risk") == "risk"
+        and not pep_wording.about_associate(s)
+    ]
+    if peps:
+        return phrase, possible, peps
+    return (*_PEP_ASSOCIATE_CLAUSE, signals)
+
+
+def _debarment_words(signals: list[dict[str, Any]]) -> str:
+    """What the debarment clause calls its findings: the one kind behind them,
+    else "exclusion-list", which is true of every kind."""
+    kinds = {
+        kind
+        for s in signals
+        if s.get("code") in _DEBARMENT and (s.get("kind") or "risk") == "risk"
+        for kind in (s.get("evidence") or {}).get("debarment_kinds") or [None]
+    }
+    only = next(iter(kinds)) if len(kinds) == 1 else None
+    return _DEBARMENT_WORDS.get(only or "", "exclusion-list")
 
 
 def _trade_risk_source(signals: list[dict[str, Any]], codes: tuple[str, ...]) -> str | None:
@@ -399,7 +470,9 @@ def is_name_only_lead(signal: dict[str, Any]) -> bool:
     the related-party PEP and sanctions screens (``_RELATED_LEAD_CODES``): a
     ``low`` signal whose evidence says ``name_match_only`` and that no
     identifier joined. A medium or high match, a match on the company's own
-    name, an identifier match and any entity match keep driving the verdict.
+    name and an identifier match keep driving the verdict. So does a company
+    matched on its name alone, which is ``medium`` (24 Dec 2026), unless it is
+    named only as an officer (``low``).
     """
     if (signal.get("kind") or "risk") != "risk":
         return False
@@ -489,10 +562,20 @@ def _lead_sentence(leads: list[dict[str, Any]]) -> str | None:
 #: 14 = the Ahrens / Åhrén ticket (23 Dec 2026: a person match whose name
 #: differs from the record's is a lead whatever birth year or nationality they
 #: share, and so are two people matched to one record),
-#: 15 = the state-shareholder ticket (24 Dec 2026: the state clause names
+#: 15 = the company-name ticket (24 Dec 2026: a company matched on its name
+#: alone, with no identifier or country in common, is at most medium, so a
+#: clause that rests on such matches says "possible"; the clauses about the
+#: company itself have that form too),
+#: 16 = the Glencore ticket (23 Dec 2026: the debarment clause names the kind
+#: of exclusion, and an investor's exclusion is context, so it is not read),
+#: 17 = campaign lists are context (24 Dec 2026: a trade-risk tag from a
+#: campaign or research group's list is not read),
+#: 18 = the PEP-wording ticket (24 Dec 2026: a PEP's relative or close
+#: associate is called that, never a PEP),
+#: 19 = the state-shareholder ticket (24 Dec 2026: the state clause names
 #: control, since only STATE_CONTROLLED reaches it; a minority or unstated
 #: state holding is context and never enters the sentence).
-VERDICT_TEMPLATE = 15
+VERDICT_TEMPLATE = 19
 
 
 def _human_day(iso: str | None) -> str | None:
@@ -593,8 +676,13 @@ def _build_verdict(signals: list[dict[str, Any]], degraded: list[dict[str, Any]]
     named_source: str | None = None
     for codes, phrase, possible in _RISK_CLAUSES:
         if risk_codes.intersection(codes):
-            clause = possible if possible and _all_tentative(signals, codes) else phrase
-            if _all_include_ended(signals, codes):
+            behind = signals
+            if codes == _PEP:
+                phrase, possible, behind = _pep_clause(signals, phrase, possible)
+            clause = possible if possible and _all_tentative(behind, codes) else phrase
+            if codes == _DEBARMENT:
+                clause = clause.format(_debarment_words(signals))
+            if _all_include_ended(behind, codes):
                 clause += f" ({INCLUDING_ENDED})"
             if codes in (_SUBJECT_TRADE_RISK, _RELATED_TRADE_RISK):
                 source = _trade_risk_source(signals, codes)

@@ -87,6 +87,15 @@ def test_a_rewrapped_status_error_is_scrubbed_by_parameter_name() -> None:
     assert text.startswith("RuntimeError: CVR request failed")
 
 
+def test_a_body_that_is_not_json_is_said_in_words() -> None:
+    """No reader can use "Expecting value: line 1 column 1 (char 0)"."""
+    try:
+        json.loads("<html>")
+    except json.JSONDecodeError as exc:
+        for text in (describe_exception(exc), safe_message(exc), lookup_fmt(exc), search_fmt(exc)):
+            assert text == "the source did not return a readable answer"
+
+
 def test_the_catch_all_message_drops_the_type_prefix_but_not_the_scrub() -> None:
     assert safe_message(_status_error(OC_URL, 502)) == "HTTP 502 Bad Gateway from api.opencorporates.com"
     assert TOKEN not in safe_message(ValueError(OC_URL))

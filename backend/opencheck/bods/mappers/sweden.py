@@ -10,17 +10,16 @@ from typing import Any, Iterable
 
 from .. import liveness as _liveness
 from ..statements import SOURCE_NAMES, _addr, make_entity_statement
-from ..statements import content_addressed
+from ..statements import content_addressed, dated_by_cut
 
 
 # ----------------------------------------------------------------------
 # Bolagsverket (Swedish Companies Registration Office) → BODS
 # ----------------------------------------------------------------------
 #
-# Bolagsverket publishes company information via a WSO2 API gateway.
-# The register is fully public for officer/board data — unlike INPI,
-# there is no BO restriction; board members, CEO, and signatories are
-# safe to republish as BODS person statements.
+# The record comes from OpenCheck's index of the open bulk file or, for a
+# number the index lacks, from the API; the adapter writes both in the API's
+# shape (``company_from_index``). Neither carries officers or owners.
 #
 # Identifier scheme: "SE-BLV"  (follows GB-COH / CH-FDJP / NL-KVK / FR-INSEE)
 # Jurisdiction: Sweden ("SE")
@@ -74,7 +73,13 @@ from ..statements import content_addressed
 
 @content_addressed
 def map_bolagsverket(bundle: dict[str, Any]) -> Iterable[dict[str, Any]]:
-    """Map a Bolagsverket fetch bundle to BODS v0.4 statements.
+    """Map a Bolagsverket fetch bundle to BODS v0.4 statements, dated by the
+    bulk file when the index answered. See ``_map_bolagsverket``."""
+    yield from dated_by_cut(_map_bolagsverket(bundle), (bundle or {}).get("cut"))
+
+
+def _map_bolagsverket(bundle: dict[str, Any]) -> Iterable[dict[str, Any]]:
+    """The mapping itself.
 
     Emits one entity statement for the registered company. Officer data
     is not available from the /organisationer endpoint so no person or
@@ -160,13 +165,16 @@ def map_bolagsverket(bundle: dict[str, Any]) -> Iterable[dict[str, Any]]:
     active_code = str((company.get("verksamOrganisation") or {}).get("kod") or "").upper()
     if dereg:
         se_liveness, se_raw, se_since = _liveness.TERMINAL, dereg_reason or "avregistrerad", str(dereg)[:10]
-    elif pending_list:
-        first = pending_list[0] if isinstance(pending_list[0], dict) else {}
+    elif pending := winding_up(pending_list):
         se_liveness = _liveness.PENDING
-        se_raw = str(first.get("klartext") or first.get("kod") or "pågående avveckling")
-        se_since = str(first.get("fromDatum") or "")[:10] or None
+        se_raw = str(pending.get("klartext") or "pågående avveckling")
+        se_since = str(pending.get("fromDatum") or "")[:10] or None
     elif active_code == "JA":
         se_liveness, se_raw, se_since = _liveness.LIVE, "verksam", None
+    elif bundle.get("tier") == "index" and not pending_list:
+        # The bulk file has no "verksam" flag (that is Statistics Sweden's);
+        # it says the organisation is registered, with nothing pending.
+        se_liveness, se_raw, se_since = _liveness.LIVE, "registrerad", None
     else:
         se_liveness, se_raw, se_since = _liveness.UNKNOWN, None, None
     _liveness.apply_register_status(
@@ -177,6 +185,23 @@ def map_bolagsverket(bundle: dict[str, Any]) -> Iterable[dict[str, Any]]:
         since=se_since,
     )
     yield entity
+
+
+def winding_up(pending_list: list[Any]) -> dict[str, Any] | None:
+    """The proceeding that may end the organisation, if one is listed.
+
+    The register's list also holds mergers, on the acquiring side too, and
+    demergers, which are not the company winding up. An entry that only has
+    words, or a code OpenCheck cannot word, is not guessed at.
+    """
+    from ...sources.bolagsverket import PENDING  # local import avoids a cycle
+
+    listed = [p for p in pending_list if isinstance(p, dict)]
+    for code in PENDING:
+        for entry in listed:
+            if str(entry.get("kod") or "").split("-")[0] == code:
+                return {"klartext": PENDING[code][0], **{k: v for k, v in entry.items() if v}}
+    return None
 
 
 def _bv_address(block: dict[str, Any]) -> list[dict[str, str]]:

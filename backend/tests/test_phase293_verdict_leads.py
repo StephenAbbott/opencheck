@@ -238,7 +238,7 @@ def test_eli_lilly_names_the_high_pep_not_the_name_only_sanctions_lead() -> None
     ]
     verdict = build_verdict(signals, [])
     assert verdict.startswith(
-        "The records show possible procurement debarment findings and a "
+        "The records show possible exclusion-list findings and a "
         "politically exposed person among the parties named."
     )
     assert "sanctions" not in verdict
@@ -260,7 +260,7 @@ def test_glyn_limited_reads_clean_with_a_possible_debarment_lead() -> None:
         matched="Gwyn Jones", former=True,
     )
     verdict = build_verdict([signal], [])
-    assert "debarment findings" not in verdict
+    assert "findings" not in verdict
     assert verdict.startswith("No risk signals surfaced across the sources that answered.")
     assert ("A possible name-only debarment match on one related party is "
             "listed for review.") in verdict

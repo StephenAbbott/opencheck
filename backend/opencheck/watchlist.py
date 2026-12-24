@@ -117,7 +117,7 @@ RETIRED_SIGNAL_CODES: frozenset[str] = frozenset({"COMPLEX_CORPORATE_STRUCTURE"}
 #: Phase 245's ``verdict_template``. Bump it whenever a rule change moves which
 #: codes fire for an unchanged company, and record the codes it moved below.
 #: A snapshot written before Phase 273 carries no number: it was version 1.
-SIGNAL_RULES = 11
+SIGNAL_RULES = 14
 
 #: version -> the codes whose firing that rules version changed. Comparing a
 #: baseline from an older version, appearances and disappearances of these
@@ -156,7 +156,17 @@ SIGNAL_RULES = 11
 #: power as context (Stephen, 23 Dec 2026), and a UK chain is read from its
 #: filings, not its summary: SANCTIONS_OWNERSHIP_TEST_POSSIBLE can appear, or
 #: go for a party on OFAC's list only, with nothing in the records changed.
-#: 11 = the state-shareholder ticket (24 Dec 2026): STATE_CONTROLLED needs 50%
+#: 11 = the Glencore ticket (23 Dec 2026): an investor's exclusion moved from
+#: DEBARMENT to the context code INVESTOR_EXCLUSION, for the company and for
+#: its related parties, with nothing in the records changed.
+#: 12 = campaign lists are context (Stephen, 24 Dec 2026): a trade-risk tag
+#: from a campaign or research group's list moved from EXPORT_RISK and
+#: RELATED_EXPORT_RISK to the context codes TRADE_RISK_REPORTED and
+#: RELATED_TRADE_RISK_REPORTED, with nothing in the records changed.
+#: 13 = the PEP-wording ticket (24 Dec 2026): a PEP's relative or associate is
+#: no longer read as a PEP by a role at this company, nor as the PEP a
+#: co-owner shares ownership with.
+#: 14 = the state-shareholder ticket (24 Dec 2026): STATE_CONTROLLED needs 50%
 #: or a stated control right, so a company with a smaller or unstated state
 #: holding moved to one of the two context codes.
 SIGNAL_RULES_CHANGED: dict[int, frozenset[str]] = {
@@ -190,7 +200,24 @@ SIGNAL_RULES_CHANGED: dict[int, frozenset[str]] = {
     8: frozenset({"DEBARMENT"}),
     9: frozenset({"RELATED_PEP", "RELATED_PEP_NOT_CURRENT"}),
     10: frozenset({"SANCTIONS_OWNERSHIP_TEST_POSSIBLE"}),
-    11: frozenset({"STATE_CONTROLLED", "STATE_SHAREHOLDER", "STATE_OWNERSHIP_UNSTATED"}),
+    11: frozenset(
+        {
+            "DEBARMENT",
+            "INVESTOR_EXCLUSION",
+            "RELATED_DEBARMENT",
+            "RELATED_INVESTOR_EXCLUSION",
+        }
+    ),
+    12: frozenset(
+        {
+            "EXPORT_RISK",
+            "RELATED_EXPORT_RISK",
+            "TRADE_RISK_REPORTED",
+            "RELATED_TRADE_RISK_REPORTED",
+        }
+    ),
+    13: frozenset({"RELATED_PEP", "RELATED_PEP_SUBJECT_ROLE", "JOINT_BO_WITH_PEP"}),
+    14: frozenset({"STATE_CONTROLLED", "STATE_SHAREHOLDER", "STATE_OWNERSHIP_UNSTATED"}),
 }
 
 

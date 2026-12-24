@@ -54,7 +54,7 @@ RECORDS = {
     "former": _person(
         "former",
         [
-            _occ("President of Ruritania", ["gov.head"], start="2008-05-07", end="2012-05-21", status="ended"),
+            _occ("President of Ruritania", ["gov.head", "gov.national"], start="2008-05-07", end="2012-05-21", status="ended"),
             _occ("Deputy Chairman of the Government", ["gov.executive"], start="2004-01-01", end="2008-05-07", status="ended"),
         ],
     ),

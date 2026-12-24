@@ -7,28 +7,33 @@ tags: [glossary, terminology, beneficial-ownership, risk-signals]
 status: stable
 generated:
   by: process:generate_okf
-  at: 2026-12-23T16:18:35Z
+  at: 2026-12-24T12:29:21Z
 sources:
 - id: risk-signals
   resource: https://github.com/StephenAbbott/opencheck/blob/main/docs/risk-signals.md
   title: 'OpenCheck risk signals: the codes and their rules'
   author: team:opencheck
+  last_modified: 2026-12-24T12:29:21Z
 - id: signal-tally
   resource: https://github.com/StephenAbbott/opencheck/blob/main/backend/opencheck/signal_tally.py
   title: How OpenCheck counts signals (opencheck.signal_tally)
   author: team:opencheck
+  last_modified: 2026-12-07T12:48:17Z
 - id: degradation
   resource: https://github.com/StephenAbbott/opencheck/blob/main/backend/opencheck/degradation.py
   title: Sources that did not answer (opencheck.degradation)
   author: team:opencheck
+  last_modified: 2026-12-11T18:30:30Z
 - id: coverage
   resource: https://github.com/StephenAbbott/opencheck/blob/main/backend/opencheck/coverage.py
   title: Which sources applied to a lookup (opencheck.coverage)
   author: team:opencheck
+  last_modified: 2026-12-01T14:37:25Z
 - id: disclosure
   resource: https://github.com/StephenAbbott/opencheck/blob/main/docs/disclosure-status.md
   title: What each source says about owners (docs/disclosure-status.md)
   author: team:opencheck
+  last_modified: 2026-12-22T15:14:57Z
 - id: knowability
   resource: https://opencheck.world/knowability
   title: What can be known, by country
@@ -37,34 +42,42 @@ sources:
   resource: https://github.com/StephenAbbott/opencheck/blob/main/backend/opencheck/integrated_ownership.py
   title: Integrated ownership along the path (opencheck.integrated_ownership)
   author: team:opencheck
+  last_modified: 2026-12-24T08:53:50Z
 - id: consistency
   resource: https://github.com/StephenAbbott/opencheck/blob/main/backend/opencheck/consistency.py
   title: Records compared (opencheck.consistency)
   author: team:opencheck
+  last_modified: 2026-12-21T11:55:52Z
 - id: discrepancy-note
   resource: https://github.com/StephenAbbott/opencheck/blob/main/backend/opencheck/discrepancy_note.py
   title: The discrepancy note (opencheck.discrepancy_note)
   author: team:opencheck
+  last_modified: 2026-12-04T17:05:13Z
 - id: dates
   resource: https://github.com/StephenAbbott/opencheck/blob/main/docs/dates.md
   title: Dates in OpenCheck (docs/dates.md)
   author: team:opencheck
+  last_modified: 2026-12-23T08:00:39Z
 - id: data-dictionary
   resource: https://github.com/StephenAbbott/opencheck/blob/main/docs/data-dictionary.md
   title: The OpenCheck output data dictionary
   author: team:opencheck
+  last_modified: 2026-12-24T08:19:10Z
 - id: check-modes
   resource: https://github.com/StephenAbbott/opencheck/blob/main/frontend/src/lib/checkMode.ts
   title: The check modes (frontend/src/lib/checkMode.ts)
   author: team:opencheck
+  last_modified: 2026-09-24T10:50:53Z
 - id: saved-reports
   resource: https://github.com/StephenAbbott/opencheck/blob/main/backend/opencheck/saved_reports.py
   title: Saved reports (opencheck.saved_reports)
   author: team:opencheck
+  last_modified: 2026-12-23T08:31:01Z
 - id: nominees
   resource: https://github.com/StephenAbbott/opencheck/blob/main/backend/opencheck/bods/nominees.py
   title: Nominee arrangements a register states (opencheck.bods.nominees)
   author: team:opencheck
+  last_modified: 2026-08-15T09:38:06Z
 - id: bods
   resource: https://standard.openownership.org/en/0.4.0/
   title: Beneficial Ownership Data Standard v0.4
@@ -161,7 +174,7 @@ See also: [Disclosure status](#disclosure-status), [Legitimate interest access](
 
 <a id="integrated-ownership"></a>**Integrated ownership** (`integrated_ownership`)
 
-How much of the company each party holds, directly and through the companies it holds: shares are multiplied along each path and added across paths, and a company's own shares are given back to its other holders. Each source is computed on its own; figures from two sources are listed side by side, never added. Shareholdings only — voting rights, roles and control are not shares. For a person it is arithmetic on what was filed, not a determination of beneficial ownership. Context, not a finding.[^integrated-ownership]
+How much of the company each party holds, directly and through the companies it holds: shares are multiplied along each path and added across paths, and a company's own shares are given back to its other holders. Where one filing states a direct and an indirect share without saying whether they overlap, the figure is a range, from the larger to the two added. Each source is computed on its own; figures from two sources are listed side by side, never added. Shareholdings only — voting rights, roles and control are not shares. For a person it is arithmetic on what was filed, not a determination of beneficial ownership. Context, not a finding.[^integrated-ownership]
 
 See also: [Accounting consolidation](#accounting-consolidation), [Ended relationship](#ended-relationship).
 
@@ -353,7 +366,7 @@ Every code a check can return, with the label the results page gives it and its 
 
 | Code | Label | Kind | Meaning |
 |---|---|---|---|
-| `PEP` | PEP | risk | The subject's own record is a politically exposed person's. |
+| `PEP` | PEP | risk | The subject's own record is a politically exposed person's, or a relative's or close associate's. |
 | `SANCTIONED` | Sanctioned | risk | The subject's own record is on a sanctions list. |
 | `COUNTER_SANCTIONED` | Counter-sanctioned | risk | The record is listed under a counter-sanctions regime: designations a country imposes in answer to sanctions on it. |
 | `SANCTIONED_SECURITY` | Sanctioned securities | risk | Securities the company issued are subject to sanctions or an investment ban. |
@@ -361,13 +374,15 @@ Every code a check can return, with the label the results page gives it and its 
 | `SANCTIONS_OWNERSHIP_TEST` | Sanctions 50% test met | risk | Designated parties hold enough of the company, on the lowest reading of the stated shareholdings, to meet a sanctions ownership test (OFAC, EU, UK or Canada). It does not say the company is sanctioned. |
 | `SANCTIONS_OWNERSHIP_TEST_POSSIBLE` | Sanctions 50% test: may meet | context | The same computation where a test may be met: only the high ends of the stated bands reach the threshold, or a name-only match would tip it. For the EU and the UK, and in part Canada, it also covers a designated party that may control the company through voting rights or power to appoint the board. |
 | `SANCTIONS_LINKED` | Sanctions-linked | risk | The record is one step from a designated party (an owner, director, associate or family member) and is not itself designated. |
-| `DEBARMENT` | Debarred | risk | The record is excluded from public contracts or procurement. |
+| `DEBARMENT` | Debarred | risk | The record is on an exclusion list. The signal says what it is excluded from: public contracts, contracts funded by a development bank, a US health programme, or the list by name. |
+| `INVESTOR_EXCLUSION` | Investor exclusion | context | Norway's sovereign wealth fund will not invest in the company, because of what it makes or how it has acted. It is not a bar on public contracts. |
 | `CRIME_RECORD` | Crime record | risk | The company's own OpenSanctions record, matched on its LEI, carries a crime topic. The tag does not say how a case ended. |
 | `REGULATORY_ACTION` | Regulatory action | context | The company's own record carries a supervisor's enforcement action, which the record does not grade. |
 | `REGULATORY_WARNING` | Regulator warning | context | The company's own record carries a supervisor's warning or notice. |
 | `EXPORT_CONTROLLED` | Export controlled | risk | The record is itself subject to export-control restrictions. |
 | `EXPORT_CONTROL_LINKED` | Export control-linked | risk | The record is adjacent to an export-controlled party and is not itself restricted. |
-| `EXPORT_RISK` | Trade risk | risk | OpenSanctions tags the record for trade risk because it is on a list such as the Iran UANI Business Registry. The signal names the list and its publisher, which may be a campaign group. It is not an export-control listing. |
+| `EXPORT_RISK` | Trade risk | risk | OpenSanctions tags the record for trade risk, and the tag comes from a government's list or from one the record does not show. The signal names the list and its publisher when it can. It is not an export-control listing. |
+| `TRADE_RISK_REPORTED` | Reported trade risk | context | OpenSanctions tags the record for trade risk because a campaign or research group lists it, as in the Iran UANI Business Registry. The signal names the list and its publisher. It is not a government or export-control listing. |
 | `OFFSHORE_LEAKS` | Offshore leaks | risk | A name on the ownership path matches a record in the ICIJ Offshore Leaks database. |
 | `OPAQUE_OWNERSHIP` | Opaque ownership | risk | A source states that an owner exists whose identity is withheld or could not be obtained. |
 | `GLEIF_REPORTING_EXCEPTION` | GLEIF parent exception | context | The company gave GLEIF a permitted reason for reporting no consolidating parent, such as control by natural persons. |
@@ -387,18 +402,20 @@ Every code a check can return, with the label the results page gives it and its 
 | `EU_HIGH_RISK_THIRD_COUNTRY` | EU high-risk country | risk | The company or an owner is registered in a country on the EU's list of high-risk third countries. |
 | `EU_TAX_NON_COOPERATIVE` | EU tax list | risk | The company or an owner is registered in a jurisdiction on Annex I of the EU list of non-cooperative jurisdictions for tax purposes. |
 | `SUBSIDIARY_LISTED_JURISDICTION` | Subsidiaries in listed jurisdictions | context | Subsidiaries of the company are registered in a jurisdiction on one of the lists above. |
-| `RELATED_PEP` | Related PEP | risk | A related person matches a politically exposed person's record. |
+| `RELATED_PEP` | Related PEP | risk | A related person matches the record of a politically exposed person, or of a PEP's relative or close associate. |
 | `RELATED_PEP_SUBJECT_ROLE` | PEP by virtue of this role | context | A related person is listed as politically exposed only because of a role at this company. |
-| `RELATED_PEP_NOT_CURRENT` | PEP, not a current officer | context | A person who matches a politically exposed person's record is listed with a role at the company that its register has ended, or does not name them in. |
+| `RELATED_PEP_NOT_CURRENT` | PEP, not a current officer | context | A person who matches the record of a politically exposed person, or of a PEP's relative or close associate, is listed with a role at the company that its register has ended, or does not name them in. |
 | `JOINT_BO_WITH_PEP` | Joint beneficial owner with a PEP | context | A person recorded as a beneficial owner of the same entity as someone who matches a PEP record. |
 | `RELATED_SANCTIONED` | Related sanctioned | risk | A related party matches a record on a sanctions list. |
 | `RELATED_COUNTER_SANCTIONED` | Related counter-sanctioned | risk | A related party matches a record listed under a counter-sanctions regime. |
 | `RELATED_SANCTIONS_CONTROLLED` | Related sanction ownership or control | risk | A related party matches a record owned or controlled by a designated party. |
 | `RELATED_SANCTIONS_LINKED` | Related sanctions-linked | risk | A related party matches a record one step from a designated party. |
-| `RELATED_DEBARMENT` | Related debarred | risk | A related party matches a record excluded from public contracts. |
+| `RELATED_DEBARMENT` | Related debarred | risk | A related party matches a record on an exclusion list, and the signal says what it is excluded from. |
+| `RELATED_INVESTOR_EXCLUSION` | Related investor exclusion | context | A related party matches a record that Norway's sovereign wealth fund will not invest in. |
 | `RELATED_EXPORT_CONTROLLED` | Related export controlled | risk | A related party matches a record subject to export-control restrictions. |
 | `RELATED_EXPORT_CONTROL_LINKED` | Related export control-linked | risk | A related party matches a record adjacent to an export-controlled party. |
 | `RELATED_EXPORT_RISK` | Related trade risk | risk | A related party matches a record tagged for trade risk. It is not an export-control listing. |
+| `RELATED_TRADE_RISK_REPORTED` | Related reported trade risk | context | A related party matches a record that a campaign or research group lists for trade risk. |
 
 [^risk-signals]: OpenCheck risk signals: the codes and their rules
 [^signal-tally]: How OpenCheck counts signals (opencheck.signal_tally)

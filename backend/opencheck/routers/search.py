@@ -10,6 +10,7 @@ from fastapi import APIRouter, HTTPException, Query, Request, Response
 from pydantic import BaseModel
 from sse_starlette.sse import EventSourceResponse
 
+from .. import search_evidence
 from .. import search_filters as sf
 from .. import searchstats
 from ..ra_codes import ch_ra_code
@@ -17,7 +18,7 @@ from ..ratelimit import default_tier, limiter, lookup_tier
 from ..reconcile import reconcile
 from ..register_search import register_leis
 from ..risk import assess_hits
-from ..search_rank import rank_hits
+from ..search_rank import lei_of_hit, rank_hits
 from ..secret_scrub import describe_exception, scrub
 from ..sources import REGISTRY, SearchKind, SourceHit
 from ..sources.schemas import SourceSchemaError
@@ -232,7 +233,8 @@ async def _search_impl(
     else:
         results, errors, block = await _run_filtered_adapters(q, kind, filters)
     # Phase 292: rank across sources (exact → same name → all tokens →
-    # distinctive tokens → fuzzy; ties by register status, then LEI) rather
+    # distinctive tokens → fuzzy; ties by record type, register status,
+    # LEI or register number, then size) rather
     # than returning hits grouped by source in registry order. The web
     # picker does not read /search (it queries GLEIF directly), so this
     # orders the REST response and the MCP tool, which is where the
@@ -244,11 +246,18 @@ async def _search_impl(
     bridge = (
         await asyncio.to_thread(register_leis, found) if kind == SearchKind.ENTITY else None
     )
+    bridged = {(r["source_id"], r["hit_id"]): r for r in bridge or [] if r["lei"]}
+    # Which of several companies of one name is the large one: GLEIF's own
+    # record of each LEI, read from the local mirror.
+    evidence = (
+        await asyncio.to_thread(
+            search_evidence.for_leis, {lei for h in found if (lei := lei_of_hit(h, bridged))}
+        )
+        if kind == SearchKind.ENTITY
+        else None
+    )
     hits = rank_hits(
-        q,
-        found,
-        person=kind == SearchKind.PERSON,
-        bridged={(r["source_id"], r["hit_id"]) for r in bridge or [] if r["lei"]},
+        q, found, person=kind == SearchKind.PERSON, bridged=bridged, evidence=evidence
     )
     links = [link.to_dict() for link in reconcile(hits)]
     signals = [s.to_dict() for s in assess_hits(hits)]

@@ -486,7 +486,9 @@ def test_openaleph_signal_and_screening_entry_carry_former() -> None:
     sigs = _signals_from_percolate(item, target, "Old Parent Ltd", "Old Parent Ltd", 1.0)
     assert sigs, "a sanction topic must produce a signal"
     assert all(s.evidence["former"] is True for s in sigs)
-    assert all(s.summary.startswith("Former related entity") for s in sigs)
+    assert all(
+        s.summary.startswith("Possible name match only: former related entity") for s in sigs
+    )
     assert _screening_entry(item, target, "Old Parent Ltd", "Old Parent Ltd", 1.0)["former"] is True
 
 

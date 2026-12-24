@@ -116,6 +116,10 @@ export interface ExampleLei {
 // stated control right, so it leaves Rosneft's card. Wikidata names the Russian
 // state as its owner and gives no share, which is the context code
 // STATE_OWNERSHIP_UNSTATED. The other three cards state a majority.
+//
+// 24 Dec 2026: Rosneft's card loses EXPORT_RISK and RELATED_EXPORT_RISK. Both
+// came from the Iran UANI Business Registry, a campaign group's list, which is
+// context now (TRADE_RISK_REPORTED).
 export const EXAMPLE_LEIS: ExampleLei[] = [
   {
     lei: "253400JT3MQWNDKMJE44",
@@ -128,14 +132,12 @@ export const EXAMPLE_LEIS: ExampleLei[] = [
       { code: "RELATED_SANCTIONS_CONTROLLED", confidence: "high" },
       { code: "EXPORT_CONTROLLED", confidence: "high" },
       { code: "RELATED_EXPORT_CONTROLLED", confidence: "high" },
-      { code: "RELATED_EXPORT_RISK", confidence: "high" },
       { code: "DEBARMENT", confidence: "high" },
       { code: "RELATED_DEBARMENT", confidence: "high" },
       { code: "EU_HIGH_RISK_THIRD_COUNTRY", confidence: "high" },
       { code: "EU_TAX_NON_COOPERATIVE", confidence: "medium" },
       { code: "RELATED_SANCTIONS_LINKED", confidence: "high" },
       { code: "RELATED_EXPORT_CONTROL_LINKED", confidence: "high" },
-      { code: "EXPORT_RISK", confidence: "medium" },
       { code: "RELATED_PEP", confidence: "high" },
     ],
   },

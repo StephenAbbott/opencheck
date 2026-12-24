@@ -65,10 +65,12 @@ TOPIC_LABEL: dict[str, str] = {
     # Investment restrictions.
     "invest.ban": "investment ban",
     "invest.risk": "investment risk",
-    # Procurement exclusion and corporate disqualification. "disqualified",
+    # Exclusion lists of every kind (``debarment.list_kind``: public
+    # contracts, development banks, health programmes, an investor's own), so
+    # the label names none of them. And corporate disqualification. "disqualified",
     # not "disqualified director": upstream applies the topic to companies as
     # well as to people, and naming the role would invent one.
-    "debarment": "debarred from public contracts",
+    "debarment": "exclusion or debarment listing",
     "corp.disqual": "disqualified",
     # The impersonator, never the firm it copies: upstream applies the topic
     # to the clone only, and the label must not read as a fact about the

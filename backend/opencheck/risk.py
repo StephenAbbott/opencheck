@@ -50,9 +50,12 @@ Source-derived signals
   suppressed when ``SANCTIONS_CONTROLLED`` fires because upstream declares
   it a superset of ``sanction.control``.
 
-* ``DEBARMENT`` — debarred / excluded from public contracts or procurement
-  (e.g. World Bank, AfDB, EU debarment lists). Fires on the OpenSanctions
-  ``debarment`` topic. A confirmed adverse listing, distinct from sanctions.
+* ``DEBARMENT`` — on an exclusion list: public contracts, development bank
+  funding, a US health programme or another list the summary names. Fires on
+  the OpenSanctions ``debarment`` topic. A confirmed adverse listing, distinct
+  from sanctions.
+* ``INVESTOR_EXCLUSION`` — ``kind="context"``. The same topic, set by an
+  investor's list of companies it will not hold.
 
 * ``OFFSHORE_LEAKS`` — appears in an ICIJ-style leak.
   Fires for OpenAleph hits whose collection is one of the known leak
@@ -153,6 +156,7 @@ from datetime import UTC, datetime
 from typing import Any
 
 from . import debarment as _debarment
+from . import pep_wording
 from . import sanction_dates as _sanction_dates
 from . import trade_risk as _trade_risk
 from . import identity_overdue as _identity_overdue
@@ -187,6 +191,9 @@ SANCTIONS_LINKED = "SANCTIONS_LINKED"
 SANCTIONS_OWNERSHIP_TEST = "SANCTIONS_OWNERSHIP_TEST"
 SANCTIONS_OWNERSHIP_TEST_POSSIBLE = "SANCTIONS_OWNERSHIP_TEST_POSSIBLE"
 DEBARMENT = "DEBARMENT"
+#: ``kind="context"``. An investor (Norway's sovereign wealth fund) will not
+#: hold the company. OpenSanctions files it under ``debarment``; it is not one.
+INVESTOR_EXCLUSION = "INVESTOR_EXCLUSION"
 #: Enforcement, regulatory and crime topics on the subject's OWN OpenSanctions
 #: record (Notion "Enforcement, regulatory-action and financial-crime
 #: OpenSanctions topics on the subject should raise a signal"). Read only
@@ -202,6 +209,9 @@ REGULATORY_WARNING = "REGULATORY_WARNING"
 EXPORT_CONTROLLED = "EXPORT_CONTROLLED"
 EXPORT_CONTROL_LINKED = "EXPORT_CONTROL_LINKED"
 EXPORT_RISK = "EXPORT_RISK"
+#: ``kind="context"``. The same ``export.risk`` tag, set only by a campaign or
+#: research group's list (``trade_risk.claims``; Stephen, 24 Dec 2026).
+TRADE_RISK_REPORTED = "TRADE_RISK_REPORTED"
 OFFSHORE_LEAKS = "OFFSHORE_LEAKS"
 OPAQUE_OWNERSHIP = "OPAQUE_OWNERSHIP"
 
@@ -735,10 +745,9 @@ _NOMINEE_FRAGMENTS = (
 )
 
 
-# OpenSanctions topic taxonomy. Anything in the "role.pep" family — pep,
-# rca (relative or close associate), spouse, family — is treated as a
-# PEP signal.
-_PEP_TOPICS = {"role.pep", "role.rca", "role.spouse", "role.family"}
+# OpenSanctions topic taxonomy. A PEP and a PEP's relative or close associate
+# raise the same signal, worded for what the record says (``pep_wording``).
+_PEP_TOPICS = pep_wording.PEP_TOPICS
 
 # Sanction-family topics carry very different meanings and must NOT be
 # conflated (this is exactly the Vale S.A. false positive):
@@ -854,8 +863,8 @@ def classify_sanction_topics(topics: Iterable[str]) -> SanctionTopics:
         unknown=tuple(sorted(unknown)),
     )
 
-# Debarment: excluded from public contracts / procurement (e.g. World Bank,
-# AfDB, EU debarment lists). A confirmed adverse listing of the entity, but a
+# Debarment: on an exclusion list, of a kind ``debarment.list_kind`` reads from
+# the record's datasets. A confirmed adverse listing of the entity, but a
 # distinct category from financial sanctions — its own signal.
 # BODS person name types the nominee text heuristic does NOT read. An
 # ``alternative`` name is what a source also calls the party — an aka list,
@@ -881,7 +890,8 @@ _DEBARMENT_TOPICS = {"debarment"}
 #   * "export.risk"           — "Trade risk": on one of the lists in
 #                               ``trade_risk``, several of them campaign
 #                               groups' or researchers'. Never an
-#                               export-control listing.
+#                               export-control listing. Those lists are
+#                               context (``TRADE_RISK_REPORTED``).
 #   * "export.control.control" — "Export control affiliate": owned or
 #                               controlled by an export-controlled party, the
 #                               export-control analogue of "sanction.control"
@@ -1454,6 +1464,7 @@ def _dgcp_debarment_signals(
     )
     evidence: dict[str, Any] = {
         "register_status": supplier.get("status") or None,
+        "debarment_kinds": [_debarment.PUBLIC_CONTRACTS],
         "debarment_terms": terms,
         "rnc": raw.get("rnc") or None,
     }
@@ -1598,14 +1609,23 @@ def _opensanctions_topic_signals_from_entity(
     stmt_id = _ftm_record_id(source_id, hit_id, entity)
     if any(t in _PEP_TOPICS for t in topics):
         matched = sorted(t for t in topics if t in _PEP_TOPICS)
+        tagged_as = (
+            "a relative or close associate of a politically exposed person"
+            if pep_wording.associate_only(topics)
+            else "a politically exposed person"
+        )
         out.append(
             RiskSignal(
                 code=PEP,
                 confidence="high",
-                summary=f"OpenSanctions tags {record} as {topic_phrase(matched)}.",
+                summary=f"OpenSanctions tags {record} as {tagged_as}.",
                 source_id=source_id,
                 hit_id=hit_id,
-                evidence={"topics": matched, "statement_id": stmt_id},
+                evidence={
+                    "topics": matched,
+                    "statement_id": stmt_id,
+                    **pep_wording.relation_evidence(topics),
+                },
             )
         )
     sanctions = classify_sanction_topics(topics)
@@ -1710,28 +1730,23 @@ def _opensanctions_topic_signals_from_entity(
                 evidence={"topics": linked_topics, "statement_id": stmt_id},
             )
         )
-    # Debarment ("debarment") → excluded from public contracts/procurement.
-    # A full record (``/entities/{id}``) nests its Sanction entities; their
-    # authority, decision, reason and dates are said (``debarment``).
+    # The ``debarment`` topic → DEBARMENT, worded by what the list excludes the
+    # party from, or INVESTOR_EXCLUSION (context) when the list is an
+    # investor's own. A full record (``/entities/{id}``) nests its Sanction
+    # entities; their authority, decision, reason and dates are said.
     if any(t in _DEBARMENT_TOPICS for t in topics):
-        terms = _debarment.debarment_terms(entity)
-        summary = f"OpenSanctions lists {record} as debarred from public contracts."
-        evidence: dict[str, Any] = {"topics": ["debarment"], "statement_id": stmt_id}
-        if terms:
-            summary = f"{summary} {_debarment.terms_summary(terms)}"
-            evidence["debarment_terms"] = terms
-            if all(t.get("ended") for t in terms):
-                evidence["debarment_ended"] = True
-        out.append(
-            RiskSignal(
-                code=DEBARMENT,
-                confidence="high",
-                summary=summary,
-                source_id=source_id,
-                hit_id=hit_id,
-                evidence=evidence,
+        for investor, summary, evidence in _debarment.subject_signal(record, entity):
+            out.append(
+                RiskSignal(
+                    code=INVESTOR_EXCLUSION if investor else DEBARMENT,
+                    confidence="high",
+                    kind="context" if investor else "risk",
+                    summary=summary,
+                    source_id=source_id,
+                    hit_id=hit_id,
+                    evidence={"topics": ["debarment"], "statement_id": stmt_id, **evidence},
+                )
             )
-        )
     # Export-control family — the sanction pattern minus the suppression rule:
     # upstream declares no superset relationship among the export topics
     # (model.json, 2026-08-20), so each fires on its own merit.
@@ -1772,24 +1787,26 @@ def _opensanctions_topic_signals_from_entity(
         )
     risk_export = list(exports.risk)
     if risk_export:
-        out.append(
-            RiskSignal(
-                code=EXPORT_RISK,
-                confidence="medium",
-                summary=(
-                    f"OpenSanctions flags {record} for trade risk. "
-                    f"{_trade_risk.subject_note(entity.get('datasets'))}"
-                ),
-                source_id=source_id,
-                hit_id=hit_id,
-                evidence={
-                    "topics": risk_export,
-                    "statement_id": stmt_id,
-                    **_datasets_evidence(entity),
-                    **_trade_risk.evidence_for(entity.get("datasets")),
-                },
+        for claim in _trade_risk.claims(entity.get("datasets")):
+            out.append(
+                RiskSignal(
+                    code=TRADE_RISK_REPORTED if claim.context else EXPORT_RISK,
+                    confidence="medium",
+                    kind="context" if claim.context else "risk",
+                    summary=(
+                        f"OpenSanctions flags {record} for trade risk. "
+                        f"{_trade_risk.subject_note(claim)}"
+                    ),
+                    source_id=source_id,
+                    hit_id=hit_id,
+                    evidence={
+                        "topics": risk_export,
+                        "statement_id": stmt_id,
+                        **_datasets_evidence(entity),
+                        **_trade_risk.evidence_for(claim.lists),
+                    },
+                )
             )
-        )
     return out
 
 
@@ -2654,27 +2671,39 @@ def _share_of(stmt: dict[str, Any]) -> dict[str, Any] | None:
     share first (Phase 338 — the figure is cash rights), else the first
     interest that states one. Every v0.4 bound is read, the exclusive ones
     included: UK PSC bands are ``exclusiveMinimum`` / ``maximum``, and until
-    Phase 338 the lower end of every band was dropped."""
-    stated: list[tuple[Any, dict[str, Any]]] = []
-    for interest in _interests(stmt):
-        share = interest.get("share")
-        if isinstance(share, dict) and any(share.get(k) is not None for k in _SHARE_KEYS):
-            stated.append((interest.get("type"), share))
-    stated.sort(key=lambda t: t[0] != "shareholding")
+    Phase 338 the lower end of every band was dropped. A direct and an
+    indirect share on one relationship read as the range they make
+    (``ownership_math.filed_share``)."""
+    stated = _stated_shares(stmt)
     if not stated:
         return None
-    share = stated[0][1]
+    if len({_is_indirect(i) for i in stated}) > 1:
+        both = _ownership_math.filed_share(_share_readings(stated))
+        if both is not None:
+            lo, hi = (None if v is None else round(v * 100.0, 6) for v in both)
+            return {"minimum": lo} if hi is None else {"minimum": lo, "maximum": hi}
+    share = stated[0]["share"]
     return {k: share[k] for k in _SHARE_KEYS if share.get(k) is not None}
 
 
-def _held_indirectly(stmt: dict[str, Any]) -> bool:
-    """Does the interest ``_share_of`` reads say it is held indirectly?"""
+def _stated_shares(stmt: dict[str, Any]) -> list[dict[str, Any]]:
+    """The interests that state a share, of one type: the shareholdings, else
+    the type stated first."""
     stated = [
         i for i in _interests(stmt)
-        if _ownership_math.share_bounds(i.get("share")) is not None
+        if isinstance(i.get("share"), dict)
+        and any(i["share"].get(k) is not None for k in _SHARE_KEYS)
     ]
     stated.sort(key=lambda i: i.get("type") != "shareholding")
-    return bool(stated) and stated[0].get("directOrIndirect") == "indirect"
+    return [i for i in stated if i.get("type") == stated[0].get("type")]
+
+
+def _is_indirect(interest: dict[str, Any]) -> bool:
+    return interest.get("directOrIndirect") == "indirect"
+
+
+def _share_readings(interests: list[dict[str, Any]]) -> list[_ownership_math.Reading]:
+    return [(_ownership_math.share_bounds(i.get("share")), _is_indirect(i)) for i in interests]
 
 
 def _share_text(share: dict[str, Any] | None) -> str | None:
@@ -2725,9 +2754,9 @@ def _state_accumulated(
         subj, ip, _ = _relationship_endpoints(stmt, resolve)
         if not subj or not ip:
             continue
-        bounds = _ownership_math.share_bounds(_share_of(stmt))
-        lo, hi = bounds if bounds is not None else (0.0, None)
-        edges.append(_ownership_math.Edge(ip, subj, lo, hi, _held_indirectly(stmt)))
+        edges += _ownership_math.filed_edges(
+            ip, subj, _share_readings(_stated_shares(stmt)) or [(None, False)]
+        )
     # An indirect stake beside the chain it is held through counts once.
     edges, _ = _ownership_math.resolve_indirect(edges)
     groups: dict[str, set[str]] = {}

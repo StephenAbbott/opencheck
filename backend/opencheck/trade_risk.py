@@ -13,6 +13,12 @@ checked against each dataset's published ``entities.ftm.json`` on 23 Dec 2026.
 A record on none of them gets no list: the sentence then says the record does
 not show it, never a guess.
 
+A list no government publishes is context, not a finding (Stephen, 24 Dec
+2026: "Campaign lists should be context"). It has codes of its own,
+``TRADE_RISK_REPORTED`` and ``RELATED_TRADE_RISK_REPORTED``; ``EXPORT_RISK``
+and ``RELATED_EXPORT_RISK`` stay risk, for a government's list and for a tag
+whose list the record does not show. ``claims`` makes the split.
+
 Titles and publishers are OpenSanctions' own (its dataset catalogue), with the
 brackets taken out of two titles because the verdict puts the list in brackets.
 """
@@ -28,6 +34,20 @@ class TradeRiskList(NamedTuple):
     publisher: str
     #: What being on the list means, completing "It lists …".
     covers: str
+    #: Published by a government (OpenSanctions' ``publisher.official``).
+    official: bool = False
+    #: OpenSanctions' own title, where ``title`` differs. OpenAleph names its
+    #: copy of a list by it.
+    catalogue_title: str = ""
+
+
+class TradeRiskClaim(NamedTuple):
+    """One signal's worth of a trade-risk tag."""
+
+    #: The lists behind it (``lists_for``'s rows); empty when none is known.
+    lists: list[dict[str, str]]
+    #: Only campaign or research groups publish them: context, never a finding.
+    context: bool
 
 
 TRADE_RISK_LISTS: dict[str, TradeRiskList] = {
@@ -41,31 +61,37 @@ TRADE_RISK_LISTS: dict[str, TradeRiskList] = {
         "US Office of Antiboycott Compliance Requester List",
         "the US Bureau of Industry and Security",
         "parties reported for making boycott-related requests in US transactions",
+        official=True,
     ),
     "us_bis_antiboycott": TradeRiskList(
         "US BIS Alleged Antiboycott Violations",
         "the US Bureau of Industry and Security",
         "US companies alleged to have broken US antiboycott rules",
+        official=True,
     ),
     "us_nk_jointventures": TradeRiskList(
         "US Advisory on North Korean Joint Ventures",
         "US Customs and Border Protection",
         "joint ventures between North Korean entities and partners in other countries",
+        official=True,
     ),
     "c4ads_xinjiang": TradeRiskList(
         "C4ADS Long Shadows report on Xinjiang",
         "the Center for Advanced Defense Studies",
         "companies linked to the Xinjiang Production and Construction Corps",
+        catalogue_title="C4ADS Long Shadows (Xinjiang)",
     ),
     "c4ads_xinjiang_mining": TradeRiskList(
         "C4ADS Fractured Veins report on Xinjiang mining",
         "the Center for Advanced Defense Studies",
         "mining companies in Xinjiang and their owners",
+        catalogue_title="C4ADS Fractured Veins (Xinjiang Mining Industry)",
     ),
     "shu_uyghur_companies": TradeRiskList(
         "Companies Operating in the Uyghur Region list",
         "the Helena Kennedy Centre at Sheffield Hallam University",
         "companies operating in the Uyghur Region",
+        catalogue_title="Companies Operating in the Uyghur Region",
     ),
 }
 
@@ -88,15 +114,39 @@ def list_phrase(item: Mapping[str, Any]) -> str:
     return f"{item['title']}, published by {item['publisher']}"
 
 
-def evidence_for(datasets: Iterable[Any] | None) -> dict[str, Any]:
-    """The evidence keys a trade-risk signal carries, or ``{}``."""
+def claims(datasets: Iterable[Any] | None) -> list[TradeRiskClaim]:
+    """What a record's trade-risk tag says, one claim per signal: the
+    government lists it is on, then the campaign and research groups' lists.
+    A record on none we know makes one claim with no list, which stays a
+    finding: nothing shows that it is only a campaign's."""
     lists = lists_for(datasets)
+    official = [i for i in lists if TRADE_RISK_LISTS[i["dataset"]].official]
+    reported = [i for i in lists if not TRADE_RISK_LISTS[i["dataset"]].official]
+    out = []
+    if official or not reported:
+        out.append(TradeRiskClaim(official, False))
+    if reported:
+        out.append(TradeRiskClaim(reported, True))
+    return out
+
+
+def datasets_for_collection(label: str) -> list[str]:
+    """The dataset an OpenAleph collection is a copy of, by its title.
+    OpenAleph keeps each list as a collection and its records name no dataset."""
+    return [
+        d for d, item in TRADE_RISK_LISTS.items()
+        if label and label in (d, item.title, item.catalogue_title)
+    ]
+
+
+def evidence_for(lists: list[dict[str, str]]) -> dict[str, Any]:
+    """The evidence keys a trade-risk signal carries, or ``{}``."""
     return {"trade_risk_lists": lists} if lists else {}
 
 
-def subject_note(datasets: Iterable[Any] | None) -> str:
+def subject_note(claim: TradeRiskClaim) -> str:
     """The sentences after "flags its record of X for trade risk."."""
-    lists = lists_for(datasets)
+    lists = claim.lists
     if not lists:
         source = "The record does not show which list the tag comes from."
     elif len(lists) == 1:
@@ -108,12 +158,15 @@ def subject_note(datasets: Iterable[Any] | None) -> str:
             + "; ".join(list_phrase(i) for i in lists)
             + "."
         )
-    return f"{source} This is not an export-control listing."
+    kind = "a government or export-control listing" if claim.context else "an export-control listing"
+    return f"{source} This is not {kind}."
 
 
-def related_finding(datasets: Iterable[Any] | None) -> str:
+def related_finding(claim: TradeRiskClaim) -> str:
     """The finding clause of a related party's match."""
-    lists = lists_for(datasets)
-    if not lists:
+    if not claim.lists:
         return "flagged for trade risk"
-    return "flagged for trade risk on the " + " and the ".join(list_phrase(i) for i in lists)
+    phrase = "flagged for trade risk on the " + " and the ".join(
+        list_phrase(i) for i in claim.lists
+    )
+    return f"{phrase} (not a government listing)" if claim.context else phrase

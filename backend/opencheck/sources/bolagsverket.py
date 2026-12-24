@@ -1,15 +1,23 @@
 """Bolagsverket (Swedish Companies Registration Office) adapter.
 
 Bolagsverket operates the Swedish Handelsregistret (Companies Register),
-Föreningsregistret (Cooperative Register), and other registers. This
-adapter uses the "API for valuable datasets" (Öppna data / PSI-data /
-värdefulla datamängder), which is free to use but requires OAuth2
-client credentials issued via the developer portal.
+Föreningsregistret (Cooperative Register), and other registers.
 
-The register data includes:
-* Entity information: company name, organisation number, legal form
-* Registered address
-* Company status (active / deregistered) and deregistration reason
+Two tiers, one source id (the missing Swedish cards ticket, 24 Dec 2026)
+------------------------------------------------------------------------
+1. **A weekly index of the open bulk file**, every organisation Bolagsverket
+   has registered, deregistered ones included: name, legal form, postal
+   address, registration date, deregistration and any winding-up. Built by
+   ``scripts/build_bolagsverket_index.py`` on a home connection and
+   downloaded at boot (:func:`warm_index`) from the ``bolagsverket-index``
+   release asset. A number it holds is answered from it alone.
+2. **The "API for valuable datasets"** (värdefulla datamängder), for a number
+   the index lacks: free, but it needs OAuth2 client credentials.
+
+:func:`company_from_index` writes an index row in the API's shape, so the
+mapper, the schema and the hit builder read one record whichever tier
+answered. The index leaves out people: sole traders, estates, and the c/o
+line of an address.
 
 Note: Officer/board member data (foretradare) is NOT returned by the
 /organisationer endpoint. This endpoint covers the EU high-value company
@@ -20,8 +28,8 @@ The flow with GLEIF:
      and ``registeredAs = "<10-digit org number>"`` for Swedish entities.
   2. app.py extracts ``derived["se_org_number"]`` and calls ``fetch()``
      here.
-  3. We POST the org number to Bolagsverket's /organisationer endpoint
-     and map the result to a BODS entity statement.
+  3. We read the index, or POST the number to /organisationer, and map the
+     result to a BODS entity statement.
 
 Authentication: OAuth2 Client Credentials Grant.
   Token endpoint: https://portal.api.bolagsverket.se/oauth2/token
@@ -42,6 +50,14 @@ API endpoint: POST /vardefulla-datamangder/v1/organisationer
   Required OAuth2 scope: vardefulla-datamangder:read
 Gateway host: gw.api.bolagsverket.se
 
+**A refusal arrives as HTTP 200** (the missing Swedish cards ticket, 24 Dec
+2026). Since about 22 Dec 2026 the firewall in front of ``*.api.bolagsverket.se``
+answers cloud addresses with ``200 text/html`` and a "Request Rejected" page,
+for every path, before any credential is read; the same pages load from a home
+connection. ``raise_for_status`` lets that through, so every body is read by
+:func:`_read_json`, which says what came back. Nothing in the request changes
+the answer: the block is on the address. It is never cached as "no record".
+
 License: PSI-compliant open data. Bolagsverket publishes this data under
 Swedish public sector information legislation (PSI-lagen), consistent with
 the EU Open Data Directive. Attribution required.
@@ -51,15 +67,23 @@ from __future__ import annotations
 
 import base64
 import json
+import logging
 import re
+import sqlite3
 import time
+from datetime import UTC, datetime
+from pathlib import Path
 from typing import Any
 
-from .. import identifiers
+import httpx
+
+from .. import degradation, identifiers, provenance
 from ..cache import Cache
 from ..config import get_settings
 from ..http import build_client
+from ..secret_scrub import UnreadableAnswerError, describe_exception, scrub
 from .base import LookupDeriver, SearchKind, SourceAdapter, SourceHit, SourceInfo
+from .index_conn import PerThreadConnections
 from .schemas import validate_raw
 from .schemas.bolagsverket import BVBundle
 
@@ -73,6 +97,47 @@ _ORGANISATIONER_URL = f"{_GATEWAY_BASE}/organisationer"
 _TOKEN_URL = "https://portal.api.bolagsverket.se/oauth2/token"
 
 _CACHE_NS = "bolagsverket"
+
+_LOG = logging.getLogger(__name__)
+
+#: The title of the firewall's refusal page.
+_REJECTED_MARK = "Request Rejected"
+
+#: Shown on the card after "Did not answer — ", so no final full stop.
+BLOCKED = "Bolagsverket's firewall refused OpenCheck's request"
+UNREADABLE = "Bolagsverket did not return a readable answer"
+
+#: ``meta.schema_version`` the reader accepts.
+INDEX_SCHEMA_VERSION = "1"
+
+COVERAGE_NOT_IN_INDEX = (
+    "This number is not among the organisations in Bolagsverket's weekly open "
+    "data file as OpenCheck indexes it. The index leaves out sole traders, and "
+    "a company registered since the file was made is not in it yet."
+)
+
+#: What the register's codes mean, in its own Swedish and in English. Only the
+#: certain ones: no list comes with the bulk file, so a code that is not here
+#: is never worded on a card (precision over coverage).
+FORMS: dict[str, tuple[str, str]] = {
+    "AB": ("Aktiebolag", "limited company"),
+    "BAB": ("Bankaktiebolag", "banking company"),
+    "BRF": ("Bostadsrättsförening", "housing cooperative"),
+    "EK": ("Ekonomisk förening", "cooperative association"),
+    "FAB": ("Försäkringsaktiebolag", "insurance company"),
+    "FL": ("Filial", "branch"),
+    "HB": ("Handelsbolag", "general partnership"),
+    "KB": ("Kommanditbolag", "limited partnership"),
+    "SE": ("Europabolag", "European company"),
+}
+#: Proceedings that may end the organisation. The register lists others beside
+#: them, the acquiring side of a merger among them, so a code that is not here
+#: must not read as a company winding up.
+PENDING: dict[str, tuple[str, str]] = {
+    "KK": ("Konkurs", "in bankruptcy"),
+    "LI": ("Likvidation", "in liquidation"),
+    "FR": ("Företagsrekonstruktion", "in company reorganisation"),
+}
 
 # GLEIF Registration Authority code for Bolagsverket.
 # All Swedish entities in GLEIF carry registeredAt.id == "RA000544".
@@ -116,6 +181,203 @@ def format_org_number(org_number: str) -> str:
     return f"{raw[:6]}-{raw[6:]}"
 
 
+# ---------------------------------------------------------------------------
+# Index access
+# ---------------------------------------------------------------------------
+
+
+def db_path() -> Path:
+    """``BOLAGSVERKET_DB_FILE`` or the data-root default: one function, so
+    the reader, the boot download and the sweep agree."""
+    from ..cache import data_root
+
+    configured = get_settings().bolagsverket_db_file
+    return Path(configured) if configured else data_root() / "bolagsverket.sqlite"
+
+
+_SHARED: PerThreadConnections = PerThreadConnections()
+
+
+def _connect() -> sqlite3.Connection | None:
+    path = db_path()
+    if not path.exists():
+        return None
+    conn = sqlite3.connect(f"file:{path}?mode=ro", uri=True, check_same_thread=False)
+    conn.row_factory = sqlite3.Row
+    try:
+        version = conn.execute(
+            "SELECT value FROM meta WHERE key = 'schema_version'"
+        ).fetchone()
+    except sqlite3.Error:
+        version = None
+    if not version or version[0] != INDEX_SCHEMA_VERSION:
+        _LOG.warning(
+            "bolagsverket: index at %s has an unexpected schema (want %s); ignoring",
+            path, INDEX_SCHEMA_VERSION,
+        )
+        conn.close()
+        return None
+    return conn
+
+
+def _shared_conn() -> sqlite3.Connection | None:
+    if _SHARED.get("conn") is None:
+        _SHARED["conn"] = _connect()
+    return _SHARED.get("conn")
+
+
+def reset_connection() -> None:
+    """Forget the cached connection (after a download, or in tests)."""
+    conn = _SHARED.pop("conn", None)
+    if conn is not None:
+        try:
+            conn.close()
+        except sqlite3.Error:  # pragma: no cover - best effort
+            pass
+
+
+def index_available() -> bool:
+    """True when a readable index of the expected schema is present."""
+    return _shared_conn() is not None
+
+
+def read_meta() -> dict[str, str]:
+    conn = _shared_conn()
+    if conn is None:
+        return {}
+    return {str(k): str(v) for k, v in conn.execute("SELECT key, value FROM meta")}
+
+
+def index_record(org_number: str) -> dict[str, Any] | None:
+    """The index's row for one organisation number; None when it has none (or
+    there is no index). Raises ``sqlite3.Error``."""
+    conn = _shared_conn()
+    if conn is None:
+        return None
+    row = conn.execute("SELECT * FROM org WHERE id = ?", (int(org_number),)).fetchone()
+    return dict(row) if row is not None else None
+
+
+def declare_snapshot(meta: dict[str, str]) -> None:
+    """The bulk file's date is the register's clock, ``built_at`` is ours."""
+    cut = meta.get("cut") or ""
+    try:
+        as_of = datetime.strptime(cut, "%Y-%m-%d").replace(tzinfo=UTC)
+    except ValueError:
+        as_of = None
+    provenance.record_snapshot(
+        retrieved_at=provenance.parse_moment(meta.get("built_at")),
+        source_as_of=as_of,
+        detail=f"Bolagsverket open data bulk file, {cut}".rstrip(", "),
+    )
+
+
+def company_from_index(row: dict[str, Any]) -> dict[str, Any]:
+    """An index row in the shape ``/organisationer`` answers with.
+
+    ``klartext`` is written only for a code in :data:`FORMS` or
+    :data:`PENDING`; a deregistration reason never is, since the register's
+    codes for it come with no explanation.
+    """
+
+    def coded(code: str, words: dict[str, tuple[str, str]]) -> dict[str, str]:
+        out = {"kod": code}
+        if code in words:
+            out["klartext"] = words[code][0]
+        return out
+
+    country = row.get("country")
+    company: dict[str, Any] = {
+        "organisationsidentitet": {"identitetsbeteckning": f"{row['id']:010d}"},
+        "organisationsnamn": {"organisationsnamnLista": [{"namn": row["name"]}]},
+        "organisationsdatum": {"registreringsdatum": row.get("registered_on")},
+        "postadressOrganisation": {
+            "postadress": {
+                "utdelningsadress": row.get("street"),
+                "postnummer": row.get("postcode"),
+                "postort": row.get("city"),
+                "land": "Sverige" if country == "SE" else country,
+            }
+        },
+    }
+    if row.get("form"):
+        company["organisationsform"] = coded(row["form"], FORMS)
+    if row.get("deregistered_on"):
+        company["avregistreradOrganisation"] = {"avregistreringsdatum": row["deregistered_on"]}
+        if row.get("deregistration_code"):
+            company["avregistreringsorsak"] = {"kod": row["deregistration_code"]}
+    if row.get("pending"):
+        listed = []
+        for item in row["pending"].split():
+            code, _, day = item.partition(":")
+            listed.append({**coded(code, PENDING), "fromDatum": day or None})
+        company["pagaendeAvvecklingsEllerOmstruktureringsforfarande"] = {
+            "pagaendeAvvecklingsEllerOmstruktureringsforfarandeLista": listed
+        }
+    return company
+
+
+def warm_index() -> dict[str, Any]:
+    """Download the index at boot when absent; replace it when the release
+    asset changed; keep it otherwise. Never raises: with no index the API is
+    asked, as before it existed."""
+    from ..entity_pages import (
+        ASSET_STAMP_KEY,
+        asset_check,
+        download_db,
+        record_asset_stamp,
+    )
+    from ..entity_pages import read_meta as read_file_meta
+
+    path = db_path()
+    url = get_settings().bolagsverket_db_url
+    if not url:
+        state = "present" if path.exists() else "absent"
+        return {"bolagsverket": f"{state}: {path} (no URL)"}
+    try:
+        last_modified: str | None = None
+        outcome = "downloaded"
+        if path.exists():
+            decision, last_modified = asset_check(url, path)
+            if decision == "keep":
+                if last_modified and read_file_meta(path).get(ASSET_STAMP_KEY) is None:
+                    record_asset_stamp(path, last_modified)
+                return {"bolagsverket": f"already present: {path}"}
+            outcome = "replaced"
+        downloaded, elapsed = download_db(url, path, last_modified=last_modified)
+        reset_connection()
+        return {"bolagsverket": f"{outcome}: {path} ({downloaded} bytes in {elapsed:.1f}s)"}
+    except Exception as exc:  # noqa: BLE001 — no index is a state, not a crash
+        reason = describe_exception(exc)
+        _LOG.warning("bolagsverket: asset check/download failed: %s", reason)
+        return {"bolagsverket": f"failed: {reason}"}
+
+
+def _read_json(response: httpx.Response, what: str) -> dict[str, Any]:
+    """The JSON object in a successful ``response``, or a sentence saying why not.
+
+    The log line carries the status, the content type and the start of the
+    body. A body that parsed is never logged: the token answer is one.
+    """
+    try:
+        data = response.json()
+    except ValueError:  # JSONDecodeError, or bytes that are not UTF-8
+        data = None
+        start = scrub(" ".join(response.text[:300].split()))
+        _LOG.warning(
+            "bolagsverket: %s answered HTTP %s, %s, not JSON: %s",
+            what,
+            response.status_code,
+            response.headers.get("content-type") or "no content type",
+            start or "(empty body)",
+        )
+        if _REJECTED_MARK in start:
+            raise UnreadableAnswerError(BLOCKED) from None
+    if not isinstance(data, dict):
+        raise UnreadableAnswerError(UNREADABLE)
+    return data
+
+
 async def _get_access_token(client_id: str, client_secret: str) -> str:
     """Obtain a Bearer token via OAuth2 Client Credentials Grant.
 
@@ -143,7 +405,7 @@ async def _get_access_token(client_id: str, client_secret: str) -> str:
             content="grant_type=client_credentials&scope=vardefulla-datamangder%3Aread",
         )
         response.raise_for_status()
-        data = response.json()
+        data = _read_json(response, "the token endpoint")
 
     token = data["access_token"]
     expires_in = int(data.get("expires_in", 3600))
@@ -168,20 +430,18 @@ class BolagsverketAdapter(SourceAdapter):
 
     @property
     def info(self) -> SourceInfo:
-        settings = get_settings()
-        live = (
-            settings.allow_live
-            and bool(settings.bolagsverket_api_key)
-            and bool(settings.bolagsverket_client_secret)
-        )
         return SourceInfo(
             id=self.id,
             name="Bolagsverket — Swedish Companies Registration Office",
             homepage="https://www.bolagsverket.se/",
             description=(
-                "Swedish company data from Bolagsverket's open data API "
-                "(värdefulla datamängder), including entity details and "
-                "registered address."
+                "Swedish company data from Bolagsverket's open data "
+                "(värdefulla datamängder): name, organisation number, postal "
+                "address, registration date, and any deregistration, "
+                "bankruptcy or liquidation. Read from a weekly index of the "
+                "bulk file, which leaves out sole traders; a number the index "
+                "lacks is asked of the API. It publishes no officers or "
+                "beneficial owners."
             ),
             license="SE-PSI",
             attribution=(
@@ -189,10 +449,20 @@ class BolagsverketAdapter(SourceAdapter):
                 "Office), published as open PSI data."
             ),
             supports=[SearchKind.ENTITY],
-            requires_api_key=True,
-            live_available=live,
+            # The keys only reach the API, for a number the index lacks.
+            requires_api_key=False,
+            live_available=index_available() or self._api_configured(),
             is_national_register=True,
             country="SE",
+        )
+
+    @staticmethod
+    def _api_configured() -> bool:
+        settings = get_settings()
+        return bool(
+            settings.allow_live
+            and settings.bolagsverket_api_key
+            and settings.bolagsverket_client_secret
         )
 
     # ------------------------------------------------------------------
@@ -211,59 +481,20 @@ class BolagsverketAdapter(SourceAdapter):
     # Fetch
     # ------------------------------------------------------------------
 
-    async def fetch(self, hit_id: str, *, legal_name: str = "") -> dict[str, Any]:
-        """Return the Bolagsverket record for a Swedish organisation number.
+    async def _post_organisation(self, org_number: str) -> dict[str, Any]:
+        """POST one organisation number and return the parsed answer.
 
-        ``hit_id`` may be a 10-digit raw number or the hyphenated form
-        (``556016-0680``). It is normalised before the API call.
-
-        Pass ``legal_name`` (from GLEIF) as a fallback when the API does
-        not return the company name.
+        A 401 means the token was withdrawn before its stated expiry: it is
+        dropped and a new one tried, once.
         """
-        try:
-            org_number = normalise_org_number(hit_id)
-        except ValueError:
-            return {
-                "source_id": self.id,
-                "org_number": hit_id,
-                "company": None,
-                "legal_name": legal_name,
-                "is_stub": True,
-            }
-        # Luhn check digit when enforcement is on (see identifiers.py): a
-        # failing organisationsnummer cannot exist in the register, so skip
-        # the API call and stub out exactly like a malformed number.
-        if not identifiers.national_checksum_ok("se_orgnr", org_number):
-            return {
-                "source_id": self.id,
-                "org_number": org_number,
-                "company": None,
-                "legal_name": legal_name,
-                "is_stub": True,
-            }
-
-        cache_key = f"{_CACHE_NS}/org/{org_number}"
-        cached = self._cache.get_payload(cache_key)
-
-        if cached is not None:
-            data = cached[0]
-        elif not self.info.live_available:
-            return {
-                "source_id": self.id,
-                "org_number": org_number,
-                "company": None,
-                "legal_name": legal_name,
-                "is_stub": True,
-            }
-        else:
-            settings = get_settings()
+        global _token_cache
+        settings = get_settings()
+        for attempt in (1, 2):
             token = await _get_access_token(
                 settings.bolagsverket_api_key,
                 settings.bolagsverket_client_secret,
             )
             async with build_client() as client:
-                # POST /organisationer with a JSON object containing the
-                # organisation number as identitetsbeteckning.
                 # Response: {"organisationer": [{...}, ...]}
                 response = await client.post(
                     _ORGANISATIONER_URL,
@@ -273,20 +504,103 @@ class BolagsverketAdapter(SourceAdapter):
                     },
                     content=json.dumps({"identitetsbeteckning": org_number}),
                 )
-                response.raise_for_status()
-                raw = response.json()
+            if response.status_code == 401 and attempt == 1:
+                _token_cache = None
+                continue
+            break
+        response.raise_for_status()
+        return _read_json(response, "/organisationer")
 
-            # We posted a single org number so take the first element.
-            organisationer = raw.get("organisationer") or []
-            data = organisationer[0] if organisationer else {}
-            self._cache.put(cache_key, data)
-
-        bundle = {
+    def _bundle(self, org_number: str, legal_name: str, **parts: Any) -> dict[str, Any]:
+        return {
             "source_id": self.id,
             "org_number": org_number,
-            "company": data,
+            "company": None,
             "legal_name": legal_name,
             "is_stub": False,
+            **parts,
         }
+
+    async def _from_api(self, org_number: str) -> dict[str, Any]:
+        """The API's record for one number, cached; ``{}`` when it has none."""
+        cache_key = f"{_CACHE_NS}/org/{org_number}"
+        cached = self._cache.get_payload(cache_key)
+        if cached is not None:
+            return cached[0]
+        raw = await self._post_organisation(org_number)
+        # We posted a single org number so take the first element.
+        organisationer = raw.get("organisationer") or []
+        data = organisationer[0] if organisationer else {}
+        self._cache.put(cache_key, data)
+        return data
+
+    async def fetch(self, hit_id: str, *, legal_name: str = "") -> dict[str, Any]:
+        """Return the Bolagsverket record for a Swedish organisation number.
+
+        ``hit_id`` may be a 10-digit raw number or the hyphenated form
+        (``556016-0680``). The index answers when it holds the number, else
+        the API. A number neither gave a record for is a note card; when that
+        is because the API failed, the failure is recorded beside it.
+
+        ``legal_name`` (from GLEIF) names a record that carries no name.
+        """
+        try:
+            org_number = normalise_org_number(hit_id)
+        except ValueError:
+            return self._bundle(hit_id, legal_name, is_stub=True)
+        # Luhn check digit when enforcement is on (see identifiers.py): a
+        # failing organisationsnummer cannot exist in the register, so skip
+        # the read and stub out exactly like a malformed number.
+        if not identifiers.national_checksum_ok("se_orgnr", org_number):
+            return self._bundle(org_number, legal_name, is_stub=True)
+
+        meta: dict[str, str] = {}
+        row: dict[str, Any] | None = None
+        try:
+            meta = read_meta()
+            row = index_record(org_number)
+        except sqlite3.Error as exc:
+            meta = {}
+            degradation.record(
+                self.id,
+                "The index of Bolagsverket's open data could not be read.",
+                check=degradation.CHECK_SOURCE_READ,
+                reason=degradation.reason_for_failure(type(exc).__name__),
+            )
+        if row is not None:
+            # Declared only once a row is in hand: a miss is not a read of data.
+            declare_snapshot(meta)
+            bundle = self._bundle(
+                org_number, legal_name,
+                company=company_from_index(row), tier="index", cut=meta.get("cut"),
+            )
+            validate_raw("bolagsverket", BVBundle, bundle)
+            return bundle
+
+        not_in_index = self._bundle(
+            org_number, legal_name,
+            not_found=True, coverage_note=COVERAGE_NOT_IN_INDEX, cut=meta.get("cut"),
+        )
+        has_cached = self._cache.get_payload(f"{_CACHE_NS}/org/{org_number}") is not None
+        if not has_cached and not self._api_configured():
+            return not_in_index if meta else self._bundle(org_number, legal_name, is_stub=True)
+        try:
+            company = await self._from_api(org_number)
+        except Exception as exc:
+            if not meta:
+                raise
+            # The index answered; what is missing is the second read.
+            _LOG.warning("bolagsverket: API read failed: %s", describe_exception(exc))
+            degradation.record(
+                self.id,
+                "The number is not in the index of Bolagsverket's open data, and "
+                "its API, which may hold a newer record, did not answer.",
+                check=degradation.CHECK_SOURCE_READ,
+                reason=degradation.reason_for_failure(describe_exception(exc)),
+            )
+            return not_in_index
+        if not company and meta:
+            return not_in_index
+        bundle = self._bundle(org_number, legal_name, company=company, tier="api")
         validate_raw("bolagsverket", BVBundle, bundle)
         return bundle

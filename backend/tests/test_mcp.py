@@ -299,8 +299,32 @@ async def test_person_check_tool_shapes_response(monkeypatch) -> None:
     assert "caveats" in result and len(result["caveats"]) == 3
     assert "hint" in result
     # Raw hit payloads must not leak through the shaper.
-    for m in result["strong_matches"]:
+    for m in [*result["strong_matches"], *result["name_only_matches"]]:
         assert "raw" not in m
+
+
+async def test_person_check_tool_keeps_name_only_matches_apart(monkeypatch) -> None:
+    """Without a birth year nothing is a strong match, and an unchecked year
+    is null, never true."""
+    from opencheck.mcp.server import opencheck_person_check
+
+    async def fake_run_adapters(q, kind):
+        hit = SourceHit(source_id="opensanctions", hit_id="Q1", kind=SearchKind.PERSON,
+                        name="Jane Example", summary="", identifiers={},
+                        raw={"properties": {"birthDate": ["1959"]}}, is_stub=False)
+        return {"opensanctions": [hit]}, {}
+
+    monkeypatch.setattr("opencheck.routers.person_check._run_adapters", fake_run_adapters)
+    result = await opencheck_person_check(name="Jane Example")
+    assert result["strong_matches"] == []
+    (match,) = result["name_only_matches"]
+    assert match["match_level"] == "same_name"
+    assert match["birth_year_checked"] is False
+    assert match["birth_year_compatible"] is None
+
+    dated = await opencheck_person_check(name="Jane Example", birth_year=1959)
+    assert dated["name_only_matches"] == []
+    assert [m["birth_year_compatible"] for m in dated["strong_matches"]] == [True]
 
 
 async def test_person_check_tool_validates_input() -> None:
