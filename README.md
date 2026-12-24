@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 865** — opencheck_owners now applies the national ownership threshold of every EU member state, Norway and Switzerland, with the law cited.
+**Latest: Phase 866** — While the Latvian register's names file is down, the first check in an hour reads the older copy of the names beside the file instead of after it.
 
 → [Full development history](docs/status.md)
 
