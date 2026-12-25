@@ -13,11 +13,14 @@ actually wrote.
 
 from __future__ import annotations
 
+import importlib.util
 import json
 import os
 import sqlite3
+from datetime import date
 from pathlib import Path
 
+import httpx
 import pytest
 
 from opencheck.bods import map_bg_ppa
@@ -559,16 +562,18 @@ def test_warm_index_never_raises(no_index, monkeypatch) -> None:
     assert bg_ppa.warm_index()["bg_ppa"].startswith("failed")
 
 
-def test_build_plan_reads_years_then_months_then_days(monkeypatch) -> None:
-    """The builder finds each period's file by its kind in the bucket listing."""
-    import importlib.util
-    from datetime import date
-
+def _builder():
     spec = importlib.util.spec_from_file_location(
         "build_bg_ppa_index", Path(__file__).resolve().parents[1] / "scripts" / "build_bg_ppa_index.py"
     )
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
+    return module
+
+
+def test_build_plan_reads_years_then_months_then_days(monkeypatch) -> None:
+    """The builder finds each period's file by its kind in the bucket listing."""
+    module = _builder()
 
     def listing(_client, bucket):
         if bucket.count("-") == 2 and bucket[-4:].isdigit() and len(bucket) == 14:  # a year
@@ -578,7 +583,8 @@ def test_build_plan_reads_years_then_months_then_days(monkeypatch) -> None:
         return [f"... обявления ... {bucket}, съгласно стандарт OCDS.json"]
 
     monkeypatch.setattr(module, "list_bucket", listing)
-    files = module.plan(None, date(2026, 3, 4))
+    files, refused = module.plan(None, date(2026, 3, 4))
+    assert refused == []
     buckets = [(b, kind) for b, _k, kind in files]
     assert buckets[:6] == [(f"open-data-{y}", "json") for y in range(2020, 2026)]
     assert buckets[6:] == [
@@ -586,3 +592,55 @@ def test_build_plan_reads_years_then_months_then_days(monkeypatch) -> None:
         ("open-data-2026-03-01", "ocds"), ("open-data-2026-03-02", "ocds"),
         ("open-data-2026-03-03", "ocds"),
     ]
+
+
+def _store(module, monkeypatch, statuses: dict[str, int]) -> httpx.Client:
+    """The agency's store, answering 200 but for the buckets in ``statuses``."""
+    monkeypatch.setattr(module.time, "sleep", lambda _s: None)
+
+    def answer(request: httpx.Request) -> httpx.Response:
+        bucket = request.url.path.strip("/")
+        status = statuses.get(bucket, 200)
+        if status == 403:
+            return httpx.Response(403, text="<Error><Code>AccessDenied</Code></Error>")
+        if status != 200:
+            return httpx.Response(status)
+        keys = f"<Key>договори {bucket}.json</Key><Key>OCDS {bucket}.json</Key>"
+        return httpx.Response(200, text=keys)
+
+    return httpx.Client(transport=httpx.MockTransport(answer))
+
+
+def test_a_refused_day_is_left_out_and_named(monkeypatch, capsys) -> None:
+    """17 December 2026 answered 403 while every other day opened."""
+    module = _builder()
+    client = _store(module, monkeypatch, {"open-data-2026-12-17": 403})
+    files, refused = module.plan(client, date(2026, 12, 24))
+    days = [b for b, _k, _kind in files if b.startswith("open-data-2026-12-")]
+    assert refused == [date(2026, 12, 17)]
+    assert len(days) == 22
+    assert "open-data-2026-12-17" not in days
+    assert "::warning::bucket open-data-2026-12-17 is refused" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize(
+    "statuses",
+    [
+        pytest.param({f"open-data-2026-12-{d}": 403 for d in (15, 16, 17)}, id="three days"),
+        pytest.param({"open-data-2026-11": 403}, id="a month"),
+        pytest.param({"open-data-2023": 403}, id="a year"),
+        pytest.param({"open-data-2026-12-17": 503}, id="a day that failed, not refused"),
+    ],
+)
+def test_anything_wider_than_two_refused_days_stops_the_build(monkeypatch, statuses) -> None:
+    module = _builder()
+    with pytest.raises(SystemExit):
+        module.plan(_store(module, monkeypatch, statuses), date(2026, 12, 24))
+
+
+def test_the_data_date_is_never_a_refused_day() -> None:
+    module = _builder()
+    today = date(2026, 12, 24)
+    assert module.newest_day(today, []) == date(2026, 12, 23)
+    assert module.newest_day(today, [date(2026, 12, 17)]) == date(2026, 12, 23)
+    assert module.newest_day(today, [date(2026, 12, 22), date(2026, 12, 23)]) == date(2026, 12, 21)

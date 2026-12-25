@@ -15,6 +15,12 @@ public, so a file is found by its kind, not by guessing its name):
 * from ``OCDS_FROM`` on, the OCDS file (``OCDS``) of each finished year, else
   of each finished month, and of each day of the current month.
 
+The agency can lock one day's bucket by mistake (17 December 2026 answered
+403 while every other day opened). Up to ``MAX_REFUSED_DAYS`` refused days are
+left out, printed and recorded in the index's ``refused_days``; a refused month
+or year, or more days than that, stops the build. Every build is a full
+rebuild, so a day left out is read once its bucket, or its month's, opens.
+
 About 1.5 GB is fetched; each file is read and deleted before the next.
 Then point ``BG_PPA_DB_FILE`` at the output (and set ``BG_PPA_DB_URL=``
 empty to keep boot from replacing it).
@@ -55,6 +61,15 @@ ATTEMPTS = 6
 #: The JSON contracts file's name contains this word; the OCDS file this one.
 JSON_MARK = "договори"
 OCDS_MARK = "OCDS"
+#: How many of the month's days may answer 403 before it looks like a block.
+MAX_REFUSED_DAYS = 2
+
+
+class BucketRefused(SystemExit):
+    """A bucket that still answered 403 on the last attempt.
+
+    A ``SystemExit``, so it stops the build wherever it is not caught.
+    """
 
 
 def _client():
@@ -68,21 +83,29 @@ def _client():
 
 
 def list_bucket(client, bucket: str) -> list[str] | None:
-    """The object keys in one period's bucket, or None when it does not exist."""
+    """The object keys in one period's bucket, or None when it does not exist.
+
+    Raises ``BucketRefused`` when the store will not open it.
+    """
+    refused = False
     for attempt in range(1, ATTEMPTS + 1):
         try:
             resp = client.get(f"{STORE_URL}/{bucket}/")
         except Exception as exc:  # noqa: BLE001 — retried, then raised below
+            refused = False
             print(f"listing {bucket}: attempt {attempt}: {type(exc).__name__}", flush=True)
             time.sleep(5 * attempt)
             continue
         if resp.status_code == 404 or "NoSuchBucket" in resp.text:
             return None
         if resp.status_code != 200:
+            refused = resp.status_code == 403
             print(f"listing {bucket}: HTTP {resp.status_code}", flush=True)
             time.sleep(5 * attempt)
             continue
         return re.findall(r"<Key>(.*?)</Key>", resp.text)
+    if refused:
+        raise BucketRefused(f"bucket {bucket} is refused (HTTP 403)")
     raise SystemExit(f"could not list bucket {bucket}")
 
 
@@ -110,8 +133,9 @@ def download(client, bucket: str, key: str, target: Path) -> None:
     raise SystemExit(f"download failed after {ATTEMPTS} attempts: {bucket}/{key}")
 
 
-def plan(client, today: date) -> list[tuple[str, str, str]]:
-    """(bucket, key, kind) for every file to read, in publication order."""
+def plan(client, today: date) -> tuple[list[tuple[str, str, str]], list[date]]:
+    """(bucket, key, kind) for every file to read, in publication order, and
+    the days of this month left out because the store refused them."""
     files: list[tuple[str, str, str]] = []
     ocds_from = date.fromisoformat(OCDS_FROM)
     for year in range(JSON_FROM_YEAR, ocds_from.year):
@@ -134,14 +158,34 @@ def plan(client, today: date) -> list[tuple[str, str, str]]:
             if key is None:
                 raise SystemExit(f"no OCDS file in {bucket}")
             files.append((bucket, key, "ocds"))
+    refused: list[date] = []
     day = today.replace(day=1)
     while day < today:
         bucket = f"open-data-{day.isoformat()}"
-        key = pick(list_bucket(client, bucket), OCDS_MARK)
+        try:
+            key = pick(list_bucket(client, bucket), OCDS_MARK)
+        except BucketRefused as exc:
+            refused.append(day)
+            if len(refused) > MAX_REFUSED_DAYS:
+                raise SystemExit(
+                    f"{len(refused)} days refused this month, more than "
+                    f"{MAX_REFUSED_DAYS}: {', '.join(d.isoformat() for d in refused)}"
+                ) from exc
+            # "::warning::" puts the line on the workflow run's summary page.
+            print(f"::warning::{exc}; building without that day", flush=True)
+            key = None
         if key:  # today's file appears the next morning; a missing day is skipped
             files.append((bucket, key, "ocds"))
         day += timedelta(days=1)
-    return files
+    return files, refused
+
+
+def newest_day(today: date, refused: list[date]) -> date:
+    """The day before the run, or the newest one before it that was not refused."""
+    day = today - timedelta(days=1)
+    while day in refused:
+        day -= timedelta(days=1)
+    return day
 
 
 def contracts(client, files: list[tuple[str, str, str]], scratch: Path,
@@ -171,7 +215,7 @@ def main() -> int:
     today = date.fromisoformat(args.today) if args.today else datetime.now(UTC).date()
     counts = ReadCounts()
     with _client() as client, tempfile.TemporaryDirectory() as scratch:
-        files = plan(client, today)
+        files, refused = plan(client, today)
         print(f"{len(files)} files to read", flush=True)
         meta = build_index(
             contracts(client, files, Path(scratch), counts),
@@ -180,8 +224,9 @@ def main() -> int:
             source_meta={
                 "source_url": STORE_URL,
                 "source_files": str(len(files)),
-                # The day before the run: the newest daily file read.
-                "source_as_of": (today - timedelta(days=1)).isoformat(),
+                "source_as_of": newest_day(today, refused).isoformat(),
+                # Days the store refused, comma-separated; usually empty.
+                "refused_days": ",".join(d.isoformat() for d in refused),
             },
         )
 
