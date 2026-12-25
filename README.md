@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 868** — The trial name prefilter now also counts a near-name rule that compares names the way the OpenSanctions screens do, and it still skips nothing.
+**Latest: Phase 869** — The weekly index of Bulgarian public contracts now builds without a day the procurement agency has locked, and records which day it left out.
 
 → [Full development history](docs/status.md)
 
