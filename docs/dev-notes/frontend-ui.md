@@ -288,6 +288,9 @@ only reaches the past tense when everything has settled. Before
 **Any source that can appear in `sources_applicable` must eventually emit a
 terminal event** — `source_completed` or `source_error`. `sec_edgar` did not
 when a name resolved to no CIK, and the counter could never reach its own total.
+**The tiles add up to the count above them.** GLEIF is counted but is never in
+`sources_applicable`, so `lookupProgress` puts it first, already answered; a
+register-anchored run never asks GLEIF and gets no such tile.
 
 **A panel that fetches outside `_lookup_pipeline` must report its failures.**
 `/securities` and `/subsidiaries` get no `source_error`, are not in
