@@ -24,8 +24,9 @@ from __future__ import annotations
 
 import argparse
 import re
-import urllib.request
 from pathlib import Path
+
+from upstream_text import fetch_text
 
 UPSTREAM_URL = (
     "https://raw.githubusercontent.com/companieshouse/api-enumerations/"
@@ -113,8 +114,7 @@ def render_module(blocks: dict[str, dict[str, str]]) -> str:
 
 def load_source(source: str) -> str:
     if re.match(r"^https?://", source):
-        with urllib.request.urlopen(source, timeout=30) as resp:  # noqa: S310
-            return resp.read().decode("utf-8")
+        return fetch_text(source)
     return Path(source).read_text(encoding="utf-8")
 
 
