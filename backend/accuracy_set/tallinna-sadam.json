@@ -1,0 +1,70 @@
+{
+  "lei": "25490093MDYISEP1Y539",
+  "name": "AS Tallinna Sadam",
+  "country": "EE",
+  "why": "Listed, with a state majority.",
+  "checked_on": "2026-12-26",
+  "owners": [
+    {
+      "fact": "holds",
+      "name": "Kliimaministeerium",
+      "also": [
+        "Ministry of Climate"
+      ],
+      "share": [
+        67.03,
+        67.03
+      ],
+      "from": [
+        "ariregister"
+      ],
+      "note": "176,295,032 of 263,000,000 euros of capital.",
+      "source": "https://ariregister.rik.ee/eng/company/10137319"
+    }
+  ],
+  "directors": [
+    {
+      "fact": "current",
+      "name": "Valdo Kalm",
+      "from": [
+        "ariregister"
+      ],
+      "source": "https://ariregister.rik.ee/eng/company/10137319"
+    },
+    {
+      "fact": "current",
+      "name": "Andrus Ait",
+      "from": [
+        "ariregister"
+      ],
+      "source": "https://ariregister.rik.ee/eng/company/10137319"
+    },
+    {
+      "fact": "current",
+      "name": "Margus Vihman",
+      "from": [
+        "ariregister"
+      ],
+      "source": "https://ariregister.rik.ee/eng/company/10137319"
+    },
+    {
+      "fact": "current",
+      "name": "Priit Perens",
+      "from": [
+        "ariregister"
+      ],
+      "source": "https://ariregister.rik.ee/eng/company/10137319"
+    }
+  ],
+  "claims": [
+    {
+      "fact": "signal",
+      "code": "STATE_CONTROLLED",
+      "kind": "risk",
+      "from": [
+        "ariregister"
+      ],
+      "source": "https://ariregister.rik.ee/eng/company/10137319"
+    }
+  ]
+}

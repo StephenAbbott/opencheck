@@ -1,0 +1,31 @@
+{
+  "lei": "5493005RZJHJT5PNHY10",
+  "name": "AB Ignitis grupė",
+  "country": "LT",
+  "why": "A state holding just under three quarters.",
+  "checked_on": "2026-12-26",
+  "owners": [
+    {
+      "fact": "holds",
+      "name": "Republic of Lithuania",
+      "also": [
+        "Ministry of Finance (Lithuania)",
+        "Government of Lithuania"
+      ],
+      "share": [
+        74.99,
+        74.99
+      ],
+      "source": "https://ignitisgrupe.lt/en/shareholder-structure"
+    }
+  ],
+  "directors": [],
+  "claims": [
+    {
+      "fact": "signal",
+      "code": "STATE_CONTROLLED",
+      "kind": "risk",
+      "source": "https://ignitisgrupe.lt/en/shareholder-structure"
+    }
+  ]
+}

@@ -1,0 +1,80 @@
+{
+  "lei": "21380068P1DRHMJ8KU70",
+  "name": "Shell plc",
+  "country": "GB",
+  "why": "22 Dec 2026: a director who left in 2022 was shown as current and led the headline.",
+  "checked_on": "2026-12-26",
+  "owners": [
+    {
+      "fact": "no_owner",
+      "note": "Listed: exempt from naming its controllers.",
+      "source": "https://find-and-update.company-information.service.gov.uk/company/04366849/persons-with-significant-control"
+    }
+  ],
+  "directors": [
+    {
+      "fact": "current",
+      "name": "Wael Sawan",
+      "from": [
+        "companies_house"
+      ],
+      "source": "https://find-and-update.company-information.service.gov.uk/company/04366849/officers"
+    },
+    {
+      "fact": "current",
+      "name": "Andrew Mackenzie",
+      "from": [
+        "companies_house"
+      ],
+      "source": "https://find-and-update.company-information.service.gov.uk/company/04366849/officers"
+    },
+    {
+      "fact": "current",
+      "name": "Sinead Gorman",
+      "from": [
+        "companies_house"
+      ],
+      "source": "https://find-and-update.company-information.service.gov.uk/company/04366849/officers"
+    },
+    {
+      "fact": "former",
+      "name": "Gerrit Zalm",
+      "left": "2022-05-24",
+      "source": "https://find-and-update.company-information.service.gov.uk/company/04366849/officers"
+    },
+    {
+      "fact": "former",
+      "name": "Ben van Beurden",
+      "left": "2022-12-31",
+      "source": "https://find-and-update.company-information.service.gov.uk/company/04366849/officers"
+    },
+    {
+      "fact": "former",
+      "name": "Euleen Goh",
+      "left": "2023-05-23",
+      "source": "https://find-and-update.company-information.service.gov.uk/company/04366849/officers"
+    },
+    {
+      "fact": "former",
+      "name": "Neil Carson",
+      "left": "2026-05-19",
+      "source": "https://find-and-update.company-information.service.gov.uk/company/04366849/officers"
+    }
+  ],
+  "claims": [
+    {
+      "fact": "no_signal",
+      "code": "RELATED_PEP",
+      "kind": "risk",
+      "party": "Gerrit Zalm",
+      "note": "Left in 2022: a former director is not a finding about the company now.",
+      "source": "https://find-and-update.company-information.service.gov.uk/company/04366849/officers"
+    },
+    {
+      "fact": "no_signal",
+      "code": "STATE_CONTROLLED",
+      "kind": "risk",
+      "source": "https://find-and-update.company-information.service.gov.uk/company/04366849/persons-with-significant-control"
+    }
+  ]
+}

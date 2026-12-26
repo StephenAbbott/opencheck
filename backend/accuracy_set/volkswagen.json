@@ -1,0 +1,79 @@
+{
+  "lei": "529900NNUPAGGOMPXZ31",
+  "name": "Volkswagen AG",
+  "country": "DE",
+  "why": "22 Dec 2026: the headline said \"export-control\", and it was called state-controlled on 11.8%.",
+  "checked_on": "2026-12-26",
+  "owners": [
+    {
+      "fact": "holds",
+      "name": "Porsche Automobil Holding SE",
+      "share": [
+        31,
+        53.3
+      ],
+      "note": "53.3% of the votes; a smaller share of the capital.",
+      "source": "https://www.volkswagen-group.com/en/shareholder-structure-15951"
+    },
+    {
+      "fact": "holds",
+      "name": "State of Lower Saxony",
+      "also": [
+        "State of Niedersachsen",
+        "Niedersachsen"
+      ],
+      "share": [
+        11,
+        20
+      ],
+      "note": "20.0% of the votes.",
+      "source": "https://www.volkswagen-group.com/en/shareholder-structure-15951"
+    },
+    {
+      "fact": "holds",
+      "name": "Qatar Holding",
+      "share": [
+        10,
+        17
+      ],
+      "note": "17.0% of the votes.",
+      "source": "https://www.volkswagen-group.com/en/shareholder-structure-15951"
+    }
+  ],
+  "directors": [
+    {
+      "fact": "current",
+      "name": "Oliver Blume",
+      "source": "https://www.volkswagen-group.com/en/press-releases/oliver-blume-follows-herbert-diess-as-chairman-of-the-board-of-management-of-the-volkswagen-group-16789"
+    },
+    {
+      "fact": "current",
+      "name": "Hans Dieter Pötsch",
+      "also": [
+        "Hans Dieter Poetsch"
+      ],
+      "source": "https://www.volkswagen-group.com/en/executive-bodies-15790"
+    },
+    {
+      "fact": "former",
+      "name": "Herbert Diess",
+      "left": "2022-09-01",
+      "source": "https://www.volkswagen-group.com/en/press-releases/oliver-blume-follows-herbert-diess-as-chairman-of-the-board-of-management-of-the-volkswagen-group-16789"
+    }
+  ],
+  "claims": [
+    {
+      "fact": "never_says",
+      "pattern": "export.control",
+      "note": "A carmaker on no export-control list. Named in the ticket.",
+      "source": "https://www.treasury.gov/ofac/downloads/sdn.csv"
+    },
+    {
+      "fact": "no_signal",
+      "code": "STATE_CONTROLLED",
+      "kind": "risk",
+      "note": "Lower Saxony has 20% of the votes, below half.",
+      "source": "https://www.volkswagen-group.com/en/shareholder-structure-15951"
+    }
+  ]
+}

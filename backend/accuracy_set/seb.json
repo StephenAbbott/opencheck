@@ -1,0 +1,41 @@
+{
+  "lei": "F3JS33DEI6XQ4ZBPTN86",
+  "name": "Skandinaviska Enskilda Banken AB",
+  "country": "SE",
+  "why": "A large bank whose largest shareholder is below a quarter.",
+  "checked_on": "2026-12-26",
+  "owners": [
+    {
+      "fact": "holds",
+      "name": "Investor AB",
+      "also": [
+        "Investor"
+      ],
+      "share": [
+        21,
+        22
+      ],
+      "source": "https://tools.euroland.com/majorshareholder/s-seb_new/?lang=english"
+    },
+    {
+      "fact": "no_owner",
+      "source": "https://tools.euroland.com/majorshareholder/s-seb_new/?lang=english"
+    }
+  ],
+  "directors": [],
+  "claims": [
+    {
+      "fact": "no_signal",
+      "code": "STATE_CONTROLLED",
+      "kind": "risk",
+      "source": "https://tools.euroland.com/majorshareholder/s-seb_new/?lang=english"
+    },
+    {
+      "fact": "no_signal",
+      "code": "SANCTIONED",
+      "kind": "risk",
+      "note": "Not on the US list under this name or number.",
+      "source": "https://www.treasury.gov/ofac/downloads/sdn.csv"
+    }
+  ]
+}

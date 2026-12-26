@@ -1,0 +1,48 @@
+{
+  "lei": "724500XSMG4AYQ8NDK42",
+  "name": "Royal Schiphol Group N.V.",
+  "country": "NL",
+  "why": "Three public shareholders; the Dutch register does not publish them.",
+  "checked_on": "2026-12-26",
+  "owners": [
+    {
+      "fact": "holds",
+      "name": "State of the Netherlands",
+      "also": [
+        "Government of the Netherlands"
+      ],
+      "share": [
+        69.77,
+        69.77
+      ],
+      "from": [
+        "wikidata"
+      ],
+      "source": "https://schiphol.nl/en/schiphol-group/shareholder-information"
+    },
+    {
+      "fact": "holds",
+      "name": "Amsterdam",
+      "share": [
+        20.03,
+        20.03
+      ],
+      "from": [
+        "wikidata"
+      ],
+      "source": "https://schiphol.nl/en/schiphol-group/shareholder-information"
+    }
+  ],
+  "directors": [],
+  "claims": [
+    {
+      "fact": "signal",
+      "code": "STATE_CONTROLLED",
+      "kind": "risk",
+      "from": [
+        "wikidata"
+      ],
+      "source": "https://schiphol.nl/en/schiphol-group/shareholder-information"
+    }
+  ]
+}
