@@ -289,6 +289,27 @@ shapes as read from Wikidata, OpenSanctions and GLEIF on 24 Sept 2026.
 
 ---
 
+## One record is one signal, however it was reached (the listed-several-times ticket, 26 Dec 2026)
+
+`opencheck/signal_fold.py`, called at the end of `_merge_signals`. The published
+rule is in `docs/risk-signals.md`, "One signal per record". Traps:
+
+- **It runs last.** `merge_derived_pep`, the joint-ownership and sanctions
+  screens all read the unfolded list. A rule that runs on the *answer* and weighs
+  each match (`sanctions_ownership.designated_parties`) must unfold it with
+  `members()`, or a name-only match disappears behind a confirmed one.
+- **The winner never lends its confidence.** A confirmed match and a name-only
+  one fold only when the names agree: this is the Ahrens / Åhrén rule again.
+- **Withheld sources are a group of their own.** A provider's export drops
+  signals that rest on its proprietary source; folded into one, the public match
+  would go with it.
+- **Leads are counted by party *and* record** (`verdict.lead_party_keys`, a
+  list function because two statements join through a third thing).
+  `lib/signalTally.ts` mirrors it; the shared cases are `signalTallyCases.json`.
+- A title after a comma ("ROXBURGH, Charles Fergusson, Sir") is stripped by
+  `names.strip_person_prefixes`, never when it is the surname ("LORD, James").
+  `name_similarity` does not use it, so no score moved.
+
 ## PEP signals: one per upstream record, own-role PEPs are context (Phase 247)
 
 `opencheck/pep_merge.py`, called on the cross-check + OpenAleph signals

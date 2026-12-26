@@ -14,7 +14,8 @@ directly, from what OpenCheck already computes:
 * **Declared beneficial owners** — the people the registers themselves flag
   (``beneficialOwnershipOrControl: true``) on a relationship with the subject.
 * **In both** — the same person in both lists, matched on the same statement,
-  a reconciled entity, or a shared register identifier; never on a name alone.
+  a reconciled entity, or a shared register identifier; never on a name alone. (Two
+  *sources'* calculated rows for one name are one row, ``same_owner``.)
 
 Under the AMLR's own rule a fourth list, ``owners_through_control``, holds the
 people Articles 53 and 54 reach whatever their multiplied share comes to
@@ -346,7 +347,7 @@ def fold_states(
                                "position": o["position"], "bodies": [], "figures": []}
             out.append(row)
         for f in o["figures"]:
-            body = (filed or {}).get((str(o.get("party")), str(f.get("source_id") or ""))) or o["name"]
+            body = (filed or {}).get((str(f.get("party") or o.get("party")), str(f.get("source_id") or ""))) or o["name"]
             if body not in row["bodies"]:
                 row["bodies"].append(body)
             row["figures"].append({**f, "as": body})
@@ -384,6 +385,38 @@ def _position(fig: Mapping[str, Any], rule: Rule) -> str | None:
     return None
 
 
+def _figure_row(
+    f: Mapping[str, Any], position: str, read: Callable[[str], str]
+) -> dict[str, Any]:
+    return {
+        "source": f.get("source"),
+        "source_id": f.get("source_id"),
+        "text": f.get("text"),
+        "minimum": f.get("minimum"),
+        "maximum": f.get("maximum"),
+        "position": position,
+        "route": io.route_words(f, read) or None,
+        # The figure rests on a holding no source dates (the
+        # undated-relationships ticket): kept, and said, as on
+        # opencheck_lookup's integrated_ownership.
+        "undated": bool(f.get("undated")),
+        **({"party": f["party"]} if f.get("party") else {}),
+    }
+
+
+def _owner_row(
+    h: Mapping[str, Any], position: str, figures: list[dict[str, Any]]
+) -> dict[str, Any]:
+    return {
+        "party": h.get("party"),
+        "name": h.get("name"),
+        "kind": h.get("kind"),
+        "position": position,
+        "figures": figures,
+        **{k: h[k] for k in ("matched_by", "other_records") if h.get(k)},
+    }
+
+
 def calculated_owners(
     payload: Mapping[str, Any] | None, rule: Rule, read: Callable[[str], str] = io._as_filed
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
@@ -402,34 +435,17 @@ def calculated_owners(
                 "sources": list(h.get("sources") or []),
             })
             continue
-        figs = []
-        for f in h.get("figures") or []:
-            pos = _position(f, rule)
-            if pos is None:
-                continue
-            figs.append({
-                "source": f.get("source"),
-                "source_id": f.get("source_id"),
-                "text": f.get("text"),
-                "minimum": f.get("minimum"),
-                "maximum": f.get("maximum"),
-                "position": pos,
-                "route": io.route_words(f, read) or None,
-                # The figure rests on a holding no source dates (the
-                # undated-relationships ticket): kept, and said, as on
-                # opencheck_lookup's integrated_ownership.
-                "undated": bool(f.get("undated")),
-            })
-        if not figs:
+        placed = [(f, _position(f, rule)) for f in h.get("figures") or []]
+        reached = {pos for _, pos in placed if pos}
+        if not reached:
             continue
-        position = "above" if any(f["position"] == "above" for f in figs) else "may_be_above"
-        owners.append({
-            "party": h.get("party"),
-            "name": h.get("name"),
-            "kind": h.get("kind"),
-            "position": position,
-            "figures": figs,
-        })
+        # A source whose own figure is below the threshold is still quoted on
+        # a row matched by name: no other list has it, and the reader sees the
+        # two sources disagree.
+        figs = [
+            _figure_row(f, pos or "below", read) for f, pos in placed if pos or h.get("matched_by")
+        ]
+        owners.append(_owner_row(h, "above" if "above" in reached else "may_be_above", figs))
     owners.sort(key=lambda o: (o["position"] != "above",
                                -max((f.get("minimum") or 0.0) for f in o["figures"]),
                                str(o["name"]).casefold()))
@@ -448,22 +464,7 @@ def below_threshold(
             continue
         if any(_position(f, rule) is not None for f in figs):
             continue
-        rows.append({
-            "party": h.get("party"),
-            "name": h.get("name"),
-            "kind": h.get("kind"),
-            "position": "below",
-            "figures": [{
-                "source": f.get("source"),
-                "source_id": f.get("source_id"),
-                "text": f.get("text"),
-                "minimum": f.get("minimum"),
-                "maximum": f.get("maximum"),
-                "position": "below",
-                "route": io.route_words(f, read) or None,
-                "undated": bool(f.get("undated")),
-            } for f in figs],
-        })
+        rows.append(_owner_row(h, "below", [_figure_row(f, "below", read) for f in figs]))
     rows.sort(key=lambda o: (-max((f["minimum"] or 0.0) for f in o["figures"]),
                              str(o["name"]).casefold()))
     return rows
@@ -644,7 +645,7 @@ def in_both(
             declared_by.setdefault(c(d["party"]), []).append(d)
     out = []
     for o in calculated:
-        hits = declared_by.get(c(o["party"])) or []
+        hits = [d for i in dict.fromkeys(map(c, io.party_ids(o))) for d in declared_by.get(i) or []]
         if not hits:
             continue
         out.append({
@@ -690,13 +691,16 @@ def chain_stops(
     for o in calculated:
         if o["kind"] != "entity":
             continue
-        cid = c(o["party"])
-        if cid in owned:
+        cids = [c(i) for i in io.party_ids(o)]
+        if not owned.isdisjoint(cids):
             continue
-        etype = (((by_canon.get(cid) or {}).get("recordDetails") or {}).get("entityType") or {})
-        if isinstance(etype, dict) and etype.get("type") in ("state", "stateBody"):
+        records = [by_canon[i] for i in cids if i in by_canon]
+        if any(
+            ((s.get("recordDetails") or {}).get("entityType") or {}).get("type") in STATE_TYPES
+            for s in records
+        ):
             continue  # a state or state body is the top of its chain
-        lei = lei_of(by_canon.get(cid))
+        lei = next(filter(None, map(lei_of, records)), None)
         if not lei:
             reason = "no LEI to follow; its owners are not in the sources OpenCheck reached"
         elif lei in refused:
@@ -728,8 +732,10 @@ def _with_control_chains(
     """``owners`` plus the entities a control route reaches below the
     threshold: whoever stands above one may be an owner under Article 54, so
     its chain is followed, and its stop said, like any other."""
-    have = {o["party"] for o in owners}
-    figures = {h.get("party"): h.get("figures") or [] for h in io.with_figures(payload)}
+    have = {i for o in owners for i in io.party_ids(o)}
+    figures = {
+        i: h.get("figures") or [] for h in io.with_figures(payload) for i in io.party_ids(h)
+    }
     return owners + [
         {**r, "figures": figures.get(r["party"], [])}
         for r in routes if r["kind"] == "entity" and r["party"] not in have
@@ -761,12 +767,6 @@ class Network:
     screened: set[str] | None = None
 
 
-def _recompute(bods: list[dict[str, Any]], subject_ids: list[str], as_of: str) -> dict[str, Any]:
-    payload = io.compute(bods, subject_ids, as_of, io.lookup_canon(bods))
-    payload["subject_ids"] = subject_ids
-    return payload
-
-
 async def grow(
     bods: list[dict[str, Any]],
     subject_ids: list[str],
@@ -783,7 +783,7 @@ async def grow(
     from .bods import unique_statements
 
     bods = list(bods)
-    payload = dict(payload) if payload else _recompute(bods, subject_ids, as_of)
+    payload = dict(payload) if payload else io.listed(bods, subject_ids, as_of)
     expanded: set[str] = {subject_lei} if subject_lei else set()
     refused: dict[str, str] = {}
     hops, capped, reached = 0, False, 1
@@ -802,10 +802,10 @@ async def grow(
         for o in owners:
             if o["kind"] != "entity":
                 continue
-            stmt = by_canon.get(o["party"])
-            lei = lei_of(stmt)
+            anchor = next((i for i in io.party_ids(o) if i in by_canon), "")
+            lei = lei_of(by_canon.get(anchor))
             if lei and lei not in expanded and lei not in refused:
-                todo.append((lei, o["party"]))
+                todo.append((lei, anchor))
         if not todo:
             break
         added = False
@@ -826,7 +826,7 @@ async def grow(
                 added = True
         if added:
             reached += 1
-            payload = _recompute(bods, subject_ids, as_of)
+            payload = io.listed(bods, subject_ids, as_of)
         if capped:
             break
     return Network(bods, subject_ids, payload, expanded - ({subject_lei} if subject_lei else set()),
@@ -962,7 +962,9 @@ def holders_screened(
         text = "No sanctions screen of the holders is recorded for this answer, so an owner's designation could be missed."
     else:
         read = {c(s) for s in net.screened}
-        missed = [str(h["name"]) for h in holders if c(str(h["party"])) not in read]
+        missed = [
+            str(h["name"]) for h in holders if not read.issuperset(map(c, io.party_ids(h)))
+        ]
         if missed:
             everyone = False
             text = (

@@ -494,17 +494,37 @@ def is_name_only_lead(signal: dict[str, Any]) -> bool:
     return False
 
 
-def lead_party_key(signal: dict[str, Any], fallback: int | str = "") -> str:
-    """Which related party a name-only lead is about — the key the verdict
-    counts leads by ("on 3 related parties"), and so the key every surface
-    counts them by (``opencheck.signal_tally``; ``lib/signalTally.ts``
-    mirrors it). The party's statement first, then the name screened."""
-    evidence = signal.get("evidence") or {}
-    return str(
-        evidence.get("subject_statement_id")
-        or evidence.get("search_name")
-        or fallback
-    )
+def lead_party_keys(signals: list[dict[str, Any]]) -> list[str]:
+    """Which related party each name-only lead is about, in input order: the
+    key the verdict counts leads by ("on 3 related parties"), and so the key
+    every surface counts them by (``opencheck.signal_tally``;
+    ``lib/signalTally.ts`` mirrors it).
+
+    Two leads are about one party when they share a statement of it, or the
+    upstream record they matched: Shell's Roxburgh is filed by two sources
+    under two spellings, and is one person. A record that matches two people
+    (``record_also_matches``) joins nobody. With neither, the name screened is
+    the key."""
+    root: dict[str, str] = {}
+
+    def find(x: str) -> str:
+        while root.setdefault(x, x) != x:
+            x = root[x]
+        return x
+
+    firsts: list[str] = []
+    for i, signal in enumerate(signals):
+        ev = signal.get("evidence") or {}
+        ids = [ev.get("subject_statement_id"), *(ev.get("subject_statement_ids") or ())]
+        keys = [f"statement:{x}" for x in ids if x]
+        if not keys:
+            keys = [f"name:{ev['search_name']}" if ev.get("search_name") else f"#{i}"]
+        if ev.get("upstream_record_id") and not ev.get("record_also_matches"):
+            keys.append(f"record:{ev['upstream_record_id']}")
+        for k in keys[1:]:
+            root[find(k)] = find(keys[0])
+        firsts.append(keys[0])
+    return [find(k) for k in firsts]
 
 
 def _lead_sentence(leads: list[dict[str, Any]]) -> str | None:
@@ -514,7 +534,7 @@ def _lead_sentence(leads: list[dict[str, Any]]) -> str | None:
     one lead. Several families are named together ("PEP and sanctions")."""
     if not leads:
         return None
-    parties = {lead_party_key(s, i) for i, s in enumerate(leads)}
+    parties = set(lead_party_keys(leads))
     codes = {s.get("code") for s in leads}
     families: list[str] = []
     for code, word in _LEAD_FAMILY:

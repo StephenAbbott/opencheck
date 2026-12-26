@@ -278,7 +278,7 @@ def _rows_by_source(run: _Run, payload: Mapping[str, Any] | None) -> dict[str, d
     figures: dict[tuple[str, str], Mapping[str, Any]] = {}
     for h in io.with_figures(payload):
         for f in h.get("figures") or []:
-            figures[(run.c(str(h.get("party"))), str(f.get("source_id")))] = f
+            figures[(run.c(str(f.get("party") or h.get("party"))), str(f.get("source_id")))] = f
 
     out: dict[str, dict[str, Any]] = {}
     for owned, owner, link, stmt in run.links:

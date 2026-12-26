@@ -99,6 +99,7 @@ from ..risk import merge_listed_jurisdiction as _risk_merge_listed
 from ..risk import merge_non_eu_jurisdiction as _risk_merge_non_eu
 from ..risk import merge_subsidiary_listed_jurisdiction as _risk_merge_subsidiary_listed
 from ..risk import STATE_OWNERSHIP_CODES, merge_state_signals
+from ..signal_fold import fold_same_record
 from ..bods import republished as _republished
 from ..bods.declaration import apply_network_subjects, network_subjects, stamp_bundle
 from ..bods.refs import resolve_signal_references
@@ -604,7 +605,8 @@ class ReportResponse(BaseModel):
     #: sources (``opencheck.integrated_ownership``). ``holders[]`` with
     #: ``status`` (current / voting_rights_only / formerly) and ``figures[]``,
     #: plus ``method``, ``description``, ``credit`` and ``as_of`` — frozen at
-    #: run time. Context only: no threshold, never a signal. None for a
+    #: run time. ``matched_by`` "name" marks a holder two sources name with no
+    #: shared identifier: one row, each figure with its own ``party``. Context only: no threshold, never a signal. None for a
     #: payload recorded before this field existed.
     integrated_ownership: dict[str, Any] | None = None
     #: What each source says about the subject's owners — one normalised
@@ -2093,7 +2095,8 @@ def _merge_signals(
 ) -> list[dict[str, Any]]:
     """Deduplicate risk signals: structural codes collapse globally,
     statement-scoped codes key on the subject statement, the rest on
-    (code, source, hit).
+    (code, source, hit). Then one related party's matches to one record,
+    under several names or through several sources, fold into one signal.
 
     ``record_as`` opts this call into the ``signalstats`` instrumentation.
     Counting happens *here* rather than at the call site so that "count
@@ -2149,6 +2152,9 @@ def _merge_signals(
     out: list[dict[str, Any]] = []
     for key, sig in merged.items():
         out.extend(merge_state_signals(state_signals) if key == state_key else [sig])
+    # One record reached under two names, or through a copy of it, is one
+    # signal (``signal_fold``).
+    out = fold_same_record(out, bods)
     if record_as:
         signalstats.record_signals(out)
     return out

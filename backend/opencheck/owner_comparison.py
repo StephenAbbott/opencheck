@@ -31,7 +31,8 @@ from typing import Any
 from . import integrated_ownership as io
 from . import ownership_answer as oa
 from .bods.source_ids import source_id_of
-from .names import display_name_key, org_comparable_name, org_name_residue
+from .names import display_name_key
+from .same_owner import same_name
 from .sources.lineage import ancestors
 
 #: Rows shown before "N more owners".
@@ -66,29 +67,6 @@ _SAID = {
 def _short(sid: str, label: str) -> str:
     words = oa._source_words(sid, label).removeprefix("the ")
     return words.split(" — ")[0].strip()
-
-
-def _same_name(a: Mapping[str, Any], b: Mapping[str, Any]) -> bool:
-    """The same comparable name, and nothing recorded against it."""
-    if (a["kind"] == "person") != (b["kind"] == "person"):
-        return False
-    if a["country"] and b["country"] and a["country"] != b["country"]:
-        return False
-    if a["birth"] and b["birth"] and a["birth"] != b["birth"]:
-        return False
-    if display_name_key(a["name"]) == display_name_key(b["name"]):
-        return True
-    if a["kind"] == "person":
-        return False
-    ka, kb = org_comparable_name(a["name"]), org_comparable_name(b["name"])
-    if not ka or not kb:
-        return False
-    if ka == kb:
-        return True
-    # "Qatar Holding" and "Qatar Holding LLC": one source leaves the legal form
-    # out. Two different forms are two companies until something says otherwise.
-    ra, rb = org_name_residue(a["name"]), org_name_residue(b["name"])
-    return bool(ra) and ra == rb and (ka == ra or kb == rb)
 
 
 _PART_OF_A_STATE = re.compile(
@@ -285,7 +263,7 @@ def compare(
                     if (
                         how == "identifier" and other["party"] == row["party"]
                         or how == "state" and _same_state(other, row)
-                        or how == "name" and _same_name(other, row)
+                        or how == "name" and same_name(other, row)
                     ):
                         g["by"][sid] = row
                         if how != "identifier":
@@ -303,7 +281,7 @@ def compare(
         upstream = [c for c in columns if c["id"] in ancestors(sid)]
         if upstream:
             known = [r for c in upstream for r in sources[c["id"]]["rows"].values()]
-            if all(any(r["party"] == k["party"] or _same_name(r, k) for k in known) for r in chosen):
+            if all(any(r["party"] == k["party"] or same_name(r, k) for k in known) for r in chosen):
                 copies.append({
                     "source_id": sid, "label": _short(sid, s["label"]),
                     "text": f"names {'the same owner' if len(chosen) == 1 else 'the same owners'}, and "
