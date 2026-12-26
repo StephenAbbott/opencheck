@@ -223,8 +223,8 @@ def _name_key(stmt: Mapping[str, Any]) -> str:
     return " ".join(name.replace("\u2019", "'").replace("\u02bc", "'").split())
 
 
-def _conflict(a: Mapping[str, Any], b: Mapping[str, Any]) -> bool:
-    """Do two person statements say they are different people: birth dates
+def records_conflict(a: Mapping[str, Any], b: Mapping[str, Any]) -> bool:
+    """Do two party statements say they are different parties: birth dates
     that disagree, or two identifiers under one scheme?"""
     x, y = (str(_rd(s).get("birthDate") or "").strip() for s in (a, b))
     if x and y and not (x.startswith(y) or y.startswith(x)):
@@ -253,7 +253,7 @@ def same_holder_canon(
     Ukraine's ЄДР files nearly every small company this way, with no birth
     date and no identifier on either record, so they never merge on those.
     The name must be the same, nothing on the two records may disagree
-    (``_conflict``), and they must be *different roles*: two founders of one
+    (``records_conflict``), and they must be *different roles*: two founders of one
     name may be a father and a son, so one record in one role is paired with
     at most one in the other, the closest share first. Never across sources
     and never across companies."""
@@ -313,7 +313,7 @@ def same_holder_canon(
         candidates = sorted(
             (round(abs(declared_by[b][0] - held_by[h][0]), 2), not declared_by[b][1], b, h)
             for b in declared_by.keys() - both for h in held_by.keys() - both
-            if not _conflict(people[b], people[h])
+            if not records_conflict(people[b], people[h])
         )
         used: set[str] = set()
         for _, _, b, h in candidates:
@@ -431,6 +431,27 @@ def figure_words(fig: Mapping[str, Any]) -> str:
     if reason and reason in REASON_WORDS:
         return f"No figure — {REASON_WORDS[reason]}"
     return "No figure"
+
+
+_RANK = {STATUS_CURRENT: 0, STATUS_VOTING: 1, STATUS_FORMERLY: 2}
+
+
+def figure_order(f: Mapping[str, Any]) -> tuple[Any, ...]:
+    return (-(f.get("minimum") or 0.0), f["source"], f["source_id"])
+
+
+def holder_order(h: Mapping[str, Any]) -> tuple[Any, ...]:
+    return (
+        _RANK[h["status"]],
+        -max((f.get("minimum") or 0.0) for f in h["figures"]) if h["figures"] else 0.0,
+        h["name"].casefold(),
+        h["party"],
+    )
+
+
+def party_ids(holder: Mapping[str, Any]) -> list[str]:
+    """Every record behind a row: its party, then ``other_records``."""
+    return [str(holder.get("party")), *(holder.get("other_records") or [])]
 
 
 def compute(
@@ -574,9 +595,7 @@ def compute(
             h["other_records"] = sorted(others[h["party"]])
         if h["figures"]:
             h["status"] = STATUS_CURRENT
-            h["figures"].sort(
-                key=lambda f: (-(f.get("minimum") or 0.0), f["source"], f["source_id"])
-            )
+            h["figures"].sort(key=figure_order)
             h["sources"] = [f["source"] for f in h["figures"]]
         elif h["_voting"]:
             h["status"] = STATUS_VOTING
@@ -589,15 +608,7 @@ def compute(
         del h["_voting"], h["_ended"]
         out.append(h)
 
-    rank = {STATUS_CURRENT: 0, STATUS_VOTING: 1, STATUS_FORMERLY: 2}
-    out.sort(
-        key=lambda h: (
-            rank[h["status"]],
-            -max((f.get("minimum") or 0.0) for f in h["figures"]) if h["figures"] else 0.0,
-            h["name"].casefold(),
-            h["party"],
-        )
-    )
+    out.sort(key=holder_order)
     payload: dict[str, Any] = {
         "method": METHOD,
         "as_of": as_of,
@@ -629,15 +640,26 @@ def lookup_canon(bods: list[dict[str, Any]]) -> dict[str, str]:
     return out
 
 
+def listed(
+    bods: list[dict[str, Any]], subject_ids: list[str], as_of: str
+) -> dict[str, Any]:
+    """The payload a reader is shown: ``compute``, with two sources' rows for
+    one owner on one row (``same_owner``)."""
+    from .same_owner import group_same_owner
+
+    canon = lookup_canon(bods)
+    payload = group_same_owner(compute(bods, subject_ids, as_of, canon), bods, canon)
+    payload["subject_ids"] = subject_ids
+    return payload
+
+
 def for_lookup(subject_ref: str, bods: list[dict[str, Any]], as_of: str) -> dict[str, Any]:
     """The ``integrated_ownership`` event payload for a lookup run."""
     from .subject_profile import subject_statements
 
     ids = [s["statementId"] for s in subject_statements(subject_ref, bods)
            if isinstance(s.get("statementId"), str)]
-    payload = compute(bods, ids, as_of, lookup_canon(bods))
-    payload["subject_ids"] = ids
-    return payload
+    return listed(bods, ids, as_of)
 
 
 def with_figures(payload: Mapping[str, Any] | None) -> list[dict[str, Any]]:

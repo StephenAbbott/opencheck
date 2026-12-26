@@ -83,6 +83,7 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field, replace
 from typing import Any
 
+from . import signal_fold
 from .bods.components import without_summaries
 from .bods.lifecycle import interest_ended, record_closed
 from .ui_dates import ui_date
@@ -464,7 +465,9 @@ def designated_parties(
 ) -> dict[str, Designated]:
     """Canonical node → the designation the lookup's signals carry for it."""
     out: dict[str, Designated] = {}
-    for sig in signals:
+    # Each match is weighed on its own: a folded signal's best match must not
+    # confirm a party that reached the record by name alone.
+    for sig in (m for s in signals for m in signal_fold.members(dict(s))):
         if (
             sig.get("code") not in _DESIGNATION_CODES
             or sig.get("source_id") not in _DESIGNATION_SOURCES

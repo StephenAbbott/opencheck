@@ -57,11 +57,28 @@ export function isNameOnlyLead(signal: RiskSignal): boolean {
   return false;
 }
 
-/** `verdict.lead_party_key`: the party's statement, then the name screened. */
-export function leadPartyKey(signal: RiskSignal, fallback = ""): string {
-  const ev = evidenceOf(signal);
-  const key = ev.subject_statement_id || ev.search_name || fallback;
-  return String(key);
+/** `verdict.lead_party_keys`: which party each lead is about. Leads share a
+ *  party when they share a statement of it or the upstream record they
+ *  matched, unless that record matches two people. */
+export function leadPartyKeys(signals: RiskSignal[]): string[] {
+  const root = new Map<string, string>();
+  const find = (x: string): string => {
+    while ((root.get(x) ?? x) !== x) x = root.get(x)!;
+    return x;
+  };
+  const firsts = signals.map((signal, i) => {
+    const ev = evidenceOf(signal);
+    const many = Array.isArray(ev.subject_statement_ids) ? ev.subject_statement_ids : [];
+    const keys = [ev.subject_statement_id, ...many].filter(Boolean).map((x) => `statement:${String(x)}`);
+    if (keys.length === 0) keys.push(ev.search_name ? `name:${String(ev.search_name)}` : `#${i}`);
+    if (ev.upstream_record_id && !ev.record_also_matches) keys.push(`record:${String(ev.upstream_record_id)}`);
+    for (const k of keys.slice(1)) {
+      const [from, to] = [find(k), find(keys[0])];
+      if (from !== to) root.set(from, to);
+    }
+    return keys[0];
+  });
+  return firsts.map(find);
 }
 
 export interface SignalTally {
@@ -79,19 +96,19 @@ export function tallySignals(signals: RiskSignal[] | null | undefined): SignalTa
   const risk: string[] = [];
   const leads: string[] = [];
   const context: string[] = [];
-  const parties = new Set<string>();
-  (signals ?? []).forEach((sig, i) => {
+  const leadSignals: RiskSignal[] = [];
+  (signals ?? []).forEach((sig) => {
     if (!sig.code) return;
     if (sig.kind === "context") {
       if (!context.includes(sig.code)) context.push(sig.code);
     } else if (isNameOnlyLead(sig)) {
       if (!leads.includes(sig.code)) leads.push(sig.code);
-      parties.add(leadPartyKey(sig, `#${i}`));
+      leadSignals.push(sig);
     } else if (!risk.includes(sig.code)) {
       risk.push(sig.code);
     }
   });
-  return { riskCodes: risk, leadCodes: leads, leadParties: parties.size, contextCodes: context };
+  return { riskCodes: risk, leadCodes: leads, leadParties: new Set(leadPartyKeys(leadSignals)).size, contextCodes: context };
 }
 
 /** The shape `signal_tally.SignalTally.as_dict` serialises — for the parity
