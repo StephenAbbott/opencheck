@@ -34,8 +34,8 @@ The ten rules
    significant control named; the filing states that no registrable person
    exists" — not silence, and not a warning.
 7. **Assert nothing about risk or corroboration.** That is the signals layer's
-   job. Say "appears on 3 published listings", never "sanctioned" as a
-   judgement; say "mentions, not identity matches", never "confirmed".
+   job. Say "recorded under the topic "sanctions listing"", never "sanctioned"
+   as a judgement; say "mentions, not identity matches", never "confirmed".
 8. **Degrade, never emit a slot marker.** A missing field drops its clause.
    No "None", no empty brackets, no trailing "at %".
 9. **House style.** "beneficial ownership" is two words, never hyphenated.
@@ -52,7 +52,7 @@ import re
 from datetime import datetime
 from typing import Any
 
-from .topics import topic_list
+from .topics import topic_label
 from .ui_dates import MONTHS, ui_dates_in, ui_month
 
 #: Hard cap from rule 1. ``clauses_to_sentence`` drops trailing clauses until
@@ -473,30 +473,38 @@ def finding_bods_gleif(payload: dict[str, Any], statement_id: str) -> str | None
 # ---------------------------------------------------------------------------
 
 
+def _opensanctions_lists(topic: str, item: dict[str, Any]) -> list[str]:
+    """The published lists behind *topic*, where the signals already know them."""
+    # Imported here: ``debarment`` takes ``human_date`` from this module.
+    from . import debarment, trade_risk
+
+    if topic == "export.risk":
+        return [i["title"] for i in trade_risk.lists_for(item.get("datasets"))]
+    if topic == "debarment":
+        return debarment.list_titles(item)
+    return []
+
+
 def finding_opensanctions(item: dict[str, Any]) -> str | None:
-    """How many published lists carry this record, and under which topics.
+    """Which topics this record is recorded under, from which lists, and how
+    many datasets it was built from.
 
-    Rule 7 is why this counts listings and names the source's own topics
-    instead of calling anyone sanctioned: the topic is what OpenSanctions
-    recorded, the judgement is the signals layer's. The topics are rendered
-    through ``opencheck.topics`` — English, and still nouns.
+    ``datasets`` is every file the record was merged from, company registers,
+    GLEIF and securities reference files included, so its length is never a
+    number of listings: Volkswagen's three are one campaign group's list, an
+    energy tracker and the Russian company register (the trade-risk listings
+    ticket, 26 Dec 2026). A list is named only for a topic whose lists
+    OpenCheck has checked (``trade_risk``, ``debarment``), beside that topic.
 
-    Deviation from the suggested shape: dataset names are opaque slugs
-    (``eu_fsf``, ``us_ofac_sdn``), and turning them into "the EU, UK and US
-    regimes" would be inference the adapter never did (rule 4). The count is
-    exact; the regimes are not claimed.
+    Rule 7 is why this names the source's own topics instead of calling anyone
+    sanctioned: the topic is what OpenSanctions recorded, the judgement is the
+    signals layer's. The topics are rendered through ``opencheck.topics`` —
+    English, and still nouns.
     """
     datasets = [d for d in (item.get("datasets") or []) if d]
     props = item.get("properties") or {}
     topics = [str(t) for t in (item.get("topics") or props.get("topics") or []) if t]
     schema = str(item.get("schema") or "").strip()
-
-    if datasets:
-        lead: str | None = f"appears on {plural(len(datasets), 'published listing')}"
-    elif schema:
-        lead = f"held as {_article(schema)} {schema} record"
-    else:
-        lead = None
 
     # OpenSanctions' own vocabulary, in English. The clause keeps the
     # source-attribution framing rule 7 asks for — it says what OpenSanctions
@@ -510,13 +518,16 @@ def finding_opensanctions(item: dict[str, Any]) -> str | None:
     # describing the company. It also fixes the reading — "recorded under the
     # topic sanctions listing" and "recorded under the topic "sanctions
     # listing"" are the same claim, and only one of them parses.
-    labels = [f'"{label}"' for label in topic_list(topics)]
-    topic_clause = (
-        f"recorded under the {'topic' if len(labels) == 1 else 'topics'} "
-        f"{_join_names(labels)}"
-        if labels
-        else None
-    )
+    def topic_clause(*, name_lists: bool) -> str | None:
+        labels = []
+        for topic in dict.fromkeys(topics):
+            label = f'"{topic_label(topic)}"'
+            lists = _opensanctions_lists(topic, item) if name_lists else []
+            labels.append(f"{label} ({_join_names(lists)})" if lists else label)
+        if not labels:
+            return None
+        noun = "topic" if len(labels) == 1 else "topics"
+        return f"recorded under the {noun} {_join_names(labels)}"
 
     # ``corp.clone`` marks a firm impersonating a real one, and the record
     # carries the real firm's name — which is why a name screen of the real
@@ -530,7 +541,21 @@ def finding_opensanctions(item: dict[str, Any]) -> str | None:
         else None
     )
 
-    return clauses_to_sentence([clone, lead, topic_clause])
+    # The topics lead and the dataset count closes, so the cap drops the count
+    # first. List names too long for the row give way to the bare topics.
+    def sentence(*, name_lists: bool) -> str | None:
+        said = topic_clause(name_lists=name_lists)
+        if datasets:
+            built = f"built from {plural(len(datasets), 'dataset')}"
+            record = f"in a record {built}" if said else f"record {built}"
+            return clauses_to_sentence([clone, said, record])
+        held = f"held as {_article(schema)} {schema} record" if schema else None
+        return clauses_to_sentence([clone, held, said])
+
+    named = sentence(name_lists=True)
+    if named and len(named) <= MAX_FINDING_CHARS:
+        return named
+    return sentence(name_lists=False)
 
 
 # ---------------------------------------------------------------------------
