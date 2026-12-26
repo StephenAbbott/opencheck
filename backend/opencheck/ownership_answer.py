@@ -41,7 +41,7 @@ from . import integrated_ownership as io
 from .bods.bo_regimes import get_regime
 from .bods.lifecycle import interest_ended, record_closed, today_iso
 from .bods.nominees import is_nominee_nature
-from .bods.refs import resolver
+from .bods.refs import is_own_shares, resolver
 from .bods.source_ids import source_id_of
 from .bods.statements import OFFICIAL_REGISTER_SOURCES
 from .chain_entities import _link
@@ -768,6 +768,8 @@ DIAGRAM_TOPS, DIAGRAM_NODES, DIAGRAM_LAYERS, DIAGRAM_ACROSS = 3, 8, 4, 3
 def _unnamed_label(described: str) -> str:
     """"Small shareholders, not individually identified by …" → "Small
     shareholders, not named"."""
+    if is_own_shares(described):
+        return "The company's own shares"
     head = _UNNAMED_TAIL.sub("", described).replace("Natural person(s)", "People").strip(" ,")
     return f"{head}, not named" if head else REST_LABEL
 

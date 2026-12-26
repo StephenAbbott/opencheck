@@ -50,7 +50,7 @@ from typing import Any
 
 from .bods.lifecycle import interest_ended, record_closed
 from .bods.officer_roles import officer_position
-from .bods.refs import party_ref, resolver, unspecified_party
+from .bods.refs import is_own_shares, party_ref, resolver, unspecified_party
 from .bods.source_ids import source_id_of
 from .degradation import CHECK_SOURCE_FETCH, CHECK_SOURCE_READ
 
@@ -413,6 +413,8 @@ def unnamed_words(rel: Mapping[str, Any], unspec: Mapping[str, str], as_of: str)
     from .integrated_ownership import current_share  # local: a sibling reader
 
     share = (current_share(rel, as_of) or {}).get("text")
+    if is_own_shares(unspec.get("description")):
+        return f"{share or 'a stake of unstated size'} is the company's own shares (treasury stock)"
     head = (
         f"{share} held by parties the source does not name"
         if share

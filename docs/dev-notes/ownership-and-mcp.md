@@ -143,6 +143,10 @@ decisions on the Phase 340 ticket. Things that will be re-derived otherwise:
   a state controls is dropped: Estonia's register names the minister for
   Eesti Energia. `grow` and `chain_stops` also follow the
   entities on these routes.
+- **The summary's words follow the rule's operator (26 Dec 2026).** Under a
+  "more than 25%" rule it says "above the threshold" and "Largest holders not
+  above it"; under "25% or more", "at or above" and "below it". A holder at
+  exactly 25% is why.
 - **Depth** (`grow`): 1 = the lookup's reach; 2–3 run
   `routers.expand._expand_one_layer` on each corporate owner at or above the
   threshold **that has an LEI** (register-number hops are not followed — the

@@ -27,6 +27,7 @@ from typing import Any
 import httpx
 
 from .. import degradation, identifiers
+from ..bods.refs import OWN_SHARES
 from ..cache import Cache
 from ..config import get_settings
 from ..http import build_client
@@ -357,6 +358,23 @@ _CATEGORY_BODS: dict[str, tuple[str, str | None]] = {
 }
 
 
+#: Items used as the value of "owned by" that are kinds of holder, not holders,
+#: with what each says of who holds the stake. Matched on the exact item, never
+#: on a class or a name: a named fund is an "institutional investor" too. Read
+#: on Wikidata on 26 Dec 2026, when "natural person" stood on 195 companies and
+#: "treasury stock" on 8 (Nestlé's 3.3% was listed as a company of that name).
+_HOLDER_KINDS: dict[str, str] = {
+    "Q1516464": OWN_SHARES,  # treasury stock
+    "Q283747": "Public float, not individually identified by Wikidata",
+    "Q154954": "Natural person(s) not individually identified by Wikidata",
+    "Q381136": "Shareholders, not individually identified by Wikidata",
+    "Q557880": "Investors, not individually identified by Wikidata",
+    "Q1665188": "Institutional investors, not individually identified by Wikidata",
+    "Q703534": "Employees, not individually identified by Wikidata",
+    "Q2823722": "Employee shareholders, not individually identified by Wikidata",
+}
+
+
 def _classify_owner(classes: set[str], name: str | None) -> str:
     """Map an owner's class set (+ name hints) to a controlling-owner category.
 
@@ -551,6 +569,9 @@ def _parse_ownership(
         out.append({
             "qid": rec["qid"],
             "name": rec["name"],
+            # Set when the item is a kind of holder: the mapper keeps the
+            # stake and names no party.
+            "unnamed_as": _HOLDER_KINDS.get(rec["qid"]),
             "category": category,
             "bods_kind": bods_kind,        # "person" | "entity"
             "entity_type": entity_type,    # BODS entityType.type, or None for persons
@@ -1185,6 +1206,8 @@ def _summarise_bindings(qid: str, bindings: list[dict[str, Any]]) -> dict[str, A
             parent_uri = _bv(row, parent_key)
             if parent_uri:
                 parent_qid = _qid_from_uri(parent_uri)
+                if parent_qid in _HOLDER_KINDS:
+                    continue  # "treasury stock" is not a parent organisation
                 if parent_qid and parent_qid not in parent_orgs:
                     parent_label = _bv(row, label_key) or parent_qid
                     parent_orgs[parent_qid] = parent_label

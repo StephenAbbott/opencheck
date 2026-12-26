@@ -1348,7 +1348,10 @@ def _wikidata_lead_owner(owners: list[dict[str, Any]]) -> dict[str, Any] | None:
     candidates = [
         o
         for o in owners
-        if isinstance(o, dict) and current(o) and str(o.get("name") or "").strip()
+        if isinstance(o, dict)
+        and current(o)
+        and str(o.get("name") or "").strip()
+        and not o.get("unnamed_as")  # a kind of holder, not a holder
     ]
     if not candidates:
         return None
