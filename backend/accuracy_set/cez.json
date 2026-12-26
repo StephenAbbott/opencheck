@@ -1,0 +1,64 @@
+{
+  "lei": "529900S5R9YHJHYKKG94",
+  "name": "ČEZ, a. s.",
+  "country": "CZ",
+  "why": "A majority state holding through a ministry.",
+  "checked_on": "2026-12-26",
+  "owners": [
+    {
+      "fact": "holds",
+      "name": "Ministry of Finance",
+      "also": [
+        "Government of Czechia",
+        "Czech Republic"
+      ],
+      "share": [
+        69.78,
+        69.78
+      ],
+      "source": "https://www.cez.cz/en/cez-group/cez/structure-of-shareholders"
+    }
+  ],
+  "directors": [
+    {
+      "fact": "current",
+      "name": "Daniel Beneš",
+      "from": [
+        "ares"
+      ],
+      "source": "https://ares.gov.cz/ekonomicke-subjekty-v-be/rest/ekonomicke-subjekty-vr/45274649"
+    },
+    {
+      "fact": "current",
+      "name": "Pavel Cyrani",
+      "from": [
+        "ares"
+      ],
+      "source": "https://ares.gov.cz/ekonomicke-subjekty-v-be/rest/ekonomicke-subjekty-vr/45274649"
+    },
+    {
+      "fact": "current",
+      "name": "Michaela Chaloupková",
+      "from": [
+        "ares"
+      ],
+      "source": "https://ares.gov.cz/ekonomicke-subjekty-v-be/rest/ekonomicke-subjekty-vr/45274649"
+    },
+    {
+      "fact": "current",
+      "name": "Martin Novák",
+      "from": [
+        "ares"
+      ],
+      "source": "https://ares.gov.cz/ekonomicke-subjekty-v-be/rest/ekonomicke-subjekty-vr/45274649"
+    }
+  ],
+  "claims": [
+    {
+      "fact": "signal",
+      "code": "STATE_CONTROLLED",
+      "kind": "risk",
+      "source": "https://www.cez.cz/en/cez-group/cez/structure-of-shareholders"
+    }
+  ]
+}

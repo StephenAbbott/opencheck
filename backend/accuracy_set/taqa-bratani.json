@@ -1,0 +1,68 @@
+{
+  "lei": "213800E11LI1SCETU492",
+  "name": "TAQA Bratani Limited",
+  "country": "GB",
+  "why": "A foreign government is named on the UK register.",
+  "checked_on": "2026-12-26",
+  "owners": [
+    {
+      "fact": "holds",
+      "name": "The Abu Dhabi Government",
+      "also": [
+        "Government of Abu Dhabi"
+      ],
+      "from": [
+        "companies_house"
+      ],
+      "source": "https://find-and-update.company-information.service.gov.uk/company/05975475/persons-with-significant-control"
+    }
+  ],
+  "directors": [
+    {
+      "fact": "current",
+      "name": "Alexander Hutchison",
+      "from": [
+        "companies_house"
+      ],
+      "source": "https://find-and-update.company-information.service.gov.uk/company/05975475/officers"
+    },
+    {
+      "fact": "current",
+      "name": "Franco Polo",
+      "from": [
+        "companies_house"
+      ],
+      "source": "https://find-and-update.company-information.service.gov.uk/company/05975475/officers"
+    },
+    {
+      "fact": "former",
+      "name": "Donald Taylor",
+      "left": "2025-01-31",
+      "source": "https://find-and-update.company-information.service.gov.uk/company/05975475/officers"
+    },
+    {
+      "fact": "former",
+      "name": "Vivek Gambhir",
+      "left": "2024-08-22",
+      "source": "https://find-and-update.company-information.service.gov.uk/company/05975475/officers"
+    }
+  ],
+  "claims": [
+    {
+      "fact": "signal",
+      "code": "STATE_CONTROLLED",
+      "kind": "risk",
+      "from": [
+        "companies_house"
+      ],
+      "source": "https://find-and-update.company-information.service.gov.uk/company/05975475/persons-with-significant-control"
+    },
+    {
+      "fact": "no_signal",
+      "code": "SANCTIONED",
+      "kind": "risk",
+      "note": "Not on the US list under this name or number.",
+      "source": "https://www.treasury.gov/ofac/downloads/sdn.csv"
+    }
+  ]
+}

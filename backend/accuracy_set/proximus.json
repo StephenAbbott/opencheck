@@ -1,0 +1,36 @@
+{
+  "lei": "549300CWRXC5EP004533",
+  "name": "Proximus",
+  "country": "BE",
+  "why": "A state majority the Belgian register does not show.",
+  "checked_on": "2026-12-26",
+  "owners": [
+    {
+      "fact": "holds",
+      "name": "Belgian State",
+      "also": [
+        "Government of Belgium"
+      ],
+      "share": [
+        53.51,
+        53.51
+      ],
+      "from": [
+        "wikidata"
+      ],
+      "source": "https://www.proximus.com/investors/shareholder-structure.html"
+    }
+  ],
+  "directors": [],
+  "claims": [
+    {
+      "fact": "signal",
+      "code": "STATE_CONTROLLED",
+      "kind": "risk",
+      "from": [
+        "wikidata"
+      ],
+      "source": "https://www.proximus.com/investors/shareholder-structure.html"
+    }
+  ]
+}

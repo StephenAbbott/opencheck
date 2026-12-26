@@ -1,0 +1,60 @@
+{
+  "lei": "254900RT9QQBQZVH8O89",
+  "name": "Birtley Investment Limited",
+  "country": "GB",
+  "why": "A small family company: two people own it and run it.",
+  "checked_on": "2026-12-26",
+  "owners": [
+    {
+      "fact": "holds",
+      "name": "Zongyan Qiu",
+      "share": [
+        25,
+        50
+      ],
+      "from": [
+        "companies_house"
+      ],
+      "source": "https://find-and-update.company-information.service.gov.uk/company/15017594/persons-with-significant-control"
+    },
+    {
+      "fact": "holds",
+      "name": "Ting Lu",
+      "share": [
+        25,
+        50
+      ],
+      "from": [
+        "companies_house"
+      ],
+      "source": "https://find-and-update.company-information.service.gov.uk/company/15017594/persons-with-significant-control"
+    }
+  ],
+  "directors": [
+    {
+      "fact": "current",
+      "name": "Zongyan Qiu",
+      "from": [
+        "companies_house"
+      ],
+      "source": "https://find-and-update.company-information.service.gov.uk/company/15017594/officers"
+    },
+    {
+      "fact": "current",
+      "name": "Ting Lu",
+      "from": [
+        "companies_house"
+      ],
+      "source": "https://find-and-update.company-information.service.gov.uk/company/15017594/officers"
+    }
+  ],
+  "claims": [
+    {
+      "fact": "no_signal",
+      "code": "SANCTIONED",
+      "kind": "risk",
+      "note": "Not on the US list under this name or number.",
+      "source": "https://www.treasury.gov/ofac/downloads/sdn.csv"
+    }
+  ]
+}

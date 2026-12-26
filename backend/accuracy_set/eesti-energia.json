@@ -1,0 +1,69 @@
+{
+  "lei": "5493005044RTLQ5RZU70",
+  "name": "Eesti Energia AS",
+  "country": "EE",
+  "why": "Wholly owned by the state through a ministry.",
+  "checked_on": "2026-12-26",
+  "owners": [
+    {
+      "fact": "holds",
+      "name": "Rahandusministeerium",
+      "also": [
+        "Ministry of Finance"
+      ],
+      "share": [
+        100,
+        100
+      ],
+      "from": [
+        "ariregister"
+      ],
+      "source": "https://ariregister.rik.ee/eng/company/10421629"
+    }
+  ],
+  "directors": [
+    {
+      "fact": "current",
+      "name": "Andrus Durejko",
+      "from": [
+        "ariregister"
+      ],
+      "source": "https://ariregister.rik.ee/eng/company/10421629"
+    },
+    {
+      "fact": "current",
+      "name": "Marlen Tamm",
+      "from": [
+        "ariregister"
+      ],
+      "source": "https://ariregister.rik.ee/eng/company/10421629"
+    },
+    {
+      "fact": "current",
+      "name": "Lauri Karp",
+      "from": [
+        "ariregister"
+      ],
+      "source": "https://ariregister.rik.ee/eng/company/10421629"
+    },
+    {
+      "fact": "current",
+      "name": "Anne Mere",
+      "from": [
+        "ariregister"
+      ],
+      "source": "https://ariregister.rik.ee/eng/company/10421629"
+    }
+  ],
+  "claims": [
+    {
+      "fact": "signal",
+      "code": "STATE_CONTROLLED",
+      "kind": "risk",
+      "from": [
+        "ariregister"
+      ],
+      "source": "https://ariregister.rik.ee/eng/company/10421629"
+    }
+  ]
+}

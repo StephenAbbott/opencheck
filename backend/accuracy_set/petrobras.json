@@ -1,0 +1,30 @@
+{
+  "lei": "5493000J801JZRCMFE49",
+  "name": "Petrobras",
+  "country": "BR",
+  "why": "The state has 29% of the capital and just over half of the votes.",
+  "checked_on": "2026-12-26",
+  "owners": [
+    {
+      "fact": "holds",
+      "name": "Federal Government of Brazil",
+      "also": [
+        "Government of Brazil"
+      ],
+      "share": [
+        29.02,
+        50.26
+      ],
+      "source": "https://www.investidorpetrobras.com.br/en/overview/shareholding-structure/"
+    }
+  ],
+  "directors": [],
+  "claims": [
+    {
+      "fact": "signal",
+      "code": "STATE_CONTROLLED",
+      "kind": "risk",
+      "source": "https://www.investidorpetrobras.com.br/en/overview/shareholding-structure/"
+    }
+  ]
+}

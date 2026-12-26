@@ -1,0 +1,66 @@
+{
+  "lei": "213800JVURXEAA48FV35",
+  "name": "Air Baltic Corporation AS",
+  "country": "LV",
+  "why": "A state majority beside an airline shareholder, and a change of management in 2026.",
+  "checked_on": "2026-12-26",
+  "owners": [
+    {
+      "fact": "holds",
+      "name": "Republic of Latvia",
+      "also": [
+        "Government of Latvia",
+        "Ministry of Transport"
+      ],
+      "share": [
+        88.37,
+        88.37
+      ],
+      "source": "https://a.storyblok.com/f/236210/x/ee6a2eb4c9/airbaltic-group-2026q1-interim-unaudited-financial-statements.pdf"
+    },
+    {
+      "fact": "holds",
+      "name": "Lufthansa",
+      "share": [
+        10,
+        10
+      ],
+      "source": "https://a.storyblok.com/f/236210/x/ee6a2eb4c9/airbaltic-group-2026q1-interim-unaudited-financial-statements.pdf"
+    }
+  ],
+  "directors": [
+    {
+      "fact": "current",
+      "name": "Erno Hildén",
+      "from": [
+        "ur_latvia"
+      ],
+      "source": "https://a.storyblok.com/f/236210/x/ee6a2eb4c9/airbaltic-group-2026q1-interim-unaudited-financial-statements.pdf"
+    },
+    {
+      "fact": "current",
+      "name": "Vitolds Jakovļevs",
+      "from": [
+        "ur_latvia"
+      ],
+      "source": "https://a.storyblok.com/f/236210/x/ee6a2eb4c9/airbaltic-group-2026q1-interim-unaudited-financial-statements.pdf"
+    },
+    {
+      "fact": "former",
+      "name": "Pauls Cālītis",
+      "left": "2026-04-30",
+      "source": "https://a.storyblok.com/f/236210/x/ee6a2eb4c9/airbaltic-group-2026q1-interim-unaudited-financial-statements.pdf"
+    }
+  ],
+  "claims": [
+    {
+      "fact": "signal",
+      "code": "STATE_CONTROLLED",
+      "kind": "risk",
+      "from": [
+        "wikidata"
+      ],
+      "source": "https://a.storyblok.com/f/236210/x/ee6a2eb4c9/airbaltic-group-2026q1-interim-unaudited-financial-statements.pdf"
+    }
+  ]
+}

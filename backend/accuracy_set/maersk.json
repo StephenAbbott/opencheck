@@ -1,0 +1,48 @@
+{
+  "lei": "549300D2K6PKKKXVNN73",
+  "name": "A.P. Møller - Mærsk A/S",
+  "country": "DK",
+  "why": "A holding company with fewer than half the shares and more than half the votes.",
+  "checked_on": "2026-12-26",
+  "owners": [
+    {
+      "fact": "holds",
+      "name": "A.P. Møller Holding A/S",
+      "share": [
+        45.32,
+        52.5
+      ],
+      "source": "https://investor.maersk.com/stock/major-shareholders"
+    },
+    {
+      "fact": "holds",
+      "name": "Familiefond",
+      "share": [
+        9.88,
+        9.88
+      ],
+      "source": "https://investor.maersk.com/stock/major-shareholders"
+    }
+  ],
+  "directors": [
+    {
+      "fact": "current",
+      "name": "Vincent Clerc",
+      "source": "https://www.maersk.com/news/articles/2022/12/12/the-board-of-directors-of-maersk-announces-planned-ceo-transition"
+    },
+    {
+      "fact": "former",
+      "name": "Søren Skou",
+      "left": "2023-01-01",
+      "source": "https://www.maersk.com/news/articles/2022/12/12/the-board-of-directors-of-maersk-announces-planned-ceo-transition"
+    }
+  ],
+  "claims": [
+    {
+      "fact": "no_signal",
+      "code": "STATE_CONTROLLED",
+      "kind": "risk",
+      "source": "https://investor.maersk.com/stock/major-shareholders"
+    }
+  ]
+}

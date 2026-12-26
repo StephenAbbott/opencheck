@@ -1,0 +1,38 @@
+{
+  "lei": "95980020140005693107",
+  "name": "MAPFRE S.A.",
+  "country": "ES",
+  "why": "22 Dec 2026: the headline rested on a name-only match.",
+  "checked_on": "2026-12-26",
+  "owners": [
+    {
+      "fact": "holds",
+      "name": "Fundación MAPFRE",
+      "also": [
+        "Cartera MAPFRE"
+      ],
+      "share": [
+        69.69,
+        69.69
+      ],
+      "source": "https://www.mapfre.com/media/2026/01/2026-02-23-accionistas-con-particiones-significativas.pdf"
+    }
+  ],
+  "directors": [],
+  "claims": [
+    {
+      "fact": "no_signal",
+      "code": "STATE_CONTROLLED",
+      "kind": "risk",
+      "note": "Its owner is a private foundation.",
+      "source": "https://www.mapfre.com/media/2026/01/2026-02-23-accionistas-con-particiones-significativas.pdf"
+    },
+    {
+      "fact": "no_signal",
+      "code": "SANCTIONED",
+      "kind": "risk",
+      "note": "Not on the US list under this name or number.",
+      "source": "https://www.treasury.gov/ofac/downloads/sdn.csv"
+    }
+  ]
+}

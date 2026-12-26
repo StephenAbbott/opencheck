@@ -1,0 +1,30 @@
+{
+  "lei": "549300X3UK4GG3FNMO06",
+  "name": "Électricité de France",
+  "country": "FR",
+  "why": "Renationalised in 2023.",
+  "checked_on": "2026-12-26",
+  "owners": [
+    {
+      "fact": "holds",
+      "name": "French State",
+      "also": [
+        "Government of France"
+      ],
+      "share": [
+        100,
+        100
+      ],
+      "source": "https://www.edf.fr/en/the-edf-group/dedicated-sections/investors/articles-of-association"
+    }
+  ],
+  "directors": [],
+  "claims": [
+    {
+      "fact": "signal",
+      "code": "STATE_CONTROLLED",
+      "kind": "risk",
+      "source": "https://www.edf.fr/en/the-edf-group/dedicated-sections/investors/articles-of-association"
+    }
+  ]
+}

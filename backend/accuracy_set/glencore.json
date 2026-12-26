@@ -1,0 +1,34 @@
+{
+  "lei": "2138002658CPO9NBH955",
+  "name": "Glencore plc",
+  "country": "JE",
+  "why": "22 Dec 2026: the headline said \"debarred\" because an investor excludes coal companies.",
+  "checked_on": "2026-12-26",
+  "owners": [],
+  "directors": [
+    {
+      "fact": "current",
+      "name": "Kalidas Madhavpeddi",
+      "source": "https://www.glencore.com/.rest/api/v1/documents/static/436918bf-6238-444d-8879-2b171565d6fa/Corporate-Governance-and-Board-Committees-reports-2025.pdf"
+    },
+    {
+      "fact": "current",
+      "name": "Gary Nagle",
+      "source": "https://www.glencore.com/.rest/api/v1/documents/static/436918bf-6238-444d-8879-2b171565d6fa/Corporate-Governance-and-Board-Committees-reports-2025.pdf"
+    }
+  ],
+  "claims": [
+    {
+      "fact": "never_says",
+      "pattern": "debar",
+      "note": "An investor leaving it out of a portfolio is not a debarment. Named in the ticket.",
+      "source": "https://www.nbim.no/en/responsible-investment/exclusion-of-companies/"
+    },
+    {
+      "fact": "no_signal",
+      "code": "DEBARMENT",
+      "kind": "risk",
+      "source": "https://www.nbim.no/en/responsible-investment/exclusion-of-companies/"
+    }
+  ]
+}

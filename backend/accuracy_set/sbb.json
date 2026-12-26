@@ -1,0 +1,25 @@
+{
+  "lei": "529900L444MQCT0G8234",
+  "name": "SBB CFF FFS",
+  "country": "CH",
+  "why": "A state railway whose chair changed in 2026.",
+  "checked_on": "2026-12-26",
+  "owners": [],
+  "directors": [
+    {
+      "fact": "former",
+      "name": "Monika Ribar",
+      "left": "2026-04-29",
+      "source": "https://www.cash.ch/news/top-news/andre-wyss-wird-neuer-verwaltungsratsprasident-der-sbb-933425"
+    }
+  ],
+  "claims": [
+    {
+      "fact": "no_signal",
+      "code": "SANCTIONED",
+      "kind": "risk",
+      "note": "Not on the US list under this name or number.",
+      "source": "https://www.treasury.gov/ofac/downloads/sdn.csv"
+    }
+  ]
+}

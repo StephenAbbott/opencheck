@@ -87,6 +87,21 @@ read from `/lookup-register` and `opencheck_register_lookup`). Rules that keep i
   one to risk, which hides the gap; the regression reports it as
   `kind_mismatch` (it caught `SANCTIONED_SECURITY`).
 
+## Accuracy test: checked facts, three numbers (the accuracy ticket, 26 Dec 2026)
+
+`opencheck/accuracy.py` + `backend/accuracy_set/*.json` +
+`accuracy-test.yml` (Wednesdays). Guide: `docs/accuracy-test.md`. Traps:
+
+- **Never fix a wrong fact by editing its file to match OpenCheck.** Edit it only
+  when the linked register page changed, and move `checked_on`.
+- It reads owners from `ownership_answer`, people from the BODS and claims from
+  `verdict` + `risk_signals`: what a reader sees, not what an adapter returned.
+  Changing the shape of `ownership_answer.holders` changes this test.
+- A low-confidence signal is not counted as raised (a lead is not a claim).
+- A drop is per fact against the last **published** report, so rewording a
+  fact's `name`, `code` or `pattern` makes it a new fact with no history.
+- A new source or signal adds one company to the set.
+
 ## Cold start & per-source time budgets (Phase 47)
 
 - The FastAPI lifespan kicks off `climatetrace.warm_caches()` (and, since, the
