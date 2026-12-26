@@ -73,7 +73,7 @@ def test_nobody_above_names_the_largest_below_and_the_unnamed_rest():
         ("Shining Prospect Pte Ltd", "14.02%"), ("BlackRock Inc", "8.38%")]
     (u,) = a["unnamed_holdings"]
     assert (u["text"], u["minimum"], u["maximum"], u["described_as"]) == ("77.6%", 77.6, 77.6, SMALL)
-    assert "Largest holders below it: Shining Prospect Pte Ltd (14.02%" in a["summary"]
+    assert "Largest holders not above it: Shining Prospect Pte Ltd (14.02%" in a["summary"]
     assert "77.6% is held by parties Global Energy Monitor / Climate TRACE does not name" in a["summary"]
 
 
@@ -91,7 +91,7 @@ def test_holders_above_the_threshold_leave_the_ones_below_out_of_the_summary():
     a = answer(threshold=10)
     assert [o["name"] for o in a["calculated_owners"]] == ["Shining Prospect Pte Ltd"]
     assert [o["name"] for o in a["largest_below_threshold"]] == ["BlackRock Inc"]
-    assert "Largest holders below" not in a["summary"] and "77.6%" in a["summary"]
+    assert "Largest holders" not in a["summary"] and "77.6%" in a["summary"]
 
 
 def test_more_than_five_below_says_how_many_are_left_out():

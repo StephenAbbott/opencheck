@@ -172,6 +172,31 @@ def test_estonia_exactly_25_is_out_under_more_than_25_and_in_under_the_amlr():
     assert "Estonia" in national["rule"]["text"] and "AML Regulation" in amlr["rule"]["text"]
 
 
+def test_the_summary_words_the_threshold_as_the_rule_does():
+    bods = [ent("T", "Target OÜ", "ariregister"), per("A", "Anna", "ariregister"),
+            rel("r1", "T", "A", X(25), "ariregister")]
+    more_than = answer(bods, "EE")["summary"]
+    assert "No party is calculated above the threshold." in more_than
+    assert "Largest holders not above it: Anna (25%" in more_than
+    assert "at or above" not in more_than and "below it" not in more_than
+    or_more = answer(bods, "EE", rule="amlr")["summary"]
+    assert "Calculated at or above the threshold: Anna (25%" in or_more
+    bods[2] = rel("r1", "T", "A", X(26), "ariregister")
+    assert "Calculated above the threshold: Anna (26%" in answer(bods, "EE")["summary"]
+
+
+def test_own_shares_are_said_as_the_companys_own():
+    from opencheck.bods.refs import OWN_SHARES
+
+    own = rel("r1", "T", "A", X(3.3))
+    own["recordDetails"]["interestedParty"] = {
+        "reason": "informationUnknownToPublisher", "description": OWN_SHARES}
+    a = answer([ent("T", "Target"), own])
+    assert a["calculated_owners"] == [] and a["largest_below_threshold"] == []
+    assert "3.3% is the company's own shares (treasury stock), according to " in a["summary"]
+    assert "does not name" not in a["summary"]
+
+
 # --- declared against calculated -------------------------------------------------
 
 

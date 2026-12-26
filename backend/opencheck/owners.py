@@ -55,7 +55,7 @@ from . import amlr_control, chain_entities
 from . import integrated_ownership as io
 from .bods.lifecycle import record_closed, statement_lifecycle, today_iso
 from .bods.national_thresholds import amlr_in_force, national_threshold
-from .bods.refs import resolver, unspecified_party
+from .bods.refs import is_own_shares, resolver, unspecified_party
 from .bods.undated import UNDATED_LABEL, is_undated
 from .latin_names import LatinNames, shown_name
 from .risk import DEGRADED_TRUNCATED, degraded_caution
@@ -1068,10 +1068,14 @@ def _summary(name, rule, calculated, declared, both, stops, controllers=(), disc
     maybe = [o for o in calculated if o["position"] == "may_be_above"]
     current = [d for d in declared if d["current"]]
     registered = [d for d in controllers if d["current"]]
+    # "More than 25%" leaves out a holder at exactly 25%, so the words follow
+    # the rule's own operator, and such a holder is not "below" it either.
+    strict = rule.operator == ">"
+    reach = "above" if strict else "at or above"
     bits = [f"{name or 'The company'} — rule applied: {rule.text}."]
     if above:
         bits.append(
-            "Calculated at or above the threshold: "
+            f"Calculated {reach} the threshold: "
             + "; ".join(
                 o["name"] + " (" + ", ".join(
                     f"{f['text']} {f['source']}" + (f" as {f['as']}" if f.get("as") else "")
@@ -1083,14 +1087,14 @@ def _summary(name, rule, calculated, declared, both, stops, controllers=(), disc
             + ("; …" if len(above) > 8 else "") + "."
         )
     else:
-        bits.append("No party is calculated at or above the threshold.")
+        bits.append(f"No party is calculated {reach} the threshold.")
     if maybe:
         bits.append(f"{len(maybe)} more may be above it (a band or an unstated share).")
     named_below = list(below[:BELOW_MAX]) if not above and not maybe else []
     if named_below:
         more = len(below) - len(named_below)
         bits.append(
-            "Largest holders below it: "
+            ("Largest holders not above it: " if strict else "Largest holders below it: ")
             + "; ".join(
                 o["name"] + " (" + ", ".join(
                     f"{f['text']} {f['source']}" + (f" as {f['as']}" if f.get("as") else "")
@@ -1103,6 +1107,10 @@ def _summary(name, rule, calculated, declared, both, stops, controllers=(), disc
         )
     for u in unnamed:
         described = str(u["described_as"] or "").strip().rstrip(".")
+        if is_own_shares(described):
+            bits.append(f"{u['text'] or 'A holding of unstated size'} is the company's own shares "
+                        f"(treasury stock), according to {u['source']}.")
+            continue
         bits.append(
             f"{u['text'] or 'A holding of unstated size'} is held by parties {u['source']} does not name"
             + (f": {described}" if described else "") + "."

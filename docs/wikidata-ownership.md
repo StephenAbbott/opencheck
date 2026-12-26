@@ -59,6 +59,7 @@ how the owner maps into BODS v0.4:
 | trust / Treuhand / fiduciary arrangement | `entityType.type = arrangement` (per BODS *Representing trusts*) |
 | company / holding (Heineken Holding) | `entityStatement` `registeredEntity` + OOC |
 | **"family"** (e.g. "Cargill family") | **DROPPED** — not a legal entity or a single person; we do not fabricate a person or invent a group |
+| **a kind of holder, not a holder** ("treasury stock", "natural person", "public float") | no party statement: an unspecified `interestedParty` with a description, keeping the share |
 | **state / ministry / agency** | `entityType.type = state` or `stateBody` (+ `subtype`, `jurisdiction`), per BODS *Representing state-owned enterprises* |
 | **sovereign wealth fund / GLIE** | `registeredEntity` intermediary connected *up* to a `state` entity — the spec's **government-linked investment entity** pattern (the clean fix for the Temasek / PIF / Rosneftegaz indirection) |
 

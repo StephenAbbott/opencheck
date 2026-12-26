@@ -34,3 +34,21 @@ also set in `render.yaml`) is v2. Wikimedia's guide:
   a minute and about 18 at once, by IP or User-Agent. Cost-based limits and
   authenticated tiers are due in January 2027, so read the API page again
   then: <https://www.wikidata.org/wiki/Wikidata:SPARQL_query_service/API>.
+
+## "Treasury stock" is not an owner (the treasury stock ticket, 26 Dec 2026)
+
+Some "owned by" (P127) statements point at a kind of holder, not a holder:
+"treasury stock" (Nestlé, Siemens, Samsung Electronics), "public float", and
+"natural person" on 195 companies. Each was emitted as a company of that name,
+which also made one shared owner of unrelated companies.
+
+- `_HOLDER_KINDS` in `sources/wikidata.py` lists the items by exact QID, each
+  with a description. The mapper keeps the stake and writes an unspecified
+  `interestedParty`, as `climatetrace.py` does for GEM's small shareholders.
+  Never match on a class or a name: a named fund is an "institutional
+  investor" too. Read the item on Wikidata before adding one.
+- A company's own shares have no unnamed holder, so the owners summary, the
+  disclosure line and the report's bar word them with `refs.OWN_SHARES`, not
+  "held by parties the source does not name".
+- The same items are left out of `parent_orgs` and never lead the Wikidata
+  row sentence.

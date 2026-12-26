@@ -77,6 +77,18 @@ def unspecified_party(raw: Any) -> dict[str, str] | None:
     return out
 
 
+#: The unspecified-party description for a company's own (treasury) shares.
+#: Nobody else holds them, so "held by parties the source does not name" would
+#: be untrue: the readers below word them with this text alone.
+OWN_SHARES = "The company's own shares (treasury stock)"
+
+
+def is_own_shares(description: Any) -> bool:
+    """Whether an unspecified party's description says the holding is the
+    company's own shares."""
+    return str(description or "").strip().rstrip(".") == OWN_SHARES
+
+
 def statement_index(statements: Iterable[dict[str, Any]]) -> dict[str, dict[str, Any]]:
     """Every entity and person statement, keyed by statementId **and**
     recordId, so a lookup by whichever a relationship used finds the

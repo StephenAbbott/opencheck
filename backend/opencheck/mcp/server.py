@@ -730,7 +730,8 @@ async def opencheck_owners(
     ``listed_without_a_figure`` (voting rights only, or formerly),
     ``largest_below_threshold`` (up to five named holders under it) and
     ``unnamed_holdings`` (a share whose holders the source does not name, such
-    as small shareholders: not a shareholder, and never counted as one).
+    as small shareholders, or the company's own treasury shares: not a
+    shareholder, and never counted as one).
     ``by_source`` is the table the report shows: one row per direct owner, one
     cell per source, with ``differs`` where two sources give figures that
     cannot both be right, ``matched_by`` "name" where the records share no

@@ -77,12 +77,21 @@ def _emit_wikidata_owner(
         if country is not None:
             jurisdiction = (country.name, country.alpha_2)
 
-    if owner.get("bods_kind") == "person":
+    # A kind of holder ("treasury stock", "natural person") names nobody. An
+    # entity for it would be one node shared by every company it appears on, so
+    # the holding is kept and the party is unspecified, as for GEM's "small
+    # shareholders" (``climatetrace.py``).
+    unnamed_as = owner.get("unnamed_as")
+    owner_stmt: dict[str, Any] | None = None
+    if unnamed_as:
+        ip_type = "entity"
+    elif owner.get("bods_kind") == "person":
         owner_stmt = make_person_statement(
             source_id="wikidata", local_id=oqid, full_name=oname,
             identifiers=identifiers, source_url=owner_url,
         )
         ip_type = "person"
+        result.statements.append(owner_stmt)
     else:
         owner_stmt = make_entity_statement(
             source_id="wikidata", local_id=oqid, name=oname, identifiers=identifiers,
@@ -92,7 +101,7 @@ def _emit_wikidata_owner(
         )
         ip_type = "entity"
 
-    result.statements.append(owner_stmt)
+        result.statements.append(owner_stmt)
 
     share = owner.get("share_percent")
     refs = owner.get("references") or []
@@ -139,8 +148,13 @@ def _emit_wikidata_owner(
         statement_date=reference_retrieved,
         local_id=f"{subject_qid}-owner-{oqid}",
         subject_statement_id=subject_statement_id,
-        interested_party_statement_id=owner_stmt["recordId"],
+        interested_party_statement_id=owner_stmt["recordId"] if owner_stmt else None,
         interested_party_type=ip_type,
+        interested_party_unspecified=(
+            {"reason": "informationUnknownToPublisher", "description": unnamed_as}
+            if unnamed_as
+            else None
+        ),
         interests=[interest],
         source_url=(ref0.get("url") or subject_source_url),
     )
