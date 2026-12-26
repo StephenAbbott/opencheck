@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 869** — The weekly index of Bulgarian public contracts now builds without a day the procurement agency has locked, and records which day it left out.
+**Latest: Phase 870** — The owners answer now words the threshold as the national rule does, and Wikidata's "treasury stock" is read as a company's own shares rather than an owner.
 
 → [Full development history](docs/status.md)
 
