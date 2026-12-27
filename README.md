@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 872** — The OpenSanctions card now counts the datasets a record was built from as datasets, and names the list behind a trade-risk or exclusion topic where OpenCheck knows it.
+**Latest: Phase 873** — A related party matched to one record under two names, or through a copy of that record, is now one signal, and an owner two sources name is one row with a figure from each.
 
 → [Full development history](docs/status.md)
 
