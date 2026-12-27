@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 874** — a weekly accuracy test compares what production says about 40 companies in 26 countries with facts read on their registers, and gives three numbers for owners, directors and headline claims.
+**Latest: Phase 875** — The panel that shows sources answering during a check now includes GLEIF, so its tiles add up to the count above them.
 
 → [Full development history](docs/status.md)
 
