@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 873** — A related party matched to one record under two names, or through a copy of that record, is now one signal, and an owner two sources name is one row with a figure from each.
+**Latest: Phase 874** — a weekly accuracy test compares what production says about 40 companies in 26 countries with facts read on their registers, and gives three numbers for owners, directors and headline claims.
 
 → [Full development history](docs/status.md)
 
