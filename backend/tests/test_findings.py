@@ -584,10 +584,72 @@ def test_bods_gleif_finding_states_a_missing_parent_in_the_same_voice() -> None:
     )
 
 
-def test_opensanctions_finding_counts_listings_without_judging_them() -> None:
+def test_opensanctions_finding_names_the_topic_without_judging() -> None:
     assert finding_opensanctions(_OS_ROSNEFT) == (
-        'Appears on 2 published listings, recorded under the topic '
-        '"sanctions listing".'
+        'Recorded under the topic "sanctions listing", in a record built from 2 datasets.'
+    )
+
+
+def test_opensanctions_finding_never_calls_a_dataset_a_listing() -> None:
+    """Volkswagen's real record: one of its three datasets is a list."""
+    item = {
+        "id": "NK-vw",
+        "schema": "Company",
+        "datasets": ["ir_uani_business_registry", "gem_energy_ownership", "ext_ru_egrul"],
+        "topics": ["export.risk"],
+    }
+    assert finding_opensanctions(item) == (
+        'Recorded under the topic "trade risk" (Iran UANI Business Registry), '
+        "in a record built from 3 datasets."
+    )
+    # On the list without the tag (Shell): the list is not named.
+    assert finding_opensanctions({**item, "topics": ["corp.public"]}) == (
+        'Recorded under the topic "public listed company", in a record built from 3 datasets.'
+    )
+    # No topic at all (Eesti Energia's Global Energy Monitor record).
+    assert finding_opensanctions({**item, "datasets": ["gem_energy_ownership"], "topics": []}) == (
+        "Record built from 1 dataset."
+    )
+
+
+def test_opensanctions_finding_names_each_list_beside_its_own_topic() -> None:
+    """Glencore's real record: two of its nine datasets are lists."""
+    item = {
+        "id": "NK-glencore",
+        "schema": "Company",
+        "datasets": [
+            "permid", "ext_gb_coh_psc", "ext_gleif", "gem_energy_ownership",
+            "ext_us_sec_edgar", "ext_eu_esma_firds", "ext_gb_fca_firds",
+            "ir_uani_business_registry", "no_nbim_exclusions",
+        ],
+        "topics": ["debarment", "corp.public", "export.risk"],
+    }
+    assert finding_opensanctions(item) == (
+        'Recorded under the topics "exclusion or debarment listing" (Norges Bank '
+        "exclusion list) and 2 others, in a record built from 9 datasets."
+    )
+    # A company the fund only watches is not on its exclusion list.
+    watched = {
+        **item,
+        "topics": ["debarment"],
+        "properties": {"sanctions": [{
+            "datasets": ["no_nbim_exclusions"],
+            "properties": {"description": ["Observation"]},
+        }]},
+    }
+    assert "Norges" not in finding_opensanctions(watched)
+
+
+def test_opensanctions_finding_drops_list_names_that_do_not_fit() -> None:
+    item = {
+        "id": "NK-long",
+        "schema": "Company",
+        "datasets": ["ps_ohchr_settlement", "br_ceis"],
+        "topics": ["debarment"],
+    }
+    assert finding_opensanctions(item) == (
+        'Recorded under the topic "exclusion or debarment listing", '
+        "in a record built from 2 datasets."
     )
 
 
@@ -639,8 +701,7 @@ def test_opensanctions_finding_says_a_clone_record_is_not_the_firm_it_copies() -
     # Without the topic the sentence is unchanged.
     plain = {**item, "topics": ["reg.warn"]}
     assert finding_opensanctions(plain) == (
-        'Appears on 1 published listing, recorded under the topic '
-        '"regulatory warning".'
+        'Recorded under the topic "regulatory warning", in a record built from 1 dataset.'
     )
 
 

@@ -134,6 +134,10 @@ confidence. Things that will be re-derived otherwise:
   the seven that set this one. **Being on a list is not carrying the tag**:
   Shell PLC is in UANI's registry without `export.risk`, so the topic is
   always the trigger and the list only names its origin.
+- **A record's `datasets` are not listings** (26 Dec 2026): they include
+  registers, GLEIF and securities files. The card counts them as datasets and
+  names a list only beside the topic it sets (`findings.finding_opensanctions`,
+  `trade_risk.lists_for`, `debarment.list_titles`).
 - A new upstream dataset that sets the topic reads "does not show which list"
   until it is added to `TRADE_RISK_LISTS`.
 - **A campaign or research group's list is context** (Stephen, 24 Dec 2026),

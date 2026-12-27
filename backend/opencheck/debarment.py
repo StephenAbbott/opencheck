@@ -118,6 +118,26 @@ _OTHER_LIST_TITLE: dict[str, str] = {
     "us_special_leg": "US Special Legislative Exclusions",
 }
 
+#: The lists of a known kind, under OpenSanctions' own titles (26 Dec 2026).
+#: Norges Bank's is shortened: its title names the companies it only watches.
+#: The state Medicaid lists are left out, so they are never named.
+_KIND_LIST_TITLE: dict[str, str] = {
+    "br_ceis": "Brazil National Register of Disreputable and Suspended Companies",
+    "br_tcu_debarred": "Brazil List of Debarred Bidders",
+    "eu_edes": "EU Early Detection and Exclusion System",
+    "md_interdictie": "Moldovan Ban List of Economic Operators",
+    "ph_gppb_debarred": "Philippines GPPB Consolidated Blacklisting Report",
+    "us_dc_exclusions": "US Washington DC Excluded Parties List",
+    "us_sam_exclusions": "US SAM Procurement Exclusions",
+    "adb_sanctions": "Asian Development Bank Sanctions",
+    "afdb_sanctions": "African Development Bank Debarred Entities",
+    "ebrd_ineligible": "EBRD Ineligible Entities",
+    "iadb_sanctions": "Inter-American Development Bank Sanctions",
+    "worldbank_debarred": "World Bank Debarred Providers",
+    "us_hhs_exclusions": "US Health and Human Services Inspector General Exclusions",
+    "no_nbim_exclusions": "Norges Bank exclusion list",
+}
+
 _KIND_PHRASE: dict[str, str] = {
     PUBLIC_CONTRACTS: "debarred from public contracts",
     DEVELOPMENT_BANK: "debarred from contracts funded by a development bank",
@@ -179,13 +199,10 @@ def _is_observation(item: dict[str, Any]) -> bool:
     )
 
 
-def classify(entity: dict[str, Any] | None) -> Exclusion:
-    """What the ``debarment`` topic on an OpenSanctions record means.
-
-    A record names every dataset it was merged from, not which one set the
-    topic, so the known lists among them are read. One that is on an investor's
-    list and no other known list is an investor's exclusion alone."""
-    entity = entity or {}
+def _lists_behind(entity: dict[str, Any]) -> tuple[set[str], set[str]]:
+    """``(investor's, others)``: the known lists that explain the topic, among
+    the datasets of the record and of its nested sanctions. An investor's list
+    that only watches the party is left out."""
     known = {str(d) for d in entity.get("datasets") or [] if list_kind(str(d))}
     nested = _nested_sanctions(entity)
     known |= {str(d) for i in nested for d in i.get("datasets") or [] if list_kind(str(d))}
@@ -195,6 +212,25 @@ def classify(entity: dict[str, Any] | None) -> Exclusion:
         entries = [i for i in nested if investor & {str(d) for d in i.get("datasets") or []}]
         if entries and all(_is_observation(i) for i in entries):
             investor = set()
+    return investor, others
+
+
+def list_titles(entity: dict[str, Any] | None) -> list[str]:
+    """The exclusion lists a record is on, by title. Empty when none is known,
+    or when one has no title: naming the rest would read as the full set."""
+    investor, others = _lists_behind(entity or {})
+    titles = {**_KIND_LIST_TITLE, **_OTHER_LIST_TITLE}
+    found = sorted(investor | others)
+    return [titles[d] for d in found] if all(d in titles for d in found) else []
+
+
+def classify(entity: dict[str, Any] | None) -> Exclusion:
+    """What the ``debarment`` topic on an OpenSanctions record means.
+
+    A record names every dataset it was merged from, not which one set the
+    topic, so the known lists among them are read. One that is on an investor's
+    list and no other known list is an investor's exclusion alone."""
+    investor, others = _lists_behind(entity or {})
     if investor and not others:
         return Exclusion(True, False, (), "")
     found = {list_kind(d) or UNKNOWN for d in others} or {UNKNOWN}
@@ -476,6 +512,7 @@ __all__ = [
     "enrich",
     "is_debarment_list",
     "list_kind",
+    "list_titles",
     "subject_signal",
     "term_sentence",
     "terms_summary",
