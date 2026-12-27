@@ -384,6 +384,118 @@
    }
   },
   {
+   "name": "One person under two spellings and two statements, matched to one record, is one lead (the listed-several-times ticket)",
+   "signals": [
+    {
+     "code": "RELATED_PEP",
+     "kind": "risk",
+     "confidence": "low",
+     "source_id": "opensanctions",
+     "summary": "RELATED_PEP CHARLES ROXBURGH",
+     "evidence": {
+      "subject_statement_id": "p1",
+      "search_name": "CHARLES ROXBURGH",
+      "kind": "person",
+      "name_match_only": true,
+      "upstream_record_id": "Q1"
+     }
+    },
+    {
+     "code": "RELATED_SANCTIONED",
+     "kind": "risk",
+     "confidence": "low",
+     "source_id": "opensanctions",
+     "summary": "RELATED_SANCTIONED ROXBURGH, Charles, Sir",
+     "evidence": {
+      "subject_statement_id": "p2",
+      "search_name": "ROXBURGH, Charles, Sir",
+      "kind": "person",
+      "name_match_only": true,
+      "upstream_record_id": "Q1"
+     }
+    },
+    {
+     "code": "RELATED_SANCTIONED",
+     "kind": "risk",
+     "confidence": "low",
+     "source_id": "openaleph",
+     "summary": "RELATED_SANCTIONED Charles Roxburgh",
+     "evidence": {
+      "subject_statement_id": "p3",
+      "search_name": "Charles Roxburgh",
+      "kind": "person",
+      "name_match_only": true,
+      "upstream_record_id": "NK-2",
+      "subject_statement_ids": [
+       "p2",
+       "p3"
+      ]
+     }
+    }
+   ],
+   "expect": {
+    "risk": 0,
+    "risk_codes": [],
+    "name_only_leads": 1,
+    "lead_codes": [
+     "RELATED_PEP",
+     "RELATED_SANCTIONED"
+    ],
+    "context": 0,
+    "context_codes": []
+   }
+  },
+  {
+   "name": "A record that matches two people joins neither to the other",
+   "signals": [
+    {
+     "code": "RELATED_PEP",
+     "kind": "risk",
+     "confidence": "low",
+     "source_id": "opensanctions",
+     "summary": "RELATED_PEP Ivan Petrov",
+     "evidence": {
+      "subject_statement_id": "p1",
+      "search_name": "Ivan Petrov",
+      "kind": "person",
+      "name_match_only": true,
+      "upstream_record_id": "Q1",
+      "record_also_matches": [
+       "Petr Petrov"
+      ]
+     }
+    },
+    {
+     "code": "RELATED_SANCTIONED",
+     "kind": "risk",
+     "confidence": "low",
+     "source_id": "opensanctions",
+     "summary": "RELATED_SANCTIONED Petr Petrov",
+     "evidence": {
+      "subject_statement_id": "p2",
+      "search_name": "Petr Petrov",
+      "kind": "person",
+      "name_match_only": true,
+      "upstream_record_id": "Q1",
+      "record_also_matches": [
+       "Ivan Petrov"
+      ]
+     }
+    }
+   ],
+   "expect": {
+    "risk": 0,
+    "risk_codes": [],
+    "name_only_leads": 2,
+    "lead_codes": [
+     "RELATED_PEP",
+     "RELATED_SANCTIONED"
+    ],
+    "context": 0,
+    "context_codes": []
+   }
+  },
+  {
    "name": "No signals",
    "signals": [],
    "expect": {

@@ -667,8 +667,7 @@ async def _owners_network(
     payload = getattr(resp, "integrated_ownership", None)
     as_of = (payload or {}).get("as_of") or _owners.default_as_of()
     if payload is None or payload.get("subject_ids") != subject_ids:
-        payload = _io.compute(bods, subject_ids, as_of, _io.lookup_canon(bods))
-        payload["subject_ids"] = subject_ids
+        payload = _io.listed(bods, subject_ids, as_of)
 
     hop_degraded: list[dict[str, Any]] = []
 
@@ -710,6 +709,9 @@ async def opencheck_owners(
       meets the threshold, one figure per source — never added across sources.
       ``position`` is "above", or "may_be_above" when a band straddles the
       threshold or a share on the path is not stated (read that as unknown).
+      ``matched_by`` "name" marks a row joining two sources' records of one
+      name, with no shared identifier: one owner, a figure from each source.
+      There a figure may also be "below", beside another source's above it.
       ``undated`` marks a figure resting on a holding no source dates (read
       as current, may have ended); ``undated_note`` then says so.
     - ``declared_beneficial_owners``: the people the registers themselves flag

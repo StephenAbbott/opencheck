@@ -104,7 +104,9 @@ decisions on the Phase 340 ticket. Things that will be re-derived otherwise:
   `declared_beneficial_owners` reads `beneficialOwnershipOrControl: true` on a
   relationship *with the subject* only; `in_both` matches on the canonical node
   from `party_canon` — `io.lookup_canon` for entities plus people who share a
-  register identifier (scheme + id). Never a name.
+  register identifier (scheme + id). Never a name. (A calculated row can itself
+  join two sources' records by name, see "Two sources' rows for one owner"
+  below; the declared party must still be one of those records.)
 - **Positions.** `above` when the figure's low end passes the rule;
   `may_be_above` when the band straddles it, the high end is unknown, or no size
   is stated (min is None). A band wholly below is left out. Voting-only and
@@ -341,6 +343,28 @@ chose this layout ("Column per source") from four. Decisions and traps:
   nobody, because each line above the tabs pushes them off the first screen.
 - **The PDF and Markdown reports are unchanged**: they print the first source's
   holders and the notes. A report saved before this has no `comparison`.
+
+## Two sources' rows for one owner are one row (the listed-several-times ticket, 26 Dec 2026)
+
+`opencheck/same_owner.py`. Volkswagen's list had Porsche Automobil Holding SE
+twice at 31.9%, from Wikidata and from Global Energy Monitor, which share no
+identifier. Traps:
+
+- **Display only.** `io.compute` still gives one row per party, and
+  `amlr_control` needs it that way. `io.listed` adds the grouping, and is what
+  the lookup, the owners answer and the withheld-source rebuild call. The BODS
+  statements, the graph and the ownership map keep two entities.
+- **`same_name` is the side-by-side table's rule too**, so the two never group
+  differently on a name. The list is stricter: two identifiers of one scheme keep
+  rows apart, and a name that fits two rows of one source groups none of them.
+- **A grouped row has several records.** Read `io.party_ids(row)`, and a figure's
+  own `party`, never `row["party"]` alone: the chain stop, the LEI to follow and
+  the screening check each looked at one record and could miss the other.
+- **A figure below the threshold stays on a grouped row** (`position: "below"`):
+  no other list would have it.
+- FullCheck recomputes its list in the browser (`groupSameOwner`). It has no
+  list of legal forms, so "Qatar Holding" and "Qatar Holding LLC" are joined from
+  the lookup's own payload. Shared cases: `sameOwnerCases.json`.
 
 ## The path to the top is one list for FullCheck, the reports and the map (the path-to-the-top ticket, 23 Dec 2026)
 

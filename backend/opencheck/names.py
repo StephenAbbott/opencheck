@@ -540,8 +540,29 @@ _FALLBACK_PERSON_PREFIXES = re.compile(
 )
 
 
+#: The honorifics Companies House files after the forenames ("ROXBURGH, Charles
+#: Fergusson, Sir"). A closed list, read only as a whole comma-separated part
+#: or at the start of one, and never the first part, which is the surname:
+#: "LORD, James" keeps it.
+_COMMA_TITLES = re.compile(
+    r"^(?:(?:the|rt|right|hon|honourable|mr|mrs|ms|miss|mx|dr|doctor|prof|professor|"
+    r"sir|dame|lord|lady|baron|baroness|rev|reverend)\b\.?\s*)+(?=\S|$)",
+    re.IGNORECASE,
+)
+
+
+def _strip_comma_titles(text: str) -> str:
+    surname, *rest = (p.strip() for p in text.split(","))
+    if not surname or not rest:
+        return text
+    kept = [p for p in (_COMMA_TITLES.sub("", r).strip() for r in rest) if p]
+    # "SMITH, Sir" gives no forename: the title is all that says who it is.
+    return ", ".join([surname, *kept]) if kept else text
+
+
 def strip_person_prefixes(name: str | None) -> str:
-    """The person's name without leading honorifics ("Mr.", "Dame", "Dr").
+    """The person's name without honorifics: leading ones ("Mr.", "Dame",
+    "Dr"), and those filed after a comma ("ROXBURGH, Charles Fergusson, Sir").
 
     Honorifics are shared filler, and in a short name they carry real weight
     in a character score: "Mr. Robert Frederick Smith" vs "Mr. Robert
@@ -555,7 +576,7 @@ def strip_person_prefixes(name: str | None) -> str:
         stripped = _rigour_remove_person_prefixes(text).strip()
     else:
         stripped = _FALLBACK_PERSON_PREFIXES.sub("", text).strip()
-    return stripped or text
+    return _strip_comma_titles(stripped or text)
 
 
 def person_name_key(name: str | None) -> str:

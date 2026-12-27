@@ -305,9 +305,9 @@ def block(
     def c(x: Any) -> str:
         return canon.get(str(x), str(x))
 
-    position = {c(o["party"]): o["position"] for o in calculated}
+    position = {c(i): o["position"] for o in calculated for i in io.party_ids(o)}
     shares = {
-        (c(h.get("party")), f.get("source_id")): f.get("text")
+        (c(f.get("party") or h.get("party")), f.get("source_id")): f.get("text")
         for h in io.with_figures(payload) for f in h.get("figures") or []
     }
     people = []

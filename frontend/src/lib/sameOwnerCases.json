@@ -1,0 +1,362 @@
+{
+ "about": "Two sources' rows for one owner (same_owner.group_same_owner and groupSameOwner). Each owner holds `share` percent of the subject directly. Expected figures are [source, text, party].",
+ "cases": [
+  {
+   "name": "Volkswagen: Porsche SE from two sources is one row with two figures",
+   "owners": [
+    {
+     "id": "w-por",
+     "name": "Porsche Automobil Holding SE",
+     "source": "wikidata",
+     "share": 31.9,
+     "country": "DE"
+    },
+    {
+     "id": "g-por",
+     "name": "Porsche  Automobil Holding SE",
+     "source": "climatetrace",
+     "share": 31.9,
+     "country": "DE"
+    },
+    {
+     "id": "g-luxe",
+     "name": "State of Lower Saxony",
+     "source": "climatetrace",
+     "share": 11.8,
+     "country": "DE"
+    }
+   ],
+   "expect": [
+    {
+     "party": "g-por",
+     "figures": [
+      [
+       "climatetrace",
+       "31.9%",
+       "g-por"
+      ],
+      [
+       "wikidata",
+       "31.9%",
+       "w-por"
+      ]
+     ],
+     "other_records": [
+      "w-por"
+     ]
+    },
+    {
+     "party": "g-luxe",
+     "figures": [
+      [
+       "climatetrace",
+       "11.8%",
+       null
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Two figures that differ are both listed, never added",
+   "owners": [
+    {
+     "id": "a",
+     "name": "Qatar Holding",
+     "source": "wikidata",
+     "share": 17,
+     "country": "QA"
+    },
+    {
+     "id": "b",
+     "name": "QATAR HOLDING",
+     "source": "climatetrace",
+     "share": 10.4
+    }
+   ],
+   "expect": [
+    {
+     "party": "a",
+     "figures": [
+      [
+       "wikidata",
+       "17%",
+       "a"
+      ],
+      [
+       "climatetrace",
+       "10.4%",
+       "b"
+      ]
+     ],
+     "other_records": [
+      "b"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "One name in two countries is two owners",
+   "owners": [
+    {
+     "id": "a",
+     "name": "Alpha Holding",
+     "source": "wikidata",
+     "share": 30,
+     "country": "DE"
+    },
+    {
+     "id": "b",
+     "name": "Alpha Holding",
+     "source": "climatetrace",
+     "share": 20,
+     "country": "AT"
+    }
+   ],
+   "expect": [
+    {
+     "party": "a",
+     "figures": [
+      [
+       "wikidata",
+       "30%",
+       null
+      ]
+     ]
+    },
+    {
+     "party": "b",
+     "figures": [
+      [
+       "climatetrace",
+       "20%",
+       null
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Two LEIs are two owners, whatever the name",
+   "owners": [
+    {
+     "id": "a",
+     "name": "Alpha Holding",
+     "source": "wikidata",
+     "share": 30,
+     "lei": "5299000000000000AA11"
+    },
+    {
+     "id": "b",
+     "name": "Alpha Holding",
+     "source": "climatetrace",
+     "share": 20,
+     "lei": "5299000000000000BB22"
+    }
+   ],
+   "expect": [
+    {
+     "party": "a",
+     "figures": [
+      [
+       "wikidata",
+       "30%",
+       null
+      ]
+     ]
+    },
+    {
+     "party": "b",
+     "figures": [
+      [
+       "climatetrace",
+       "20%",
+       null
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "One source's two John Smiths stay two, and the other source's joins neither",
+   "owners": [
+    {
+     "id": "a",
+     "name": "John Smith",
+     "source": "wikidata",
+     "share": 30,
+     "kind": "person",
+     "birth": "1950"
+    },
+    {
+     "id": "b",
+     "name": "John Smith",
+     "source": "wikidata",
+     "share": 20,
+     "kind": "person",
+     "birth": "1980"
+    },
+    {
+     "id": "c",
+     "name": "John Smith",
+     "source": "climatetrace",
+     "share": 10,
+     "kind": "person"
+    }
+   ],
+   "expect": [
+    {
+     "party": "a",
+     "figures": [
+      [
+       "wikidata",
+       "30%",
+       null
+      ]
+     ]
+    },
+    {
+     "party": "b",
+     "figures": [
+      [
+       "wikidata",
+       "20%",
+       null
+      ]
+     ]
+    },
+    {
+     "party": "c",
+     "figures": [
+      [
+       "climatetrace",
+       "10%",
+       null
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "A birth year that disagrees keeps two people apart",
+   "owners": [
+    {
+     "id": "a",
+     "name": "John Smith",
+     "source": "wikidata",
+     "share": 30,
+     "kind": "person",
+     "birth": "1950-02-01"
+    },
+    {
+     "id": "b",
+     "name": "John Smith",
+     "source": "climatetrace",
+     "share": 20,
+     "kind": "person",
+     "birth": "1980"
+    }
+   ],
+   "expect": [
+    {
+     "party": "a",
+     "figures": [
+      [
+       "wikidata",
+       "30%",
+       null
+      ]
+     ]
+    },
+    {
+     "party": "b",
+     "figures": [
+      [
+       "climatetrace",
+       "20%",
+       null
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "A person and a company of one name are two owners",
+   "owners": [
+    {
+     "id": "a",
+     "name": "Hugo Boss",
+     "source": "wikidata",
+     "share": 30,
+     "kind": "person"
+    },
+    {
+     "id": "b",
+     "name": "Hugo Boss",
+     "source": "climatetrace",
+     "share": 20
+    }
+   ],
+   "expect": [
+    {
+     "party": "a",
+     "figures": [
+      [
+       "wikidata",
+       "30%",
+       null
+      ]
+     ]
+    },
+    {
+     "party": "b",
+     "figures": [
+      [
+       "climatetrace",
+       "20%",
+       null
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "An official register's record leads the row",
+   "owners": [
+    {
+     "id": "a",
+     "name": "Alpha Holding",
+     "source": "wikidata",
+     "share": 30
+    },
+    {
+     "id": "b",
+     "name": "ALPHA HOLDING",
+     "source": "climatetrace",
+     "share": 20,
+     "official": true
+    }
+   ],
+   "expect": [
+    {
+     "party": "b",
+     "figures": [
+      [
+       "wikidata",
+       "30%",
+       "a"
+      ],
+      [
+       "climatetrace",
+       "20%",
+       "b"
+      ]
+     ],
+     "other_records": [
+      "a"
+     ]
+    }
+   ]
+  }
+ ]
+}

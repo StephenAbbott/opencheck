@@ -19,7 +19,7 @@ from ..latin_names import LatinNames
 from ..risk import degraded_caution
 from ..signal_tally import lead_phrase, tally
 from ..sources import REGISTRY
-from ..verdict import is_name_only_lead, lead_party_key
+from ..verdict import is_name_only_lead, lead_party_keys
 
 
 def _subject_identifiers(bods: list[dict[str, Any]], lei: str) -> list[dict[str, str]]:
@@ -130,7 +130,9 @@ def _shape_risk(signals: list[dict[str, Any]]) -> list[dict[str, Any]]:
       answerable without four copies of X.
     """
     merged: dict[tuple[str, str, str], dict[str, Any]] = {}
-    for i, s in enumerate(signals or []):
+    leads = [s for s in signals or [] if is_name_only_lead(s)]
+    party_of = {id(s): key for s, key in zip(leads, lead_party_keys(leads), strict=True)}
+    for s in signals or []:
         code = s.get("code")
         if not code:
             continue
@@ -143,7 +145,7 @@ def _shape_risk(signals: list[dict[str, Any]]) -> list[dict[str, Any]]:
         # summary kept them apart and ``counts.risk_signals`` read 7).
         lead = is_name_only_lead(s)
         key = (
-            (str(code), str(kind), "lead:" + lead_party_key(s, i))
+            (str(code), str(kind), "lead:" + party_of[id(s)])
             if lead
             else (str(code), str(kind), str(summary))
         )
@@ -280,6 +282,8 @@ def _integrated_ownership(payload: Any) -> dict[str, Any] | None:
         if h.get("note"):
             row["note"] = h["note"]
             row["sources"] = list(h.get("sources") or [])
+        if h.get("matched_by"):
+            row["matched_by"] = h["matched_by"]
         rows.append(row)
     return {
         "method": "Integrated ownership",

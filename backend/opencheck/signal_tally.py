@@ -20,7 +20,7 @@ The one rule, which the verdict already applied:
 * **Risk findings** are the distinct codes of ``kind: risk`` signals that
   are not name-only leads (``verdict.is_name_only_lead``).
 * **Name-only leads** are counted by **related party**
-  (``verdict.lead_party_key``): one person against five records is one
+  (``verdict.lead_party_keys``): one person against five records is one
   lead. They are listed for review, never counted as findings.
 * **Structural context** is the distinct codes of ``kind: context`` signals.
 
@@ -37,7 +37,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any
 
-from .verdict import is_name_only_lead, lead_party_key
+from .verdict import is_name_only_lead, lead_party_keys
 
 
 @dataclass(frozen=True)
@@ -78,9 +78,9 @@ def tally(signals: list[dict[str, Any]] | None) -> SignalTally:
     """Count ``signals`` (``RiskSignal.to_dict`` dicts) by the one rule."""
     risk: dict[str, None] = {}
     lead_codes: dict[str, None] = {}
-    parties: set[str] = set()
+    leads: list[dict[str, Any]] = []
     context: dict[str, None] = {}
-    for i, sig in enumerate(signals or []):
+    for sig in signals or []:
         code = sig.get("code")
         if not code:
             continue
@@ -89,13 +89,13 @@ def tally(signals: list[dict[str, Any]] | None) -> SignalTally:
             context.setdefault(code)
         elif is_name_only_lead(sig):
             lead_codes.setdefault(code)
-            parties.add(lead_party_key(sig, f"#{i}"))
+            leads.append(sig)
         else:
             risk.setdefault(code)
     return SignalTally(
         risk_codes=list(risk),
         lead_codes=list(lead_codes),
-        lead_parties=len(parties),
+        lead_parties=len(set(lead_party_keys(leads))),
         context_codes=list(context),
     )
 
@@ -124,8 +124,8 @@ def lead_groups(leads: list[dict[str, Any]]) -> list[dict[str, Any]]:
     Murphy against five PEP records is one row saying five records. Order
     is first appearance."""
     groups: dict[tuple[str, str], dict[str, Any]] = {}
-    for i, sig in enumerate(leads):
-        key = (str(sig.get("code") or ""), lead_party_key(sig, f"#{i}"))
+    for sig, party in zip(leads, lead_party_keys(leads), strict=True):
+        key = (str(sig.get("code") or ""), party)
         row = groups.get(key)
         if row is None:
             evidence = sig.get("evidence") or {}

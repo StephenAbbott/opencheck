@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import table from "./integratedOwnershipCases.json";
-import { computeIntegratedOwnership, routeWords } from "./integratedOwnership";
+import sameOwner from "./sameOwnerCases.json";
+import { computeIntegratedOwnership, groupSameOwner, ownershipByNode, routeWords } from "./integratedOwnership";
 import { figureText, integratedOwnership, pyRound, shareBounds } from "./ownershipMath";
 
 type Case = {
@@ -69,5 +70,75 @@ describe("ownershipMath — the Phase 338 arithmetic, ported", () => {
     expect(pyRound(0.125, 2)).toBe(0.12);
     expect(pyRound(0.375, 2)).toBe(0.38);
     expect(pyRound(16.666666, 2)).toBe(16.67);
+  });
+});
+
+type Owner = {
+  id: string; name: string; source: string; share: number; kind?: string;
+  country?: string; birth?: string; lei?: string; official?: boolean;
+};
+
+function networkOf(owners: Owner[]): Record<string, unknown>[] {
+  return [
+    { statementId: "subject", recordId: "subject", recordType: "entity", recordDetails: { name: "The company" } },
+    ...owners.flatMap((o) => {
+      const source = { opencheckSourceId: o.source, description: o.source, type: [o.official ? "officialRegister" : "thirdParty"] };
+      const person = o.kind === "person";
+      return [
+        {
+          statementId: o.id, recordId: o.id, recordType: person ? "person" : "entity", source,
+          recordDetails: {
+            ...(person ? { personType: "knownPerson", names: [{ fullName: o.name }] } : { name: o.name }),
+            ...(o.birth ? { birthDate: o.birth } : {}),
+            ...(o.country ? { jurisdiction: { code: o.country } } : {}),
+            identifiers: o.lei ? [{ scheme: "XI-LEI", id: o.lei }] : [],
+          },
+        },
+        {
+          statementId: `r-${o.id}`, recordId: `r-${o.id}`, recordType: "relationship", source,
+          recordDetails: { subject: "subject", interestedParty: o.id, interests: [{ type: "shareholding", share: { exact: o.share } }] },
+        },
+      ];
+    }),
+  ];
+}
+
+describe("one owner, one row — the shared case table (the listed-several-times ticket)", () => {
+  const listed = (owners: Owner[], frozen: Parameters<typeof groupSameOwner>[3] = null) => {
+    const net = networkOf(owners);
+    return groupSameOwner(computeIntegratedOwnership(net, ["subject"], "2026-12-26"), net, {}, frozen);
+  };
+
+  for (const c of (sameOwner as unknown as { cases: { name: string; owners: Owner[]; expect: unknown }[] }).cases) {
+    it(c.name, () => {
+      expect(
+        listed(c.owners).holders.map((h) => ({
+          party: h.party,
+          figures: h.figures.map((f) => [f.source_id, f.text, f.party ?? null]),
+          ...(h.other_records ? { other_records: h.other_records } : {}),
+        })),
+      ).toEqual(c.expect);
+    });
+  }
+
+  const qatar: Owner[] = [
+    { id: "a", name: "Qatar Holding", source: "wikidata", share: 17 },
+    { id: "b", name: "Qatar Holding LLC", source: "climatetrace", share: 10.4 },
+  ];
+
+  it("takes a pair that differs by its legal form from the lookup's own payload", () => {
+    expect(listed(qatar).holders).toHaveLength(2);
+    const alone = listed(qatar);
+    const frozen = { ...alone, holders: [{ ...alone.holders[0], other_records: ["b"], matched_by: "name" as const }] };
+    const [row, ...rest] = listed(qatar, frozen).holders;
+    expect(rest).toEqual([]);
+    expect(row.sources).toEqual(["wikidata", "climatetrace"]);
+  });
+
+  it("gives each of the two records on the graph its own figure", () => {
+    const [a, b] = qatar;
+    const nodes = ownershipByNode(listed([a, { ...b, name: a.name }]));
+    expect(nodes.get("a")).toBe("17% (wikidata, no date given)");
+    expect(nodes.get("b")).toBe("10.4% (climatetrace, no date given)");
   });
 });

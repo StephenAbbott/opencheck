@@ -31,6 +31,7 @@ import type { EdgeLite } from "../../lib/expand";
 import { subjectLei } from "../../lib/expand";
 import {
   computeIntegratedOwnership,
+  groupSameOwner,
   ownershipByNode,
   subjectIdsFor,
   type IntegratedOwnershipPayload,
@@ -127,7 +128,8 @@ export default function FullCheckPanel({
   }, [network, lei, integratedOwnership]);
   const ownership = useMemo<IntegratedOwnershipPayload | null>(() => {
     if (savedStatements || !network || !subjectIds.length) return integratedOwnership;
-    return computeIntegratedOwnership(network.all, subjectIds, todayIso(), network.remap);
+    const live = computeIntegratedOwnership(network.all, subjectIds, todayIso(), network.remap);
+    return groupSameOwner(live, network.all, network.remap, integratedOwnership);
   }, [savedStatements, integratedOwnership, network, subjectIds]);
   const [fetchedPaths, setFetchedPaths] = useState<OwnershipPaths | null>(null);
   const firstPaths = ownershipPaths ?? fetchedPaths;

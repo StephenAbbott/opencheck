@@ -79,6 +79,8 @@ export interface Figure {
   /** The figure rests on a holding no source dates (lib/undated.ts). */
   undated?: true;
   text: string;
+  /** The record this figure is about, on a row that joins two (`matched_by`). */
+  party?: string;
 }
 
 export interface Holder {
@@ -89,8 +91,11 @@ export interface Holder {
   status: HolderStatus;
   sources: string[];
   note?: string;
-  /** The other records of a holder one source files twice. */
+  /** The other records of a holder one source files twice, or that two
+   *  sources name (`matched_by`). */
   other_records?: string[];
+  /** Two sources' records under one name, listed as one (`groupSameOwner`). */
+  matched_by?: "name";
 }
 
 export interface IntegratedOwnershipPayload {
@@ -331,6 +336,20 @@ function downstream(edges: [string, string][], source: string): Set<string> {
   return seen;
 }
 
+const figureOrder = (a: Figure, b: Figure) =>
+  -(a.minimum ?? 0) + (b.minimum ?? 0) || byCodePoint(a.source, b.source) || byCodePoint(a.source_id, b.source_id);
+
+const RANK: Record<HolderStatus, number> = { current: 0, voting_rights_only: 1, formerly: 2 };
+const largest = (h: Holder) => (h.figures.length ? Math.max(...h.figures.map((f) => f.minimum ?? 0)) : 0);
+const holderOrder = (a: Holder, b: Holder) =>
+  RANK[a.status] - RANK[b.status] ||
+  largest(b) - largest(a) ||
+  byCodePoint(a.name.toLowerCase(), b.name.toLowerCase()) ||
+  byCodePoint(a.party, b.party);
+
+/** Every record behind a row (`party_ids`). */
+const partyIds = (h: Holder) => [h.party, ...(h.other_records ?? [])];
+
 /** The payload, as `integrated_ownership.compute` builds it. `canon` maps a
  *  statementId to its reconciled node (FullCheck's `reconcileBods` remap). */
 export function computeIntegratedOwnership(
@@ -453,9 +472,7 @@ export function computeIntegratedOwnership(
     if (others.has(row.party)) row.other_records = others.get(row.party)!.sort(byCodePoint);
     if (row.figures.length) {
       row.status = "current";
-      row.figures.sort(
-        (a, b) => -(a.minimum ?? 0) + (b.minimum ?? 0) || byCodePoint(a.source, b.source) || byCodePoint(a.source_id, b.source_id),
-      );
+      row.figures.sort(figureOrder);
       row.sources = row.figures.map((f) => f.source);
     } else if (_voting.length) {
       row.status = "voting_rights_only";
@@ -467,15 +484,7 @@ export function computeIntegratedOwnership(
     if (row.status !== "current") row.note = STATUS_WORDS[row.status];
     out.push(row);
   }
-  const rank: Record<HolderStatus, number> = { current: 0, voting_rights_only: 1, formerly: 2 };
-  const top = (h: Holder) => (h.figures.length ? -Math.max(...h.figures.map((f) => f.minimum ?? 0)) : 0);
-  out.sort(
-    (a, b) =>
-      rank[a.status] - rank[b.status] ||
-      top(a) - top(b) ||
-      byCodePoint(a.name.toLowerCase(), b.name.toLowerCase()) ||
-      byCodePoint(a.party, b.party),
-  );
+  out.sort(holderOrder);
   const payload: IntegratedOwnershipPayload = {
     method: METHOD,
     as_of: asOf,
@@ -485,6 +494,93 @@ export function computeIntegratedOwnership(
   };
   if (out.some((h) => h.figures.some((f) => f.undated))) payload.undated_note = UNDATED_NOTE;
   return payload;
+}
+
+/**
+ * Two sources' rows for one owner, on one row with a figure each: the backend's
+ * `same_owner.group_same_owner`, for the list FullCheck recomputes as the
+ * network grows. Only the list changes, never the statements or the graph.
+ *
+ * Two rows are one owner when the lookup's own payload (`frozen`) says so, or
+ * when their names are the same as written. The backend also reads legal forms
+ * ("Qatar Holding" and "Qatar Holding LLC"), which this side has no list of, so
+ * that pair arrives through `frozen`. A country, birth year or identifier that
+ * disagrees keeps rows apart, and so does a name that fits two of them.
+ */
+export function groupSameOwner(
+  payload: IntegratedOwnershipPayload,
+  statements: Stmt[],
+  canon: Record<string, string> = {},
+  frozen: IntegratedOwnershipPayload | null = null,
+): IntegratedOwnershipPayload {
+  const rows = payload.holders.filter((h) => h.status === "current" && h.figures.length);
+  const rowOf = new Map<string, Holder>();
+  for (const h of rows) for (const id of partyIds(h)) rowOf.set(id, h);
+  const records = new Map<Holder, Stmt[]>(rows.map((h) => [h, []]));
+  for (const s of statements) {
+    if ((s.recordType !== "entity" && s.recordType !== "person") || typeof s.statementId !== "string") continue;
+    const h = rowOf.get(s.statementId) ?? rowOf.get(canon[s.statementId] ?? "");
+    if (h) records.get(h)!.push(s);
+  }
+  const joined = new Map<Holder, number>();
+  (frozen?.holders ?? []).forEach((f, i) => {
+    if (!f.matched_by) return;
+    for (const id of partyIds(f)) {
+      const h = rowOf.get(id) ?? rowOf.get(canon[id] ?? "");
+      if (h) joined.set(h, i);
+    }
+  });
+  const facts = new Map(
+    rows.map((h) => {
+      const own = records.get(h)!;
+      const country = own.map((s) => String((rd(s).jurisdiction as Stmt | undefined)?.code ?? "").toUpperCase().split("-")[0]);
+      const type = own.map((s) => String((rd(s).entityType as Stmt | undefined)?.type ?? ""));
+      return [h, {
+        name: h.name.toLowerCase().split(/\s+/).filter(Boolean).join(" "),
+        country: h.kind === "person" ? undefined : country.find((c) => c.length === 2),
+        birth: own.map((s) => String(rd(s).birthDate ?? "").slice(0, 4)).find(Boolean),
+        state: type.some((t) => t === "state" || t === "stateBody"),
+      }] as const;
+    }),
+  );
+  const sameName = (a: Holder, b: Holder): boolean => {
+    if (joined.has(a) && joined.get(a) === joined.get(b)) return true;
+    const [x, y] = [facts.get(a)!, facts.get(b)!];
+    return (
+      a.kind === b.kind &&
+      x.name === y.name &&
+      !(x.country && y.country && x.country !== y.country) &&
+      !(x.birth && y.birth && x.birth !== y.birth)
+    );
+  };
+  const oneOwner = (a: Holder, b: Holder): boolean =>
+    facts.get(a)!.state === facts.get(b)!.state &&
+    !a.figures.some((f) => b.figures.some((g) => g.source_id === f.source_id)) &&
+    !records.get(a)!.some((x) => records.get(b)!.some((y) => conflict(x, y)));
+
+  const fits = new Map(rows.map((h) => [h, rows.filter((r) => r === h || sameName(h, r))]));
+  const done = new Map<Holder, Holder | null>();
+  for (const h of rows) {
+    const group = fits.get(h)!;
+    if (group.length === 1 || done.has(h)) continue;
+    const settled = group.every((r) => fits.get(r)!.length === group.length && group.every((x) => fits.get(r)!.includes(x)));
+    if (!settled || !group.every((a, i) => group.slice(i + 1).every((b) => oneOwner(a, b)))) continue;
+    const official = (r: Holder) =>
+      records.get(r)!.some((s) => ((s.source as Stmt | undefined)?.type as unknown[] | undefined)?.includes("officialRegister"));
+    const lead = group.find(official) ?? group[0];
+    const figures = group.flatMap((r) => r.figures.map((f) => ({ ...f, party: r.party }))).sort(figureOrder);
+    for (const r of group) done.set(r, null);
+    done.set(lead, {
+      ...lead,
+      figures,
+      sources: figures.map((f) => f.source),
+      other_records: [...new Set(group.flatMap(partyIds))].filter((id) => id !== lead.party).sort(byCodePoint),
+      matched_by: "name",
+    });
+  }
+  if (!done.size) return payload;
+  const holders = payload.holders.map((h) => (done.has(h) ? done.get(h)! : h)).filter((h) => h !== null);
+  return { ...payload, holders: holders.sort(holderOrder) };
 }
 
 /** The subject's statementIds in a network: every entity statement carrying
@@ -498,16 +594,18 @@ export function subjectIdsFor(statements: Stmt[], lei: string, leiOf: (s: Stmt) 
 
 /** One holder in a few words for a tree row: "24% (OpenSanctions); 50.1%
  *  (Wikidata)", or the status note for a holder with no figure. */
-export function ownershipCellText(h: Holder): string {
+export function ownershipCellText(h: Holder, id: string = h.party): string {
   if (h.status !== "current") return h.status === "formerly" ? "formerly held shares" : "voting rights, not shares";
   // A tree row has no note beneath it, so an undated figure says so in words.
-  return h.figures.map((f) => `${f.text} (${f.source}${f.undated ? ", no date given" : ""})`).join("; ");
+  // The graph keeps two sources' records apart, so each shows its own figure.
+  const own = h.figures.filter((f) => f.party === id);
+  return (own.length ? own : h.figures).map((f) => `${f.text} (${f.source}${f.undated ? ", no date given" : ""})`).join("; ");
 }
 
 /** Node id → the tree-row text, for every holder in a payload. */
 export function ownershipByNode(payload: IntegratedOwnershipPayload | null | undefined): Map<string, string> {
   const out = new Map<string, string>();
   for (const h of payload?.holders ?? [])
-    for (const id of [h.party, ...(h.other_records ?? [])]) out.set(id, ownershipCellText(h));
+    for (const id of partyIds(h)) out.set(id, ownershipCellText(h, id));
   return out;
 }
