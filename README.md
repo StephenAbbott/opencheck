@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 871** — The check that compares the vendored Companies House lists with their source now retries when GitHub's file host is briefly unavailable.
+**Latest: Phase 872** — The OpenSanctions card now counts the datasets a record was built from as datasets, and names the list behind a trade-risk or exclusion topic where OpenCheck knows it.
 
 → [Full development history](docs/status.md)
 
