@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 870** — The owners answer now words the threshold as the national rule does, and Wikidata's "treasury stock" is read as a company's own shares rather than an owner.
+**Latest: Phase 871** — The check that compares the vendored Companies House lists with their source now retries when GitHub's file host is briefly unavailable.
 
 → [Full development history](docs/status.md)
 
