@@ -62,7 +62,8 @@ export default function SearchLoadingGrid({
   /** The registry, used only to put a display name on a chip. */
   sources: SourceInfo[];
   anchored?: boolean;
-  /** Whether the anchor is GLEIF, counted on top of the applicable sources.
+  /** Whether the anchor is GLEIF, counted and given a tile on top of the
+   *  applicable sources.
    *  False for a register-anchored run, whose anchor is the register itself
    *  and is already in `applicable`. */
   gleifAnchor?: boolean;
@@ -76,6 +77,7 @@ export default function SearchLoadingGrid({
   const empty: ReadonlySet<string> = new Set();
   const progress = lookupProgress({
     anchored,
+    gleifAnchor,
     applicable,
     started: started ?? empty,
     completed: completed ?? empty,

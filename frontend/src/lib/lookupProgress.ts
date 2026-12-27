@@ -45,12 +45,14 @@ export interface SourceProgress {
 
 export interface LookupProgress {
   phase: LookupPhase;
-  /** One entry per applicable source, in dispatch order. Empty until the
-   *  stream has said which sources apply — never a guess. */
+  /** One entry per source `settledCount` counts: the GLEIF anchor first, when
+   *  the run has one, then the applicable sources in dispatch order. Empty
+   *  until the stream has said which sources apply — never a guess. */
   sources: SourceProgress[];
-  /** Sources that have finished, successfully or not. */
+  /** Applicable sources that have finished, successfully or not. Leaves the
+   *  anchor out; the figures on screen are `settledCount`'s. */
   settled: number;
-  /** How many were dispatched. `null` while unknown — not 0, which would
+  /** How many were dispatched, anchor left out. `null` while unknown — not 0, which would
    *  render as a complete progress bar. */
   total: number | null;
   /** Present-tense description of the phase, for a `role="status"` line.
@@ -69,6 +71,7 @@ const PHASE_LABEL: Record<LookupPhase, string> = {
 
 export function lookupProgress({
   anchored,
+  gleifAnchor = false,
   applicable,
   started,
   completed,
@@ -78,6 +81,9 @@ export function lookupProgress({
 }: {
   /** `gleif_done` has arrived. */
   anchored: boolean;
+  /** The anchor is GLEIF, which `sources_applicable` never lists. It gets the
+   *  first tile, so the tiles add up to the count above them. */
+  gleifAnchor?: boolean;
   /** `sources_applicable.source_ids`, or empty if it has not arrived. */
   applicable: string[];
   /** Source ids that emitted `source_started`. */
@@ -92,7 +98,7 @@ export function lookupProgress({
    *  Only read until the run starts — any later event means it has a slot. */
   queuePosition?: number | null;
 }): LookupProgress {
-  const sources: SourceProgress[] = applicable.map((sourceId) => ({
+  const dispatched: SourceProgress[] = applicable.map((sourceId) => ({
     sourceId,
     state: errored.has(sourceId)
       ? "failed"
@@ -103,8 +109,14 @@ export function lookupProgress({
           : "waiting",
   }));
 
-  const settled = sources.filter((s) => s.state === "done" || s.state === "failed").length;
+  const settled = dispatched.filter((s) => s.state === "done" || s.state === "failed").length;
   const total = applicable.length > 0 ? applicable.length : null;
+  // `gleif_done` is GLEIF's answer, so its tile is only ever drawn as done. It
+  // waits for the others so that no tile appears before there is a count.
+  const sources: SourceProgress[] =
+    anchored && gleifAnchor && total !== null
+      ? [{ sourceId: "gleif", state: "done" }, ...dispatched]
+      : dispatched;
 
   // A source can complete before its `source_started` is processed, so
   // "everything settled" is the honest end of the querying phase, not
