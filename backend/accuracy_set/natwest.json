@@ -1,0 +1,80 @@
+{
+  "lei": "2138005O9XJIJN4JPN90",
+  "name": "NatWest Group plc",
+  "country": "GB",
+  "why": "22 Dec 2026: departed directors were shown as current and led the headline.",
+  "checked_on": "2026-12-26",
+  "owners": [
+    {
+      "fact": "no_owner",
+      "note": "Listed: exempt from naming its controllers.",
+      "source": "https://find-and-update.company-information.service.gov.uk/company/SC045551/persons-with-significant-control"
+    }
+  ],
+  "directors": [
+    {
+      "fact": "current",
+      "name": "Richard Haythornthwaite",
+      "from": [
+        "companies_house"
+      ],
+      "source": "https://find-and-update.company-information.service.gov.uk/company/SC045551/officers"
+    },
+    {
+      "fact": "current",
+      "name": "John-Paul Thwaite",
+      "from": [
+        "companies_house"
+      ],
+      "source": "https://find-and-update.company-information.service.gov.uk/company/SC045551/officers"
+    },
+    {
+      "fact": "current",
+      "name": "Katie Murray",
+      "from": [
+        "companies_house"
+      ],
+      "source": "https://find-and-update.company-information.service.gov.uk/company/SC045551/officers"
+    },
+    {
+      "fact": "former",
+      "name": "Howard Davies",
+      "left": "2024-04-15",
+      "source": "https://find-and-update.company-information.service.gov.uk/company/SC045551/officers"
+    },
+    {
+      "fact": "former",
+      "name": "Morten Friis",
+      "left": "2023-07-31",
+      "source": "https://find-and-update.company-information.service.gov.uk/company/SC045551/officers"
+    },
+    {
+      "fact": "former",
+      "name": "Yasmin Jetha",
+      "left": "2026-03-31",
+      "source": "https://find-and-update.company-information.service.gov.uk/company/SC045551/officers"
+    },
+    {
+      "fact": "former",
+      "name": "Alison Rose",
+      "left": "2023-07-25",
+      "source": "https://find-and-update.company-information.service.gov.uk/company/SC045551/officers?page=2"
+    }
+  ],
+  "claims": [
+    {
+      "fact": "no_signal",
+      "code": "RELATED_PEP",
+      "kind": "risk",
+      "party": "Howard Davies",
+      "source": "https://find-and-update.company-information.service.gov.uk/company/SC045551/officers"
+    },
+    {
+      "fact": "no_signal",
+      "code": "RELATED_PEP",
+      "kind": "risk",
+      "party": "Alison Rose",
+      "source": "https://find-and-update.company-information.service.gov.uk/company/SC045551/officers?page=2"
+    }
+  ]
+}

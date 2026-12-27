@@ -1,0 +1,35 @@
+{
+  "lei": "0292003626J3K6UG9D04",
+  "name": "MTN Nigeria Communications PLC",
+  "country": "NG",
+  "why": "The register lists a group executive as the person with significant control; the parent company owns the shares.",
+  "checked_on": "2026-12-26",
+  "owners": [
+    {
+      "fact": "holds",
+      "name": "MTN International (Mauritius) Limited",
+      "also": [
+        "MTN Group",
+        "MTN International"
+      ],
+      "note": "Note 40.1: the holding company, below MTN Group Limited.",
+      "source": "https://doclib.ngxgroup.com/Financial_NewsDocs/48321_MTN_NIGERIA_COMMUNICATIONS_PLC-_QUARTER_3_-_FINANCIAL_STATEMENT_FOR_2026_FINANCIAL_STATEMENTS_OCTOBER_2026.pdf"
+    },
+    {
+      "fact": "not_holder",
+      "name": "Ralph Mupita",
+      "note": "Chief executive of MTN Group. The shares belong to the parent company.",
+      "source": "https://doclib.ngxgroup.com/Financial_NewsDocs/48321_MTN_NIGERIA_COMMUNICATIONS_PLC-_QUARTER_3_-_FINANCIAL_STATEMENT_FOR_2026_FINANCIAL_STATEMENTS_OCTOBER_2026.pdf"
+    }
+  ],
+  "directors": [],
+  "claims": [
+    {
+      "fact": "no_signal",
+      "code": "SANCTIONED",
+      "kind": "risk",
+      "note": "Not on the US list under this name or number.",
+      "source": "https://www.treasury.gov/ofac/downloads/sdn.csv"
+    }
+  ]
+}

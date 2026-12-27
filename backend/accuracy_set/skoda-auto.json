@@ -1,0 +1,56 @@
+{
+  "lei": "529900I8XOZDM4ZQSQ21",
+  "name": "ŠKODA AUTO a.s.",
+  "country": "CZ",
+  "why": "A sole shareholder in another country, and a board that changed in October 2026.",
+  "checked_on": "2026-12-26",
+  "owners": [
+    {
+      "fact": "holds",
+      "name": "Volkswagen Finance Luxemburg",
+      "share": [
+        100,
+        100
+      ],
+      "from": [
+        "ares"
+      ],
+      "source": "https://ares.gov.cz/ekonomicke-subjekty-v-be/rest/ekonomicke-subjekty-vr/00177041"
+    }
+  ],
+  "directors": [
+    {
+      "fact": "current",
+      "name": "Holger Peters",
+      "from": [
+        "ares"
+      ],
+      "source": "https://ares.gov.cz/ekonomicke-subjekty-v-be/rest/ekonomicke-subjekty-vr/00177041"
+    },
+    {
+      "fact": "current",
+      "name": "Maren Gräf",
+      "from": [
+        "ares"
+      ],
+      "source": "https://ares.gov.cz/ekonomicke-subjekty-v-be/rest/ekonomicke-subjekty-vr/00177041"
+    },
+    {
+      "fact": "current",
+      "name": "Martina Biene",
+      "from": [
+        "ares"
+      ],
+      "source": "https://ares.gov.cz/ekonomicke-subjekty-v-be/rest/ekonomicke-subjekty-vr/00177041"
+    }
+  ],
+  "claims": [
+    {
+      "fact": "no_signal",
+      "code": "SANCTIONED",
+      "kind": "risk",
+      "note": "Not on the US list under this name or number.",
+      "source": "https://www.treasury.gov/ofac/downloads/sdn.csv"
+    }
+  ]
+}

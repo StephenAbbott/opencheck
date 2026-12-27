@@ -1,0 +1,74 @@
+{
+  "lei": "253400JT3MQWNDKMJE44",
+  "name": "Rosneft Oil Company",
+  "country": "RU",
+  "why": "A sanctioned company with a state holding company as its largest shareholder.",
+  "checked_on": "2026-12-26",
+  "owners": [
+    {
+      "fact": "holds",
+      "name": "Rosneftegaz",
+      "share": [
+        40.4,
+        40.4
+      ],
+      "source": "https://rosneft.com/Investors/Equity/Shareholder_structure"
+    },
+    {
+      "fact": "holds",
+      "name": "BP Russian Investments",
+      "share": [
+        19.75,
+        19.75
+      ],
+      "source": "https://rosneft.com/Investors/Equity/Shareholder_structure"
+    },
+    {
+      "fact": "holds",
+      "name": "QH Oil Investments",
+      "share": [
+        18.46,
+        18.46
+      ],
+      "source": "https://rosneft.com/Investors/Equity/Shareholder_structure"
+    }
+  ],
+  "directors": [
+    {
+      "fact": "current",
+      "name": "Igor Sechin",
+      "source": "https://www.interfax.ru/business/1096906"
+    },
+    {
+      "fact": "current",
+      "name": "Mohammed bin Saleh Al-Sada",
+      "also": [
+        "Mohammed Saleh Al Sada",
+        "Al-Sada Mohammed"
+      ],
+      "source": "https://www.interfax.ru/business/1096906"
+    },
+    {
+      "fact": "former",
+      "name": "Viktor Martynov",
+      "left": "2026-06-19",
+      "source": "https://www.interfax.ru/business/1096906"
+    }
+  ],
+  "claims": [
+    {
+      "fact": "signal",
+      "code": "SANCTIONED",
+      "kind": "risk",
+      "from": [
+        "opensanctions"
+      ],
+      "source": "https://www.treasury.gov/ofac/downloads/sdn.csv"
+    },
+    {
+      "fact": "says",
+      "pattern": "sanctions findings on the company itself",
+      "source": "https://www.treasury.gov/ofac/downloads/sdn.csv"
+    }
+  ]
+}

@@ -1,0 +1,58 @@
+{
+  "lei": "9695005MSX1OYEMGDF46",
+  "name": "BPCE",
+  "country": "FR",
+  "why": "22 Dec 2026: a director was matched to a politician with a similar surname. 26 Dec: a deputy auditor was named as its controller.",
+  "checked_on": "2026-12-26",
+  "owners": [
+    {
+      "fact": "not_holder",
+      "name": "Jean-Baptiste Deschryver",
+      "note": "The cooperative banks own BPCE. The register lists this person as deputy statutory auditor (commissaire aux comptes suppléant).",
+      "source": "https://www.groupebpce.com/en/the-group/organization/"
+    }
+  ],
+  "directors": [
+    {
+      "fact": "current",
+      "name": "Nicolas Namias",
+      "from": [
+        "inpi"
+      ],
+      "source": "https://newsroom-en.groupebpce.fr/news/the-bpce-supervisory-board-unanimously-renews-nicolas-namias-in-his-function-of-chairman-of-the-management-board-9096b-53927.html"
+    },
+    {
+      "fact": "current",
+      "name": "Béatrice Lafaurie",
+      "from": [
+        "inpi"
+      ],
+      "source": "https://newsroom-en.groupebpce.fr/news/the-bpce-supervisory-board-unanimously-renews-nicolas-namias-in-his-function-of-chairman-of-the-management-board-9096b-53927.html"
+    },
+    {
+      "fact": "current",
+      "name": "Jérôme Terpereau",
+      "from": [
+        "inpi"
+      ],
+      "source": "https://newsroom-en.groupebpce.fr/news/the-bpce-supervisory-board-unanimously-renews-nicolas-namias-in-his-function-of-chairman-of-the-management-board-9096b-53927.html"
+    }
+  ],
+  "claims": [
+    {
+      "fact": "no_signal",
+      "code": "RELATED_PEP",
+      "kind": "risk",
+      "party": "Benoit Pellerin",
+      "note": "The politician is called Pellegrin.",
+      "source": "https://newsroom-en.groupebpce.fr/news/the-bpce-supervisory-board-unanimously-renews-nicolas-namias-in-his-function-of-chairman-of-the-management-board-9096b-53927.html"
+    },
+    {
+      "fact": "no_signal",
+      "code": "SANCTIONED",
+      "kind": "risk",
+      "note": "Not on the US list under this name or number.",
+      "source": "https://www.treasury.gov/ofac/downloads/sdn.csv"
+    }
+  ]
+}

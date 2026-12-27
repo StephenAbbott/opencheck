@@ -1,0 +1,73 @@
+{
+  "lei": "2138008KTNTDICZU8L25",
+  "name": "Bank Saderat PLC",
+  "country": "GB",
+  "why": "A sanctioned bank whose register names both a parent and a person of influence.",
+  "checked_on": "2026-12-26",
+  "owners": [
+    {
+      "fact": "holds",
+      "name": "Bank Saderat Iran",
+      "share": [
+        75,
+        100
+      ],
+      "from": [
+        "companies_house"
+      ],
+      "source": "https://find-and-update.company-information.service.gov.uk/company/01126618/persons-with-significant-control"
+    }
+  ],
+  "directors": [
+    {
+      "fact": "current",
+      "name": "Mohsen Seifi Kafshgari",
+      "from": [
+        "companies_house"
+      ],
+      "source": "https://find-and-update.company-information.service.gov.uk/company/01126618/officers"
+    },
+    {
+      "fact": "current",
+      "name": "Robert Speedy",
+      "from": [
+        "companies_house"
+      ],
+      "source": "https://find-and-update.company-information.service.gov.uk/company/01126618/officers"
+    },
+    {
+      "fact": "former",
+      "name": "David Reid",
+      "left": "2025-12-31",
+      "source": "https://find-and-update.company-information.service.gov.uk/company/01126618/officers"
+    },
+    {
+      "fact": "former",
+      "name": "Seyed Zia Imany",
+      "left": "2024-10-04",
+      "source": "https://find-and-update.company-information.service.gov.uk/company/01126618/officers"
+    },
+    {
+      "fact": "former",
+      "name": "Hojatollah Saydi",
+      "left": "2022-11-16",
+      "source": "https://find-and-update.company-information.service.gov.uk/company/01126618/officers"
+    }
+  ],
+  "claims": [
+    {
+      "fact": "signal",
+      "code": "SANCTIONED",
+      "kind": "risk",
+      "from": [
+        "opensanctions"
+      ],
+      "source": "https://www.treasury.gov/ofac/downloads/sdn.csv"
+    },
+    {
+      "fact": "says",
+      "pattern": "sanctions findings on the company itself",
+      "source": "https://www.treasury.gov/ofac/downloads/sdn.csv"
+    }
+  ]
+}

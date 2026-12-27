@@ -1,0 +1,25 @@
+{
+  "lei": "894500WRW54CVN62K416",
+  "name": "Telstra Group Limited",
+  "country": "AU",
+  "why": "A chief executive who left in 2022.",
+  "checked_on": "2026-12-26",
+  "owners": [],
+  "directors": [
+    {
+      "fact": "former",
+      "name": "Andy Penn",
+      "left": "2022-09-01",
+      "source": "https://www.telstra.com.au/aboutus/media/media-releases/CEO-retirement-and-succession"
+    }
+  ],
+  "claims": [
+    {
+      "fact": "no_signal",
+      "code": "SANCTIONED",
+      "kind": "risk",
+      "note": "Not on the US list under this name or number.",
+      "source": "https://www.treasury.gov/ofac/downloads/sdn.csv"
+    }
+  ]
+}

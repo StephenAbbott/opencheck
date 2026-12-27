@@ -1,0 +1,55 @@
+{
+  "lei": "5299006UDSEJCTTEJS30",
+  "name": "VERBUND AG",
+  "country": "AT",
+  "why": "A bare state majority written into law.",
+  "checked_on": "2026-12-26",
+  "owners": [
+    {
+      "fact": "holds",
+      "name": "Republic of Austria",
+      "also": [
+        "Government of Austria"
+      ],
+      "share": [
+        51,
+        51
+      ],
+      "source": "https://www.verbund.com/en/group/imprint"
+    }
+  ],
+  "directors": [
+    {
+      "fact": "current",
+      "name": "Michael Strugl",
+      "from": [
+        "firmenbuch"
+      ],
+      "source": "https://www.verbund.com/en/group/imprint"
+    },
+    {
+      "fact": "current",
+      "name": "Achim Kaspar",
+      "from": [
+        "firmenbuch"
+      ],
+      "source": "https://www.verbund.com/en/group/imprint"
+    },
+    {
+      "fact": "current",
+      "name": "Susanna Zapreva",
+      "from": [
+        "firmenbuch"
+      ],
+      "source": "https://www.verbund.com/en/group/imprint"
+    }
+  ],
+  "claims": [
+    {
+      "fact": "signal",
+      "code": "STATE_CONTROLLED",
+      "kind": "risk",
+      "source": "https://www.verbund.com/en/group/imprint"
+    }
+  ]
+}

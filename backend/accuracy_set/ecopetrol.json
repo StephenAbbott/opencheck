@@ -1,0 +1,31 @@
+{
+  "lei": "254900IDGKCJICKBPA66",
+  "name": "Ecopetrol S.A.",
+  "country": "CO",
+  "why": "The Ministry of Finance, not the ministry that runs energy policy, is the shareholder.",
+  "checked_on": "2026-12-26",
+  "owners": [
+    {
+      "fact": "holds",
+      "name": "Ministry of Finance",
+      "also": [
+        "Ministerio de Hacienda",
+        "Government of Colombia"
+      ],
+      "share": [
+        88.49,
+        88.49
+      ],
+      "source": "https://files.ecopetrol.com.co/web/esp/aga-ext2-2026/documento-Informativo-sobre-ecopetrol.pdf"
+    }
+  ],
+  "directors": [],
+  "claims": [
+    {
+      "fact": "signal",
+      "code": "STATE_CONTROLLED",
+      "kind": "risk",
+      "source": "https://files.ecopetrol.com.co/web/esp/aga-ext2-2026/documento-Informativo-sobre-ecopetrol.pdf"
+    }
+  ]
+}

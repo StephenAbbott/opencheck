@@ -1,0 +1,70 @@
+{
+  "lei": "213800LH1BZH3DI6G760",
+  "name": "BP p.l.c.",
+  "country": "GB",
+  "why": "A listed company with a nominee above 25% and four board changes in a year.",
+  "checked_on": "2026-12-26",
+  "owners": [
+    {
+      "fact": "no_owner",
+      "note": "Listed: exempt. Guaranty Nominees holds shares for the depositary receipts and owns none of them.",
+      "source": "https://find-and-update.company-information.service.gov.uk/company/00102498/persons-with-significant-control"
+    }
+  ],
+  "directors": [
+    {
+      "fact": "current",
+      "name": "Margaret O'Neill",
+      "also": [
+        "Marguerite Eileen O'Neill",
+        "Meg O'Neill"
+      ],
+      "from": [
+        "companies_house"
+      ],
+      "source": "https://find-and-update.company-information.service.gov.uk/company/00102498/officers"
+    },
+    {
+      "fact": "current",
+      "name": "Tushar Morzaria",
+      "from": [
+        "companies_house"
+      ],
+      "source": "https://find-and-update.company-information.service.gov.uk/company/00102498/officers"
+    },
+    {
+      "fact": "current",
+      "name": "Ian Tyler",
+      "from": [
+        "companies_house"
+      ],
+      "source": "https://find-and-update.company-information.service.gov.uk/company/00102498/officers"
+    },
+    {
+      "fact": "former",
+      "name": "Murray Auchincloss",
+      "left": "2025-12-18",
+      "source": "https://find-and-update.company-information.service.gov.uk/company/00102498/officers"
+    },
+    {
+      "fact": "former",
+      "name": "Amanda Blanc",
+      "left": "2026-12-01",
+      "source": "https://find-and-update.company-information.service.gov.uk/company/00102498/officers"
+    },
+    {
+      "fact": "former",
+      "name": "Simon Henry",
+      "left": "2026-04-23",
+      "source": "https://find-and-update.company-information.service.gov.uk/company/00102498/officers"
+    }
+  ],
+  "claims": [
+    {
+      "fact": "no_signal",
+      "code": "STATE_CONTROLLED",
+      "kind": "risk",
+      "source": "https://find-and-update.company-information.service.gov.uk/company/00102498/persons-with-significant-control"
+    }
+  ]
+}

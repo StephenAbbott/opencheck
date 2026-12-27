@@ -1,0 +1,84 @@
+{
+  "lei": "2549005EEIR2FNT5R792",
+  "name": "Air New Zealand Limited",
+  "country": "NZ",
+  "why": "The Crown is recorded under a long formal name beside nominee companies.",
+  "checked_on": "2026-12-26",
+  "owners": [
+    {
+      "fact": "holds",
+      "name": "The Sovereign in right of New Zealand",
+      "share": [
+        51.01,
+        51.01
+      ],
+      "from": [
+        "nz_companies"
+      ],
+      "source": "https://app.companiesoffice.govt.nz/companies/app/ui/pages/companies/104799/detail"
+    }
+  ],
+  "directors": [
+    {
+      "fact": "current",
+      "name": "Therese Walsh",
+      "from": [
+        "nz_companies"
+      ],
+      "source": "https://app.companiesoffice.govt.nz/companies/app/ui/pages/companies/104799/detail"
+    },
+    {
+      "fact": "current",
+      "name": "Dean Bracewell",
+      "from": [
+        "nz_companies"
+      ],
+      "source": "https://app.companiesoffice.govt.nz/companies/app/ui/pages/companies/104799/detail"
+    },
+    {
+      "fact": "current",
+      "name": "Laurissa Cooney",
+      "from": [
+        "nz_companies"
+      ],
+      "source": "https://app.companiesoffice.govt.nz/companies/app/ui/pages/companies/104799/detail"
+    },
+    {
+      "fact": "current",
+      "name": "Robert McDonald",
+      "from": [
+        "nz_companies"
+      ],
+      "source": "https://app.companiesoffice.govt.nz/companies/app/ui/pages/companies/104799/detail"
+    },
+    {
+      "fact": "former",
+      "name": "Larry De Shon",
+      "left": "2026-09-24",
+      "source": "https://app.companiesoffice.govt.nz/companies/app/ui/pages/companies/104799/detail"
+    },
+    {
+      "fact": "former",
+      "name": "Paul Goulter",
+      "left": "2024-09-27",
+      "source": "https://app.companiesoffice.govt.nz/companies/app/ui/pages/companies/104799/detail"
+    },
+    {
+      "fact": "former",
+      "name": "Jonathan Mason",
+      "left": "2023-09-30",
+      "source": "https://app.companiesoffice.govt.nz/companies/app/ui/pages/companies/104799/detail"
+    }
+  ],
+  "claims": [
+    {
+      "fact": "signal",
+      "code": "STATE_CONTROLLED",
+      "kind": "risk",
+      "from": [
+        "nz_companies"
+      ],
+      "source": "https://app.companiesoffice.govt.nz/companies/app/ui/pages/companies/104799/detail"
+    }
+  ]
+}

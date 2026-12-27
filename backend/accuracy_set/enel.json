@@ -1,0 +1,35 @@
+{
+  "lei": "WOCMU6HCI0OJWNPRZS33",
+  "name": "Enel S.p.A.",
+  "country": "IT",
+  "why": "The state is the largest shareholder with less than a quarter.",
+  "checked_on": "2026-12-26",
+  "owners": [
+    {
+      "fact": "no_owner",
+      "source": "https://www.enel.com/investors/investing/shareholders"
+    },
+    {
+      "fact": "holds",
+      "name": "Ministry of Economy and Finance",
+      "also": [
+        "Government of Italy"
+      ],
+      "share": [
+        23.6,
+        23.6
+      ],
+      "source": "https://www.enel.com/investors/investing/shareholders"
+    }
+  ],
+  "directors": [],
+  "claims": [
+    {
+      "fact": "no_signal",
+      "code": "SANCTIONED",
+      "kind": "risk",
+      "note": "Not on the US list under this name or number.",
+      "source": "https://www.treasury.gov/ofac/downloads/sdn.csv"
+    }
+  ]
+}

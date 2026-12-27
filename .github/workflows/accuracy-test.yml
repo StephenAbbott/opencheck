@@ -1,0 +1,120 @@
+name: Accuracy test
+
+# Weekly check that what production says is TRUE, for 40 companies whose right
+# answer was read on the register (backend/accuracy_set/).
+#
+# The unit tests ask whether the code does what it was written to do, and the
+# findings regression (findings-regression.yml) whether an answer changed. On
+# 22 Dec 2026 both were green while the first sentence of four well-known
+# companies was wrong. This gives three numbers: owners right, directors right,
+# headline claims right. See docs/accuracy-test.md.
+#
+# Deliberately NOT run on push/pull_request: registers change on their own, and
+# that must never turn an unrelated pull request red.
+#
+# A DROP is a fact that the last PUBLISHED report (the accuracy-test-latest
+# release) has right and this one has wrong. Each run that finds one opens a
+# new issue. A fact that is still wrong next week is not a new drop.
+#
+# Cadence: Wednesdays 09:30 UTC, away from Monday's four sweeps, which share
+# the same lookup budget and GLEIF throttle.
+on:
+  schedule:
+    - cron: "30 9 * * 3" # Wednesdays 09:30 UTC
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: accuracy-test
+  cancel-in-progress: false
+
+jobs:
+  accuracy:
+    runs-on: ubuntu-latest
+    # Forty companies at 20 seconds plus the lookup itself is about 25 minutes,
+    # and up to six second lookups add five.
+    timeout-minutes: 60
+    permissions:
+      contents: write # the accuracy-test-latest release assets
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - name: System deps for the ftm extra (bods-ftm → followthemoney → pyicu)
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends g++ libicu-dev pkg-config
+      - name: Install backend
+        run: uv sync --extra ftm
+        working-directory: backend
+
+      # Allowed to fail: no release yet (first run) means "no comparison".
+      - name: Fetch the last published report
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: gh release download accuracy-test-latest --repo "$REPO" --pattern accuracy-test.json --dir previous
+
+      - name: Check the 40 companies against production
+        id: run
+        continue-on-error: true
+        run: |
+          uv run python scripts/accuracy_test.py \
+            --out "$GITHUB_WORKSPACE/accuracy-test" \
+            --previous "$GITHUB_WORKSPACE/previous/accuracy-test.json"
+        working-directory: backend
+
+      - name: Publish the report to the run summary
+        if: always()
+        run: cat accuracy-test.md >> "$GITHUB_STEP_SUMMARY" || echo "no report produced" >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: accuracy-test
+          path: accuracy-test*
+          retention-days: 90
+
+      # The ticket comes before the publish: if opening it fails, the old report
+      # stays the one to compare with, and the next run finds the drop again.
+      - name: Open an issue for a drop
+        if: always() && hashFiles('accuracy-test-drop.md') != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          LABEL="accuracy-test"
+          gh label create "$LABEL" --repo "$REPO" --description "A checked fact that OpenCheck got right and now gets wrong" --color B60205 2>/dev/null || true
+          COUNT=$(python3 -c "import json; print(len(json.load(open('accuracy-test.json'))['dropped']))")
+          printf '\n[Full run](%s)\n' "$RUN_URL" >> accuracy-test-drop.md
+          gh issue create --repo "$REPO" --label "$LABEL" \
+            --title "Accuracy test: $COUNT checked fact(s) now wrong ($(date -u +%Y-%m-%d))" \
+            --body-file accuracy-test-drop.md
+
+      # A data slot, never marked "latest": next week's run compares with it.
+      - name: Publish the report to the accuracy-test-latest release
+        if: success() && hashFiles('accuracy-test.json') != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          TAG=accuracy-test-latest
+          NOTES="Weekly accuracy test: last run $(date -u +%Y-%m-%dT%H:%MZ). Assets are replaced each run; the next run compares with them."
+          if ! gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
+            gh release create "$TAG" --repo "$REPO" --latest=false \
+              --title "Accuracy test (latest weekly run)" --notes "$NOTES"
+          fi
+          gh release upload "$TAG" --repo "$REPO" --clobber accuracy-test.json accuracy-test.md
+          gh release edit "$TAG" --repo "$REPO" --notes "$NOTES"
+
+      - name: Fail the job if a fact dropped or the run could not start
+        if: steps.run.outcome == 'failure'
+        run: |
+          echo "::error::Accuracy test: a checked fact dropped, or the run could not start. See the run summary."
+          exit 1

@@ -1,0 +1,90 @@
+{
+  "lei": "213800HTIY6D1KMBG757",
+  "name": "Persia International Bank PLC",
+  "country": "GB",
+  "why": "Named in the ticket: it must name Bank Mellat.",
+  "checked_on": "2026-12-26",
+  "owners": [
+    {
+      "fact": "holds",
+      "name": "Bank Mellat",
+      "share": [
+        50,
+        75
+      ],
+      "from": [
+        "companies_house"
+      ],
+      "source": "https://find-and-update.company-information.service.gov.uk/company/04218020/persons-with-significant-control"
+    },
+    {
+      "fact": "holds",
+      "name": "Bank Tejarat",
+      "share": [
+        25,
+        50
+      ],
+      "from": [
+        "companies_house"
+      ],
+      "source": "https://find-and-update.company-information.service.gov.uk/company/04218020/persons-with-significant-control"
+    }
+  ],
+  "directors": [
+    {
+      "fact": "current",
+      "name": "Aziz Akhondi-Asl",
+      "also": [
+        "Aziz Akhondi"
+      ],
+      "from": [
+        "companies_house"
+      ],
+      "source": "https://find-and-update.company-information.service.gov.uk/company/04218020/officers"
+    },
+    {
+      "fact": "current",
+      "name": "Farshid Farokhnejad",
+      "from": [
+        "companies_house"
+      ],
+      "source": "https://find-and-update.company-information.service.gov.uk/company/04218020/officers"
+    },
+    {
+      "fact": "current",
+      "name": "Mohammad Reza Rezaeipour",
+      "from": [
+        "companies_house"
+      ],
+      "source": "https://find-and-update.company-information.service.gov.uk/company/04218020/officers"
+    },
+    {
+      "fact": "former",
+      "name": "David Blackmore",
+      "left": "2025-11-30",
+      "source": "https://find-and-update.company-information.service.gov.uk/company/04218020/officers"
+    },
+    {
+      "fact": "former",
+      "name": "Reza Dolatabadi",
+      "left": "2024-01-19",
+      "source": "https://find-and-update.company-information.service.gov.uk/company/04218020/officers"
+    }
+  ],
+  "claims": [
+    {
+      "fact": "signal",
+      "code": "SANCTIONED",
+      "kind": "risk",
+      "from": [
+        "opensanctions"
+      ],
+      "source": "https://www.treasury.gov/ofac/downloads/sdn.csv"
+    },
+    {
+      "fact": "says",
+      "pattern": "sanctions findings on the company itself",
+      "source": "https://www.treasury.gov/ofac/downloads/sdn.csv"
+    }
+  ]
+}

@@ -1,0 +1,71 @@
+{
+  "lei": "549300KB6NK5SBD14S87",
+  "name": "Taiwan Semiconductor Manufacturing Company Limited",
+  "country": "TW",
+  "why": "Names in Chinese; the largest named shareholder is a state fund with about 6%.",
+  "checked_on": "2026-12-26",
+  "owners": [
+    {
+      "fact": "no_owner",
+      "source": "https://data.gcis.nat.gov.tw/od/data/api/4E5F7653-1B91-4DDC-99D5-468530FAE396?$format=json&$filter=Business_Accounting_NO%20eq%2022099131"
+    },
+    {
+      "fact": "holds",
+      "name": "National Development Fund",
+      "also": [
+        "行政院國家發展基金管理會"
+      ],
+      "share": [
+        6,
+        7
+      ],
+      "from": [
+        "gcis_taiwan"
+      ],
+      "source": "https://data.gcis.nat.gov.tw/od/data/api/4E5F7653-1B91-4DDC-99D5-468530FAE396?$format=json&$filter=Business_Accounting_NO%20eq%2022099131"
+    }
+  ],
+  "directors": [
+    {
+      "fact": "current",
+      "name": "C.C. Wei",
+      "also": [
+        "魏哲家"
+      ],
+      "from": [
+        "gcis_taiwan"
+      ],
+      "source": "https://data.gcis.nat.gov.tw/od/data/api/4E5F7653-1B91-4DDC-99D5-468530FAE396?$format=json&$filter=Business_Accounting_NO%20eq%2022099131"
+    },
+    {
+      "fact": "current",
+      "name": "F.C. Tseng",
+      "also": [
+        "曾繁城"
+      ],
+      "from": [
+        "gcis_taiwan"
+      ],
+      "source": "https://data.gcis.nat.gov.tw/od/data/api/4E5F7653-1B91-4DDC-99D5-468530FAE396?$format=json&$filter=Business_Accounting_NO%20eq%2022099131"
+    },
+    {
+      "fact": "current",
+      "name": "Lin Quan",
+      "also": [
+        "林全"
+      ],
+      "from": [
+        "gcis_taiwan"
+      ],
+      "source": "https://data.gcis.nat.gov.tw/od/data/api/4E5F7653-1B91-4DDC-99D5-468530FAE396?$format=json&$filter=Business_Accounting_NO%20eq%2022099131"
+    }
+  ],
+  "claims": [
+    {
+      "fact": "no_signal",
+      "code": "STATE_CONTROLLED",
+      "kind": "risk",
+      "source": "https://data.gcis.nat.gov.tw/od/data/api/4E5F7653-1B91-4DDC-99D5-468530FAE396?$format=json&$filter=Business_Accounting_NO%20eq%2022099131"
+    }
+  ]
+}

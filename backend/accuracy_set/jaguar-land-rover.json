@@ -1,0 +1,77 @@
+{
+  "lei": "529900L73GEWN1O5NH84",
+  "name": "Jaguar Land Rover Automotive PLC",
+  "country": "GB",
+  "why": "22 Dec 2026: the headline rested on name-only matches of its directors.",
+  "checked_on": "2026-12-26",
+  "owners": [
+    {
+      "fact": "not_holder",
+      "name": "Tata Sons",
+      "note": "Stopped being a person with significant control on 22 Oct 2025.",
+      "source": "https://find-and-update.company-information.service.gov.uk/company/06477691/persons-with-significant-control"
+    }
+  ],
+  "directors": [
+    {
+      "fact": "current",
+      "name": "Natarajan Chandrasekaran",
+      "from": [
+        "companies_house"
+      ],
+      "source": "https://find-and-update.company-information.service.gov.uk/company/06477691/officers"
+    },
+    {
+      "fact": "current",
+      "name": "P Balaji",
+      "also": [
+        "Pathamadai Balaji"
+      ],
+      "from": [
+        "companies_house"
+      ],
+      "source": "https://find-and-update.company-information.service.gov.uk/company/06477691/officers"
+    },
+    {
+      "fact": "current",
+      "name": "Richard Molyneux",
+      "from": [
+        "companies_house"
+      ],
+      "source": "https://find-and-update.company-information.service.gov.uk/company/06477691/officers"
+    },
+    {
+      "fact": "former",
+      "name": "Adrian Mardell",
+      "left": "2025-12-31",
+      "source": "https://find-and-update.company-information.service.gov.uk/company/06477691/officers"
+    },
+    {
+      "fact": "former",
+      "name": "Ralf Speth",
+      "left": "2025-09-30",
+      "source": "https://find-and-update.company-information.service.gov.uk/company/06477691/officers"
+    },
+    {
+      "fact": "former",
+      "name": "Thierry Bollore",
+      "left": "2022-12-31",
+      "source": "https://find-and-update.company-information.service.gov.uk/company/06477691/officers"
+    }
+  ],
+  "claims": [
+    {
+      "fact": "never_says",
+      "pattern": "politically exposed",
+      "note": "Its directors are company managers; only their names matched.",
+      "source": "https://find-and-update.company-information.service.gov.uk/company/06477691/officers"
+    },
+    {
+      "fact": "no_signal",
+      "code": "SANCTIONED",
+      "kind": "risk",
+      "note": "Not on the US list under this name or number.",
+      "source": "https://www.treasury.gov/ofac/downloads/sdn.csv"
+    }
+  ]
+}

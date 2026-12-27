@@ -1,0 +1,66 @@
+{
+  "lei": "OW6OFBNCKXC4US5C7523",
+  "name": "Equinor ASA",
+  "country": "NO",
+  "why": "A state owner recorded by three sources in three ways.",
+  "checked_on": "2026-12-26",
+  "owners": [
+    {
+      "fact": "holds",
+      "name": "Norwegian State",
+      "also": [
+        "Government of Norway"
+      ],
+      "share": [
+        67,
+        67
+      ],
+      "source": "https://www.equinor.com/investors/our-shareholders"
+    }
+  ],
+  "directors": [
+    {
+      "fact": "current",
+      "name": "Anders Opedal",
+      "from": [
+        "brreg"
+      ],
+      "source": "https://data.brreg.no/enhetsregisteret/api/enheter/923609016/roller"
+    },
+    {
+      "fact": "current",
+      "name": "Jarle Roth",
+      "also": [
+        "Jarle Kjell Roth"
+      ],
+      "from": [
+        "brreg"
+      ],
+      "source": "https://data.brreg.no/enhetsregisteret/api/enheter/923609016/roller"
+    },
+    {
+      "fact": "current",
+      "name": "Anne Drinkwater",
+      "from": [
+        "brreg"
+      ],
+      "source": "https://data.brreg.no/enhetsregisteret/api/enheter/923609016/roller"
+    },
+    {
+      "fact": "current",
+      "name": "Haakon Bruun-Hanssen",
+      "from": [
+        "brreg"
+      ],
+      "source": "https://data.brreg.no/enhetsregisteret/api/enheter/923609016/roller"
+    }
+  ],
+  "claims": [
+    {
+      "fact": "signal",
+      "code": "STATE_CONTROLLED",
+      "kind": "risk",
+      "source": "https://www.equinor.com/investors/our-shareholders"
+    }
+  ]
+}

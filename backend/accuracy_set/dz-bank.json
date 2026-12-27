@@ -1,0 +1,47 @@
+{
+  "lei": "529900HNOAA1KXQJUQ27",
+  "name": "DZ BANK AG",
+  "country": "DE",
+  "why": "22 Dec 2026: an employee was matched to a politician with a similar surname.",
+  "checked_on": "2026-12-26",
+  "owners": [],
+  "directors": [
+    {
+      "fact": "current",
+      "name": "Cornelius Riese",
+      "source": "https://dzbank.com/content/dzbank/en/home/we-are-dz-bank/corporate-management/board-of-managingdirectors.html"
+    },
+    {
+      "fact": "current",
+      "name": "Souâd Benkredda",
+      "source": "https://dzbank.com/content/dzbank/en/home/we-are-dz-bank/corporate-management/board-of-managingdirectors.html"
+    },
+    {
+      "fact": "current",
+      "name": "Ulrike Brouzi",
+      "source": "https://dzbank.com/content/dzbank/en/home/we-are-dz-bank/corporate-management/board-of-managingdirectors.html"
+    },
+    {
+      "fact": "current",
+      "name": "Johannes Koch",
+      "source": "https://dzbank.com/content/dzbank/en/home/we-are-dz-bank/corporate-management/board-of-managingdirectors.html"
+    }
+  ],
+  "claims": [
+    {
+      "fact": "no_signal",
+      "code": "RELATED_PEP",
+      "kind": "risk",
+      "party": "Thomas Ahrens",
+      "note": "Thomas Åhrén of the Sámi Parliament is another person.",
+      "source": "https://en.wikipedia.org/wiki/Thomas_%C3%85hr%C3%A9n"
+    },
+    {
+      "fact": "no_signal",
+      "code": "SANCTIONED",
+      "kind": "risk",
+      "note": "Not on the US list under this name or number.",
+      "source": "https://www.treasury.gov/ofac/downloads/sdn.csv"
+    }
+  ]
+}

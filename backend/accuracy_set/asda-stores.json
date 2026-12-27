@@ -1,0 +1,66 @@
+{
+  "lei": "549300IVCS91O4IUFA35",
+  "name": "ASDA Stores Limited",
+  "country": "GB",
+  "why": "A long ownership chain, and a board that changed twice since 2024.",
+  "checked_on": "2026-12-26",
+  "owners": [
+    {
+      "fact": "holds",
+      "name": "Asda Group Limited",
+      "share": [
+        75,
+        100
+      ],
+      "from": [
+        "companies_house"
+      ],
+      "source": "https://find-and-update.company-information.service.gov.uk/company/00464777/persons-with-significant-control"
+    }
+  ],
+  "directors": [
+    {
+      "fact": "current",
+      "name": "Michael Gleeson",
+      "from": [
+        "companies_house"
+      ],
+      "source": "https://find-and-update.company-information.service.gov.uk/company/00464777/officers"
+    },
+    {
+      "fact": "current",
+      "name": "David Tom Potts",
+      "from": [
+        "companies_house"
+      ],
+      "source": "https://find-and-update.company-information.service.gov.uk/company/00464777/officers"
+    },
+    {
+      "fact": "former",
+      "name": "Mohsin Issa",
+      "left": "2024-12-19",
+      "source": "https://find-and-update.company-information.service.gov.uk/company/00464777/officers"
+    },
+    {
+      "fact": "former",
+      "name": "Zuber Issa",
+      "left": "2024-10-31",
+      "source": "https://find-and-update.company-information.service.gov.uk/company/00464777/officers"
+    },
+    {
+      "fact": "former",
+      "name": "Manjit Dale",
+      "left": "2023-12-19",
+      "source": "https://find-and-update.company-information.service.gov.uk/company/00464777/officers"
+    }
+  ],
+  "claims": [
+    {
+      "fact": "no_signal",
+      "code": "SANCTIONED",
+      "kind": "risk",
+      "note": "Not on the US list under this name or number.",
+      "source": "https://www.treasury.gov/ofac/downloads/sdn.csv"
+    }
+  ]
+}

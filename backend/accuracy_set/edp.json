@@ -1,0 +1,41 @@
+{
+  "lei": "529900CLC3WDMGI9VH80",
+  "name": "EDP, S.A.",
+  "country": "PT",
+  "why": "A foreign state company is the largest shareholder, below a quarter.",
+  "checked_on": "2026-12-26",
+  "owners": [
+    {
+      "fact": "no_owner",
+      "source": "https://www.edp.com/es/node/121456"
+    },
+    {
+      "fact": "holds",
+      "name": "China Three Gorges",
+      "share": [
+        22.2,
+        22.2
+      ],
+      "source": "https://www.edp.com/es/node/121456"
+    },
+    {
+      "fact": "holds",
+      "name": "BlackRock",
+      "share": [
+        8.35,
+        8.35
+      ],
+      "source": "https://www.edp.com/es/node/121456"
+    }
+  ],
+  "directors": [],
+  "claims": [
+    {
+      "fact": "no_signal",
+      "code": "STATE_CONTROLLED",
+      "kind": "risk",
+      "note": "22.2% through a state company, below half.",
+      "source": "https://www.edp.com/es/node/121456"
+    }
+  ]
+}

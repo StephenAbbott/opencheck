@@ -1,0 +1,39 @@
+{
+  "lei": "W9NG6WMZIYEU8VEDOG48",
+  "name": "Ørsted A/S",
+  "country": "DK",
+  "why": "A state majority of about a tenth of a point.",
+  "checked_on": "2026-12-26",
+  "owners": [
+    {
+      "fact": "holds",
+      "name": "Danish State",
+      "also": [
+        "Government of Denmark"
+      ],
+      "share": [
+        50.1,
+        50.2
+      ],
+      "source": "https://orsted.com/en/company-announcement-list/2025/10/result"
+    },
+    {
+      "fact": "holds",
+      "name": "Equinor",
+      "share": [
+        10,
+        10
+      ],
+      "source": "https://www.equinor.com/news/20241223-completes-10-percent-stake-orsted"
+    }
+  ],
+  "directors": [],
+  "claims": [
+    {
+      "fact": "signal",
+      "code": "STATE_CONTROLLED",
+      "kind": "risk",
+      "source": "https://orsted.com/en/company-announcement-list/2025/10/result"
+    }
+  ]
+}

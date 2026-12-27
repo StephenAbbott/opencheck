@@ -1,0 +1,65 @@
+{
+  "lei": "549300U97W9KLUG0V074",
+  "name": "Slovenské elektrárne, a.s.",
+  "country": "SK",
+  "why": "Two owners, one of them the state with a minority.",
+  "checked_on": "2026-12-26",
+  "owners": [
+    {
+      "fact": "holds",
+      "name": "Slovak Power Holding",
+      "share": [
+        66,
+        66
+      ],
+      "source": "https://www.seas.sk/en/about-us/key-information/shareholders/"
+    },
+    {
+      "fact": "holds",
+      "name": "Slovak Republic",
+      "also": [
+        "Ministry of Economy (Slovakia)",
+        "Government of Slovakia"
+      ],
+      "share": [
+        34,
+        34
+      ],
+      "source": "https://www.seas.sk/en/about-us/key-information/shareholders/"
+    }
+  ],
+  "directors": [
+    {
+      "fact": "current",
+      "name": "Branislav Strýček",
+      "from": [
+        "rpo_slovakia"
+      ],
+      "source": "https://www.seas.sk/en/about-us/key-information/statutory-bodies/"
+    },
+    {
+      "fact": "current",
+      "name": "Lukáš Maršálek",
+      "from": [
+        "rpo_slovakia"
+      ],
+      "source": "https://www.seas.sk/en/about-us/key-information/statutory-bodies/"
+    }
+  ],
+  "claims": [
+    {
+      "fact": "no_signal",
+      "code": "STATE_CONTROLLED",
+      "kind": "risk",
+      "note": "The state has 34%.",
+      "source": "https://www.seas.sk/en/about-us/key-information/shareholders/"
+    },
+    {
+      "fact": "no_signal",
+      "code": "SANCTIONED",
+      "kind": "risk",
+      "note": "Not on the US list under this name or number.",
+      "source": "https://www.treasury.gov/ofac/downloads/sdn.csv"
+    }
+  ]
+}
