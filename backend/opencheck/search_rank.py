@@ -163,12 +163,14 @@ def status_segment(summary: str | None) -> str | None:
 #: Legal forms ``rigour``'s table does not know: the Nordic public and private
 #: ones ("AS" and "ApS" it does), so "EQUINOR ASA" was not the same name as
 #: "Equinor" and ranked with the funds named after it, and "Corporation"
-#: ("Microsoft Corporation"). Read only as the last word of a longer name:
+#: ("Microsoft Corporation"), and the Bulgarian ones ("Тракия ООД"; not the
+#: Latin "AD", which is also a word). Read only as the last word of a longer name:
 #: "Asa Foods Ltd" keeps its "Asa". Kept here rather than in ``names``, whose
 #: legal-form test also decides whether a party is screened as a person
 #: ("Kim Asa").
 _FORM_TAIL = re.compile(
-    r"(?<=\S)\s+(?:asa|a/s|aksjeselskap|allmennaksjeselskap|aktieselskab|corporation|corp)"
+    r"(?<=\S)\s+(?:asa|a/s|aksjeselskap|allmennaksjeselskap|aktieselskab|corporation|corp"
+    r"|еоод|оод|еад|ад|eood|ood|ead)"
     r"\.?\s*$",
     re.IGNORECASE,
 )
@@ -375,12 +377,20 @@ def clean_bare_name(value: Any) -> str:
     return " ".join(str(value or "").split()).strip().strip('",').strip()
 
 
+#: Registers that publish the current name in Latin letters beside the filed
+#: one, keyed as :data:`BARE_NAME_FIELDS` is. Without it "windbg" found
+#: УИНДБГ (WINDBG OOD) in the index and lost it as a ``fuzzy`` match.
+LATIN_NAME_FIELDS: dict[str, str] = {"bg_tr": "transliteration", "ica_israel": "name_en"}
+
+
 def bare_names_of_hit(hit: Any) -> list[str]:
-    """The name without its legal form, as the hit's own register publishes
-    it (:data:`BARE_NAME_FIELDS`) — ``[]`` for any other source, a blank
+    """The name without its legal form, or in Latin letters, as the hit's own
+    register publishes it (:data:`BARE_NAME_FIELDS`,
+    :data:`LATIN_NAME_FIELDS`) — ``[]`` for any other source, a blank
     field, or one equal to the full name. It is the *current* name, so a
     match on it is never reported as a former name."""
-    key = BARE_NAME_FIELDS.get(getattr(hit, "source_id", ""))
+    source_id = getattr(hit, "source_id", "")
+    key = BARE_NAME_FIELDS.get(source_id) or LATIN_NAME_FIELDS.get(source_id)
     raw = getattr(hit, "raw", None)
     if not key or not isinstance(raw, dict):
         return []

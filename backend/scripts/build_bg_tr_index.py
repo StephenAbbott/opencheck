@@ -170,6 +170,21 @@ CREATE TABLE company (
 CREATE INDEX company_name ON company(name_fold);
 """
 
+#: The name search (the Bulgarian name search ticket, 28 Dec 2026), read by
+#: ``opencheck.sources.name_fts``. Adds about
+#: 17 MB to the 0.9 GB file, which a ``LIKE`` search reads whole.
+#: Optional to the reader, so no schema bump. Contentless, keyed on
+#: ``company``'s rowid, so it is built after the ``VACUUM``, which may
+#: renumber the rowids of a table with no INTEGER PRIMARY KEY.
+NAME_FTS = """
+CREATE VIRTUAL TABLE entity_fts USING fts5(
+  name, transliteration, content='', tokenize='unicode61 remove_diacritics 2'
+);
+INSERT INTO entity_fts(rowid, name, transliteration)
+  SELECT rowid, COALESCE(name, ''), COALESCE(transliteration, '') FROM company;
+INSERT INTO entity_fts(entity_fts) VALUES ('optimize');
+"""
+
 _WORK = """
 CREATE TABLE state (
     uic TEXT, subuic TEXT, subtype TEXT, tag TEXT,
@@ -701,6 +716,9 @@ def build_index(input_dir: Path, out_path: Path, *, min_files: int = MIN_FILES) 
     conn.executemany("INSERT INTO meta VALUES (?, ?)", sorted(meta.items()))
     conn.commit()
     conn.execute("VACUUM")
+    # After the VACUUM, never before it: see ``NAME_FTS``.
+    conn.executescript(NAME_FTS)
+    conn.commit()
     conn.close()
     work.replace(out_path)
     log.info("wrote %s: %s companies (%s with beneficial owners), cut %s",

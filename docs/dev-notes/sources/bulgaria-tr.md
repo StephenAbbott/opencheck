@@ -50,6 +50,15 @@
   OpenCheck's arithmetic; non-profits hold no shares; liquidators and
   procurators are officer-marked. The register's entry date of a list is
   never a `startDate`.
+- **The name search reads `entity_fts`** (`sources/name_fts.py`, 28 Dec
+  2026), an FTS5 table the builder adds after its `VACUUM` (+17 MB). The old
+  `LIKE` read the whole 0.9 GB file: 7–10 s in production against the 1.5 s
+  `register_search` gives an index. An index without the table still answers
+  by scan. The register files the form apart from the name, so a typed form
+  ("Тракия ООД") is also searched without it, and `search_rank` reads the
+  filed Latin name (`LATIN_NAME_FIELDS`), or "windbg" → УИНДБГ is cut as
+  fuzzy. A quarter of companies have a Latin name; the rest are found in
+  Cyrillic only.
 - The index is the default data-root path; nothing touches the response
   `Cache` (the Phase 325 rule). Until the asset exists `covers_lei` is False
   and the source is never announced.
