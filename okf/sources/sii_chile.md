@@ -7,7 +7,7 @@ tags: [cdd, national-register, SII-Public-Information, commercial-conditional]
 status: stable
 generated:
   by: process:generate_okf
-  at: 2026-12-28T10:39:46Z
+  at: 2026-12-28T10:40:13Z
 verified:
 - by: human:StephenAbbott
   at: 2026-12-16T00:00:00Z
@@ -22,7 +22,7 @@ sources:
   resource: https://github.com/StephenAbbott/opencheck/blob/main/backend/opencheck/sources/sii_chile.py
   title: OpenCheck sii_chile adapter
   author: team:opencheck
-  last_modified: 2026-12-28T10:39:46Z
+  last_modified: 2026-12-28T10:40:13Z
 - id: licence
   resource: https://www.sii.cl/sobre_el_sii/terminos_sitio_web.html
   title: SII published lists (public information, no licence) with the RES (CC BY 4.0)
