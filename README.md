@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 882** — A name search of the national registers now finds Bulgarian and Israeli companies in time, and names any register that did not answer.
+**Latest: Phase 883** — A card for a register that was read and does not hold the company now carries its snapshot date instead of "Placeholder data, no source was contacted".
 
 → [Full development history](docs/status.md)
 
