@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 878** — A script turns the Companies House file of people with significant control into BODS statements that show each owner starting and ending, for a chosen set of companies.
+**Latest: Phase 879** — BackgroundCheck compares names word by word and checks birth dates, so relatives who share a surname and a company are no longer offered as possibly one person.
 
 → [Full development history](docs/status.md)
 
