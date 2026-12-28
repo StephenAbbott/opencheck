@@ -35,6 +35,7 @@ import {
   nameTokens,
   type ConnectedPerson,
 } from "./backgroundCheck";
+import { readableDate } from "./readableDate";
 
 /** A ConnectedPerson optionally carrying normalised "scheme:value" identifiers. */
 export type ClusterablePerson = ConnectedPerson & { identifiers?: string[] };
@@ -238,20 +239,13 @@ function birthMonthOf(p: ClusterablePerson): number | undefined {
   return m ? Number(m[1]) : undefined;
 }
 
-const MONTHS = [
-  "January", "February", "March", "April", "May", "June",
-  "July", "August", "September", "October", "November", "December",
-];
-
 /** The two birth months, when the years agree and the months do not. */
 function differingMonths(a: ClusterablePerson, b: ClusterablePerson): [string, string] | null {
   if (birthYearRelation(a, b) !== "match") return null;
   const am = birthMonthOf(a);
   const bm = birthMonthOf(b);
   if (am === undefined || bm === undefined || am === bm) return null;
-  const an = MONTHS[am - 1];
-  const bn = MONTHS[bm - 1];
-  return an && bn ? [an, bn] : null;
+  return [readableDate(a.birthDate?.slice(0, 7)), readableDate(b.birthDate?.slice(0, 7))];
 }
 
 function overlap(a: string[] = [], b: string[] = []): string[] {
@@ -355,7 +349,7 @@ export function scorePair(
 
   const byrNote =
     months
-      ? `both born ${a.birthYear}, in different months (${months[0]} and ${months[1]})`
+      ? `same birth year, different months (${months[0]} and ${months[1]})`
       : byr === "match"
       ? `both born ${a.birthYear}`
       : byr === "conflict"

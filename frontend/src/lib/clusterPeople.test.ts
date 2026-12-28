@@ -171,7 +171,7 @@ describe("relatives are not one person (MACPAC LIMITED, 28 Dec 2026)", () => {
       P("Sarah Jane Kershaw", 1964, ["b"], { ...macpac, born: "1964-02-11" })
     );
     expect(pair?.confidence).toBe("medium");
-    expect(pair?.evidence).toContain("both born 1964, in different months (July and February)");
+    expect(pair?.evidence).toContain("same birth year, different months (July 1964 and Feb 1964)");
   });
 
   it("still lists two Wikidata items of one name beside the record they may match", () => {
