@@ -22,3 +22,7 @@ restrictiveness and been stamped CC0 by alphabetical order, so a public-domain
 dedication now ranks below every other licence. The enumeration labels taken
 from Companies House's GitHub repository, the charity registers and Find a
 Tender keep the OGL. In production, check `/license-matrix?sources=companies_house`.
+
+The opencheck.world copy of the post "Open all the way down" said Companies
+House is OGL and is corrected too; the feed import never rewrites a
+post already held.
