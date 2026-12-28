@@ -64,3 +64,29 @@ scheme there. `frontend/scripts/cluster-eval.mjs` runs the real modules
 Unilever, HSBC and Tallink before shipping.
 
 ---
+
+## A shared surname never groups two people (the grouped-relatives ticket, 28 Dec 2026)
+
+`clusterPeople.ts` decides what BackgroundCheck offers as "Possibly one
+person". Until 28 Dec 2026 it scored the letters of the whole name, so MACPAC
+LIMITED's three Kershaws were one group. The rules now, pinned with that family
+in `clusterPeople.test.ts`:
+
+- **Names are compared word by word.** Every word of the shorter name needs its
+  own word in the longer one. `differ` is never offered without a shared
+  identifier; `close` (one word a letter or two apart, or a middle name used
+  alone) only when the birth years agree and the months do not disagree.
+- **Birth dates.** Years more than one apart rule a pair out, whatever the
+  name: a father and son can share one. One year apart, or a different month in
+  one year, is still offered when the names agree, is stated on the evidence
+  line, and is never a strong match.
+- **A shared company or nationality is shown, never scored.** Everyone on the
+  page is connected to the same company.
+- **No group holds two records whose names or birth dates rule each other
+  out.** "J. Smith" goes with Jane or John, not both. Two Wikidata items of one
+  name are the exception: they may both be listed beside the record they might
+  match (Unilever's Fernando Fernandez).
+- `SPELLING_FOLDS` is a subset of the backend's `_SPELLING_FOLDS`. Never add a
+  fold that joins two given names (Julia / Julie).
+
+---

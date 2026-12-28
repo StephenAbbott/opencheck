@@ -7,13 +7,13 @@ function P(
   name: string,
   birthYear: number | undefined,
   sources: string[],
-  opts: { nat?: string[]; ids?: string[]; companies?: string[] } = {}
+  opts: { born?: string; nat?: string[]; ids?: string[]; companies?: string[] } = {}
 ): ClusterablePerson {
   return {
     key: `${name.toLowerCase()}|${birthYear ?? ""}|${sources[0] ?? ""}`,
     name,
     birthYear,
-    birthDate: birthYear ? String(birthYear) : undefined,
+    birthDate: opts.born ?? (birthYear ? String(birthYear) : undefined),
     nationalities: opts.nat ?? [],
     identifiers: opts.ids ?? [],
     roles: (opts.companies ?? []).map((c) => ({ label: "Director", subjectName: c })),
@@ -45,7 +45,7 @@ describe("clusterConnectedPeople", () => {
     expect(clusters[0].pairs[0].evidence).toMatch(/missing on one/);
   });
 
-  it("surfaces a birth-year conflict instead of vetoing it (today's blind spot)", () => {
+  it("surfaces a birth-year conflict of one year instead of vetoing it", () => {
     const { clusters } = clusterConnectedPeople([
       P("Jane Smith", 1970, ["OpenCorporates"]),
       P("Jane Smith", 1971, ["OpenAleph"]),
@@ -106,7 +106,100 @@ describe("clusterConnectedPeople", () => {
   });
 });
 
+describe("relatives are not one person (MACPAC LIMITED, 28 Dec 2026)", () => {
+  const macpac = { nat: ["British"], companies: ["MACPAC LIMITED"] };
+  const sarah = P("Sarah Jane Kershaw", 1964, ["UK Companies House"], { ...macpac, born: "1964-07" });
+  const graham = P("Mr Graham Kershaw", 1964, ["UK Companies House"], { ...macpac, born: "1964-02" });
+  const joan = P("KERSHAW, Joan Mary", 1940, ["UK Companies House"], { ...macpac, born: "1940-09" });
+  const sarahOc = P("SARAH JANE KERSHAW", undefined, ["OpenCorporates"], macpac);
+  const names = (r: ReturnType<typeof clusterConnectedPeople>) => r.clusters.map((c) => [...c.keys].sort());
+
+  it("groups only the two records of Sarah Jane, in any order", () => {
+    for (const people of [
+      [sarahOc, graham, joan, sarah],
+      [sarah, graham, joan, sarahOc],
+      [joan, sarahOc, sarah, graham],
+    ]) {
+      const result = clusterConnectedPeople(people);
+      expect(names(result)).toEqual([[sarah.key, sarahOc.key].sort()]);
+      expect(result.clusters[0].pairs).toHaveLength(1);
+      expect([...result.singletons].sort()).toEqual([graham.key, joan.key].sort());
+    }
+  });
+
+  it("does not take a shared surname, company and birth year for one person", () => {
+    const born = { ...macpac, born: "1964" };
+    expect(scorePair(P("Graham Kershaw", 1964, ["a"], born), P("Sarah Kershaw", 1964, ["b"], born))).toBeNull();
+    expect(scorePair(P("Sarah Jane Kershaw", 1964, ["a"], born), P("Sarah Ann Kershaw", 1964, ["b"], born))).toBeNull();
+  });
+
+  it("keeps a parent and child of one name apart, and the undated record with one of them", () => {
+    const father = P("John Smith", 1940, ["a"]);
+    const son = P("John Smith", 1970, ["b"]);
+    expect(scorePair(father, son)).toBeNull();
+    const { clusters } = clusterConnectedPeople([father, son, P("John Smith", undefined, ["c"])]);
+    expect(clusters).toHaveLength(1);
+    expect(clusters[0].size).toBe(2);
+  });
+
+  it("does not let an initial join two relatives", () => {
+    const { clusters, singletons } = clusterConnectedPeople([
+      P("Jane Smith", undefined, ["a"]),
+      P("J. Smith", undefined, ["b"]),
+      P("John Smith", undefined, ["c"]),
+    ]);
+    expect(clusters).toHaveLength(1);
+    expect(clusters[0].size).toBe(2);
+    expect(singletons).toHaveLength(1);
+  });
+
+  it("offers a near spelling or a middle name used alone only when the birth dates agree", () => {
+    const pairs: [string, string][] = [
+      ["Julia Kershaw", "Julie Kershaw"],
+      ["Mary Kershaw", "KERSHAW, Joan Mary"],
+    ];
+    for (const [a, b] of pairs) {
+      expect(scorePair(P(a, undefined, ["a"]), P(b, 1940, ["b"]))).toBeNull();
+      expect(scorePair(P(a, 1940, ["a"], { born: "1940-02" }), P(b, 1940, ["b"], { born: "1940-09" }))).toBeNull();
+      expect(scorePair(P(a, 1940, ["a"]), P(b, 1940, ["b"]))?.confidence).toBe("medium");
+    }
+  });
+
+  it("says when the birth months differ, and is never High on it", () => {
+    const pair = scorePair(
+      P("Sarah Kershaw", 1964, ["a"], { ...macpac, born: "1964-07" }),
+      P("Sarah Jane Kershaw", 1964, ["b"], { ...macpac, born: "1964-02-11" })
+    );
+    expect(pair?.confidence).toBe("medium");
+    expect(pair?.evidence).toContain("both born 1964, in different months (July and February)");
+  });
+
+  it("still lists two Wikidata items of one name beside the record they may match", () => {
+    const { clusters } = clusterConnectedPeople([
+      P("FERNANDO FERNANDEZ", 1966, ["UK Companies House"]),
+      P("Fernando Fernández", undefined, ["Wikidata"], { ids: ["wikidata:q204277"] }),
+      P("Fernando Fernández ", undefined, ["Wikidata"], { ids: ["wikidata:q5444704"] }),
+    ]);
+    expect(clusters).toHaveLength(1);
+    expect(clusters[0].size).toBe(3);
+  });
+});
+
 describe("nameSimilarity", () => {
+  it.each([
+    ["Dmitry Ivanov", "Dmitri Ivanov", "agree"],
+    ["Jürgen Müller", "Juergen Mueller", "agree"],
+    ["Anne-Marie Berg", "Annemarie Berg", "agree"],
+    ["N. Peltz", "PELTZ, Nelson Augustus", "agree"],
+    ["Thomas Ahrens", "Thomas Åhrén", "close"],
+    ["Joan Kershaw", "John Kershaw", "differ"],
+    ["Graham Kershaw", "Sarah Kershaw", "differ"],
+    ["Jean Dupont", "Jean Durand", "differ"],
+  ])("%s / %s: %s", (a, b, agreement) => {
+    expect(nameSimilarity(a, b).agreement).toBe(agreement);
+    expect(nameSimilarity(b, a).agreement).toBe(agreement);
+  });
+
   it("scores an order swap highly", () => {
     expect(nameSimilarity("Peltz, Nelson", "Nelson Peltz").score).toBeGreaterThanOrEqual(0.95);
   });
