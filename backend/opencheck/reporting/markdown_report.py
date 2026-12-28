@@ -20,7 +20,7 @@ from __future__ import annotations
 from typing import Any
 
 from ..bods.refs import statement_index
-from ..identifier_labels import identifier_label
+from ..identifier_labels import identifier_label, published_identifier_label
 from ..knowability import (
     BY_COUNTRY_LEAD,
     BY_COUNTRY_LINK,
@@ -36,7 +36,7 @@ from ..latin_names import LatinNames, title_name
 from ..lei_registration import report_value as lei_registration_value
 from ..lei_successor import report_value as lei_successor_value
 from ..listing import describe as listing_line
-from ..ui_dates import ui_date
+from ..ui_dates import ui_date, ui_dates_in
 from .diagram import source_diagram
 from .subject import identity_line, live_query, register_anchor, subject_id
 from .html_report import (
@@ -119,7 +119,7 @@ def _identifiers(report: dict[str, Any], subject: dict[str, Any] | None) -> list
     for i in ((subject or {}).get("recordDetails") or {}).get("identifiers") or []:
         val = i.get("id")
         if val and f"`{val}`" not in seen:
-            rows.append([i.get("scheme", "Identifier"), f"`{val}`"])
+            rows.append([published_identifier_label(i), f"`{val}`"])
             seen.add(f"`{val}`")
     if report.get("jurisdiction"):
         rows.append(["Jurisdiction", report["jurisdiction"]])
@@ -431,7 +431,7 @@ def _sources_found(report: dict[str, Any]) -> list[str]:
         if docs:
             lines += ["", "The register's own documents (linked, not read by OpenCheck):", ""]
             lines += [
-                f"- [{d.get('title') or 'Document'}]({d['url']})"
+                f"- [{ui_dates_in(d.get('title')) or 'Document'}]({d['url']})"
                 + (f" — {ui_date(d['date'])}" if d.get("date") else "")
                 for d in docs
             ]

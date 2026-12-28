@@ -40,6 +40,7 @@ from .bods.consolidation import consolidation_levels, parent_words
 from .bods.identifier_kinds import LEI, REGISTER, TAX, identifier_kind
 from .bods.lifecycle import interest_ended, record_closed, statement_lifecycle
 from .bods.refs import resolver
+from .identifier_labels import register_words
 from .latin_names import LatinNames, shown_name
 from .ownership_math import figure_text, filed_share
 from .ui_dates import ui_date, ui_dates_in
@@ -381,12 +382,6 @@ def for_report(report: Mapping[str, Any]) -> list[dict[str, Any]]:
     return compute(list(report.get("bods") or []), ids, str(as_of))
 
 
-def _register_words(register: str) -> str:
-    """GLEIF names a register OpenCheck has no name for by its list and code."""
-    _list, found, code = register.partition("GLEIF Registration Authorities List — ")
-    return f"GLEIF register code {code}" if found and code else register
-
-
 _WEB_ADDRESS = re.compile(r"\s*\([\w-]+(?:\.[\w-]+)+\)$")
 
 
@@ -412,7 +407,7 @@ def report_groups(rows: list[dict[str, Any]]) -> list[tuple[list[str], list[tupl
     out: list[tuple[list[str], list[tuple[str, ...]]]] = []
     for r in rows[:LIMIT]:
         empty = NOT_PUBLISHED if len(r["described_by"]) < 2 else NOT_PUBLISHED_PLURAL
-        numbers = [f"{n['id']} ({_register_words(n['register'])})" for n in r["register_numbers"][:2]]
+        numbers = [f"{n['id']} ({register_words(n['register'])})" for n in r["register_numbers"][:2]]
         entity = "\n".join([
             shown_name(r),
             *(numbers or [f"Register number: {empty[0].lower()}{empty[1:]}"]),

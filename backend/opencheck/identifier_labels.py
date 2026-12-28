@@ -11,6 +11,12 @@ key the pipeline sets itself needs a row here;
 
 from __future__ import annotations
 
+import json
+from collections.abc import Mapping
+from functools import lru_cache
+from pathlib import Path
+from typing import Any
+
 IDENTIFIER_LABELS: dict[str, str] = {
     # Set by the pipeline itself.
     "lei": "Legal Entity Identifier (LEI)",
@@ -87,3 +93,32 @@ def identifier_label(key: str) -> str:
     """The reader's name for a derived identifier key; a key with no row falls
     back to its words, never to an empty cell."""
     return IDENTIFIER_LABELS.get(key) or key.replace("_", " ").capitalize()
+
+
+#: What the GLEIF mapper writes as ``schemeName`` for a number filed under an
+#: authority OpenCheck has no name for (``mapper.gleif_registration_scheme``).
+_GLEIF_LIST = "GLEIF Registration Authorities List — "
+
+
+@lru_cache(maxsize=1)
+def _gleif_ra_names() -> dict[str, str]:
+    path = Path(__file__).parent / "data" / "gleif_ra_names.json"
+    names: dict[str, str] = json.loads(path.read_text(encoding="utf-8"))["names"]
+    return names
+
+
+def register_words(scheme_name: str) -> str:
+    """A register's name for a reader. One the mapper could name only by its
+    place on GLEIF's list reads as GLEIF names it ("Udyam Registration"). The
+    BODS keeps the list and the code."""
+    _list, found, code = scheme_name.partition(_GLEIF_LIST)
+    if not (found and code):
+        return scheme_name
+    return _gleif_ra_names().get(code) or f"GLEIF register code {code}"
+
+
+def published_identifier_label(identifier: Mapping[str, Any]) -> str:
+    """The reader's name for an identifier a statement publishes: its
+    ``schemeName``, else its scheme code."""
+    name = str(identifier.get("schemeName") or "").strip()
+    return register_words(name) or str(identifier.get("scheme") or "").strip() or "Identifier"

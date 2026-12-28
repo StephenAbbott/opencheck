@@ -376,3 +376,13 @@ printed with no formatter at all ("Watching since 2026-12-22", "awarded
   `tierSentence` behind "Show more". A feed that is behind, disconnected or
   not read since the server started is named with the reason, never counted
   as up to date.
+- **The reports' relationship table says a date or a share once** (28 Dec 2026).
+  Some mappers write them into `details` ("Director, from 2010-03-25"), and
+  `reporting/diagram.py::_row_interest` adds the structured value only where
+  the words do not already give it. The BODS keeps both.
+- **A report labels an identifier by its register, never by a code**
+  (`identifier_labels.published_identifier_label`): the `schemeName`, or
+  GLEIF's own name for an authority OpenCheck has none for, from
+  `data/gleif_ra_names.json` (`scripts/sync_gleif_ra_names.py`; run it again
+  when GLEIF adds a code). The BODS `schemeName` still gives the list and the
+  code, so no statement id changed.
