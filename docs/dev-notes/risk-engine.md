@@ -664,5 +664,8 @@ in `docs/dates.md`, "Roles read against the register". Traps:
   it leaves the role open; closing a serving director's role is the worse error.
 - **Only the PEP match becomes context.** A sanctions, export-control or
   debarment match on a former party stays a finding (Stephen, 17 Sept 2026).
+- **No register to read** is `mark_no_end_date`: a Wikidata role nobody confirms
+  is marked "Wikidata records no end date" and changes no signal. See
+  `docs/dev-notes/sources/wikidata.md`.
 - **Another register** joins with a reader in `_READERS` and its own derived key
   in the two call sites. It must publish leaving dates or its whole current list.

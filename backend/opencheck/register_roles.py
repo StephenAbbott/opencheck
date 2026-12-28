@@ -32,6 +32,14 @@ it never writes the headline. Sanctions, export-control and debarment
 findings keep their code (Stephen, 17 Sept 2026: a former party still
 matters) and say what the register shows.
 
+Those two rules need a register that publishes leaving dates or its whole list.
+:func:`mark_no_end_date` covers the rest: a Wikidata role that has no end date,
+held by someone not found among the current officers on a company register
+read in the same check, is marked :data:`NO_END_DATE_PREFIX`. That says what is known and no
+more: many such people do still serve (Glencore's chief executive), and some
+left years ago (Telstra's, in 2022). It is not a statement by a register, so
+it changes no signal.
+
 Companies House is the first register read this way. Another joins by adding
 a reader to :data:`_READERS`; it must publish the date an officer left, or
 its whole current list.
@@ -46,10 +54,10 @@ from dataclasses import dataclass
 from typing import Any
 
 from .bods.annotations import annotate, commenting, pointer
-from .bods.lifecycle import statement_lifecycle, today_iso
+from .bods.lifecycle import interest_ended, record_closed, statement_lifecycle, today_iso
 from .bods.refs import party_ref, resolver
 from .bods.source_ids import source_id_of
-from .bods.statements import refresh_statement_id
+from .bods.statements import OFFICIAL_REGISTER_SOURCES, refresh_statement_id
 from .cross_check import RELATED_PEP, RELATED_PEP_NOT_CURRENT
 from .names import normalise_name
 from .sources import source_display_name
@@ -69,6 +77,31 @@ UNCONFIRMED_PREFIX = "Not confirmed as current by the register"
 
 #: The short form beside an edge or a role.
 UNCONFIRMED_LABEL = "not confirmed as current"
+
+#: How the note opens on a role only Wikidata gives, with no end date. Also
+#: read back by ``lib/unconfirmedRole.ts`` and pinned equal.
+NO_END_DATE_PREFIX = "Wikidata records no end date"
+
+#: The short form beside an edge or a role.
+NO_END_DATE_LABEL = "Wikidata records no end date"
+
+#: Sources that can confirm a role is current: the official registers, and
+#: OpenCorporates, which republishes them.
+CONFIRMING_SOURCES: frozenset[str] = OFFICIAL_REGISTER_SOURCES | {"opencorporates"}
+
+#: Interests that are a stake, not a role. Holding shares does not confirm
+#: that someone still chairs the board.
+STAKE_INTERESTS: frozenset[str] = frozenset(
+    {
+        "shareholding",
+        "votingRights",
+        "rightsToSurplusAssetsOnDissolution",
+        "rightsToProfitOrIncome",
+        "rightToProfitOrIncomeFromAssets",
+        "unknownInterest",
+        "unpublishedInterest",
+    }
+)
 
 ENDED = "ended"
 UNCONFIRMED = "not_confirmed"
@@ -302,21 +335,162 @@ def _reconciled(
     return refresh_statement_id(new)
 
 
+def _person_names(stmt: Mapping[str, Any]) -> list[frozenset[str]]:
+    names = (stmt.get("recordDetails") or {}).get("names") or []
+    return [t for t in (_tokens(str(n.get("fullName") or "")) for n in names) if t]
+
+
+def _current_officers(
+    bundles: Iterable[tuple[str, list[dict[str, Any]]]],
+) -> list[tuple[list[frozenset[str]], str | None]]:
+    """``(names, birth date)`` of each person a confirming source gives a
+    role, not a stake, that has not ended at the subject."""
+    found = []
+    for source_id, bods in bundles:
+        if source_id not in CONFIRMING_SOURCES:
+            continue
+        resolve = resolver(bods)
+        people = {str(s.get("statementId")): s for s in bods if s.get("recordType") == "person"}
+        for stmt in bods:
+            if stmt.get("recordType") != "relationship":
+                continue
+            details = stmt.get("recordDetails") or {}
+            subject = party_ref(details.get("subject"))
+            if not subject or resolve(subject) != resolve(stmt.get("declarationSubject")):
+                continue
+            person = people.get(resolve(details.get("interestedParty")))
+            closed = record_closed(stmt)
+            if person is not None and any(
+                i.get("type") not in STAKE_INTERESTS and not interest_ended(i, closed)
+                for i in details.get("interests") or []
+            ):
+                born = (person.get("recordDetails") or {}).get("birthDate")
+                found.append((_person_names(person), born))
+    return found
+
+
+def _named_the_same(
+    ours: list[str], born: str | None, theirs: frozenset[str], other_born: str | None
+) -> bool:
+    """Is a current officer named ``theirs`` the person named ``ours`` (words
+    in order, family name last)? A shared family name alone is not enough:
+    Maersk's Ane Mærsk Mc-Kinney Uggla left the chair in 2022 and Robert
+    Mærsk Uggla serves."""
+    births = _births_agree(born, other_born)
+    if births is False:
+        return False
+    mine = frozenset(ours)
+    small, large = sorted((mine, theirs), key=len)
+    if len(small) >= 2 and small <= large:
+        return True
+    if ours[-1] not in theirs:
+        return False
+    if births and born and other_born and len(born) >= 7 and len(other_born) >= 7:
+        return True
+    # "C. C. Wei" / "Che-Chia Wei": an initial stands for a given name.
+    given, other_given = ours[:-1], theirs - {ours[-1]}
+    return any(
+        (len(a) == 1 or len(b) == 1) and a[0] == b[0] for a in given for b in other_given
+    )
+
+
+def mark_no_end_date(
+    bods: list[dict[str, Any]],
+    *,
+    source_id: str,
+    others: Iterable[tuple[str, list[dict[str, Any]]]],
+) -> list[dict[str, Any]]:
+    """``bods`` with each open Wikidata role about the subject marked
+    :data:`NO_END_DATE_PREFIX`, unless one of ``others`` (``(source id,
+    bundle)`` of the same check) has the person as a current officer. Run
+    after :func:`reconcile_roles`, whose verdicts it leaves alone."""
+    if source_id != "wikidata":
+        return bods
+    officers = _current_officers(others)
+    resolve = resolver(bods)
+    people = {str(s.get("statementId")): s for s in bods if s.get("recordType") == "person"}
+    out: list[dict[str, Any]] = []
+    changed = False
+    for stmt in bods:
+        details = stmt.get("recordDetails") or {}
+        person = (
+            people.get(resolve(details.get("interestedParty")))
+            if stmt.get("recordType") == "relationship"
+            else None
+        )
+        subject = party_ref(details.get("subject"))
+        if (
+            person is None
+            or not subject
+            or resolve(subject) != resolve(stmt.get("declarationSubject"))
+        ):
+            out.append(stmt)
+            continue
+        closed, settled = record_closed(stmt), unconfirmed_interests(stmt)
+        open_roles = [
+            i
+            for i, interest in enumerate(details.get("interests") or [])
+            if interest.get("type") == "seniorManagingOfficial"
+            and not interest.get("endDate")
+            and not closed
+            and i not in settled
+        ]
+        kept = _tokens(_person_name(person))
+        words = [w for w in normalise_name(_person_name(person)).split() if w in kept]
+        born = (person.get("recordDetails") or {}).get("birthDate")
+        if not open_roles or not words or any(
+            _named_the_same(words, born, theirs, other_born)
+            for names, other_born in officers
+            for theirs in names
+        ):
+            out.append(stmt)
+            continue
+        new = copy.deepcopy(stmt)
+        for i in open_roles:
+            annotate(new, commenting(
+                pointer("recordDetails", "interests", i),
+                f"{NO_END_DATE_PREFIX} for this role, and OpenCheck did not find "
+                "this person among the current officers on a company register read "
+                "in this check. They may have left.",
+            ))
+        out.append(refresh_statement_id(new))
+        changed = True
+    return out if changed else bods
+
+
 def unconfirmed_interests(stmt: Mapping[str, Any]) -> set[int]:
-    """Indexes of the interests marked not confirmed as current."""
+    """Indexes of the interests marked not confirmed as current by a register."""
+    return _marked(stmt, UNCONFIRMED_PREFIX)
+
+
+def no_end_date_interests(stmt: Mapping[str, Any]) -> set[int]:
+    """Indexes of the interests only Wikidata gives, with no end date."""
+    return _marked(stmt, NO_END_DATE_PREFIX)
+
+
+def _marked(stmt: Mapping[str, Any], prefix: str) -> set[int]:
     found = set()
     for note in stmt.get("annotations") or []:
         target = re.fullmatch(
             r"/recordDetails/interests/(\d+)", str(note.get("statementPointerTarget") or "")
         )
-        if target and str(note.get("description") or "").startswith(UNCONFIRMED_PREFIX):
+        if target and str(note.get("description") or "").startswith(prefix):
             found.add(int(target.group(1)))
     return found
 
 
 def is_unconfirmed(stmt: Mapping[str, Any]) -> bool:
     """True when every interest that has not ended is an unconfirmed role."""
-    marked = unconfirmed_interests(stmt)
+    return _all_open_marked(stmt, unconfirmed_interests(stmt))
+
+
+def has_no_end_date(stmt: Mapping[str, Any]) -> bool:
+    """True when every interest that has not ended is a role only Wikidata
+    gives, with no end date."""
+    return _all_open_marked(stmt, no_end_date_interests(stmt))
+
+
+def _all_open_marked(stmt: Mapping[str, Any], marked: set[int]) -> bool:
     if not marked:
         return False
     interests = (stmt.get("recordDetails") or {}).get("interests") or []

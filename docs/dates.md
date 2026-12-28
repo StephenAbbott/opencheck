@@ -271,7 +271,22 @@ only register read this way so far.
 | The whole list does not name the person, and the role is a Wikidata board seat | The role stays open, with an annotation on the interest: "Not confirmed as current by the register" |
 | The person holds a current appointment, a birth date differs, or the match is ambiguous | The role as the source gave it |
 
-A PEP match on such a person is context (`RELATED_PEP_NOT_CURRENT`), so it does
+Two more rules cover the companies with no such register in the check
+(Maersk, Telstra and SBB each showed a chief executive or chair who had left):
+
+- **Wikidata's own evidence.** A holder with a date of death is not listed. For
+  chief executive and chairperson, when one holder has Wikidata's preferred
+  rank, a normal-rank holder is not listed unless they started later. Board
+  members are never dropped on rank: many people hold the role at once.
+- **No end date, and no register to confirm it.** A Wikidata role stays open
+  when no register read in the same check names the person as a current officer,
+  with an annotation on the interest: "Wikidata records no end date".
+  BackgroundCheck lists these people under their own heading, counted as neither
+  current nor former. OpenCorporates counts as a register here. A shareholding
+  does not confirm a role, and a shared family name does not confirm a person.
+  No risk signal changes, because no register has spoken.
+
+A PEP match on a person the register does not have as a current officer is context (`RELATED_PEP_NOT_CURRENT`), so it does
 not reach the headline. A sanctions, export-control or debarment match keeps its
 code, and its summary says what the register shows (`evidence.register_role`).
 

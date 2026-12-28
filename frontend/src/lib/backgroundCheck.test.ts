@@ -4,6 +4,7 @@ import {
   describeRoleInterest,
   extractConnectedPeople,
   isCurrentConnection,
+  isNoEndDateConnection,
 } from "./backgroundCheck";
 
 const entity = (id: string, name: string) => ({
@@ -406,5 +407,23 @@ describe("a role read against the company's register", () => {
   it("lists a role closed on the register's date as a former one", () => {
     const [p] = people(rel("r1", "e1", "p1", [{ ...board, endDate: "2024-04-15" }], "Wikidata"));
     expect(isCurrentConnection(p)).toBe(false);
+  });
+
+  it("lists a role only Wikidata gives, with no end date, as neither current nor former", () => {
+    const noEndDate = { ...unconfirmed, description: "Wikidata records no end date for this role, and OpenCheck did not find this person." };
+    const [p] = people({ ...rel("r1", "e1", "p1", [board], "Wikidata"), annotations: [noEndDate] });
+    expect(p.roles[0].noEndDate).toBe(true);
+    expect(isCurrentConnection(p)).toBe(false);
+    expect(isNoEndDateConnection(p)).toBe(true);
+  });
+
+  it("keeps that person current for a role another source gives", () => {
+    const noEndDate = { ...unconfirmed, description: "Wikidata records no end date for this role." };
+    const [p] = people({
+      ...rel("r1", "e1", "p1", [board, { type: "shareholding" }], "Wikidata"),
+      annotations: [noEndDate],
+    });
+    expect(isCurrentConnection(p)).toBe(true);
+    expect(isNoEndDateConnection(p)).toBe(false);
   });
 });
