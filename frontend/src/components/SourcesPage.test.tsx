@@ -123,7 +123,7 @@ const fieldRows = (cells: Record<string, FieldSource[]>): FieldRow[] =>
 function fieldTables(code: string): FieldSourcesResponse {
   const names: Record<string, string> = { GB: "United Kingdom", DK: "Denmark" };
   const cvr = fieldSource("cvr_denmark", "CVR", { requires_api_key: true });
-  const ch = fieldSource("companies_house", "UK Companies House", { licence: "OGL-UK-3.0" });
+  const ch = fieldSource("companies_house", "UK Companies House", { licence: "Crown-Copyright" });
   return {
     jurisdictions: [
       code === "DK"

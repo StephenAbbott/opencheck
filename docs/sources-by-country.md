@@ -258,13 +258,13 @@ CVR — Det Centrale Virksomhedsregister also names fully liable partners (fuldt
 
 | Field | Sources |
 |---|---|
-| Name, number, legal form and address | Charity Commission for England and Wales — Register of Charities (`ccew`; read from an index OpenCheck builds; OGL-3.0)<br>Charity Commission for Northern Ireland — Register of Charities (`ccni`; read from an index OpenCheck builds; OGL-3.0)<br>UK Companies House (`companies_house`; read live; OGL-3.0; needs an API key) |
-| Register status | Charity Commission for England and Wales — Register of Charities (`ccew`; read from an index OpenCheck builds; OGL-3.0)<br>Charity Commission for Northern Ireland — Register of Charities (`ccni`; read from an index OpenCheck builds; OGL-3.0)<br>UK Companies House (`companies_house`; read live; OGL-3.0; needs an API key) |
-| Officers and directors | Charity Commission for England and Wales — Register of Charities (`ccew`; read from an index OpenCheck builds; OGL-3.0)<br>Charity Commission for Northern Ireland — Register of Charities (`ccni`; read from an index OpenCheck builds; OGL-3.0)<br>UK Companies House (`companies_house`; read live; OGL-3.0; needs an API key) |
+| Name, number, legal form and address | Charity Commission for England and Wales — Register of Charities (`ccew`; read from an index OpenCheck builds; OGL-3.0)<br>Charity Commission for Northern Ireland — Register of Charities (`ccni`; read from an index OpenCheck builds; OGL-3.0)<br>UK Companies House (`companies_house`; read live; Crown-Copyright; needs an API key) |
+| Register status | Charity Commission for England and Wales — Register of Charities (`ccew`; read from an index OpenCheck builds; OGL-3.0)<br>Charity Commission for Northern Ireland — Register of Charities (`ccni`; read from an index OpenCheck builds; OGL-3.0)<br>UK Companies House (`companies_house`; read live; Crown-Copyright; needs an API key) |
+| Officers and directors | Charity Commission for England and Wales — Register of Charities (`ccew`; read from an index OpenCheck builds; OGL-3.0)<br>Charity Commission for Northern Ireland — Register of Charities (`ccni`; read from an index OpenCheck builds; OGL-3.0)<br>UK Companies House (`companies_house`; read live; Crown-Copyright; needs an API key) |
 | Shareholders and registered holders | — no OpenCheck source |
-| Beneficial owners | UK Companies House (`companies_house`; read live; OGL-3.0; needs an API key) |
+| Beneficial owners | UK Companies House (`companies_house`; read live; Crown-Copyright; needs an API key) |
 | Parent company (accounting consolidation) | — no OpenCheck source |
-| Changes over time | UK Companies House (`companies_house`; read live; OGL-3.0; needs an API key) |
+| Changes over time | UK Companies House (`companies_house`; read live; Crown-Copyright; needs an API key) |
 
 ### Greece (GR)
 

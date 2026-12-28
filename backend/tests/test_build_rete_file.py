@@ -22,7 +22,11 @@ import pytest
 from opencheck.bods import make_entity_statement, make_person_statement, to_rdf
 from opencheck.bods.statements import make_relationship_statement
 
-OGL = "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/"
+CH_TERMS = (
+    "https://www.gov.uk/government/publications/"
+    "companies-house-accreditation-to-information-fair-traders-scheme/"
+    "public-task-copyright-and-crown-copyright"
+)
 _SCRIPTS = Path(__file__).resolve().parents[1] / "scripts"
 
 
@@ -230,10 +234,10 @@ def test_a_bundle_survives_the_trip_into_a_rete_file(tmp_path: Path) -> None:
     graphs = runner.rows("SELECT (COUNT(DISTINCT ?g) AS ?n) WHERE { GRAPH ?g { ?s ?p ?o } }")
     assert graphs[0]["n"] == len(bundle)
 
-    # The licence travels with each statement (Companies House: OGL v3.0).
+    # The licence travels with each statement (Companies House: Crown copyright).
     lic = runner.rows("SELECT ?l (COUNT(*) AS ?n) WHERE { GRAPH ?g { ?s bods:license ?l } }"
                       " GROUP BY ?l")
-    assert lic == [{"l": OGL, "n": len(bundle)}]
+    assert lic == [{"l": CH_TERMS, "n": len(bundle)}]
 
     # The starter queries the card ships answer on it.
     for q in card.STARTER_SPARQL:

@@ -77,7 +77,7 @@ def test_bods_uk_psc_info() -> None:
     assert info.id == "bods_uk_psc"
     assert info.name
     assert info.homepage.startswith("http")
-    assert info.license == "OGL-UK-3.0"
+    assert info.license == "Crown-Copyright"
     assert info.attribution
     assert SearchKind.ENTITY in info.supports
     assert SearchKind.PERSON in info.supports

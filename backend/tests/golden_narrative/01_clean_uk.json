@@ -42,7 +42,7 @@
   ],
   "risks": [],
   "sources_consulted": [
-    {"source_id": "companies_house", "name": "UK Companies House", "license": "Open Government Licence v3.0", "homepage": "https://www.gov.uk/government/organisations/companies-house"},
+    {"source_id": "companies_house", "name": "UK Companies House", "license": "Crown-Copyright", "homepage": "https://www.gov.uk/government/organisations/companies-house"},
     {"source_id": "gleif", "name": "GLEIF", "license": "CC0 1.0", "homepage": "https://www.gleif.org/"}
   ],
   "gaps": []

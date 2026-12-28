@@ -43,8 +43,8 @@ through :func:`write_meta`'s ``stream_timepoint`` and upserts rows keyed on
 ``psc_id``, the tail of the record's ``links.self`` — the one identifier a
 PSC record keeps for life, and the key the stream's events carry.
 
-Licence: Companies House data is published under the Open Government
-Licence v3.0; ``ATTRIBUTIONS.md`` carries the attribution.
+Licence: the register is Crown copyright, and Companies House imposes no
+rules on how it is used; ``ATTRIBUTIONS.md`` carries the attribution.
 """
 
 from __future__ import annotations

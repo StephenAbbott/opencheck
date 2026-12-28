@@ -1,7 +1,7 @@
 // OpenCheck demo graph — queries to run after import.cypher against Neo4j 5.x.
 // Graph model (bods-neo4j): (:Entity), (:Person), (:Identifier), edges OWNS
 // and CONTROLS carrying shareMinimum / shareMaximum (/ shareExact) as numbers.
-// The demo set is UK PSC (OGL v3.0) + GLEIF (CC0) BODS — see LICENCES.md.
+// The demo set is UK PSC (Crown copyright) + GLEIF (CC0) BODS — see LICENCES.md.
 // Expected numbers were computed from this directory's CSVs on 16 Oct 2026.
 
 // ── 1. Share bands → one weight: keep both ends, choose per question.

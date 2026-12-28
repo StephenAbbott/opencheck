@@ -288,10 +288,13 @@ class CompaniesHouseAdapter(SourceAdapter):
                 "Legal and beneficial ownership information from the UK "
                 "corporate registry."
             ),
-            license="OGL-3.0",
+            license="Crown-Copyright",
             attribution=(
-                "Contains public sector information licensed under the "
-                "Open Government Licence v3.0 (Companies House)."
+                "Crown copyright, Companies House. Companies House imposes no "
+                "rules or requirements on how the information on the public "
+                "register is used (https://www.gov.uk/government/publications/"
+                "companies-house-accreditation-to-information-fair-traders-scheme/"
+                "public-task-copyright-and-crown-copyright)."
             ),
             supports=[SearchKind.ENTITY, SearchKind.PERSON],
             requires_api_key=True,
