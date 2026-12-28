@@ -7,7 +7,7 @@ tags: [licensing, export, compliance]
 status: stable
 generated:
   by: process:generate_okf
-  at: 2026-12-28T10:37:17Z
+  at: 2026-12-28T15:54:55Z
 verified:
 - by: human:StephenAbbott
   at: 2026-12-16T00:00:00Z
@@ -17,7 +17,7 @@ sources:
   resource: https://github.com/StephenAbbott/opencheck/blob/main/backend/opencheck/licensing.py
   title: OpenCheck licence classification (opencheck.licensing)
   author: team:opencheck
-  last_modified: 2026-12-22T15:10:21Z
+  last_modified: 2026-12-28T15:54:55Z
 - id: attributions
   resource: https://github.com/StephenAbbott/opencheck/blob/main/ATTRIBUTIONS.md
   title: OpenCheck source attributions
@@ -53,7 +53,7 @@ Generated from the live registry. The OpenCheck `/license-matrix` API endpoint a
 | ChileCompra — Mercado Público (Chilean public procurement) (`chilecompra`) | `CC0-1.0` | yes | no | no |
 | Global Energy Monitor / Climate TRACE (`climatetrace`) | `GEM-CC-BY-4.0` | yes | yes | no |
 | Receita Federal — CNPJ register (Brazil) (`cnpj_brazil`) | `BR-Open-Data` | conditional | yes | no |
-| UK Companies House (`companies_house`) | `OGL-3.0` | yes | yes | no |
+| UK Companies House (`companies_house`) | `Crown-Copyright` | yes | no | no |
 | Compras.gov.br — Brazilian public procurement (`compras_gov_br`) | `CC-BY-4.0` | yes | yes | no |
 | Corporations Canada — ISED federal register (`corporations_canada`) | `OGL-Canada-2.0` | yes | yes | no |
 | Hong Kong Companies Registry (`cr_hongkong`) | `DATA.GOV.HK-Terms` | yes | yes | no |
