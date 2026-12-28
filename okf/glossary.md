@@ -61,7 +61,7 @@ sources:
   resource: https://github.com/StephenAbbott/opencheck/blob/main/docs/dates.md
   title: Dates in OpenCheck (docs/dates.md)
   author: team:opencheck
-  last_modified: 2026-12-23T08:00:39Z
+  last_modified: 2026-12-28T22:04:41Z
 - id: data-dictionary
   resource: https://github.com/StephenAbbott/opencheck/blob/main/docs/data-dictionary.md
   title: The OpenCheck output data dictionary
