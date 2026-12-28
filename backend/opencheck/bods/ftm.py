@@ -22,7 +22,8 @@ Modelling decisions
 * **A BODS relationship statement becomes FtM interval entities** — one per
   disclosed interest, read as "interested party →(interest)→ subject":
   management interests (``seniorManagingOfficial``, ``boardMember``,
-  ``boardChair``) → ``Directorship`` (director / organization); every other
+  ``boardChair``) and marked officer appointments (``officer_roles``: an
+  auditor, a secretary) → ``Directorship`` (director / organization); every other
   ownership/control interest → ``Ownership`` (owner / asset, with
   ``percentage`` and ``ownershipType`` direct/indirect); a relationship with
   no interests listed → a single ``UnknownLink``. Multi-interest relationships
@@ -68,6 +69,7 @@ from typing import Any
 
 from .. import identifiers
 from .annotations import person_identifiers_from_annotations
+from .officer_roles import officer_position
 from .refs import resolver, unspecified_party
 
 # BODS entityType.type → FtM schema.
@@ -120,8 +122,18 @@ def _camel_to_words(value: str) -> str:
     return re.sub(r"(?<!^)(?=[A-Z])", " ", value).lower()
 
 
+def _is_directorship(interest: dict[str, Any]) -> bool:
+    """A management role, or an appointment BODS has no role code for: an
+    auditor or a company secretary is typed ``otherInfluenceOrControl`` and
+    marked (``officer_roles``), and owns nothing."""
+    return interest.get("type") in _DIRECTORSHIP_INTERESTS or officer_position(interest) is not None
+
+
 def _interest_label(interest: dict[str, Any]) -> str:
     itype = interest.get("type") or "unknownInterest"
+    position = officer_position(interest)
+    if position and itype == "otherInfluenceOrControl":
+        return (interest.get("details") or "").strip() or position
     label = _INTEREST_LABEL.get(itype) or _camel_to_words(itype)
     details = (interest.get("details") or "").strip()
     return f"{label} — {details}" if details else label
@@ -262,13 +274,12 @@ def _interest_to_ftm(
     link_id: str, party: str, subject: str, interest: dict[str, Any]
 ) -> dict[str, Any]:
     """One FtM interval entity for one BODS interest entry."""
-    itype = interest.get("type") or "unknownInterest"
     props = _Props()
     props.add("role", _interest_label(interest))
     props.add("startDate", interest.get("startDate"))
     props.add("endDate", interest.get("endDate"))
 
-    if itype in _DIRECTORSHIP_INTERESTS:
+    if _is_directorship(interest):
         props.add("director", party)
         props.add("organization", subject)
         return {"id": link_id, "schema": "Directorship", "properties": props.as_dict()}
@@ -335,9 +346,7 @@ def _placeholder_to_ftm(
         # Asset is not matchable and is Ownership.asset's (and fits
         # UnknownLink.object's) range; Directorship.organization needs an
         # Organization.
-        directorship = any(
-            (i.get("type") or "") in _DIRECTORSHIP_INTERESTS for i in interests
-        )
+        directorship = any(_is_directorship(i) for i in interests)
         schema = "Organization" if directorship else "Asset"
         props.add(
             "name",

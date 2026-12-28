@@ -530,7 +530,7 @@ COLUMN_DESCRIPTIONS: dict[str, dict[str, str]] = {
         "REL_ANCHOR_KEY": "The party's `statementId`, which pointers refer to.",
         "REL_POINTER_DOMAIN": "`OPENCHECK` — a relationship pointer from a party to another party.",
         "REL_POINTER_KEY": "The `statementId` of the party pointed at.",
-        "REL_POINTER_ROLE": "The relationship's role, one pointer per interest: the interest type upper-cased (`SHAREHOLDING`, `SENIOR_MANAGING_OFFICIAL` …) with a share suffix where one is stated, or `INTERESTED_PARTY_OF` when no interest is listed.",
+        "REL_POINTER_ROLE": "The relationship's role, one pointer per interest: the interest type upper-cased (`SHAREHOLDING`, `SENIOR_MANAGING_OFFICIAL` …) with a share suffix where one is stated, `OFFICER_OF` for an appointment BODS has no role code for (an auditor, a company secretary), or `INTERESTED_PARTY_OF` when no interest is listed.",
         "REL_POINTER_FROM_DATE": "The interest's `startDate`.",
         "REL_POINTER_THRU_DATE": "The interest's `endDate` — set on an ended interest.",
         "UNSPECIFIED_PARTY": "On a placeholder record: which side (`subject` / `interestedParty`) of the relationship names no record.",
