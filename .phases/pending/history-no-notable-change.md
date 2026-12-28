@@ -1,0 +1,5 @@
+---
+title: History says "no notable change" when its one register records none.
+readme: The History tab now says a single register records no notable change when that is what it found, instead of claiming it records one.
+---
+When exactly one register answered the History tab and held nothing notable, the opening sentence read "it records a notable change to its ownership or identity", the opposite of what was found, beside a "0 notable" count. Found by the weekly explorer on Red Roof Events S.L. and Padmavathi Poultry Farm; it affected any company whose only change log is GLEIF's with nothing notable in it. `historySentence` (`frontend/src/lib/historyMode.ts`) put the negative only in the plural phrase ("none of them records"); each number now carries its own. The test had pinned the wrong text by matching only its first words, so both empty-timeline cases now assert the whole sentence. Check in production: the History tab for `959800HZXRN1W5JVD338` reads "and it records no notable change to its ownership or identity".
