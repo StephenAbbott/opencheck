@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 882** — A name search of the national registers now finds Bulgarian and Israeli companies in time, and names any register that did not answer.
+**Latest: Phase 885** — A chief executive or chair whom only Wikidata names, with no end date, is no longer counted as a current connection.
 
 → [Full development history](docs/status.md)
 

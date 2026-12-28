@@ -122,42 +122,46 @@ WHERE {
 # SPARQL query for *current* roleholders of an entity — people who hold
 # well-known corporate governance roles (P169 CEO, P488 chair, P3320 board
 # member, P6346 treasurer, P1037 director/manager) with no end-date qualifier.
+# Each row carries its rank and the person's date of death (P570), which
+# ``_current_role_rows`` reads: "no end date" alone is weak evidence.
 # Run concurrently with _FETCH_QUERY for entity subjects only.
 _ROLEHOLDER_QUERY = """
-SELECT ?roleLabel ?person ?personLabel ?start ?dob ?dobPrecision WHERE {
+SELECT ?roleLabel ?person ?personLabel ?rank ?start ?dod ?dob ?dobPrecision WHERE {
   {
     wd:%(qid)s p:P169 ?stmt .
-    ?stmt ps:P169 ?person .
+    ?stmt ps:P169 ?person ; wikibase:rank ?rank .
     BIND("chief executive officer" AS ?roleLabel)
     OPTIONAL { ?stmt pq:P580 ?start }
     OPTIONAL { ?stmt pq:P582 ?end }
   } UNION {
     wd:%(qid)s p:P488 ?stmt .
-    ?stmt ps:P488 ?person .
+    ?stmt ps:P488 ?person ; wikibase:rank ?rank .
     BIND("chairperson" AS ?roleLabel)
     OPTIONAL { ?stmt pq:P580 ?start }
     OPTIONAL { ?stmt pq:P582 ?end }
   } UNION {
     wd:%(qid)s p:P3320 ?stmt .
-    ?stmt ps:P3320 ?person .
+    ?stmt ps:P3320 ?person ; wikibase:rank ?rank .
     BIND("board member" AS ?roleLabel)
     OPTIONAL { ?stmt pq:P580 ?start }
     OPTIONAL { ?stmt pq:P582 ?end }
   } UNION {
     wd:%(qid)s p:P6346 ?stmt .
-    ?stmt ps:P6346 ?person .
+    ?stmt ps:P6346 ?person ; wikibase:rank ?rank .
     BIND("treasurer" AS ?roleLabel)
     OPTIONAL { ?stmt pq:P580 ?start }
     OPTIONAL { ?stmt pq:P582 ?end }
   } UNION {
     wd:%(qid)s p:P1037 ?stmt .
-    ?stmt ps:P1037 ?person .
+    ?stmt ps:P1037 ?person ; wikibase:rank ?rank .
     BIND("director/manager" AS ?roleLabel)
     OPTIONAL { ?stmt pq:P580 ?start }
     OPTIONAL { ?stmt pq:P582 ?end }
   }
   FILTER(!BOUND(?end))
+  FILTER(?rank != wikibase:DeprecatedRank)
   FILTER(ISIRI(?person))
+  OPTIONAL { ?person wdt:P570 ?dod }
   OPTIONAL {
     ?person p:P569 ?dobStmt .
     ?dobStmt wikibase:rank ?dobRank ; psv:P569 ?dobNode .
@@ -222,6 +226,47 @@ SELECT ?cls ?root WHERE {
 """
 
 
+#: Roles one person holds at a time, so that a preferred-rank statement speaks
+#: for the others. Never a board seat, which many people hold at once.
+_SINGLE_HOLDER_ROLES = frozenset({"chief executive officer", "chairperson"})
+
+
+def _current_role_rows(bindings: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The roleholder rows Wikidata itself does not show to be out of date.
+
+    Wikidata often never dates a departure. Two things it does record settle
+    some of them:
+
+    * **The person has died** (P570). Volkswagen listed three board members who
+      died in 1968, 1996 and 2003.
+    * **Another holder has preferred rank**, for a role one person holds at a
+      time. Maersk had Søren Skou (normal) beside Vincent Clerc (preferred). A
+      normal-rank holder who started *after* every preferred one is kept: the
+      rank is then the thing nobody updated.
+
+    Preferred rank is not proof the holder still serves (NatWest's Alison Rose
+    kept it three years after leaving); ``register_roles.mark_no_end_date``
+    says so where no register names the person.
+    """
+    rows = [row for row in bindings if not _bv(row, "dod")]
+    preferred: dict[str, list[str]] = {}
+    for row in rows:
+        role = _bv(row, "roleLabel") or ""
+        if role in _SINGLE_HOLDER_ROLES and _is_preferred(row):
+            preferred.setdefault(role, []).append(_bv(row, "start") or "")
+    return [
+        row
+        for row in rows
+        if (starts := preferred.get(_bv(row, "roleLabel") or "")) is None
+        or _is_preferred(row)
+        or (all(starts) and (_bv(row, "start") or "") > max(starts))
+    ]
+
+
+def _is_preferred(row: dict[str, Any]) -> bool:
+    return (_bv(row, "rank") or "").endswith("#PreferredRank")
+
+
 def _parse_roleholders(bindings: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Collapse roleholder SPARQL rows into a deduplicated per-person list.
 
@@ -237,7 +282,7 @@ def _parse_roleholders(bindings: list[dict[str, Any]]) -> list[dict[str, Any]]:
     single entry whose ``roles`` list carries each distinct role once.
     """
     by_person: dict[str, dict[str, Any]] = {}
-    for row in bindings:
+    for row in _current_role_rows(bindings):
         person_uri = _bv(row, "person")
         if not person_uri:
             continue
@@ -807,7 +852,8 @@ class WikidataAdapter(SourceAdapter):
         main_query = _FETCH_QUERY % {"qid": qid}
         rh_query   = _ROLEHOLDER_QUERY % {"qid": qid}
         own_query  = _OWNERSHIP_QUERY % {"qid": qid}
-        rh_cache_key  = f"{_CACHE_NS}/roleholders-v3/{qid}"
+        # v4: rows carry ?rank and ?dod (the departed-leaders ticket).
+        rh_cache_key  = f"{_CACHE_NS}/roleholders-v4/{qid}"
         # v2 (Phase 240): the payload now carries statement ids, P580/P582
         # dates and owner countries. A cached v1 payload has none of them and
         # would keep serving Equinor its three concurrent 67% holders.

@@ -27,6 +27,17 @@ Both were found by reading live production output.
   request both read as "no news", so coverage can shrink with nothing going
   red; removing a source from that set is a statement and belongs in the commit
   that made it true. `MIN_REQUEST_TIME_CHECKS` does the same for the block.
+- **"Not in the index" is a read, and is declared** (the BORME placeholder-chip
+  ticket, 28 Dec 2026). An index adapter calls `declare_snapshot(meta)` as soon
+  as the index has answered, before it returns a note card. Twenty of them
+  declared only once a row was in hand ("a miss is not a read of data"), so a
+  note card resolved to `stub` and told the reader "No source was contacted"
+  beside a sentence naming what the index does not hold. An adapter with a live
+  tier behind its index (`nta_japan`, `bolagsverket`, `corporations_canada`)
+  declares the index only where the index gave the answer; the live call
+  records itself. `tests/_provenance_guard.py` wraps every index adapter's
+  `fetch` for the whole suite and fails a test that gets a `not_found`,
+  non-stub bundle with nothing recorded.
 - **`BULK_ARTIFACT_FETCHERS` is one table**, read by the AST guard in
   `tests/test_source_probes.py` *and* by the request-time rule. A bulk artifact
   download (ClimateTRACE's GEM CSVs) is a request with no provenance claim to

@@ -207,6 +207,26 @@ def test_a_departed_director_shown_as_current_is_wrong() -> None:
     assert _one("directors", fact, _payload(bods=bods + shown)) == ac.WRONG
 
 
+def test_a_person_wikidata_never_dated_is_no_claim_either_way() -> None:
+    """The caveat must not score: it falls on people who left and people who serve."""
+    [person, role] = _role("p2", "Andy Penn")
+    role["annotations"] = [{
+        "statementPointerTarget": "/recordDetails/interests/0",
+        "motivation": "commenting",
+        "description": "Wikidata records no end date for this role.",
+    }]
+    out = _payload(bods=[*_payload()["bods"], person, role])
+    former = {"fact": "former", "name": "Andy Penn", "left": "2022-09-01"}
+    assert _one("directors", former, out) == ac.NOT_TESTED
+    assert _one("directors", {"fact": "current", "name": "Andy Penn"}, out) == ac.NOT_TESTED
+    # Every source answered, so a second lookup would change nothing.
+    client = _Client(out)
+    company = _company(directors=[{**former, "source": LINK}])
+    report = ac.run([company], client=client, base_url="https://api.example", sleep=lambda _s: None)
+    assert client.calls == 1
+    assert report["score"]["directors"]["not_tested"] == 1
+
+
 def test_a_shareholder_is_not_a_director() -> None:
     bods = _payload()["bods"] + _role("p2", "Jane Roe", type="shareholding")
     assert (

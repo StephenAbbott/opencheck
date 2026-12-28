@@ -558,6 +558,9 @@ class CcewAdapter(SourceAdapter):
         try:
             row = charity_record(key)
             meta = read_meta()
+            # Declared as soon as the index has answered: "not in it" is what the
+            # read found, and a note card must say which snapshot was read.
+            declare_snapshot(meta)
             if row is None:
                 return self._not_in_index(key, legal_name, meta)
             children = _children(int(row["org_no"]))
@@ -571,7 +574,6 @@ class CcewAdapter(SourceAdapter):
             )
             return self._stub(key, legal_name)
 
-        declare_snapshot(meta)
         removals = [e for e in children["events"] if e.get("event_type") == "Removed"]
         bundle: dict[str, Any] = {
             "source_id": self.id,

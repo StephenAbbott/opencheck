@@ -274,8 +274,9 @@ async def test_a_code_outside_the_index_is_a_note_card_not_a_stub(index) -> None
     assert bundle["is_stub"] is False
     assert bundle["not_found"] is True
     assert bundle["coverage_note"] == jar_lithuania.COVERAGE_NOT_IN_INDEX
-    # A miss is not a read of data: nothing declared.
-    assert not recorder.observations
+    # The index was read: the card says which snapshot, not "placeholder".
+    resolved = recorder.resolve(is_stub=False)
+    assert resolved.liveness == "snapshot" and resolved.source_as_of is not None
 
 
 async def test_a_miss_is_answered_once_the_index_holds_the_code(tmp_path: Path) -> None:

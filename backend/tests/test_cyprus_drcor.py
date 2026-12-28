@@ -289,7 +289,9 @@ async def test_a_number_outside_the_index_is_a_note_card_not_a_degradation(index
     assert "not in the Registrar of Companies' open data" in bundle["coverage_note"]
     assert bundle["cut"] == CUT
     assert collected == []
-    assert not rec.observations  # a miss is not a read of data
+    # The index was read: the card says which snapshot, not "placeholder".
+    resolved = rec.resolve(is_stub=False)
+    assert resolved.liveness == "snapshot" and resolved.source_as_of is not None
 
 
 async def test_without_an_index_nothing_is_announced(no_index):

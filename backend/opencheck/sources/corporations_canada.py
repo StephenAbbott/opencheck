@@ -608,6 +608,8 @@ class CorporationsCanadaAdapter(SourceAdapter):
                 corp_id = resolve_bn(key[2:]) if index_read else None
                 if corp_id is None:
                     if index_read:
+                        # The index is the only read, and it answered.
+                        declare_snapshot(meta)
                         return self._note_card(key, legal_name, COVERAGE_BN_UNRESOLVED, meta)
                     return self._stub(key, legal_name)
             else:
@@ -669,7 +671,8 @@ class CorporationsCanadaAdapter(SourceAdapter):
             )
 
         if index_row is not None:
-            # Declared only once a row is in hand: a miss is not a read of data.
+            # Only when the index supplied part of the card: a number it lacks
+            # is answered by the live API, which records its own read.
             declare_snapshot(meta)
 
         bundle: dict[str, Any] = {

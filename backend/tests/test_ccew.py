@@ -354,7 +354,9 @@ async def test_a_number_outside_the_index_is_a_note_card(index):
         bundle = await _fetch(ABSENT, legal_name="GHOST CHARITY")
     assert bundle["not_found"] is True and bundle["is_stub"] is False
     assert degradation.collect() == []
-    assert not rec.observations
+    # The index was read: the card says which snapshot, not "placeholder".
+    resolved = rec.resolve(is_stub=False)
+    assert resolved.liveness == "snapshot" and resolved.source_as_of is not None
 
 
 async def test_without_an_index_nothing_is_announced(no_index):

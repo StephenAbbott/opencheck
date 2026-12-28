@@ -902,10 +902,12 @@ class NtaJapanAdapter(SourceAdapter):
                 )
                 return self._stub(number, legal_name)
             if record is not None:
-                # Declared only once a row is in hand: a miss is not a read.
                 declare_snapshot(meta)
                 return self._bundle(record, legal_name, tier="index", cut=meta.get("cut"))
             if not api_configured():
+                # The index is the only read, and it answered: the note card
+                # says which snapshot does not hold the number.
+                declare_snapshot(meta)
                 return self._note_card(
                     number, legal_name, COVERAGE_NOT_IN_INDEX, cut=meta.get("cut"),
                 )

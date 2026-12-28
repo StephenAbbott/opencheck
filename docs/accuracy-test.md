@@ -45,6 +45,10 @@ enough to be proud of.
   answer, or the lookup failed, the company is looked up once more at the end.
   If it still did not answer, the fact is "not tested": left out of the
   percentage, and counted beside it.
+- **No claim is not tested.** A person listed only with "Wikidata records no end
+  date" is shown as neither current nor former, so a `current` or a `former`
+  fact about them is not tested. Counting the caveat as right would let a caveat
+  on everybody raise the score.
 - **A low-confidence match is a lead**, kept out of the headline, so it is not
   read as a claim.
 

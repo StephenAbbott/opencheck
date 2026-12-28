@@ -52,3 +52,26 @@ which also made one shared owner of unrelated companies.
   "held by parties the source does not name".
 - The same items are left out of `parent_orgs` and never lead the Wikidata
   row sentence.
+
+## A leader with no end date may have left (the departed-leaders ticket, 28 Dec 2026)
+
+`_ROLEHOLDER_QUERY` asks for roles with no end date. That alone showed Søren
+Skou (Maersk, left 2023), Andy Penn (Telstra, 2022) and Monika Ribar (SBB,
+2026) as current, and three Volkswagen board members who died in 1968, 1996 and
+2003. The published rule is in `docs/dates.md`, "Roles read against the
+register".
+
+- **Preferred rank beats a sibling; it does not prove anyone still serves.**
+  Alison Rose (NatWest), Helge Lund (BP) and four former Shell directors all had
+  preferred rank on 28 Dec 2026, years after leaving. So rank only removes a
+  normal-rank holder of the same single-holder role (`_current_role_rows`), and
+  a preferred holder is still marked when no register names them.
+- **The mark is a caveat, not a verdict.** Of 13 companies checked live, it
+  falls on Penn and Ribar, and also on people who do serve: Glencore's Gary
+  Nagle, SBB's Vincent Ducrot, DZ BANK's Cornelius Riese. Hence its own list in
+  BackgroundCheck; never put these people under "former".
+- **`mark_no_end_date` runs last**, after `reconcile_roles` and once every
+  bundle is in hand. `/deepen` sees one source only, so it does not mark.
+- **A name filed only in another script cannot be compared**, so TSMC's
+  C. C. Wei is marked although the Taiwanese register lists the same person in Chinese. The
+  note says OpenCheck "did not find" the person, which stays true.

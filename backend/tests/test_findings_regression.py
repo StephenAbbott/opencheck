@@ -125,6 +125,27 @@ def test_every_golden_file_validates() -> None:
         assert e["_file"].endswith(".json")
 
 
+def test_golden_verdict_patterns_are_wording_the_verdict_can_still_write() -> None:
+    """A reworded clause must fail here, not in production's weekly run: the
+    state-shareholder change turned "state ownership" into "control of the
+    company by a state or state body" and left two golden files behind
+    (28 Dec 2026)."""
+    import re
+
+    from opencheck.verdict import build_verdict
+
+    for exp in fr.load_expectations():
+        if not exp["risk"]:
+            continue
+        written = "\n".join(
+            build_verdict([{**_sig(code, conf=conf), "evidence": {"intermediate_layers": 3}}]) or ""
+            for code in exp["risk"]
+            for conf in ("high", "medium")
+        )
+        for pattern in exp["verdict"]["matches"]:
+            assert re.search(pattern, written), (exp["name"], pattern)
+
+
 def test_curated_golden_files_are_exactly_the_homepage_cards() -> None:
     """The golden set and the cards cannot drift apart: a card added or
     removed without its golden file (or the reverse) fails here, offline."""

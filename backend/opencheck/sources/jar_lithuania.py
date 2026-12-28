@@ -544,11 +544,12 @@ class JarLithuaniaAdapter(SourceAdapter):
             )
             return self._stub(code, legal_name)
         meta = read_meta()
+        # Declared as soon as the index has answered: "not in it" is what the
+        # read found, and a note card must say which snapshot was read.
+        declare_snapshot(meta)
         if row is None:
             return self._not_in_index(code, legal_name, meta)
 
-        # Declared only once a row is in hand: a miss is not a read of data.
-        declare_snapshot(meta)
         register_name = (row.get("name") or "").strip() or None
         status_code = str(row.get("status_code") or "") or None
         deregistered_on = row.get("deregistered_on")

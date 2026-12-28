@@ -990,13 +990,12 @@ async def test_an_index_with_no_meta_still_declares_a_snapshot(
         onrc_romania.reset_connection()
 
 
-async def test_a_company_absent_from_the_index_claims_no_read(index: Path) -> None:
-    """A coverage-note card claims no read, even though it is not a stub.
+async def test_a_company_absent_from_the_index_names_the_export_read(index: Path) -> None:
+    """A coverage-note card says which export does not hold the company.
 
-    Phase 212 flipped ``is_stub`` to False so the card survives the pipeline's
-    blanket stub drop. The provenance claim must not ride along with it: the
-    recorder is told nothing on a miss, so it still resolves to ``stub``. The
-    card is real; the read it would describe never happened.
+    Until the BORME placeholder-chip ticket a miss declared nothing, so the
+    card read "Placeholder data: no source was contacted" although the index
+    had been read and had answered.
     """
     from opencheck import provenance
 
@@ -1006,7 +1005,7 @@ async def test_a_company_absent_from_the_index_claims_no_read(index: Path) -> No
 
     assert bundle["is_stub"] is False
     assert bundle["not_found"] is True
-    assert resolved.liveness == "stub"
+    assert resolved.liveness == "snapshot"
 
 
 async def test_no_index_claims_no_read(no_index) -> None:
