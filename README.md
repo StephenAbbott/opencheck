@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 875** — The panel that shows sources answering during a check now includes GLEIF, so its tiles add up to the count above them.
+**Latest: Phase 876** — French auditors, lawyers and tax representatives read as appointments, not control, in reports and exports, so BPCE's report no longer says its deputy auditor controls the bank.
 
 → [Full development history](docs/status.md)
 
