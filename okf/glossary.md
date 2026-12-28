@@ -7,7 +7,7 @@ tags: [glossary, terminology, beneficial-ownership, risk-signals]
 status: stable
 generated:
   by: process:generate_okf
-  at: 2026-12-24T12:29:40Z
+  at: 2026-12-26T19:40:37Z
 verified:
 - by: human:StephenAbbott
   at: 2026-12-24T00:00:00Z
@@ -17,12 +17,12 @@ sources:
   resource: https://github.com/StephenAbbott/opencheck/blob/main/docs/risk-signals.md
   title: 'OpenCheck risk signals: the codes and their rules'
   author: team:opencheck
-  last_modified: 2026-12-24T13:39:03Z
+  last_modified: 2026-12-26T19:40:37Z
 - id: signal-tally
   resource: https://github.com/StephenAbbott/opencheck/blob/main/backend/opencheck/signal_tally.py
   title: How OpenCheck counts signals (opencheck.signal_tally)
   author: team:opencheck
-  last_modified: 2026-12-07T12:48:17Z
+  last_modified: 2026-12-26T19:40:37Z
 - id: degradation
   resource: https://github.com/StephenAbbott/opencheck/blob/main/backend/opencheck/degradation.py
   title: Sources that did not answer (opencheck.degradation)
@@ -46,7 +46,7 @@ sources:
   resource: https://github.com/StephenAbbott/opencheck/blob/main/backend/opencheck/integrated_ownership.py
   title: Integrated ownership along the path (opencheck.integrated_ownership)
   author: team:opencheck
-  last_modified: 2026-12-24T08:53:50Z
+  last_modified: 2026-12-26T19:40:37Z
 - id: consistency
   resource: https://github.com/StephenAbbott/opencheck/blob/main/backend/opencheck/consistency.py
   title: Records compared (opencheck.consistency)
@@ -66,7 +66,7 @@ sources:
   resource: https://github.com/StephenAbbott/opencheck/blob/main/docs/data-dictionary.md
   title: The OpenCheck output data dictionary
   author: team:opencheck
-  last_modified: 2026-12-24T08:19:10Z
+  last_modified: 2026-12-26T19:40:37Z
 - id: check-modes
   resource: https://github.com/StephenAbbott/opencheck/blob/main/frontend/src/lib/checkMode.ts
   title: The check modes (frontend/src/lib/checkMode.ts)

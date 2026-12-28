@@ -851,6 +851,9 @@ class EdrUkraineAdapter(SourceAdapter):
         try:
             entity = entity_record(edrpou)
             meta = read_meta()
+            # Declared as soon as the index has answered: "not in it" is what the
+            # read found, and a note card must say which snapshot was read.
+            declare_snapshot(meta)
             if entity is None:
                 return self._not_in_index(edrpou, legal_name, meta)
             exec_rows = _rows("executive_power", edrpou)
@@ -879,7 +882,5 @@ class EdrUkraineAdapter(SourceAdapter):
             )
             return self._stub(edrpou, legal_name)
 
-        # Declared only once a row is in hand: a miss is not a read of data.
-        declare_snapshot(meta)
         validate_raw("edr_ukraine", EdrUkraineBundle, bundle)
         return bundle

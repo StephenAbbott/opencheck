@@ -7,7 +7,7 @@ tags: [cdd, national-register, CC-BY-4.0, commercial-yes]
 status: stable
 generated:
   by: process:generate_okf
-  at: 2026-12-04T17:05:13Z
+  at: 2026-12-28T10:39:46Z
 verified:
 - by: human:StephenAbbott
   at: 2026-12-16T00:00:00Z
@@ -20,7 +20,7 @@ sources:
   resource: https://github.com/StephenAbbott/opencheck/blob/main/backend/opencheck/sources/edr_ukraine.py
   title: OpenCheck edr_ukraine adapter
   author: team:opencheck
-  last_modified: 2026-12-04T17:05:13Z
+  last_modified: 2026-12-28T10:39:46Z
 - id: licence
   resource: https://creativecommons.org/licenses/by/4.0/
   title: Creative Commons Attribution 4.0

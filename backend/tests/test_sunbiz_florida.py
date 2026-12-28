@@ -432,7 +432,9 @@ async def test_a_number_outside_the_index_is_a_note_card_not_a_degradation(index
     assert bundle["not_found"] is True and bundle["is_stub"] is False
     assert "not in the Florida Division of Corporations' quarterly data" in bundle["coverage_note"]
     assert bundle["cut"] == "2026-10-01"
-    assert not rec.observations
+    # The index was read: the card says which snapshot, not "placeholder".
+    resolved = rec.resolve(is_stub=False)
+    assert resolved.liveness == "snapshot" and resolved.source_as_of is not None
     assert (await _fetch(DROPPED))["not_found"] is True
 
 

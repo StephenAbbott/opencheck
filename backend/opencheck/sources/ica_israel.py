@@ -615,6 +615,9 @@ class IcaIsraelAdapter(SourceAdapter):
         try:
             row = entity_record(number)
             meta = read_meta()
+            # Declared as soon as the index has answered: "not in it" is what the
+            # read found, and a note card must say which snapshot was read.
+            declare_snapshot(meta)
         except sqlite3.Error as exc:
             degradation.record(
                 self.id,
@@ -627,8 +630,6 @@ class IcaIsraelAdapter(SourceAdapter):
         if row is None:
             return self._not_in_index(number, legal_name, meta)
 
-        # Declared only once a row is in hand: a miss is not a read of data.
-        declare_snapshot(meta)
         kind = row.get("kind") or "company"
         address = {
             k: row.get(k)

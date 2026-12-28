@@ -698,6 +698,9 @@ class ReqQuebecAdapter(SourceAdapter):
         try:
             row = company_record(neq)
             meta = read_meta()
+            # Declared as soon as the index has answered: "not in it" is what the
+            # read found, and a note card must say which snapshot was read.
+            declare_snapshot(meta)
         except sqlite3.Error as exc:
             degradation.record(
                 self.id,
@@ -714,7 +717,6 @@ class ReqQuebecAdapter(SourceAdapter):
                 neq, legal_name, meta, not_found=True, coverage_note=COVERAGE_NOT_IN_INDEX
             )
 
-        declare_snapshot(meta)
         sole = str(row.get("form") or "") == SOLE_PROPRIETORSHIP_FORM
         name = current_name(row)
         bundle: dict[str, Any] = {

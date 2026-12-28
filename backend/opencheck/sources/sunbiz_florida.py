@@ -828,6 +828,9 @@ class SunbizFloridaAdapter(SourceAdapter):
             return self._stub(key, legal_name)
         try:
             meta = read_meta()
+            # Declared as soon as the index has answered: "not in it" is what the
+            # read found, and a note card must say which snapshot was read.
+            declare_snapshot(meta)
             if key.startswith("FEI:"):
                 row = entity_by_fei(key[4:])
             else:
@@ -860,7 +863,6 @@ class SunbizFloridaAdapter(SourceAdapter):
             )
             return self._stub(key, legal_name)
 
-        declare_snapshot(meta)
         reading = status_reading(row.get("status"), row.get("filing_type"), events)
         principal = {
             k: row.get(f"p_{k}") for k in ("addr1", "addr2", "city", "state", "zip", "country")
