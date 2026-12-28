@@ -314,6 +314,14 @@ Decisions Stephen took, and traps:
   it (a test pins this). A withheld source's holder is removed by recomputing
   the answer (`proprietary.py`), never by editing the sentence.
 
+**Nigeria's register is quoted, not repeated as fact** (the MTN Nigeria ticket,
+28 Dec 2026): "Nigeria's register lists A as holding 73.39% of it", and each
+holder carries `listed_by`. `register_claims.claiming_register` decides, for this
+module, the side-by-side cells and the path to the top. Why, and the note that
+names the parent: `sources/nigeria-cac.md`. In the accuracy test a listed person
+is not counted as called an owner, and a parent named in the note counts as
+named.
+
 ## What each source says, side by side (the side-by-side ticket, 23 Dec 2026)
 
 `opencheck/owner_comparison.py` sets the sources beside each other: one row per

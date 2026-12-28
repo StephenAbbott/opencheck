@@ -31,7 +31,7 @@ enough to be proud of.
 | Group | Fact | Right when |
 |---|---|---|
 | `owners` | `holds` | the "Who owns and controls it?" panel names the party, and the share it gives, if any, is within a point of the filed one |
-| | `not_holder` | the panel does not name the party |
+| | `not_holder` | the panel does not name the party, unless only as an entry it quotes from a register ("Nigeria's register lists …") |
 | | `no_owner` | the panel names nobody at 25% or more, nominees aside |
 | `directors` | `current` | the person is listed with a role that has not ended |
 | | `former` | the person is not listed with a current role |
@@ -120,6 +120,8 @@ Bank names Bank Mellat. Of the 22 wrong facts, six are false statements:
 - **BPCE**: the panel says a deputy statutory auditor controls the bank.
 - **MTN Nigeria**: the panel says the parent group's chief executive owns
   73.39%. The register lists this person as the person with significant control.
+  Since 28 Dec 2026 the panel says only that the register lists this person,
+  and names MTN Group beside it.
 - **Ecopetrol**: the panel names the Ministry of Mines and Energy. The
   shareholder is the Ministry of Finance.
 - **Telstra, SBB, Maersk**: a chief executive or chair who left is shown as

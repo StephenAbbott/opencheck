@@ -38,6 +38,7 @@ from .bods.source_ids import source_id_of
 from .chain_entities import _legal_form
 from .knowability import get_jurisdiction, opencheck_reads
 from .owners import lei_of
+from .register_claims import claiming_register
 from .ui_dates import ui_date
 
 PATHS_TEMPLATE = 1
@@ -92,7 +93,7 @@ def _edges(run: Any) -> dict[tuple[str, str], Edge]:
         pair = ("" if owned in run.subjects else owned, owner)
         e = said.setdefault(pair, {}).setdefault(sid, {
             "source_id": sid, "source": _source_words(sid, label).split(" — ")[0], "interests": [], "filings": [],
-            "since": set(), "records": set(),
+            "since": set(), "records": set(), "listed": claiming_register(stmt) is not None,
         })
         e["interests"] += interests
         e["filings"].append([i for i in interests if not consolidation_levels(i)])
@@ -145,6 +146,12 @@ def _verb(e: Edge, many: bool = False) -> str:
     """"owns 75–100% of": reads into the name of the company below it."""
     figure = e["figure"]
     how = " indirectly" if e["indirect"] and e["kind"] in ("own", "votes") else ""
+    if e["listed"] and e["kind"] != "accounts":
+        # A register whose entries are claims: listed, never "owns".
+        listed = f"{'are' if many else 'is'} listed as"
+        if e["kind"] == "own":
+            return f"{listed} holding{how} {figure} of" if figure else f"{listed} holding{how} shares in"
+        return f"{listed} holding{how} {figure} of the votes in" if e["kind"] == "votes" else f"{listed} controlling"
     if e["kind"] == "own":
         verb = "own" if many else "owns"
         return f"{verb}{how} {figure} of" if figure else f"{verb}{how} shares in"
@@ -158,6 +165,12 @@ def _verb(e: Edge, many: bool = False) -> str:
 
 
 def _short(e: Edge) -> str:
+    if e["listed"] and e["kind"] == "own":
+        return f"listed as holding {e['figure']}" if e["figure"] else "listed as holding shares, size not given"
+    if e["listed"] and e["kind"] == "votes":
+        return f"listed as holding {e['figure']} of the votes"
+    if e["listed"] and e["kind"] == "control":
+        return "listed as controlling, no share given"
     if e["kind"] == "own":
         return f"owns {e['figure']}" if e["figure"] else "owns shares, size not given"
     if e["kind"] == "votes":
@@ -228,7 +241,7 @@ def _link_between(owners: list[str], owned: list[str], edges: Mapping[tuple[str,
                 figures = {o: "ultimate parent" if edges[(owned[0], o)]["ultimate"] else "direct parent"
                            for o in owners}
             total = sum(edges[(owned[0], o)]["size"] for o in owners)
-            if e["kind"] == "own" and total > 100.5:
+            if e["kind"] == "own" and total > 100.5 and not e["listed"]:
                 verb = "is filed as owning" + verb.removeprefix("owns")
             verb = f"each {verb}"
         if len(owned) > 1:
