@@ -35,8 +35,21 @@ cost debugging time.
   nationality. They map to `unknownEntity` "Unnamed corporate owner", one party
   per row — **never `anonymousEntity`**, which would fire the opaque-ownership
   signal against a company that withheld nothing.
-- Some filings now name an executive holding the parent's stake (MTN Nigeria:
-  Ralph Mupita 73.39%). Carried as filed.
+- Some filings name an executive holding the parent's stake (MTN Nigeria: Ralph
+  Mupita 73.39%, where the accounts give those shares to MTN International
+  (Mauritius) and the person none; the same at Unilever Nigeria, Okomu and First
+  Bank). The BODS statement carries the filing unchanged. What changed on 28 Dec
+  2026 (Stephen, the MTN Nigeria ticket) is how it is read, in one leaf module,
+  `register_claims.py`, which also covers the copy pooled in `eiti_bo`:
+  - **The register is quoted.** "Nigeria's register lists A as holding 73.39% of
+    it", never "A owns", for people and companies alike, in the answer, the
+    side-by-side table and the path to the top.
+  - **The parent is named beside it** when another source gives one and a
+    person is listed at 25% or more (`ownership_answer._parent_beside`). The
+    register holds companies too (Schlumberger, NNPC), so never write that it
+    accepts only people.
+  - **A person's percentage never meets the sanctions 50% test**, only "may
+    meet". See `risk-engine.md`.
 
 ---
 - **A percentage in each column is two interests** (the direct and indirect

@@ -460,6 +460,15 @@ Tests: `tests/test_state_shareholder.py`.
 
 ## The sanctions 50% rule, computed per regime (Phase 342)
 
+**A person's percentage in Nigeria's register is the most they hold, never the
+least** (the MTN Nigeria ticket, 28 Dec 2026). `_source_graphs` sets the low end
+of such a stake to 0, so it can make "may meet" and never "meets"; the row
+carries `claimed_by` and the holder reads "73.39% as filed". It applies whether
+or not another source names a parent: the filing can be wrong where nobody else
+says so. A company filed there is read as anywhere else. Like any range, it
+raises nothing when the person is matched on the name only. The person's own
+`RELATED_SANCTIONED` signal is unchanged.
+
 `opencheck/sanctions_ownership.py`. Whether the parties a lookup found
 designated hold enough of the company to meet OFAC's, the EU's or the UK's
 *ownership* test, from the shareholdings the sources state. T-Rank's 50% rule

@@ -67,6 +67,11 @@ Stephen's decisions on the ticket (15 Oct 2026), each one a rule here:
   Where one filing states a direct and an indirect share, it does not say
   whether they overlap: the stake runs from the larger to the two added, so
   the added figure can make "may meet" and never "meets" (``_together``).
+* **A person's percentage in Nigeria's register is a claim** (the MTN Nigeria
+  ticket, Stephen, 28 Dec 2026). That register names executives for shares
+  their company's parent holds, so the percentage is the most the person can
+  hold and never the least: it can make "may meet" and never "meets"
+  (``register_claims``). Companies filed there are read as anywhere else.
 
 ``SANCTIONS_CONTROLLED`` (OpenSanctions' ``sanction.control`` topic) is
 unchanged: that is the publisher's own judgement, this is OpenCheck's
@@ -96,6 +101,7 @@ from .integrated_ownership import (
     source_key,
 )
 from .ownership_math import Edge, percent_text, resolve_indirect
+from .register_claims import CAC_REGISTER, claiming_register
 from .risk import (
     SANCTIONS_OWNERSHIP_TEST,
     SANCTIONS_OWNERSHIP_TEST_POSSIBLE,
@@ -123,6 +129,9 @@ METHOD_DESCRIPTION = (
     "designated party with more than half the voting rights, or the power to "
     "appoint the board, can also make the result 'may meet', never 'meets': that "
     "is a sign of control, read as context only. OFAC's rule is ownership only. "
+    "A percentage Nigeria's register gives for a person can make the result 'may "
+    "meet', never 'meets': companies there have filed an executive for shares "
+    "their parent holds. "
     "Arithmetic on the records, not a determination that the company is sanctioned, blocked or "
     "frozen."
 )
@@ -530,6 +539,8 @@ class _Graph:
     shares: Edges = field(default_factory=dict)
     votes: Edges = field(default_factory=dict)
     board: set[tuple[str, str]] = field(default_factory=set)
+    #: The holdings a register claims for a person (``register_claims``).
+    claimed: set[tuple[str, str]] = field(default_factory=set)
     #: limb → the indirect stakes of that limb with a stated chain.
     indirect: dict[str, dict[tuple[str, str], _Indirect]] = field(default_factory=dict)
 
@@ -763,6 +774,7 @@ def _source_graphs(
         c = canon.get(sid, sid)
         return _SUBJECT if c in subjects else c
 
+    people = {node(s.get("statementId")) for s in statements if s.get("recordType") == "person"}
     by_source: dict[str, _Graph] = {}
     # source key → limb → its readings, direct (False) and indirect (True)
     read: dict[str, dict[str, dict[bool, Edges]]] = {}
@@ -788,12 +800,17 @@ def _source_graphs(
             for limb, itype in ((LIMB_SHARES, "shareholding"), (LIMB_VOTES, "votingRights"))
             for side in (False, True)
         }
+        claimed = claiming_register(s) is not None and owner in people
+        if claimed:
+            stakes = {k: v and replace(v, lo=0.0, lo_strict=False) for k, v in stakes.items()}
         board = bool(_current_interests(s, as_of, "appointmentOfBoard"))
         if not board and all(v is None for v in stakes.values()):
             continue
         key, label = source_key(s)
         labels.setdefault(key, label)
         graph = by_source.setdefault(key, _Graph())
+        if claimed:
+            graph.claimed.add((owner, owned))
         for (limb, side), value in stakes.items():
             if value is None:
                 continue
@@ -876,6 +893,19 @@ def _high_of(stake: Stake | None) -> float | None:
 # ----------------------------------------------------------------------
 
 
+def _rests_on_claim(graph: _Graph, group: set[str]) -> bool:
+    """Is a holding inside ``group`` one a register only claims?"""
+    return any(o in group and (x in group or x == _SUBJECT) for o, x in graph.claimed)
+
+
+def _claimed_text(stake: Stake, limb: str) -> str:
+    """The percentage as the register files it: "73.39% as filed"."""
+    if stake.hi is None:
+        return _limb_text(stake, limb)
+    text = percent_text(stake.hi * 100)
+    return f"{_votes_text(text) if limb == LIMB_VOTES else text} as filed"
+
+
 _BOARD_STAKE = Stake(0.0, False, None, False)
 
 
@@ -915,7 +945,8 @@ def _holders(
         row: dict[str, Any] = {
             "party": owner,
             "name": names.get(owner) or (d.name if d else owner),
-            "stake": _limb_text(stake, limb),
+            "stake": (_claimed_text if (owner, owned) in graph.claimed and limb != LIMB_BOARD
+                      else _limb_text)(stake, limb),
             "minimum": round(stake.lo * 100, 4),
             "maximum": None if stake.hi is None else round(stake.hi * 100, 4),
         }
@@ -932,7 +963,8 @@ def _holders(
             for lb, _ in graph.limbs(regime):
                 for (o, _x), s in sorted(_stakes_in(graph, lb, owner, group).items()):
                     if o != owner:
-                        held_by.append({"name": names.get(o) or o, "stake": _limb_text(s, lb)})
+                        words = _claimed_text if (o, _x) in graph.claimed else _limb_text
+                        held_by.append({"name": names.get(o) or o, "stake": words(s, lb)})
             if regime.board:
                 for o, x in sorted(graph.board):
                     if x == owner and o in group:
@@ -1026,6 +1058,8 @@ def assess(
                 row["limb"] = limb
             if control is not None:
                 row["test"] = TEST_CONTROL
+            elif result == RESULT_MAY_MEET and limb != LIMB_BOARD and _rests_on_claim(graph, group):
+                row["claimed_by"] = CAC_REGISTER
             if row["if_confirmed"]:
                 row["name_only"] = sorted(
                     ({"party": n, "name": under[n].name} for n in with_names.group & name_only),
@@ -1120,6 +1154,11 @@ def regime_sentence(r: Mapping[str, Any]) -> str:
         (lead.get("figure") or {}).get("minimum")
     ):
         text = f"{label}: may meet — designated parties hold shares, but no share is stated{where}"
+    elif result == RESULT_MAY_MEET and lead.get("claimed_by"):
+        text = (
+            f"{label}: may meet — {held}; {lead['claimed_by']} gives the percentage for a person, "
+            "which does not show that the person owns the shares"
+        )
     elif result == RESULT_MAY_MEET:
         text = f"{label}: may meet — {held}, a range that reaches the threshold"
     else:

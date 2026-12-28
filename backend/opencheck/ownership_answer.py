@@ -23,6 +23,12 @@ Decisions taken with Stephen on 23 Dec 2026:
   ministry that holds the shares is the owner, and the minister is the line
   below it.
 
+And on 28 Dec 2026 (the MTN Nigeria ticket):
+
+* **An entry in Nigeria's register is the register's claim.** "Nigeria's
+  register lists A as holding 73.39% of it", never "A owns" (``register_claims``),
+  with the parent another source names said beside it (``_parent_beside``).
+
 Context, never a signal: ``risk``, ``verdict`` and ``signalstats`` do not read
 this module.
 """
@@ -57,13 +63,14 @@ from .names import (
 )
 from .owners import party_canon, state_groups, unnamed_holdings
 from .ownership_math import figure_text
+from .register_claims import claiming_register
 from .secret_scrub import describe_exception
 from .ui_dates import ui_date
 
 _LOG = logging.getLogger(__name__)
 
 #: Raised when the wording changes, as ``verdict.VERDICT_TEMPLATE`` is.
-ANSWER_TEMPLATE = 1
+ANSWER_TEMPLATE = 2
 
 #: Parties a sentence names; the rest are counted.
 NAMED_MAX = 2
@@ -311,6 +318,7 @@ def _rows_by_source(run: _Run, payload: Mapping[str, Any] | None) -> dict[str, d
             "country": None if person else run.country_code(owner),
             "shares": None, "votes": None, "holds_shares": False,
             "control": False, "declared": False, "nominee": None, "route": [], "dates": set(), "statements": [],
+            "listed_by": claiming_register(stmt),
         })
         row["shares"] = _larger(row["shares"], _bounds(interests, io.SHAREHOLDING))
         row["votes"] = _larger(row["votes"], _bounds(interests, io.VOTING_RIGHTS))
@@ -461,6 +469,15 @@ def _one(row: Mapping[str, Any], home: str | None, route: str, told: str) -> str
     if abroad:
         who = f"{who},{abroad},"
     share, votes = _text(row["shares"]), _text(row["votes"])
+    if row["listed_by"]:
+        lists = f"{_cap(row['listed_by'])} lists {who} as"
+        if share:
+            return f"{lists} holding {share} of it{route}."
+        if row["holds_shares"]:
+            return f"{lists} holding shares in it{route}. It does not say how many."
+        if votes:
+            return f"{lists} holding {votes} of the votes in it{route}."
+        return f"{lists} controlling it{route}. It gives no share."
     if share:
         return f"{who} owns {share} of it{route}{told}."
     if row["holds_shares"]:
@@ -500,13 +517,22 @@ def _sentence(rows: list[dict[str, Any]], home: str | None, told: str = "") -> t
 
     who = f"{_cap(_number(len(lead)))} {_noun(lead, len(lead))}{_abroad(lead, home)}"
     names = _join([_named(r) for r in lead])
+    register = lead[0]["listed_by"]
+    if register:
+        listed = f"{_cap(register)} lists {who[:1].lower()}{who[1:]} as"
     if any(r["holds_shares"] for r in lead):
         known = [r["shares"] for r in lead if r["shares"]]
         most = sum(s[1] if s[1] is not None else 100.0 for s in known)
         part = " part of" if len(known) == len(lead) and most <= 50 else ""
+        if register:
+            return case, f"{listed} holding{part or ' shares in'} it{route}: {names}.{rest}", len(lead)
         return case, f"{who} own{part} it{route}{told}: {names}.{rest}", len(lead)
     if any(r["votes"] for r in lead):
+        if register:
+            return "votes", f"{listed} holding votes in it{route}: {names}.{rest}", len(lead)
         return "votes", f"{who} hold votes in it{route}{told}: {names}.{rest}", len(lead)
+    if register:
+        return "control", f"{listed} controlling it{route}: {names}. It gives no shares.", len(lead)
     loose = _loose(names, route, told, several=True)
     return "control", loose or f"{who} control it{route}{told}: {names}. The source gives no shares.", len(lead)
 
@@ -683,6 +709,48 @@ def _same_party(a: str, b: str) -> bool:
     )
 
 
+def _parent_beside(
+    run: _Run, sources: Mapping[str, dict[str, Any]], lead: Mapping[str, Any], rows: list[dict[str, Any]]
+) -> tuple[str, str] | None:
+    """(source id, sentence) when Nigeria's register lists a person as a large
+    holder and another source names a company, or a state, above the subject.
+
+    MTN Nigeria's register names the group's chief executive for the 73.39%
+    the accounts give its parent. Which of the two is right is not worked out:
+    the parent is named, and how such an entry can come about is said. The
+    register does hold companies too, so it is never said to refuse them."""
+    if not any(r["listed_by"] and r["kind"] == "person" and r["shares"] and r["shares"][0] >= LEAD_MIN for r in rows):
+        return None
+    listed = [str(r["name"]) for r in lead["rows"].values()]
+
+    def new(name: str) -> bool:
+        return not any(_same_party(name, n) for n in listed)
+
+    said: tuple[str, str] | None = None
+    ranked = sorted(sources.values(), key=lambda s: (
+        not _is_official(s["id"]), _THIRD_PARTY_ORDER.get(s["id"], 5), s["id"]))
+    for source in ranked:
+        found = [r for r in source["rows"].values()
+                 if r["kind"] != "person" and not r["listed_by"] and new(str(r["name"]))]
+        if source["id"] == lead["id"] or not found:
+            continue
+        top = min(found, key=lambda r: (-(r["shares"] or r["votes"] or (0.0, None))[0], r["name"].casefold()))
+        who = _cap(_source_words(source["id"], source["label"]))
+        role = "" if top["shares"] or top["votes"] else " as its owner or parent"
+        said = source["id"], f"{who} names {_named(top)}{role}."
+        break
+    parent = _parent(run) if said is None else None
+    if parent and new(parent["name"]):
+        kind = "ultimate parent" if parent["level"] == "ultimate" else "parent"
+        said = "gleif", f"GLEIF names {parent['shown']} as its {kind}."
+    if said is None:
+        return None
+    return said[0], (
+        f"{said[1]} {_cap(str(rows[0]['listed_by']))} asks for the people in control, so a company "
+        "may file a person, such as an executive, for shares its parent holds."
+    )
+
+
 def _notes(
     run: _Run,
     sources: Mapping[str, dict[str, Any]],
@@ -720,8 +788,13 @@ def _notes(
             or any(_same_party(str(row["name"]), n) for n in names)
         )
 
+    beside = _parent_beside(run, sources, lead, rows)
+    if beside:
+        # The lead's own note: it explains the register's entry, so the page
+        # shows it even when the other source has a column in the table.
+        out.append({"source_id": lead["id"], "text": beside[1]})
     for sid, source in sorted(sources.items()):
-        if sid == lead["id"]:
+        if sid == lead["id"] or beside and sid == beside[0]:
             continue
         for row in sorted(source["rows"].values(), key=lambda r: -(r["shares"] or (0.0, None))[0]):
             if row["shares"] is None or row["shares"][0] < LEAD_MIN or said(row):
@@ -730,7 +803,7 @@ def _notes(
                         f"{_cap(_source_words(sid, source['label']))} names {_named(row)}."})
             break
     parent = _parent(run)
-    if parent and parent["party"] not in upstream and not any(_same_party(parent["name"], n) for n in names):
+    if parent and not (beside and beside[0] == "gleif") and parent["party"] not in upstream and not any(_same_party(parent["name"], n) for n in names):
         kind = "ultimate parent" if parent["level"] == "ultimate" else "parent"
         out.append({"source_id": "gleif", "text": f"GLEIF names {parent['shown']} as its {kind}."})
     return out
@@ -950,7 +1023,7 @@ def compute(
             "minimum": r["shares"][0] if r["shares"] else None,
             "maximum": r["shares"][1] if r["shares"] else None,
             "route": f"through {_join(r['route'])}" if r["route"] else None,
-            "nominee": r["nominee"], "declared": r["declared"],
+            "nominee": r["nominee"], "declared": r["declared"], "listed_by": r["listed_by"],
             "ids": sorted({str(s[k]) for s in run.parties.get(r["party"]) or []
                            for k in ("statementId", "recordId") if s.get(k)}),
         } for r in rows[:ROWS_MAX]],
