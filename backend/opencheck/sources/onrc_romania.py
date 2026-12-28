@@ -880,6 +880,10 @@ class OnrcRomaniaAdapter(SourceAdapter):
         tell them apart, so the shape is sniffed here.
         """
         conn = _shared_conn()
+        if conn is not None:
+            # Declared for a miss as well: "not in it" is what the read found,
+            # and a note card must say which export was read.
+            declare_snapshot()
         number = ""
         try:
             number = normalise_registration_number(hit_id)
@@ -908,11 +912,6 @@ class OnrcRomaniaAdapter(SourceAdapter):
         self, conn: sqlite3.Connection, company: dict[str, Any], legal_name: str
     ) -> dict[str, Any]:
         """Assemble the bundle for a company row, from either entry path."""
-        # Declared only once a row is in hand. A miss short-circuits in
-        # ``Recorder.resolve`` anyway, but declaring a snapshot on the way to
-        # returning one would be claiming a read that produced nothing.
-        declare_snapshot()
-
         # Representatives are filed against the register's own spelling of the
         # number, which may not be the spelling GLEIF holds.
         filed = str(company.get("registration_number") or "")

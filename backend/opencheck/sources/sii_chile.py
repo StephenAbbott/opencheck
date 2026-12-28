@@ -477,6 +477,9 @@ class SiiChileAdapter(SourceAdapter):
             return self._stub(rut)
         try:
             meta = read_meta()
+            # Declared as soon as the index has answered: "not in it" is what the
+            # read found, and a note card must say which snapshot was read.
+            declare_snapshot(meta)
             record = company_record(body)
             if record is None:
                 card = self._stub(rut)
@@ -501,7 +504,6 @@ class SiiChileAdapter(SourceAdapter):
             )
             return self._stub(rut)
 
-        declare_snapshot(meta)
         res = None
         if record.get("res_id"):
             res = {

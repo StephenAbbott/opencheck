@@ -447,6 +447,9 @@ class BceBelgiumAdapter(SourceAdapter):
             return self._stub(number, legal_name)
         try:
             meta = read_meta()
+            # Declared as soon as the index has answered: "not in it" is what the
+            # read found, and a note card must say which snapshot was read.
+            declare_snapshot(meta)
             row = entity_record(number)
             if row is None:
                 return self._not_in_index(number, legal_name, meta)
@@ -464,8 +467,6 @@ class BceBelgiumAdapter(SourceAdapter):
             )
             return self._stub(number, legal_name)
 
-        # Declared only once a row is in hand: a miss is not a read of data.
-        declare_snapshot(meta)
         cut = cut_date(meta)
         bundle: dict[str, Any] = {
             "source_id": self.id,

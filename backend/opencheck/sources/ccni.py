@@ -602,6 +602,9 @@ class CcniAdapter(SourceAdapter):
         try:
             row = charity_record(number)
             meta = read_meta()
+            # Declared as soon as the index has answered: "not in it" is what the
+            # read found, and a note card must say which snapshot was read.
+            declare_snapshot(meta)
         except sqlite3.Error as exc:
             degradation.record(
                 self.id,
@@ -614,7 +617,6 @@ class CcniAdapter(SourceAdapter):
         if row is None:
             return self._not_in_index(number, legal_name, meta)
 
-        declare_snapshot(meta)
         page, page_outcome = await self._read_page(number)
         trustees = [
             {"name": name, "kind": "O" if trustee_is_organisation(name) else "P"}

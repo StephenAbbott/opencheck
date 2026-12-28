@@ -585,9 +585,11 @@ class BgTrAdapter(SourceAdapter):
             )
             return self._stub(eik, legal_name)
         meta = read_meta()
+        # Declared as soon as the index has answered: "not in it" is what the
+        # read found, and a note card must say which snapshot was read.
+        declare_snapshot(meta)
         if row is None:
             return self._not_in_index(eik, legal_name, meta)
-        declare_snapshot(meta)
         bundle = bundle_from_row(row, meta)
         if not bundle["name"]:
             bundle["name"] = legal_name or ""

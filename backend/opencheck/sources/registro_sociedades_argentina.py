@@ -624,6 +624,9 @@ class RegistroSociedadesArgentinaAdapter(SourceAdapter):
             return self._stub(key, legal_name)
         try:
             meta = read_meta()
+            # Declared as soon as the index has answered: "not in it" is what the
+            # read found, and a note card must say which snapshot was read.
+            declare_snapshot(meta)
             if key.startswith(IGJ_KEY_PREFIX):
                 igj = igj_record(int(key[len(IGJ_KEY_PREFIX):]))
                 if igj is None:
@@ -653,8 +656,6 @@ class RegistroSociedadesArgentinaAdapter(SourceAdapter):
             )
             return self._stub(key, legal_name)
 
-        # Declared only once a row is in hand: a miss is not a read of data.
-        declare_snapshot(meta)
         bundle: dict[str, Any] = {
             "source_id": self.id,
             "key": key,

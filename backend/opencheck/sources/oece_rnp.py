@@ -585,6 +585,9 @@ class OeceRnpAdapter(SourceAdapter):
             return self._stub(ruc, legal_name)
         try:
             meta = read_meta()
+            # Declared as soon as the index has answered: "not in it" is what the
+            # read found, and a note card must say which snapshot was read.
+            declare_snapshot(meta)
             record = supplier_record(ruc)
             if record is None:
                 card = self._stub(ruc, legal_name)
@@ -608,7 +611,6 @@ class OeceRnpAdapter(SourceAdapter):
             )
             return self._stub(ruc, legal_name)
 
-        declare_snapshot(meta)
         if not legal_name:
             # The file names no supplier; without a name from GLEIF or the
             # filing the mapper emits nothing, and the reader is told so.
