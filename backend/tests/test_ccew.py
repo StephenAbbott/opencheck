@@ -14,6 +14,7 @@ from __future__ import annotations
 import importlib.util
 import os
 import re
+import sqlite3
 from pathlib import Path
 from typing import Any
 
@@ -33,6 +34,7 @@ from opencheck.routers.lookup import (
 from opencheck.sources import REGISTRY, ccew
 from opencheck.sources.base import SearchKind
 from opencheck.sources.ccew import CCEW_RA_CODE, normalise_charity_number, postcode_district
+from opencheck.sources.name_fts import has_name_index
 
 _SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "build_ccew_index.py"
 _FRONTEND = Path(__file__).resolve().parents[2] / "frontend" / "src" / "lib" / "charityCard.ts"
@@ -366,6 +368,40 @@ async def test_search_reads_the_names(index):
     hits = await REGISTRY["ccew"].search("CANCER", SearchKind.ENTITY)
     assert [h.hit_id for h in hits] == [COMPANY, LINKED]
     assert hits[0].identifiers == {"gb_chc": COMPANY}
+
+
+async def test_the_name_index_and_the_scan_find_the_same_charities(index):
+    """The daily build carries ``entity_fts``; one from before it answers."""
+    adapter = REGISTRY["ccew"]
+    conn = ccew._shared_conn()
+    assert conn is not None and has_name_index(conn)
+    queries = ("CANCER", "trust", "--")
+    indexed = [{h.hit_id for h in await adapter.search(q, SearchKind.ENTITY)} for q in queries]
+    assert indexed[0] == {COMPANY, LINKED}
+    writer = sqlite3.connect(get_settings().ccew_db_file)
+    writer.execute("DROP TABLE entity_fts")
+    writer.commit()
+    writer.close()
+    ccew.reset_connection()
+    assert [{h.hit_id for h in await adapter.search(q, SearchKind.ENTITY)} for q in queries] == indexed
+
+
+async def test_registered_then_unlinked_charities_come_first(index):
+    conn = sqlite3.connect(get_settings().ccew_db_file)
+    conn.execute("DROP TABLE entity_fts")
+    conn.executemany(
+        "INSERT INTO charity (org_no, reg_no, suffix, name, status) VALUES (?, ?, ?, ?, ?)",
+        [(900 + n, "88", n, "ZENON", "Removed") for n in range(1, 61)]
+        + [(990, "91", 0, "ZENON", "Removed"),
+           (991, "92", 1, "ZENON FUND", "Registered"),
+           (992, "93", 0, "THE OLD ZENON HOSPITAL FUND", "Registered")],
+    )
+    conn.executescript(builder.NAME_FTS)
+    conn.close()
+    ccew.reset_connection()
+    hits = await REGISTRY["ccew"].search("zenon", SearchKind.ENTITY)
+    assert len(hits) == 10
+    assert [h.hit_id for h in hits[:2]] == ["93", "92-1"]
 
 
 def test_a_company_number_finds_its_charity(index):

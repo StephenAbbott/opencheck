@@ -126,6 +126,21 @@ CREATE TABLE entity (
 ) WITHOUT ROWID;
 """
 
+#: The name search (28 Dec 2026), read by ``opencheck.sources.name_fts``: a
+#: ``LIKE`` search reads the whole table. ``listed_first`` marks entities still
+#: registered.
+#: Optional to the reader, so no schema bump. Contentless, keyed on
+#: the entity code (nine digits), as ``entity`` has no rowid.
+NAME_FTS = """
+CREATE VIRTUAL TABLE entity_fts USING fts5(
+  name, listed_first, content='', tokenize='unicode61 remove_diacritics 2'
+);
+INSERT INTO entity_fts(rowid, name, listed_first)
+  SELECT CAST(code AS INTEGER), name, CASE WHEN deregistered_on IS NULL THEN 'y' ELSE '' END
+  FROM entity WHERE name IS NOT NULL;
+INSERT INTO entity_fts(entity_fts) VALUES ('optimize');
+"""
+
 
 class BuildRefused(RuntimeError):
     """The input is not what the index may be built from."""
@@ -344,6 +359,8 @@ def build_index(
     conn.executemany("INSERT INTO meta VALUES (?, ?)", sorted(meta.items()))
     conn.commit()
     conn.execute("VACUUM")
+    conn.executescript(NAME_FTS)
+    conn.commit()
     conn.close()
     os.replace(tmp, out_path)
     log.info(

@@ -61,6 +61,7 @@ from .. import degradation, provenance
 from ..config import get_settings
 from .base import LookupDeriver, SearchKind, SourceAdapter, SourceHit, SourceInfo, index_search
 from .index_conn import PerThreadConnections
+from .name_fts import SHOWN, has_name_index, preferred_rowids
 from .schemas import validate_raw
 from .schemas.cyprus_drcor import CyprusBundle
 
@@ -473,6 +474,9 @@ class CyprusDrcorAdapter(SourceAdapter):
         if conn is None:
             return []
         try:
+            if has_name_index(conn):
+                return self._hits(self._by_name(conn, query.strip()))
+            # An index built before ``entity_fts``: a scan of the whole table.
             # Companies first, then an exact name before a substring match.
             rows = conn.execute(
                 _ENTITY_SQL
@@ -482,6 +486,24 @@ class CyprusDrcorAdapter(SourceAdapter):
             ).fetchall()
         except sqlite3.Error:
             return []
+        return self._hits(rows)
+
+    @staticmethod
+    def _by_name(conn: sqlite3.Connection, text: str) -> list[sqlite3.Row]:
+        """Companies first, then an exact name, then the best match."""
+        rowids = preferred_rowids(conn, text)
+        place = {rowid: n for n, rowid in enumerate(rowids)}
+        rows = conn.execute(
+            _ENTITY_SQL.replace("SELECT ", "SELECT e.rowid AS row_id, ", 1)
+            + f" WHERE e.rowid IN ({','.join('?' * len(rowids))})",
+            rowids,
+        ).fetchall()
+        rows.sort(key=lambda r: (
+            r["type_code"] != "C", r["name"] != text.upper(), place[r["row_id"]]
+        ))
+        return rows[:SHOWN]
+
+    def _hits(self, rows: list[sqlite3.Row]) -> list[SourceHit]:
         if not rows:
             return []
         declare_snapshot()
