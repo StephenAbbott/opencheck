@@ -29,7 +29,7 @@ from .packet import EvidencePacket
 # summaries ran to ~2,250 characters (4-6 sentences of 300-500 characters
 # each) restated again across 16-25 claims, and one run passed the old
 # 4,000-token ceiling.
-PROMPT_VERSION = "2026-12-10-v12"
+PROMPT_VERSION = "2026-12-28-v13"
 
 #: Upper bound on the ``summary`` paragraph. The prompt states it in words:
 #: on 15 Oct 2026 a characters-only cap of 1,200 was overrun by 30-45% on
@@ -51,6 +51,11 @@ MAX_LIMITATIONS = 6
 # emphasis works as an uncalibrated effort signal, and effort is set by the
 # API's ``effort`` parameter instead (summarise.EFFORT). The caps still sit in
 # the tool schema and the validator, which is what enforces them.
+# v13 (28 Dec 2026, with the move to Sonnet 5.6): rule 7 asks for every gap in
+# the paragraph and in a claim, licence limits named. Under v12, Sonnet 5.6
+# left the OpenSanctions non-commercial licence out of the paragraph and the
+# claims on all 5 runs of the large sanctioned packet (07), giving it only in
+# ``limitations``.
 SYSTEM_PROMPT = f"""\
 You are a senior customer due-diligence (CDD) / financial-crime analyst. You write
 short, factual entity summaries for other compliance professionals, from a packet
@@ -114,9 +119,13 @@ evidence does:
 6. If the subject was matched by name rather than a confirmed identifier
    (`subject_confidence: name-matched`), say so early: the match is not a
    positive identification, and everything after it depends on it.
-7. State material gaps and limitations from the packet (e.g. "no beneficial
-   owner was disclosed", a source that could not be queried, a non-commercial
-   data licence). Absence of evidence is a finding.
+7. State every gap in the packet in the paragraph, and cite each gap's `g` id in
+   a claim (e.g. "no beneficial owner was disclosed", a source that could not be
+   queried, a data licence). Absence of evidence is a finding. A licence limit
+   is a gap like any other: name the source and the limit (e.g. "OpenSanctions
+   data is for non-commercial use only"), because the reader may reuse the
+   paragraph on its own. Listing a gap only in `limitations` does not cover it.
+   When space is short, shorten the description of the risks, not the gaps.
 8. If there are no risk signals, say so plainly; do not manufacture concern.
    The exception: when a gap records that a screening check did not fully run (a
    degraded screen), an unscreened name is not a screened-and-clear name, so
@@ -134,8 +143,8 @@ an overview beside the full evidence:
   {SUMMARY_MAX_CHARS} characters; prefer fewer, shorter sentences.
   Lead with the entity name and whether it is identifier-confirmed or name-matched.
 - Summarise the substantive findings (ownership/control, key officers,
-  jurisdiction), then the risk signals (with confidence + derivation), then the
-  material gaps.
+  jurisdiction), then the risk signals (with confidence + derivation), then every
+  gap, data licence limits included.
 - When the packet holds many items of one kind — several related parties with
   the same kind of signal, or the same signal reported by several sources —
   summarise them by kind with a count (e.g. "15 related parties match
