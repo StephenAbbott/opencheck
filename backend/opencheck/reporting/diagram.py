@@ -574,20 +574,44 @@ def _row_interest(interests: list[dict[str, Any]]) -> str:
         smin = share.get("exclusiveMinimum", share.get("minimum"))
         smax = share.get("maximum")
         band = ""
-        if smin is not None and smax is not None and smin == smax:
+        if _states_share(detail, smin, smax):
+            pass
+        elif smin is not None and smax is not None and smin == smax:
             band = f", {smin}%"
         elif smin is not None and smax == 100:
             band = f", {smin}% or more"
         elif smin is not None or smax is not None:
             band = f", {smin or 0}–{smax or 100}%"
         dates = []
-        if i.get("startDate"):
-            dates.append(f"from {ui_date(i['startDate'])}")
-        if i.get("endDate"):
-            dates.append(f"to {ui_date(i['endDate'])}")
+        start, end = ui_date(i.get("startDate")), ui_date(i.get("endDate"))
+        if start and not _states_date(detail, "from|since", start):
+            dates.append(f"from {start}")
+        if end and not _states_date(detail, "to|until", end):
+            dates.append(f"to {end}")
         d = f", {', '.join(dates)}" if dates else ""
         parts.append(f"{detail}{band}{d}")
     return "; ".join(parts)
+
+
+_PERCENTAGE = re.compile(r"(\d+(?:\.\d+)?)\s*%")
+
+
+def _states_share(detail: str, low: Any, high: Any) -> bool:
+    """Whether the register's own words already give this share ("75% or
+    more", "More than 25% but not more than 50%"). A bound of 0 or 100 is
+    seldom written, so only the other one has to be there."""
+    try:
+        bounds = {float(b) for b in (low, high) if b is not None}
+    except (TypeError, ValueError):
+        return False
+    needed = bounds - {0.0, 100.0} or bounds
+    return bool(needed) and needed <= {float(n) for n in _PERCENTAGE.findall(detail)}
+
+
+def _states_date(detail: str, words: str, day: str) -> bool:
+    """Whether the words already say "from 25 Mar 2010". The preposition is
+    part of the test: "Electronic submission, 18 Dec 2020" is another date."""
+    return bool(re.search(rf"\b(?:{words}) {re.escape(day)}(?!\w)", detail, re.IGNORECASE))
 
 
 #: What the Wikidata mapper writes for the property an owner was read from.

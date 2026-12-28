@@ -1267,6 +1267,31 @@ def country_name(code: str | None) -> str | None:
         return code
 
 
+def region_name(code: str | None, city: str | None = None) -> str | None:
+    """``US-DE`` → "Delaware". None for a code with no name, and for a region
+    named after the city beside it ("Barcelona, Barcelona, Spain")."""
+    if not code:
+        return None
+    try:
+        import pycountry
+
+        region = pycountry.subdivisions.get(code=code.strip().upper())
+    except Exception:  # noqa: BLE001 — an address without its region is still one
+        return None
+    if region is None:
+        return None
+    # ISO writes "Barcelona [Barcelona]" (its two languages) and "London, City of".
+    name, comma, rest = re.sub(r"\s*\[.*\]$", "", region.name).partition(", ")
+    name = f"{rest} {name}" if comma else name
+    return None if name.casefold() == (city or "").strip().casefold() else name
+
+
+def _source_count() -> int:
+    from .sources import REGISTRY  # local import: the module stays light
+
+    return len(REGISTRY)
+
+
 def country_in_text(code: str | None) -> str | None:
     """:func:`country_name` as it reads after "in" — "the United Kingdom".
 
@@ -1592,7 +1617,7 @@ def render_entity_page(
     label = legal_form_text(row.legal_form, (row.detail or {}).get("legalFormOther"))
     if label:
         rows.append(("Legal form", html.escape(label)))
-    place = ", ".join(p for p in (row.city, row.region, country_name(row.country)) if p)
+    place = ", ".join(p for p in (row.city, region_name(row.region, row.city), country_name(row.country)) if p)
     if place:
         rows.append(("Registered address", html.escape(place)))
     if row.entity_status:
@@ -1672,7 +1697,7 @@ def render_entity_page(
 <span class="badge" style="background:{badge_colour}">{html.escape(badge_label)}</span>
 <p>Open-source customer due diligence on <strong>{html.escape(row.name)}</strong>,
 anchored on its Legal Entity Identifier. The reference data below comes from the
-GLEIF Golden Copy; a full OpenCheck runs live checks across 30+ open data
+GLEIF Golden Copy; a full OpenCheck runs live checks across {_source_count()} open data
 sources — company registries, sanctions and watchlists, beneficial ownership
 registers and investigative datasets — mapped to the Beneficial Ownership Data
 Standard (BODS).</p>

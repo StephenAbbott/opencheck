@@ -187,14 +187,14 @@ def test_what_a_foreign_company_filed_of_itself_gives_way_to_gleif():
     assert (row["legal_form"], row["jurisdiction"]) == ("Corporate", "Spain (Madrid)")
 
 
-def test_a_report_says_a_register_code_and_a_long_source_in_short():
+def test_a_report_names_a_gleif_register_and_a_long_source_in_short():
     bods = [company("T", "T"), company("A", "A", number="A39000013", scheme="RA000535"),
             rel("r", "T", "A", X(60), CH)]
     bods[1]["recordDetails"]["identifiers"][0]["schemeName"] = "GLEIF Registration Authorities List — RA000535"
     bods[2]["source"]["description"] = (
         "OECD-UNSD Multinational Enterprise Information Platform (MEIP), 'Group Register' sheet.")
     ((cells, holdings),) = ce.report_groups(rows(bods))
-    assert "A39000013 (GLEIF register code RA000535)" in cells[0]
+    assert "A39000013 (Tax Agency)" in cells[0]
     assert holdings[0][3].startswith("OECD-UNSD MEIP, ")
 
 

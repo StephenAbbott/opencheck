@@ -22,7 +22,7 @@ from typing import Any
 
 from .. import pep_wording
 from ..bods.refs import statement_index
-from ..identifier_labels import identifier_label
+from ..identifier_labels import identifier_label, published_identifier_label
 from ..knowability import (
     BY_COUNTRY_LEAD,
     BY_COUNTRY_LINK,
@@ -38,7 +38,7 @@ from ..latin_names import LatinNames, title_name
 from ..lei_registration import report_value as lei_registration_value
 from ..lei_successor import report_value as lei_successor_value
 from ..listing import describe as listing_line
-from ..ui_dates import ui_date, ui_day
+from ..ui_dates import ui_date, ui_dates_in, ui_day
 from .diagram import source_diagram
 from .subject import identity_line, live_query, register_anchor, subject_id
 
@@ -216,7 +216,7 @@ def _identifiers(report: dict[str, Any], subject: dict[str, Any] | None) -> str:
     for i in ((subject or {}).get("recordDetails") or {}).get("identifiers") or []:
         val = i.get("id")
         if val and val not in seen:
-            rows.append((f"{i.get('scheme', 'Identifier')}", val))
+            rows.append((published_identifier_label(i), val))
             seen.add(val)
     if report.get("jurisdiction"):
         rows.append(("Jurisdiction", report["jurisdiction"]))
@@ -785,7 +785,7 @@ def _sources_found(report: dict[str, Any]) -> str:
         doc_html = ""
         if docs:
             items = "".join(
-                f'<li><a href="{escape(d["url"])}">{escape(d.get("title") or "Document")}</a>'
+                f'<li><a href="{escape(d["url"])}">{escape(ui_dates_in(d.get("title")) or "Document")}</a>'
                 + (f" — {escape(ui_date(d['date']))}" if d.get("date") else "")
                 + "</li>"
                 for d in docs
