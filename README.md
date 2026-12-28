@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 884** — The weekly findings check follows the new state-control wording, and one failed register call no longer fails the source-health sweep as lost data.
+**Latest: Phase 885** — A chief executive or chair whom only Wikidata names, with no end date, is no longer counted as a current connection.
 
 → [Full development history](docs/status.md)
 
