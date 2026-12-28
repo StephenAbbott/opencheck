@@ -226,8 +226,10 @@ export function historySentence(data: HistoryResponse, name: string): string {
       return `No register OpenCheck can ask publishes a change log for ${name}. ${absence}`;
     }
     const which = n === 1 ? "One register holds" : `${numberWord(n)} registers hold`;
-    const it = n === 1 ? "it records" : "none of them records";
-    return `${which} a change log for ${name}, and ${it} a notable change to its ownership or identity. ${absence}`;
+    // The negative lives in this phrase, so each number carries its own.
+    const none =
+      n === 1 ? "it records no notable change" : "none of them records a notable change";
+    return `${which} a change log for ${name}, and ${none} to its ownership or identity. ${absence}`;
   }
 
   const registers =

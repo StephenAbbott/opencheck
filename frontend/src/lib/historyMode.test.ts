@@ -351,12 +351,17 @@ describe("historySentence", () => {
       { ...RESP, sources: ["gleif", "companies_house"], notable: [] },
       "Acme",
     );
-    expect(covered).toMatch(/^Two registers hold a change log for Acme, and none of them records/);
-    expect(covered).toContain("not a finding that nothing changed");
+    // Whole sentences: a first-words match once pinned "it records a notable
+    // change" for a register that recorded none.
+    expect(covered).toBe(
+      "Two registers hold a change log for Acme, and none of them records a notable change to its ownership or identity. That is an absence of records, not a finding that nothing changed.",
+    );
     // No arithmetic on nothing — the Phase 185 lesson, applied here.
     expect(covered).not.toMatch(/0 notable|between .* and/);
     const one = historySentence({ ...RESP, sources: ["gleif"], notable: [] }, "Acme");
-    expect(one).toMatch(/^One register holds a change log for Acme, and it records/);
+    expect(one).toBe(
+      "One register holds a change log for Acme, and it records no notable change to its ownership or identity. That is an absence of records, not a finding that nothing changed.",
+    );
   });
 
   it("keeps the singular readable for a one-change, one-year history", () => {
