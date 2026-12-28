@@ -127,3 +127,51 @@ def test_a_source_that_answered_with_nothing_is_still_a_collapse() -> None:
     now = _run({"entity": 1, "person": 0, "relationship": 0}, "ariregister")
     then = _previous({"entity": 1, "person": 3, "relationship": 3}, "ariregister")
     assert "ariregister" in sweep.diff_statement_counts(now, then)
+
+
+CANADA_BEFORE = {"entity": 1, "person": 11, "relationship": 11, "interest:seniorManagingOfficial": 11}
+CANADA_PARTIAL = {"entity": 1, "person": 0, "relationship": 0}
+
+
+def _report(status: str, counts: dict[str, int], previous: dict) -> dict:
+    row = sweep.Result(
+        source_id="corporations_canada", tier="index", status=status,
+        reason="", statement_counts=counts,
+    )
+    return sweep.build_report([row], [], previous)
+
+
+def _last_week(counts: dict[str, int]) -> dict:
+    return {"generated_at": "2026-12-21T17:10:00Z", **_previous(counts, "corporations_canada")}
+
+
+def test_a_drop_beside_a_failed_read_does_not_fail_the_first_sweep() -> None:
+    """Corporations Canada, 28 Dec 2026: one 502 on the directors call."""
+    report = _report(sweep.DEGRADED, CANADA_PARTIAL, _last_week(CANADA_BEFORE))
+    assert report["statement_collapses"] == {}
+    assert report["statement_collapses_unconfirmed"]["corporations_canada"]["person"] == {
+        "was": 11, "now": 0,
+    }
+    assert "- ⚠️ `corporations_canada` — " in sweep.render_markdown(report)
+
+
+def test_the_same_drop_from_a_source_that_answered_still_fails() -> None:
+    report = _report(sweep.OK, CANADA_PARTIAL, _last_week(CANADA_BEFORE))
+    assert "corporations_canada" in report["statement_collapses"]
+    assert report["statement_collapses_unconfirmed"] == {}
+
+
+def test_a_drop_that_outlasts_one_sweep_fails_whatever_the_status() -> None:
+    first = _report(sweep.DEGRADED, CANADA_PARTIAL, _last_week(CANADA_BEFORE))
+    for status in (sweep.DEGRADED, sweep.OK):
+        second = _report(status, CANADA_PARTIAL, first)
+        assert second["statement_collapses"]["corporations_canada"]["person"] == {
+            "was": 11, "now": 0,
+        }
+
+
+def test_a_recovered_source_starts_a_fresh_baseline() -> None:
+    first = _report(sweep.DEGRADED, CANADA_PARTIAL, _last_week(CANADA_BEFORE))
+    second = _report(sweep.OK, CANADA_BEFORE, first)
+    assert second["statement_collapses"] == {}
+    assert not second["sources"]["corporations_canada"].get("statement_counts_baseline")
