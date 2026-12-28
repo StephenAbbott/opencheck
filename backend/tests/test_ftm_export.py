@@ -129,6 +129,23 @@ def test_share_bands_render_as_percentage_labels():
     assert entities["r1"]["properties"]["percentage"] == [">25-50"]
 
 
+def test_a_marked_officer_is_a_directorship_not_an_owner():
+    """An auditor has no BODS role code; the FtM export said they own the company."""
+    bods = [
+        _entity("ent-1", name="Acme SA"),
+        _person("per-1", names=[{"type": "legal", "fullName": "Luc Martin"}]),
+        _rel("rel-a", subject="ent-1", party="per-1", interests=[
+            {"type": "otherInfluenceOrControl", "details": "Commissaire aux comptes suppléant",
+             "opencheckOfficerPosition": "Commissaire aux comptes suppléant"},
+        ]),
+        _rel("rel-c", subject="ent-1", party="per-1", interests=[{"type": "otherInfluenceOrControl"}]),
+    ]
+    entities = {e["id"]: e for e in map_to_ftm(bods)}
+    assert entities["rel-a"]["schema"] == "Directorship"
+    assert entities["rel-a"]["properties"]["role"] == ["Commissaire aux comptes suppléant"]
+    assert entities["rel-c"]["schema"] == "Ownership"
+
+
 def test_management_interest_becomes_directorship():
     bods = [
         _entity("ent-1", name="Acme Ltd"),

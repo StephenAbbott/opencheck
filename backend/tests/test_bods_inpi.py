@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import os
 import sys
 
@@ -12,6 +13,9 @@ from bods_validation_helpers import check_graph_connectivity, check_interest_typ
 import pytest
 
 from opencheck.bods import map_inpi, validate_shape
+from opencheck import integrated_ownership, ownership_answer
+from opencheck.bods.officer_roles import officer_position
+from opencheck.reporting.diagram import categorise
 from opencheck.bods.mapper import _inpi_role_interest_type, _INPI_ROLE_LABELS
 from opencheck.sources.inpi import INPI_RA_CODE, normalise_siren
 
@@ -420,6 +424,50 @@ def test_map_inpi_auditor_role_maps_to_other_influence() -> None:
     rel = next(s for s in stmts if s["recordType"] == "relationship")
     assert rel["recordDetails"]["interests"][0]["type"] == "otherInfluenceOrControl"
     assert "Commissaire aux comptes titulaire" in rel["recordDetails"]["interests"][0]["details"]
+
+
+def _company_with_role(role_code: int | None) -> dict:
+    return {
+        "diffusionINSEE": "O",
+        "siren": "493455042",
+        "identite": {"entreprise": {"denomination": "TEST SA"}},
+        "formality": {"content": {
+            "personneMorale": {"composition": {"pouvoirs": [{
+                "typeDePersonne": "INDIVIDU",
+                "beneficiaireEffectif": False,
+                "individu": {"descriptionPersonne": {
+                    "nom": "MARTIN", "prenoms": ["LUC"], "roleEntreprise": role_code,
+                }},
+            }]}},
+            "natureCreation": {},
+        }},
+    }
+
+
+@pytest.mark.parametrize("code", [None, 9999, *sorted(_INPI_ROLE_LABELS)])
+def test_no_inpi_role_reads_as_control(code: int | None) -> None:
+    """The RNE's people are office holders, never owners or controllers. BPCE's
+    report said its deputy auditor (72) "controls it" (26 Dec 2026)."""
+    stmts = list(map_inpi(_bundle(_company_with_role(code))))
+    (interest,) = next(
+        s for s in stmts if s["recordType"] == "relationship"
+    )["recordDetails"]["interests"]
+    assert categorise([interest]) == "role"
+    if interest["type"] == "otherInfluenceOrControl":
+        assert officer_position(interest) == _INPI_ROLE_LABELS[code]
+    else:
+        assert officer_position(interest) is None
+
+
+def test_a_deputy_auditor_is_not_in_the_ownership_answer() -> None:
+    stmts = list(map_inpi(_bundle(_company_with_role(72))))
+    subject = stmts[0]["statementId"]
+    answer = ownership_answer.compute(
+        stmts, [subject], jurisdiction="FR",
+        integrated=integrated_ownership.compute(stmts, [subject], "2026-12-28"),
+        disclosure={"sources": {}}, as_of="2026-12-28",
+    )
+    assert "MARTIN" not in json.dumps(answer).upper()
 
 
 def test_map_inpi_avocat_maps_to_other_influence() -> None:

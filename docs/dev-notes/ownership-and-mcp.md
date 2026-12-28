@@ -196,8 +196,11 @@ decisions on the Phase 340 ticket. Things that will be re-derived otherwise:
   the same party holds still decides the edge. Written by the OpenCorporates
   officer path and the Companies House officer-appointments path; other
   registers that type an officer `otherInfluenceOrControl` (Norway
-  INNH/REPR, Latvia liquidators, France service providers, Czechia) are
-  listed on the ticket, not yet marked. `_oc_match_position`'s regex
+  INNH/REPR, Latvia and Austria liquidators, Czechia) are not yet marked.
+  France's auditors, lawyers and tax representatives are since 28 Dec 2026
+  (the BPCE auditor ticket): unmarked, a deputy auditor led BPCE's ownership
+  answer as "controls it". The FtM and Senzing exports read the marker too
+  (`Directorship`, `OFFICER_OF`), where they said `Ownership` and `CONTROLS`. `_oc_match_position`'s regex
   fallbacks now agree with the exact table (director →
   `seniorManagingOfficial`, never `appointmentOfBoard`; secretary →
   `otherInfluenceOrControl`). (3) Node names wrap onto two lines of 26
