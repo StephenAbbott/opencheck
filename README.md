@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 879** — BackgroundCheck compares names word by word and checks birth dates, so relatives who share a surname and a company are no longer offered as possibly one person.
+**Latest: Phase 880** — The History tab now says a single register records no notable change when that is what it found, instead of claiming it records one.
 
 → [Full development history](docs/status.md)
 
