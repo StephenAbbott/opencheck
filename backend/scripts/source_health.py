@@ -602,7 +602,10 @@ def _compare_statement_counts(
     reclassified: dict[str, dict[str, Any]] = {}
     for source_id, now_row in current.items():
         now_counts = now_row.get("statement_counts")
-        then_counts = (previous.get("sources") or {}).get(source_id, {}).get("statement_counts")
+        then_row = (previous.get("sources") or {}).get(source_id, {})
+        # The baseline is what the source carried before a drop last week's
+        # sweep could not confirm (``hold_unconfirmed_collapses``).
+        then_counts = then_row.get("statement_counts_baseline") or then_row.get("statement_counts")
         if not now_counts or not then_counts:
             continue
         collapsed = {}
@@ -635,6 +638,33 @@ def _compare_statement_counts(
         if collapsed:
             collapses[source_id] = collapsed
     return collapses, reclassified
+
+
+def hold_unconfirmed_collapses(report: dict[str, Any], previous: dict[str, Any] | None) -> None:
+    """Move a collapse explained by the source's own degradation out of the gate, once.
+
+    Corporations Canada, 28 Dec 2026: one HTTP 502 on the directors call took
+    ``person`` from 11 to 0. The adapter recorded the failed read and the row
+    said ``degraded``, yet the run went red for "answering while no longer
+    carrying the statements", which is a claim about a source that did answer.
+    It is the KvK case (``statement_counts``) for a part of a bundle.
+
+    The excuse lasts one sweep. The counts from before the drop are kept on the
+    row as ``statement_counts_baseline``, so a green run does not make the
+    partial read next week's normal, and a drop still there at the next
+    comparison is reported as a collapse whatever the row's status: an access
+    wall also reads as a degradation, and it does not clear in a week.
+    """
+    unconfirmed: dict[str, dict[str, Any]] = {}
+    collapses = report["statement_collapses"]
+    for source_id in list(collapses):
+        row = report["sources"][source_id]
+        before = ((previous or {}).get("sources") or {}).get(source_id) or {}
+        if row["status"] != DEGRADED or before.get("statement_counts_baseline"):
+            continue
+        row["statement_counts_baseline"] = before["statement_counts"]
+        unconfirmed[source_id] = collapses.pop(source_id)
+    report["statement_collapses_unconfirmed"] = unconfirmed
 
 
 def load_previous_report(path: str) -> dict[str, Any] | None:
@@ -844,7 +874,7 @@ def build_report(
 ) -> dict[str, Any]:
     drift = drift or []
     counts = {status: sum(1 for r in results if r.status == status) for status in (OK, DEGRADED, FAIL, SKIPPED)}
-    return {
+    report = {
         "dispatch_drift": {d.source_id: asdict(d) for d in drift},
         "generated_at": datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z"),
         "registry_size": len(REGISTRY),
@@ -862,6 +892,8 @@ def build_report(
         ),
         "compared_against": (previous or {}).get("generated_at"),
     }
+    hold_unconfirmed_collapses(report, previous)
+    return report
 
 
 _ICON = {OK: "✅", DEGRADED: "⚠️", FAIL: "❌", SKIPPED: "⏭️"}
@@ -946,6 +978,12 @@ def render_markdown(report: dict[str, Any]) -> str:
         ]
     else:
         lines.append(f"- ✅ no collapse against the run of {compared}.")
+    for sid, kinds in sorted((report.get("statement_collapses_unconfirmed") or {}).items()):
+        detail = ", ".join(f"{kind} {v['was']} → {v['now']}" for kind, v in sorted(kinds.items()))
+        lines.append(
+            f"- ⚠️ `{sid}` — {detail}. Part of the source did not answer this run, so the drop is "
+            "not confirmed; if it is still there at the next sweep it fails the run."
+        )
     reclassified = report.get("statement_reclassifications") or {}
     if compared and reclassified:
         for sid, kinds in sorted(reclassified.items()):

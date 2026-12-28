@@ -280,6 +280,12 @@ company genuinely filing a new PSC has to read as ordinary variation, or the che
 and stops being read. Verified against a synthetic previous run: an interest type going 2 → 0 is
 reported, while person statements going 3 → 14 is correctly ignored.
 
+**A drop beside a failed read gets one sweep's grace.** On 28 Dec 2026 one HTTP 502 on Corporations
+Canada's directors call took `person` from 11 to 0 on a row already marked degraded, and failed the
+run. Such a drop is now listed as not confirmed (`statement_collapses_unconfirmed`), the counts from
+before it are kept as the baseline, and it fails the run if it is still there at the next
+comparison. A drop on a source that answered in full fails at once, as before.
+
 Last week's counts come from **the previous successful run's artifact**, downloaded through the
 Actions API. That can legitimately come back empty — 90-day retention, or a failed previous run —
 and the report then says *"no comparison available"* explicitly, because a missing baseline must
@@ -323,7 +329,7 @@ drift coverage would be a bad bargain.
 ## Credentials to add (Phase B)
 
 `ABN_GUID` · `BOLAGSVERKET_API_KEY` + `BOLAGSVERKET_CLIENT_SECRET` · `COMPANIES_HOUSE_API_KEY` ·
-`CORPORATIONS_CANADA_API_KEY` · `CVR_DENMARK_API_KEY` · `DATA_GOV_IN_API_KEY` ·
+`CORPORATIONS_CANADA_API_KEY` · `CORPORATION_CANADA_V1_API_KEY` · `CVR_DENMARK_API_KEY` · `DATA_GOV_IN_API_KEY` ·
 `FIRMENBUCH_API_KEY` · `INPI_USERNAME` + `INPI_PASSWORD` · `NZBN_API_KEY` ·
 `OPENCORPORATES_API_KEY` · `OPENSANCTIONS_API_KEY` (covers `everypolitician` too) ·
 `SUDREG_CLIENT_ID` + `SUDREG_CLIENT_SECRET` · `WIKIRATE_API_KEY` (or `WIKIRATE_PUBLISHABLE_KEY` + `WIKIRATE_API_TOKEN` for the REST API) · `ZEFIX_USERNAME` +
