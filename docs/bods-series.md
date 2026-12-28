@@ -168,3 +168,33 @@ Measured on the Golden Copy of 1 Nov 2026 (four cores):
 Most entity and person statements that are not an LEI's own record are the
 unnamed parties of reporting exceptions: GLEIF holds about 6.5 million
 exceptions, and each is one party and one relationship.
+
+## A register's own history: UK owners since 2016
+
+The monthly series records what GLEIF said and when OpenCheck read it. The
+Companies House file of people with significant control records something
+else: the dates the register itself gives, a `notified_on` for when a person
+or company became a registrable owner and a `ceased_on` for when that ended.
+`backend/scripts/psc_snapshot_to_bods.py` turns that file into a BODS series
+for a chosen set of companies:
+
+```
+cd backend
+uv run python scripts/psc_snapshot_to_bods.py --companies numbers.txt \
+    --out owners.jsonl.gz --basic-data BasicCompanyDataAsOneFile-2026-12-01.zip
+```
+
+Each owner that has ended is written twice under one `recordId`: a `new`
+statement dated `notified_on` that carries no end date, and a `closed`
+statement dated `ceased_on` that carries it. A current owner is one `new`
+statement. The parties are written once, dated to the file. A UK company
+named as an owner gets the same record as that company's own entry, so chains
+join. The mapper is the one a live lookup uses, so a statement here matches
+the statement a lookup writes. `--basic-data` takes Companies House's Basic
+Company Data file, for names; without it a company is named by its number.
+
+The file of 28 December 2026 holds 15.3 million owners, 2.76 million of them
+ended, for 10.7 million companies. The script handles a chosen set, not the
+whole file: it keeps the chosen companies' rows in memory, and nothing has
+been measured beyond 3,500 companies (24,000 statements, which lib-cove-bods
+passes with no error).
