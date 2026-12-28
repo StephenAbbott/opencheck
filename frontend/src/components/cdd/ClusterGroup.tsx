@@ -12,7 +12,7 @@
  * chip with a status dot, not a solid pill). High = the system is fairly sure
  * (shared identifier, or a near-exact name corroborated by birth year +
  * nationality/company). Medium = plausible, needs a human (name variant,
- * missing/conflicting birth year).
+ * a missing birth year, or birth dates slightly apart).
  */
 
 import type { ReactNode } from "react";
