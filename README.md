@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 876** — French auditors, lawyers and tax representatives read as appointments, not control, in reports and exports, so BPCE's report no longer says its deputy auditor controls the bank.
+**Latest: Phase 877** — A holding in Nigeria's register is now quoted as the register's own entry, with the parent company another source names beside it, and a person's percentage there can no longer meet the sanctions 50% test.
 
 → [Full development history](docs/status.md)
 
