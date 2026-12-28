@@ -23,6 +23,7 @@ from opencheck.bods.mapper import _GLEIF_RA_TO_ORG_ID, gleif_registration_scheme
 from opencheck.config import get_settings
 from opencheck.findings import finding_bg_tr
 from opencheck.sources import REGISTRY, bg_tr
+from opencheck.sources.name_fts import has_name_index
 from opencheck.sources.schemas.bg_tr import BgTrBundle
 
 _SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "build_bg_tr_index.py"
@@ -341,6 +342,68 @@ async def test_search_by_name_and_by_code(index) -> None:
     assert [h.hit_id for h in by_latin] == [OOD]
     by_code = await REGISTRY["bg_tr"].search(EOOD, SearchKind.ENTITY)
     assert [h.hit_id for h in by_code] == [EOOD]
+
+
+async def test_a_name_search_never_scans_the_company_table(index) -> None:
+    """The whole-table read is what timed out in production."""
+    conn = bg_tr._shared_conn()
+    assert conn is not None and has_name_index(conn)
+    statements: list[str] = []
+    conn.set_trace_callback(statements.append)
+    assert bg_tr.BgTrAdapter._by_name(conn, "съдружници")
+    conn.set_trace_callback(None)
+    selects = [s for s in statements if s.lstrip().startswith("SELECT") and "FROM company" in s]
+    assert selects
+    for sql in selects:
+        plan = " ".join(r["detail"] for r in conn.execute("EXPLAIN QUERY PLAN " + sql))
+        assert "SCAN" not in plan, sql
+
+
+async def test_a_typed_legal_form_or_a_latin_name_still_finds_the_company(index) -> None:
+    """The register keeps the form apart from the name, and shows the filed
+    name for a search on its Latin one: neither may be cut as fuzzy."""
+    from opencheck.register_search import shape_rows
+    from opencheck.sources import SearchKind
+
+    for query in ("съдружници ООД", "sadruzhnitsi"):
+        hits = await REGISTRY["bg_tr"].search(query, SearchKind.ENTITY)
+        assert [r["register"]["id"] for r in shape_rows(query, hits)] == [OOD], query
+
+
+async def test_exact_then_live_then_shortest(index) -> None:
+    from opencheck.sources import SearchKind
+
+    path, _meta = index
+    conn = sqlite3.connect(path)
+    conn.execute("DROP TABLE entity_fts")
+    conn.executemany(
+        "INSERT INTO company (uic, name, name_fold, status_class, has_bo, data) VALUES (?,?,?,?,0,'{}')",
+        [(uic, name, name.casefold(), status) for uic, name, status in (
+            ("1", "СТАРА ТРАКИЯ", "live"),
+            ("2", "ТРАКИЯФРУТ", "live"),
+            ("3", "ТРАКИЯ ТУР", "terminal"),
+            ("4", "ТРАКИЯ", "terminal"),
+            ("5", "ТРАКИЯ ТРЕЙД", "live"),
+        )],
+    )
+    conn.executescript(builder.NAME_FTS)
+    conn.close()
+    bg_tr.reset_connection()
+    hits = await REGISTRY["bg_tr"].search("тракия", SearchKind.ENTITY)
+    assert [h.hit_id for h in hits] == ["4", "5", "1", "2", "3"]
+
+
+async def test_an_index_built_before_the_name_index_still_answers(index) -> None:
+    from opencheck.sources import SearchKind
+
+    path, _meta = index
+    conn = sqlite3.connect(path)
+    conn.execute("DROP TABLE entity_fts")
+    conn.commit()
+    conn.close()
+    bg_tr.reset_connection()
+    hits = await REGISTRY["bg_tr"].search("съдружници", SearchKind.ENTITY)
+    assert [h.hit_id for h in hits] == [OOD]
 
 
 def test_the_schema_refuses_personal_data() -> None:

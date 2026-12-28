@@ -139,8 +139,20 @@ CREATE TABLE request_type (code INTEGER PRIMARY KEY, words TEXT);
 """
 # ``change``'s key leads on ``number``, so a company's rows are one range
 # read. A charge id of 0 means "no charge" (the file's ids start at 1).
-# No name index: the adapter's search is a substring LIKE, which a b-tree
-# index cannot serve (a scan of the 760k rows takes ~0.3 s).
+#: The name search (the Bulgarian name search ticket, 28 Dec 2026), read by
+#: ``opencheck.sources.name_fts``. A scan of the
+#: 760k rows takes ~0.3 s from memory, but over 1.5 s from production's disk.
+#: Optional to the reader, so no schema bump. Contentless, keyed on
+#: ``entity``'s rowid, so it is built after the ``VACUUM``, which may
+#: renumber the rowids of a table with no INTEGER PRIMARY KEY.
+NAME_FTS = """
+CREATE VIRTUAL TABLE entity_fts USING fts5(
+  name_he, name_en, content='', tokenize='unicode61 remove_diacritics 2'
+);
+INSERT INTO entity_fts(rowid, name_he, name_en)
+  SELECT rowid, COALESCE(name_he, ''), COALESCE(name_en, '') FROM entity;
+INSERT INTO entity_fts(entity_fts) VALUES ('optimize');
+"""
 
 
 class RefusedInput(Exception):
@@ -439,6 +451,9 @@ def build(
     )
     con.commit()
     con.execute("VACUUM")
+    # After the VACUUM, never before it: see ``NAME_FTS``.
+    con.executescript(NAME_FTS)
+    con.commit()
     con.close()
     os.replace(tmp, out)
     stats["seconds"] = int(time.time() - t0)

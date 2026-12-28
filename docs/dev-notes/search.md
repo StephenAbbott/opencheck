@@ -70,6 +70,11 @@ cold disk, ~2 s warm). Things that will be re-derived otherwise:
   `LIKE` scan, off the loop. Ten other index searches still scan with
   `LIKE '%…%'` (`jar_lithuania`, `onrc_romania`, `cyprus_drcor`, …); off the
   loop they cost wall time, not the loop — fix each with its next rebuild.
+  Bulgaria and Israel have had the index since 28 Dec 2026, read through
+  `sources/name_fts.py`: use that for the next one.
+- **The page names the registers that did not answer** (`unansweredLine`,
+  `lib/registerSearch.ts`): a timeout used to be counted as an answer, so an
+  empty list read as "no such company".
 
 ## A register name search for companies with no LEI (the no-LEI search ticket, Step 1, 1 Dec 2026)
 

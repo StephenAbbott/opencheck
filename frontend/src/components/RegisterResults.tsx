@@ -8,6 +8,7 @@ import {
   registerProgressLine,
   registerRowLine,
   registerRowSubject,
+  unansweredLine,
   type RegisterSearchState,
 } from "../lib/registerSearch";
 import { Button, sectionLabelClasses } from "./ui";
@@ -33,6 +34,7 @@ export function RegisterResults({
   const rows = noLeiRows(state.rows, jurisdiction);
   const shown = showAll ? rows : rows.slice(0, REGISTER_ROWS_SHOWN);
   const progress = registerProgressLine(state);
+  const unanswered = unansweredLine(state);
 
   return (
     <section aria-labelledby="register-results-heading" className="mt-6">
@@ -45,8 +47,9 @@ export function RegisterResults({
         </p>
       )}
       {state.done && !state.failed && rows.length === 0 && (
-        <p className="text-oo-meta text-oo-muted">{noRegisterRowsLine(state.query)}</p>
+        <p className="text-oo-meta text-oo-muted">{noRegisterRowsLine(state.query, unanswered !== null)}</p>
       )}
+      {unanswered && <p className="mb-2 text-oo-meta text-oo-muted">{unanswered}</p>}
       {shown.length > 0 && (
         <ul aria-label="Companies with no LEI" className="divide-y divide-oo-rule border border-oo-rule rounded-oo overflow-hidden">
           {shown.map((r) => {

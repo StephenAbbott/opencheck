@@ -1,0 +1,51 @@
+"""Reading a name index (``entity_fts``) beside a register's table.
+
+``name LIKE '%…%'`` can use no index, so it reads the whole table. On
+Bulgaria's 0.9 GB file that took 7 to 10 seconds in production, past the 1.5
+seconds ``register_search`` gives an index, so no Bulgarian company was ever
+found by name there (the Bulgarian name search ticket, 28 Dec 2026). The
+builders of ``bg_tr`` and ``ica_israel`` now add an FTS5 table of the names,
+contentless and keyed on the table's rowid, and :func:`matching_rowids`
+reads it.
+
+An index built before the table existed still answers, by scan, so adding it
+asks for no schema bump.
+"""
+
+from __future__ import annotations
+
+import sqlite3
+from collections.abc import Iterable
+
+#: Rows read from the table to be put in order, for ten shown.
+CANDIDATES = 50
+
+
+def has_name_index(conn: sqlite3.Connection) -> bool:
+    return conn.execute(
+        "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'entity_fts'"
+    ).fetchone() is not None
+
+
+def matching_rowids(
+    conn: sqlite3.Connection, phrases: Iterable[str], limit: int = CANDIDATES
+) -> list[int]:
+    """Rowids whose name holds one of ``phrases``, best first: a name that
+    starts with it, then one that holds it as whole words, then one where its
+    last word is only the start of a word ("sofar" finds "Sofarma"). Within
+    each, the shortest name first (``rank``).
+
+    A phrase is quoted, so punctuation and FTS5 operators in it are literal.
+    A word is matched from its beginning, never from its middle."""
+    found: dict[int, None] = {}
+    for phrase in phrases:
+        quoted = '"' + phrase.replace('"', '""') + '"'
+        for match in (f"^ {quoted}", quoted, f"{quoted} *"):
+            if len(found) >= limit:
+                return list(found)[:limit]
+            for (rowid,) in conn.execute(
+                "SELECT rowid FROM entity_fts WHERE entity_fts MATCH ? ORDER BY rank LIMIT ?",
+                (match, limit),
+            ):
+                found.setdefault(rowid)
+    return list(found)[:limit]

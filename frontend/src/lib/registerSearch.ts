@@ -35,6 +35,8 @@ export interface RegisterSearchState {
   /** Sources asked, and how many have answered. */
   asked: number;
   answered: number;
+  /** Names of the registers that ran out of time or failed. */
+  unanswered: string[];
   /** False when the LEI bridge was not read: "no LEI" was then not checked. */
   leiChecked: boolean;
   done: boolean;
@@ -48,7 +50,7 @@ export const REGISTER_SECTION_HEADING = "On national registers (no LEI)";
 export const REGISTER_ROWS_SHOWN = 10;
 
 export function emptyRegisterSearch(query: string): RegisterSearchState {
-  return { query, rows: [], asked: 0, answered: 0, leiChecked: true, done: false, failed: false };
+  return { query, rows: [], asked: 0, answered: 0, unanswered: [], leiChecked: true, done: false, failed: false };
 }
 
 /** Add one source's rows, keeping the backend's order: match tier, then
@@ -116,9 +118,21 @@ export function registerProgressLine(s: RegisterSearchState): string | null {
   return null;
 }
 
-/** Said when every register answered and none holds a company with no LEI. */
-export function noRegisterRowsLine(query: string): string {
-  return `No company without an LEI named “${query}” on the national registers OpenCheck searches.`;
+/** Said when the search is over and no row has no LEI. "Not found" covers
+ *  only the registers that answered. */
+export function noRegisterRowsLine(query: string, someUnanswered = false): string {
+  const where = someUnanswered ? "registers that answered" : "national registers OpenCheck searches";
+  return `No company without an LEI named “${query}” on the ${where}.`;
+}
+
+/** Names the registers that did not answer, once the search is over, so that
+ *  a missing company is not read as one that does not exist. */
+export function unansweredLine(s: RegisterSearchState): string | null {
+  if (!s.done || s.unanswered.length === 0) return null;
+  const names = [...s.unanswered].sort((a, b) => a.localeCompare(b));
+  const last = names.pop() as string;
+  const list = names.length ? `${names.join(", ")} and ${last}` : last;
+  return `No answer from ${list}. A company registered there may be missing from this list.`;
 }
 
 /** Open `/search/registers/stream` and fold its events into state. Returns a
@@ -129,21 +143,30 @@ export function streamRegisterSearch(
   onState: (s: RegisterSearchState) => void,
 ): () => void {
   let state = emptyRegisterSearch(query);
+  const names = new Map<string, string>();
   const es = new EventSource(`${baseUrl}/search/registers/stream?${new URLSearchParams({ q: query })}`);
   const emit = (next: RegisterSearchState) => {
     state = next;
     onState(next);
   };
   es.addEventListener("started", (e) => {
-    const data = JSON.parse((e as MessageEvent).data) as { sources?: unknown[] };
+    const data = JSON.parse((e as MessageEvent).data) as { sources?: { source_id: string; source_name: string }[] };
+    for (const s of data.sources ?? []) names.set(s.source_id, s.source_name);
     emit({ ...state, asked: data.sources?.length ?? 0 });
   });
   es.addEventListener("rows", (e) => {
-    const data = JSON.parse((e as MessageEvent).data) as { rows: RegisterRow[]; lei_checked: boolean };
+    const data = JSON.parse((e as MessageEvent).data) as {
+      source_id: string;
+      outcome: string;
+      rows: RegisterRow[];
+      lei_checked: boolean;
+    };
+    const ok = data.outcome === "answered";
     emit({
       ...state,
       rows: mergeRegisterRows(state.rows, data.rows ?? []),
-      answered: state.answered + 1,
+      answered: state.answered + (ok ? 1 : 0),
+      unanswered: ok ? state.unanswered : [...state.unanswered, names.get(data.source_id) ?? data.source_id],
       leiChecked: data.lei_checked,
     });
   });
