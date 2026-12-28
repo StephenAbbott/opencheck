@@ -18,6 +18,7 @@ from ..statements import (
     record_date,
 )
 from ..annotations import annotate
+from ..officer_roles import mark_officer
 from ..oor import mark_role
 from ..residence import residence_address, residence_note
 
@@ -50,7 +51,9 @@ from ..residence import residence_address, residence_note
 #
 # Field mapping for the relationship interest:
 #   roleEntreprise code → interest type (seniorManagingOfficial or
-#                         otherInfluenceOrControl)
+#                         otherInfluenceOrControl; the second always carries
+#                         the officer marker, so no reader takes an auditor
+#                         for a controller)
 #   roleEntreprise label (French) → details
 #   dateEffetRoleDeclarant → startDate   (ISO date string; the sibling
 #                                          boolean dateEffetRoleDeclarantPresent
@@ -177,7 +180,10 @@ def inpi_company_elf(company: dict[str, Any], pm: dict[str, Any]) -> str | None:
     return None
 
 
-# External professional service providers — mapped to otherInfluenceOrControl.
+# External professional service providers. BODS v0.4 has no role code for them
+# and they do not manage the company, so they are otherInfluenceOrControl marked
+# as an officer appointment (``officer_roles``). Without the marker BPCE's report
+# said its deputy auditor "controls it" (26 Dec 2026).
 # All other roleEntreprise codes default to seniorManagingOfficial.
 _INPI_OTHER_INFLUENCE_CODES: frozenset[int] = frozenset({
     14,   # Contrôleur des comptes
@@ -194,7 +200,8 @@ def _inpi_role_interest_type(role_code: int | str | None) -> str:
     """Return the BODS v0.4 interest type for an INPI roleEntreprise code.
 
     External professional service providers (auditors, lawyers, fiscal
-    representatives) → ``otherInfluenceOrControl``.
+    representatives) → ``otherInfluenceOrControl``, which the caller marks as
+    an officer appointment: none of them controls the company.
     All other roles (and unknown codes) → ``seniorManagingOfficial``.
     """
     try:
@@ -488,6 +495,8 @@ def _inpi_individu_statements(
     }
     if start_date:
         interest["startDate"] = start_date
+    if interest_type == "otherInfluenceOrControl":
+        mark_officer(interest, role_label)
     mark_role(interest, FR_OOR, elf, str(role_code) if role_code is not None else None)
 
     rel = make_relationship_statement(

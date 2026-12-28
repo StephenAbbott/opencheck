@@ -200,3 +200,15 @@ def test_no_source_block_means_no_licensing_payload():
 def test_empty_bundle_yields_no_records():
     assert map_to_senzing([]) == []
     assert to_senzing_jsonl([]) == "\n"
+
+
+def test_a_marked_officer_does_not_control():
+    """An auditor or a secretary has no BODS role code; Senzing read CONTROLS."""
+    kind = {"type": "otherInfluenceOrControl"}
+    recs = {r["RECORD_ID"]: r for r in map_to_senzing([
+        _entity("ent-1", name="Acme SA"),
+        _person("per-1", names=[{"type": "legal", "fullName": "Luc Martin"}]),
+        _rel("r1", "ent-1", "per-1", [{**kind, "opencheckOfficerPosition": "auditor"}, kind]),
+    ])}
+    roles = [p["REL_POINTER_ROLE"] for p in _find(recs["per-1"], "REL_POINTER_KEY")]
+    assert roles == ["OFFICER_OF", "CONTROLS"]

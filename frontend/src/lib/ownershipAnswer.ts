@@ -36,6 +36,8 @@ export interface AnswerHolder {
   /** The nominee note, only when a source or the name supports one. */
   nominee: string | null;
   declared: boolean;
+  /** "Nigeria's register", when its entries are quoted as its own claim. */
+  listed_by?: string | null;
   /** Every statement and record id of this party, across sources. */
   ids: string[];
 }

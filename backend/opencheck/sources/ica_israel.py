@@ -61,6 +61,7 @@ from .. import degradation, provenance
 from ..config import get_settings
 from .base import LookupDeriver, SearchKind, SourceAdapter, SourceHit, SourceInfo, index_search
 from .index_conn import PerThreadConnections
+from .name_fts import has_name_index, matching_rowids
 from .schemas import validate_raw
 from .schemas.ica_israel import IcaIsraelBundle
 
@@ -532,15 +533,22 @@ class IcaIsraelAdapter(SourceAdapter):
             return []
         q = query.strip().replace("~", '"')
         try:
+            wanted: list[Any]
+            where, wanted = "name_he LIKE ? OR name_en LIKE ?", [f"%{q}%", f"%{q.upper()}%"]
+            if has_name_index(conn):
+                rowids = matching_rowids(conn, [q])
+                where, wanted = f"rowid IN ({','.join('?' * len(rowids))})", rowids
+            # else an index built before ``entity_fts``: a scan, off the
+            # event loop, until the next daily build.
+            #
             # An exact name first, then a name that starts with the query,
             # then live before the rest, companies before partnerships.
             rows = conn.execute(
-                f"SELECT {_ENTITY_COLUMNS} FROM entity"
-                " WHERE name_he LIKE ? OR name_en LIKE ?"
+                f"SELECT {_ENTITY_COLUMNS} FROM entity WHERE {where}"
                 " ORDER BY (name_he = ? OR name_en = ?) DESC,"
                 " (name_he LIKE ? OR name_en LIKE ?) DESC,"
                 " status_code = 0 DESC, kind = 'company' DESC, name_he LIMIT 10",
-                (f"%{q}%", f"%{q.upper()}%", q, q.upper(), f"{q}%", f"{q.upper()}%"),
+                (*wanted, q, q.upper(), f"{q}%", f"{q.upper()}%"),
             ).fetchall()
         except sqlite3.Error:
             return []

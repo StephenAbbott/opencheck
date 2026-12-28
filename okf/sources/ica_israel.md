@@ -7,12 +7,12 @@ tags: [cdd, national-register, data.gov.il open data (free use with attribution;
 status: stable
 generated:
   by: process:generate_okf
-  at: 2026-12-28T10:39:46Z
+  at: 2026-12-28T10:37:17Z
 verified:
 - by: human:StephenAbbott
   at: 2026-12-16T00:00:00Z
 - by: process:source-health-sweep
-  at: 2026-12-21T17:10:43Z
+  at: 2026-12-28T18:07:57Z
 stale_after: 2027-12-16T00:00:00Z
 sources:
 - id: register
@@ -22,7 +22,7 @@ sources:
   resource: https://github.com/StephenAbbott/opencheck/blob/main/backend/opencheck/sources/ica_israel.py
   title: OpenCheck ica_israel adapter
   author: team:opencheck
-  last_modified: 2026-12-28T10:39:46Z
+  last_modified: 2026-12-28T10:37:17Z
 - id: licence-matrix
   resource: /licensing/matrix.md
   title: OpenCheck licensing compatibility matrix

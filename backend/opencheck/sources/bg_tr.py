@@ -65,6 +65,7 @@ from ..config import get_settings
 from ..findings import human_date
 from .base import LookupDeriver, SearchKind, SourceAdapter, SourceHit, SourceInfo, index_search
 from .index_conn import PerThreadConnections
+from .name_fts import has_name_index, matching_rowids
 from .schemas import validate_raw
 from .schemas.bg_tr import BgTrBundle
 
@@ -134,6 +135,15 @@ CAPITAL_FORMS = frozenset({"OOD", "EOOD", "AD", "EAD", "IAD", "IEAD", "KDA", "DP
 
 #: Forms with no members' capital: the parties of these are never owners.
 NON_PROFIT_FORMS = frozenset({"ASSOC", "FOUND", "BFLE", "CC"})
+
+#: A legal form typed after the name ("Тракия ООД"). The register keeps the
+#: form apart from the name, so a search looks for the name without it too.
+_FORM_TAIL = re.compile(
+    r"(?<=\S)\s+(?:ЕООД|ООД|ЕАД|АД|КДА|КД|СД|EOOD|OOD|EAD|AD)\.?$", re.IGNORECASE
+)
+
+#: What a search row reads: never ``data``, the bulk of the file.
+_SEARCH_COLUMNS = "uic, name, name_fold, transliteration, legal_form, status_class"
 
 #: Search-rank words (``search_rank``) for a status class.
 _RANK_WORDS = {"terminal": "deleted", "pending": "in liquidation"}
@@ -473,11 +483,17 @@ class BgTrAdapter(SourceAdapter):
         digits = normalise_eik(text)
         try:
             if _EIK_RE.match(digits) and digits == text.replace(" ", "").upper().removeprefix("BG"):
-                rows = conn.execute("SELECT * FROM company WHERE uic = ?", (digits,)).fetchall()
+                rows = conn.execute(
+                    f"SELECT {_SEARCH_COLUMNS} FROM company WHERE uic = ?", (digits,)
+                ).fetchall()
+            elif has_name_index(conn):
+                rows = self._by_name(conn, " ".join(text.split()))
             else:
+                # An index built before ``entity_fts``: a scan of the whole
+                # table, off the event loop, until the next monthly refresh.
                 like = f"%{text.casefold()}%"
                 rows = conn.execute(
-                    "SELECT * FROM company WHERE name_fold LIKE ? OR lower(transliteration) LIKE ?"
+                    f"SELECT {_SEARCH_COLUMNS} FROM company WHERE name_fold LIKE ? OR lower(transliteration) LIKE ?"
                     " ORDER BY (name_fold = ?) DESC, status_class = 'terminal' LIMIT 10",
                     (like, like, text.casefold()),
                 ).fetchall()
@@ -487,6 +503,31 @@ class BgTrAdapter(SourceAdapter):
             return []
         declare_snapshot()
         return [self._search_hit(dict(row)) for row in rows]
+
+    @staticmethod
+    def _by_name(conn: sqlite3.Connection, text: str) -> list[sqlite3.Row]:
+        """Ten rows by name: an exact name first, then best match first, a
+        deleted company after the rest."""
+        phrases = list(dict.fromkeys([text, _FORM_TAIL.sub("", text)]))
+        exact = [p.casefold() for p in phrases]
+        slots = ",".join("?" * len(exact))
+        # Read apart (``company_name``), so that no number of longer names
+        # can push an exact one out of the candidates.
+        rowids = [
+            r[0] for r in conn.execute(
+                f"SELECT rowid FROM company WHERE name_fold IN ({slots}) LIMIT 50", exact
+            )
+        ]
+        rowids = list(dict.fromkeys(rowids + matching_rowids(conn, phrases)))
+        by_rowid = {
+            row["rowid"]: row for row in conn.execute(
+                f"SELECT rowid, {_SEARCH_COLUMNS} FROM company"
+                f" WHERE rowid IN ({','.join('?' * len(rowids))})", rowids,
+            )
+        }
+        rows = [by_rowid[i] for i in rowids if i in by_rowid]
+        rows.sort(key=lambda r: (r["name_fold"] not in exact, r["status_class"] == "terminal"))
+        return rows[:10]
 
     @staticmethod
     def _search_hit(row: dict[str, Any]) -> SourceHit:
@@ -505,7 +546,7 @@ class BgTrAdapter(SourceAdapter):
             name=row.get("name") or f"BG {eik}",
             summary=" · ".join(segments),
             identifiers={"bg_eik": eik},
-            raw={"eik": eik},
+            raw={"eik": eik, "transliteration": row.get("transliteration")},
             is_stub=False,
             liveness="snapshot",
         )

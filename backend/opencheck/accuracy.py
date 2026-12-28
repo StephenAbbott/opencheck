@@ -326,6 +326,15 @@ def _judge_owner(fact: Mapping[str, Any], payload: Mapping[str, Any]) -> tuple[b
         ]
         return not big, said
     named = [h for h in holders if _same_name(fact, (h.get("name"), h.get("name_latin")))]
+    if fact["fact"] == "not_holder":
+        # "Nigeria's register lists A as holding 73%" repeats the register and
+        # does not say that A owns the shares.
+        named = [h for h in named if not h.get("listed_by")]
+    elif not named and any(h.get("listed_by") for h in holders):
+        # The parent is named beside such an entry, in the note under it.
+        for note in (str(n.get("text") or "") for n in answer.get("notes") or []):
+            if _same_name(fact, (note,)):
+                named, said = [{}], f"{said} {note}"
     if not holders and _same_name(fact, (said,)):
         # No holder is listed, but the sentence names a parent: "X is its
         # ultimate parent, according to GLEIF. No source read gives the size".

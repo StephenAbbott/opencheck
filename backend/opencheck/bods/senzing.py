@@ -60,6 +60,7 @@ from typing import Any
 
 from . import identifier_kinds
 from .annotations import person_identifiers_from_annotations
+from .officer_roles import officer_position
 from .refs import resolver, unspecified_party
 from .source_ids import source_ids_of
 
@@ -143,7 +144,11 @@ def _share_suffix(share: dict[str, Any] | None) -> str:
 def _interest_role(interest: dict[str, Any]) -> str:
     """A single ``REL_POINTER_ROLE`` for one BODS interest entry."""
     itype = interest.get("type") or "unknownInterest"
-    role = _INTEREST_ROLE.get(itype) or _camel_to_upper(itype)
+    if itype == "otherInfluenceOrControl" and officer_position(interest):
+        # An auditor or a company secretary is appointed, not in control.
+        role = "OFFICER_OF"
+    else:
+        role = _INTEREST_ROLE.get(itype) or _camel_to_upper(itype)
     suffix = _share_suffix(interest.get("share"))
     return f"{role} {suffix}".strip()
 

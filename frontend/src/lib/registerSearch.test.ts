@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { BANNED_SYNONYMS } from "./vocab";
 import rowOrder from "./registerRowOrderCases.json";
 import {
@@ -10,7 +10,10 @@ import {
   registerProgressLine,
   registerRowLine,
   registerRowSubject,
+  streamRegisterSearch,
+  unansweredLine,
   type RegisterRow,
+  type RegisterSearchState,
 } from "./registerSearch";
 
 function row(over: Partial<RegisterRow> & { id: string }): RegisterRow {
@@ -78,10 +81,50 @@ describe("register search rows", () => {
     expect(noRegisterRowsLine("Metastar")).toContain("“Metastar”");
   });
 
+  it("names the registers that did not answer once the search is over", () => {
+    const s = { ...emptyRegisterSearch("Тракия"), unanswered: ["Lithuania JAR", "Bulgaria"] };
+    expect(unansweredLine(s)).toBeNull();
+    expect(unansweredLine({ ...s, done: true, unanswered: [] })).toBeNull();
+    expect(unansweredLine({ ...s, done: true })).toBe(
+      "No answer from Bulgaria and Lithuania JAR. A company registered there may be missing from this list.",
+    );
+    expect(noRegisterRowsLine("Тракия", true)).toContain("on the registers that answered");
+  });
+
   it("uses none of the banned synonyms", () => {
-    const words = [REGISTER_SECTION_HEADING, registerRowLine(row({ id: "1" }), true), noRegisterRowsLine("x")];
+    const words = [REGISTER_SECTION_HEADING, registerRowLine(row({ id: "1" }), true), noRegisterRowsLine("x"), noRegisterRowsLine("x", true)];
     for (const banned of Object.keys(BANNED_SYNONYMS)) {
       for (const w of words) expect(w.toLowerCase()).not.toContain(banned.toLowerCase());
     }
+  });
+});
+
+describe("the register search stream", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("counts a register that timed out as unanswered, by its name", () => {
+    const listeners: Record<string, (e: unknown) => void> = {};
+    vi.stubGlobal(
+      "EventSource",
+      class {
+        addEventListener(name: string, fn: (e: unknown) => void) {
+          listeners[name] = fn;
+        }
+        close() {}
+      },
+    );
+    let last: RegisterSearchState | undefined;
+    streamRegisterSearch("", "Тракия", (s) => (last = s));
+    const send = (name: string, data: unknown) => listeners[name]({ data: JSON.stringify(data) });
+    send("started", {
+      sources: [
+        { source_id: "bg_tr", source_name: "Bulgarian Commercial Register" },
+        { source_id: "ccni", source_name: "Charity Commission for Northern Ireland" },
+      ],
+    });
+    send("rows", { source_id: "bg_tr", outcome: "timeout", rows: [], lei_checked: true });
+    send("rows", { source_id: "ccni", outcome: "answered", rows: [], lei_checked: true });
+    send("done", { lei_checked: true });
+    expect(last).toMatchObject({ asked: 2, answered: 1, unanswered: ["Bulgarian Commercial Register"], done: true });
   });
 });

@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 875** — The panel that shows sources answering during a check now includes GLEIF, so its tiles add up to the count above them.
+**Latest: Phase 882** — A name search of the national registers now finds Bulgarian and Israeli companies in time, and names any register that did not answer.
 
 → [Full development history](docs/status.md)
 

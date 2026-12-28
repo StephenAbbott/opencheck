@@ -26,6 +26,7 @@ from opencheck.routers.lookup import _build_derived, _build_result_hit, _dispatc
 from opencheck.sources import REGISTRY, ica_israel
 from opencheck.sources.base import SearchKind
 from opencheck.sources.ica_israel import IL_ICA_RA_CODE, normalise_il_number, status_class
+from opencheck.sources.name_fts import has_name_index
 
 _SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "build_ica_israel_index.py"
 
@@ -343,6 +344,23 @@ async def test_name_search_ranks_an_exact_name_first(index):
     assert hits and all(h.identifiers == {"il_roc": h.hit_id} for h in hits)
     hits = await REGISTRY["ica_israel"].search("בע~מ", SearchKind.ENTITY)
     assert hits, "a query spelled with the file's ~ still finds the name"
+
+
+async def test_the_name_index_and_the_scan_find_the_same_companies(index):
+    """The daily build carries ``entity_fts``; one from before it answers."""
+    path = Path(get_settings().ica_israel_db_file)
+    adapter = REGISTRY["ica_israel"]
+    conn = ica_israel._shared_conn()
+    assert conn is not None and has_name_index(conn)
+    queries = ("investment fund lp", 'בע"מ')
+    indexed = [[h.hit_id for h in await adapter.search(q, SearchKind.ENTITY)] for q in queries]
+    writer = sqlite3.connect(path)
+    writer.execute("DROP TABLE entity_fts")
+    writer.commit()
+    writer.close()
+    ica_israel.reset_connection()
+    assert [[h.hit_id for h in await adapter.search(q, SearchKind.ENTITY)] for q in queries] == indexed
+    assert all(indexed)
 
 
 # ---------------------------------------------------------------------------
