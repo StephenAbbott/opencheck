@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 881** — Reports no longer repeat dates and percentages, and they name a register or region instead of printing its code.
+**Latest: Phase 882** — A name search of the national registers now finds Bulgarian and Israeli companies in time, and names any register that did not answer.
 
 → [Full development history](docs/status.md)
 
