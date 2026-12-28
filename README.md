@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 877** — A holding in Nigeria's register is now quoted as the register's own entry, with the parent company another source names beside it, and a person's percentage there can no longer meet the sanctions 50% test.
+**Latest: Phase 878** — A script turns the Companies House file of people with significant control into BODS statements that show each owner starting and ending, for a chosen set of companies.
 
 → [Full development history](docs/status.md)
 
