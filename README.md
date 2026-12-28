@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 883** — A card for a register that was read and does not hold the company now carries its snapshot date instead of "Placeholder data, no source was contacted".
+**Latest: Phase 884** — The weekly findings check follows the new state-control wording, and one failed register call no longer fails the source-health sweep as lost data.
 
 → [Full development history](docs/status.md)
 
