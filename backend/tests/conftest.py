@@ -106,6 +106,12 @@ from tests import _entity_subtype_guard  # noqa: E402
 
 _entity_subtype_guard.install()
 
+# A source that was read and holds nothing must say what was read: see
+# tests/_provenance_guard.py.
+from tests import _provenance_guard  # noqa: E402
+
+_provenance_guard.install()
+
 # The suite is offline by construction (Phase 266): no lifespan warm-up
 # downloads, and a socket guard that fails any test reaching past loopback.
 # See tests/_network_guard.py. ``--run-live`` / OPENCHECK_RUN_LIVE=1 leaves
@@ -271,6 +277,24 @@ def _entity_subtype_guard_check():
             "entityType.subtype (local wording belongs in entityType.details), "
             "or a jurisdiction / identifier input the risk engine cannot read "
             "(Phase 239), or a date rule (Phase 314):\n" + lines,
+            pytrace=False,
+        )
+
+
+@pytest.fixture(autouse=True)
+def _provenance_guard_check():
+    """Fail any test during which an adapter answered "read, and not in it"
+    without recording the read, which reaches the reader as "Placeholder
+    data: no source was contacted"."""
+    _provenance_guard.drain()
+    yield
+    silent = _provenance_guard.drain()
+    if silent:
+        pytest.fail(
+            "A source returned a note card (not_found, not a stub) and recorded "
+            "no provenance, so the card would say no source was contacted. Call "
+            "declare_snapshot() / provenance.record_*() before returning it: "
+            + ", ".join(sorted(set(silent))),
             pytrace=False,
         )
 

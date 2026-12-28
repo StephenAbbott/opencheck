@@ -561,6 +561,9 @@ class CyprusDrcorAdapter(SourceAdapter):
         try:
             row = entity_record(reg_no, type_code)
             meta = read_meta()
+            # Declared as soon as the index has answered: "not in it" is what the
+            # read found, and a note card must say which snapshot was read.
+            declare_snapshot(meta)
             if row is None:
                 return self._not_in_index(reg_no, legal_name, meta)
             officials = officials_of(reg_no, type_code)
@@ -574,8 +577,6 @@ class CyprusDrcorAdapter(SourceAdapter):
             )
             return self._stub(reg_no, legal_name)
 
-        # Declared only once a row is in hand: a miss is not a read of data.
-        declare_snapshot(meta)
         address = {
             k: row.get(k) for k in ("street", "building", "territory") if row.get(k)
         }

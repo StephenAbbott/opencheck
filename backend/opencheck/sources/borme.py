@@ -1090,6 +1090,9 @@ class BormeAdapter(SourceAdapter):
         earlier: list[str] = []
         try:
             meta = read_meta()
+            # Declared as soon as the index has answered: "not in it" is what the
+            # read found, and a note card must say which snapshot was read.
+            declare_snapshot(meta)
             row = company_row(sheet) if sheet else None
             if row is None:
                 if not (legal_name or "").strip():
@@ -1115,7 +1118,6 @@ class BormeAdapter(SourceAdapter):
             )
             return self._stub(raw, legal_name)
 
-        declare_snapshot(meta)
         state = company_state(acts)
         latest = acts[-1] if acts else {}
         bundle: dict[str, Any] = {

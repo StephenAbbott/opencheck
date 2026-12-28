@@ -568,7 +568,6 @@ class BolagsverketAdapter(SourceAdapter):
                 reason=degradation.reason_for_failure(type(exc).__name__),
             )
         if row is not None:
-            # Declared only once a row is in hand: a miss is not a read of data.
             declare_snapshot(meta)
             bundle = self._bundle(
                 org_number, legal_name,
@@ -583,7 +582,12 @@ class BolagsverketAdapter(SourceAdapter):
         )
         has_cached = self._cache.get_payload(f"{_CACHE_NS}/org/{org_number}") is not None
         if not has_cached and not self._api_configured():
-            return not_in_index if meta else self._bundle(org_number, legal_name, is_stub=True)
+            if not meta:
+                return self._bundle(org_number, legal_name, is_stub=True)
+            # The index is the only read, and it answered: the note card says
+            # which snapshot does not hold the number.
+            declare_snapshot(meta)
+            return not_in_index
         try:
             company = await self._from_api(org_number)
         except Exception as exc:

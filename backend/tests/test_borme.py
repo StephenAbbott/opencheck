@@ -390,6 +390,30 @@ async def test_an_absent_name_is_a_note_card_not_a_degradation(index):
     assert not degraded
 
 
+@pytest.mark.parametrize(
+    ("hit_id", "name", "reason"),
+    [
+        ("B99999999", "NINGUNA EMPRESA SL", "not_found"),
+        ("M-1", "", "not_found"),
+        ("B99999999", "", "no_name"),
+        ("B80000001", "EPSILON COMERCIAL SL", "ambiguous"),
+    ],
+)
+async def test_a_note_card_is_a_snapshot_never_a_placeholder(index, hit_id, name, reason):
+    """RED ROOF EVENTS S.L. (28 Dec 2026): "No source was contacted" beside
+    "No act in BORME since 2020 under this name"."""
+    from opencheck import provenance
+    from opencheck.sources import borme
+
+    with provenance.recording() as rec:
+        bundle = await _fetch(hit_id, name)
+    assert bundle["reason"] == reason and bundle["is_stub"] is False
+    resolved = rec.resolve(is_stub=False)
+    assert resolved.liveness == "snapshot"
+    assert resolved.source_as_of == provenance.parse_moment(borme.read_meta()["cut"])
+    assert resolved.retrieved_at is not None
+
+
 async def test_without_an_index_nothing_is_announced(no_index):
     assert REGISTRY["borme"].covers_lei("5493006QMFDDMYWIAM13") is False
     bundle = await _fetch("A39000013", "BANCO SANTANDER SA")
@@ -556,3 +580,17 @@ def test_http_get_raises_after_the_last_try(monkeypatch):
     monkeypatch.setattr(builder.time, "sleep", lambda s: None)
     with pytest.raises(ssl.SSLError):
         builder.http_get("https://example.invalid/x", tries=3)
+
+
+async def test_the_card_a_reader_sees_carries_the_snapshot_chip(index):
+    """The pipeline's own path from the read to the hit's freshness chip."""
+    from opencheck.routers import lookup
+
+    adapter = REGISTRY["borme"]
+    _, bundle, prov = await lookup._run_source(
+        "borme", adapter.fetch("B99999999", legal_name="NINGUNA EMPRESA SL")
+    )
+    assert bundle["not_found"] is True
+    chip = prov.to_dict()
+    assert chip["liveness"] == "snapshot"
+    assert chip["source_as_of"] and chip["retrieved_at"]
