@@ -10,7 +10,7 @@ generated:
   at: 2026-12-28T15:54:55Z
 verified:
 - by: process:source-health-sweep
-  at: 2026-12-21T17:10:43Z
+  at: 2026-12-28T18:07:57Z
 sources:
 - id: register
   resource: https://find-and-update.company-information.service.gov.uk/

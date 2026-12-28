@@ -10,7 +10,7 @@ generated:
   at: 2026-12-24T09:08:15Z
 verified:
 - by: process:source-health-sweep
-  at: 2026-12-21T17:10:43Z
+  at: 2026-12-28T18:07:57Z
 sources:
 - id: register
   resource: https://www.bolagsverket.se/
