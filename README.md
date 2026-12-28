@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 880** — The History tab now says a single register records no notable change when that is what it found, instead of claiming it records one.
+**Latest: Phase 881** — Reports no longer repeat dates and percentages, and they name a register or region instead of printing its code.
 
 → [Full development history](docs/status.md)
 
