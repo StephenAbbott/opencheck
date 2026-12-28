@@ -2939,6 +2939,18 @@ async def _lookup_pipeline(
             deep["bods"] = _register_roles.reconcile_roles(
                 deep["bods"], source_id=dsrc, register=register_officers
             )
+    # A Wikidata role with no end date, for someone no register read here
+    # names as a current officer, says so.
+    read_bundles = [
+        (dsrc, deep["bods"])
+        for (dsrc, _), deep in zip(deepen_pairs, deepen_raw)
+        if isinstance(deep, dict)
+    ]
+    for (dsrc, _), deep in zip(deepen_pairs, deepen_raw):
+        if isinstance(deep, dict):
+            deep["bods"] = _register_roles.mark_no_end_date(
+                deep["bods"], source_id=dsrc, others=read_bundles
+            )
     for (dsrc, dhit), deep in zip(deepen_pairs, deepen_raw):
         if isinstance(deep, Exception):
             deepen_errors.setdefault(dsrc, _fmt_source_error(deep))

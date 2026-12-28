@@ -16,7 +16,12 @@ import pytest
 from opencheck import register_roles as rr
 from opencheck.bods import map_wikidata
 from opencheck.bods.declaration import stamp_bundle
-from opencheck.bods.statements import stale_statement_id
+from opencheck.bods.statements import (
+    make_entity_statement,
+    make_person_statement,
+    make_relationship_statement,
+    stale_statement_id,
+)
 from opencheck.cross_check import RELATED_PEP, RELATED_PEP_NOT_CURRENT
 from opencheck.risk import former_party_ids
 from opencheck.signal_tally import tally
@@ -203,12 +208,108 @@ def test_a_current_pep_is_untouched() -> None:
     assert rr.label_departed_signals(signals, bods) is signals
 
 
+def _officers(
+    *people: tuple[str, str | None, dict[str, Any]], source_id: str = "brreg"
+) -> tuple[str, list[dict[str, Any]]]:
+    """A register's mapped bundle: each person with one interest."""
+    company = make_entity_statement(source_id=source_id, local_id="1", name="X", identifiers=[])
+    bods = [company]
+    for i, (name, born, interest) in enumerate(people):
+        person = make_person_statement(
+            source_id=source_id, local_id=f"p{i}", full_name=name, birth_date=born
+        )
+        bods += [person, make_relationship_statement(
+            source_id=source_id, local_id=f"r{i}",
+            subject_statement_id=company["recordId"],
+            interested_party_statement_id=person["recordId"],
+            interested_party_type="person", interests=[interest],
+        )]
+    return source_id, stamp_bundle(bods, source_id=source_id, hit_id="1")
+
+
+OFFICER = {"type": "seniorManagingOfficial", "details": "Director"}
+
+
+def _unmarked(holder: tuple[Any, ...], *others: Any) -> bool:
+    before = _bundle(holder)  # type: ignore[arg-type]
+    after = rr.mark_no_end_date(before, source_id="wikidata", others=others)
+    assert rr.has_no_end_date(_role(after)) is (after is not before)
+    return after is before
+
+
+def test_a_role_only_wikidata_gives_says_it_has_no_end_date() -> None:
+    """Telstra's Andy Penn: no end date, and no register in the check."""
+    before = _bundle(("Andy Penn", None, "chief executive officer", "2015-05-01"))
+    after = rr.mark_no_end_date(before, source_id="wikidata", others=[])
+    role = _role(after)
+    assert rr.has_no_end_date(role) and not rr.is_unconfirmed(role)
+    assert role["recordStatus"] != "closed"
+    assert "endDate" not in role["recordDetails"]["interests"][0]
+    assert not stale_statement_id(role)
+    assert not _role(before).get("annotations")
+    # Not a register's word, so a PEP match stays what it was.
+    signals = [_signal(RELATED_PEP, _person(after))]
+    assert rr.label_departed_signals(signals, after) is signals
+
+
+@pytest.mark.parametrize(
+    ("name", "born", "officer", "officer_born"),
+    [
+        ("Anders Opedal", None, "Anders Opedal", "1968-05-04"),
+        ("Vincent Clerc", None, "CLERC, Vincent Pierre", None),
+        ("C. C. Wei", None, "Che-Chia Wei", None),
+        ("Bob Dudley", "1955-09-14", "Robert Warren Dudley", "1955-09"),
+    ],
+)
+def test_a_register_that_names_the_person_now_confirms_the_role(
+    name, born, officer, officer_born
+) -> None:
+    holder = (name, born, "chief executive officer", None)
+    assert _unmarked(holder, _officers((officer, officer_born, OFFICER)))
+    assert _unmarked(holder, _officers((officer, officer_born, OFFICER), source_id="opencorporates"))
+
+
+@pytest.mark.parametrize(
+    "others",
+    [
+        # A relative who serves, not the person who left (Maersk).
+        _officers(("Robert Mærsk Uggla", None, OFFICER)),
+        # Named by the register, but gone.
+        _officers(("Ane Mærsk Mc-Kinney Uggla", None, {**OFFICER, "endDate": "2022-03-15"})),
+        # Holds shares: that does not say who chairs the board.
+        _officers(("Ane Mærsk Mc-Kinney Uggla", None, {"type": "shareholding"})),
+        # Another person of that name.
+        _officers(("Ane Mærsk Mc-Kinney Uggla", "1980-01-01", OFFICER)),
+        # Not a register: it may be repeating Wikidata.
+        _officers(("Ane Mærsk Mc-Kinney Uggla", None, OFFICER), source_id="opensanctions"),
+    ],
+)
+def test_what_does_not_confirm_a_role(others) -> None:
+    assert not _unmarked(("Ane Mærsk Mc-Kinney Uggla", "1948-06-03", "board member", None), others)
+
+
+def test_what_the_register_settled_is_left_alone() -> None:
+    for holder in (
+        ("Gerrit Zalm", "1952-05-06", "board member", None),  # ended
+        ("Jane Example", None, "board member", None),  # not on the list
+    ):
+        bods = rr.reconcile_roles(_bundle(holder), source_id="wikidata", register=_register())
+        assert rr.mark_no_end_date(bods, source_id="wikidata", others=[]) is bods
+
+
+def test_only_wikidata_roles_are_marked() -> None:
+    source_id, bods = _officers(("Jane Example", None, OFFICER))
+    assert rr.mark_no_end_date(bods, source_id=source_id, others=[]) is bods
+
+
 def test_the_frontend_reads_the_same_words() -> None:
     ts = (Path(__file__).parents[2] / "frontend/src/lib/unconfirmedRole.ts").read_text("utf-8")
-    pairs = dict(re.findall(r'export const (UNCONFIRMED_\w+) = "([^"]+)"', ts))
+    pairs = dict(re.findall(r'export const ((?:UNCONFIRMED|NO_END_DATE)_\w+) = "([^"]+)"', ts))
     assert pairs == {
         "UNCONFIRMED_PREFIX": rr.UNCONFIRMED_PREFIX,
         "UNCONFIRMED_LABEL": rr.UNCONFIRMED_LABEL,
+        "NO_END_DATE_PREFIX": rr.NO_END_DATE_PREFIX,
+        "NO_END_DATE_LABEL": rr.NO_END_DATE_LABEL,
     }
 
 
@@ -241,6 +342,9 @@ def test_the_lookup_and_the_drawer_both_read_the_register(monkeypatch, tmp_path)
                 "roleholders": [{
                     "qid": "Q1", "name": "Howard Davies", "birth_date": "1951-02-12",
                     "roles": [{"label": "chairperson", "start": None}],
+                }, {
+                    "qid": "Q2", "name": "Jane Example",
+                    "roles": [{"label": "chief executive officer", "start": None}],
                 }],
             },
         }
@@ -261,11 +365,11 @@ def test_the_lookup_and_the_drawer_both_read_the_register(monkeypatch, tmp_path)
     monkeypatch.setattr(REGISTRY["wikidata"], "fetch", wikidata)
     monkeypatch.setattr(REGISTRY["companies_house"], "fetch", register)
 
-    def davies(body: dict[str, Any]) -> dict[str, Any]:
+    def davies(body: dict[str, Any], name: str = "Howard Davies") -> dict[str, Any]:
         [person] = [
             s["recordId"] for s in body["bods"]
             if s["recordType"] == "person"
-            and s["recordDetails"]["names"][0]["fullName"] == "Howard Davies"
+            and s["recordDetails"]["names"][0]["fullName"] == name
         ]
         [role] = [
             s for s in body["bods"]
@@ -276,7 +380,9 @@ def test_the_lookup_and_the_drawer_both_read_the_register(monkeypatch, tmp_path)
 
     client = TestClient(app)
     try:
-        looked_up = davies(client.get("/lookup", params={"lei": lei}).json())
+        body = client.get("/lookup", params={"lei": lei}).json()
+        looked_up = davies(body)
+        assert rr.has_no_end_date(davies(body, "Jane Example"))
         params = {"source": "wikidata", "hit_id": QID}
         drawer = davies(client.get("/deepen", params={**params, "gb_coh": "12345678"}).json())
         alone = davies(client.get("/deepen", params=params).json())

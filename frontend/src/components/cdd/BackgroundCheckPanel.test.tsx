@@ -83,6 +83,29 @@ const statements = [
       },
     ],
   },
+  {
+    statementId: "p-open",
+    recordType: "person",
+    recordDetails: { personType: "knownPerson", names: [{ fullName: "Sam Undated" }] },
+    source: { description: "Wikidata" },
+  },
+  {
+    statementId: "r-open",
+    recordType: "relationship",
+    recordDetails: {
+      interestedParty: "p-open",
+      subject: "co",
+      interests: [{ type: "seniorManagingOfficial", details: "chief executive officer" }],
+    },
+    source: { description: "Wikidata" },
+    annotations: [
+      {
+        statementPointerTarget: "/recordDetails/interests/0",
+        motivation: "commenting",
+        description: "Wikidata records no end date for this role.",
+      },
+    ],
+  },
 ];
 
 vi.mock("../../lib/api", () => ({
@@ -128,5 +151,15 @@ describe("BackgroundCheck former connections", () => {
     fireEvent.click(toggle);
     expect(screen.getByText("Pat Unlisted")).toBeTruthy();
     expect(screen.getByText("(not confirmed as current)")).toBeTruthy();
+  });
+});
+
+describe("BackgroundCheck roles with no end date on Wikidata", () => {
+  it("shows them in the open, under their own heading, and does not count them as current", async () => {
+    render(<BackgroundCheckPanel lei="213800EXAMPLE0000000" legalName="EXAMPLE PLC" />);
+    expect(await screen.findByText("3 current connections, 1 with no end date")).toBeTruthy();
+    const heading = screen.getByRole("heading", { name: "No end date on Wikidata (1)" });
+    expect(heading.parentElement!.textContent).toContain("Sam Undated");
+    expect(screen.getByText("(Wikidata records no end date)")).toBeTruthy();
   });
 });

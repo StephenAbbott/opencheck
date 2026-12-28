@@ -42,10 +42,11 @@ import {
   extractConnectedPeople,
   extractPersonSubgraph,
   isCurrentConnection,
+  isNoEndDateConnection,
   type ConnectedPerson,
   type Stmt,
 } from "../../lib/backgroundCheck";
-import { UNCONFIRMED_LABEL } from "../../lib/unconfirmedRole";
+import { NO_END_DATE_LABEL, UNCONFIRMED_LABEL } from "../../lib/unconfirmedRole";
 import { clusterConnectedPeople } from "../../lib/clusterPeople";
 import { ClusterGroup } from "./ClusterGroup";
 import { RiskChip } from "../risk/RiskChip";
@@ -120,8 +121,12 @@ export default function BackgroundCheckPanel({
     () => people.filter(isCurrentConnection),
     [people]
   );
+  const noEndDatePeople = useMemo(
+    () => people.filter(isNoEndDateConnection),
+    [people]
+  );
   const formerPeople = useMemo(
-    () => people.filter((p) => !isCurrentConnection(p)),
+    () => people.filter((p) => !isCurrentConnection(p) && !isNoEndDateConnection(p)),
     [people]
   );
   const hasUnconfirmed = formerPeople.some((p) => p.roles.some((r) => r.unconfirmed));
@@ -175,10 +180,14 @@ export default function BackgroundCheckPanel({
     });
   };
 
+  // "Check all" covers everyone listed in the open: a person who may still
+  // serve is worth screening.
+  const checkable = [...currentPeople, ...noEndDatePeople];
+
   const runAll = async () => {
     setCheckingAll(true);
     try {
-      const targets = currentPeople
+      const targets = checkable
         .filter((p) => checks[p.key]?.status !== "done")
         .slice(0, CHECK_ALL_CAP);
       setCheckAllProgress({ done: 0, total: targets.length });
@@ -219,7 +228,7 @@ export default function BackgroundCheckPanel({
           people.length > 0
             ? `${currentPeople.length} current ${
                 currentPeople.length === 1 ? "connection" : "connections"
-              }`
+              }${noEndDatePeople.length > 0 ? `, ${noEndDatePeople.length} with no end date` : ""}`
             : undefined
         }
       >
@@ -272,10 +281,10 @@ export default function BackgroundCheckPanel({
                   {checkAllProgress.done} of {checkAllProgress.total} checked…
                 </span>
               )}
-              <Button variant="secondary" size="sm" onClick={runAll} disabled={checkingAll}>
+              <Button variant="secondary" size="sm" onClick={runAll} disabled={checkingAll || checkable.length === 0}>
                 {checkingAll
                   ? "Checking…"
-                  : `Check ${currentPeople.length > CHECK_ALL_CAP ? `first ${CHECK_ALL_CAP}` : "all"}`}
+                  : `Check ${checkable.length > CHECK_ALL_CAP ? `first ${CHECK_ALL_CAP}` : "all"}`}
               </Button>
             </span>
           </div>
@@ -332,6 +341,41 @@ export default function BackgroundCheckPanel({
               );
             })}
           </ul>
+
+          {noEndDatePeople.length > 0 && (
+            <div className={currentPeople.length > 0 ? "mt-6" : ""}>
+              <h3 className="text-oo-small font-medium text-oo-ink">
+                No end date on Wikidata ({noEndDatePeople.length})
+              </h3>
+              <p className="text-oo-small text-oo-muted leading-[1.6] mt-1 mb-3 max-w-[82ch]">
+                Wikidata gives these roles without an end date, and OpenCheck did not find these
+                people among the current officers on a company register. They may still serve, or
+                may have left.
+              </p>
+              <ul className="space-y-4 list-none p-0 m-0">
+                {noEndDatePeople.map((person) => (
+                  <li key={person.key}>
+                    <PersonCard
+                      person={person}
+                      state={checks[person.key] ?? { status: "idle" }}
+                      onCheck={() => runCheck(person)}
+                      onToggle={() => toggleOpen(person.key)}
+                      onOpenReport={
+                        onOpenReport
+                          ? () => onOpenReport(person.name, person.birthYear)
+                          : undefined
+                      }
+                      onDownloadBods={
+                        statements
+                          ? () => downloadPersonBods(statements, person)
+                          : undefined
+                      }
+                    />
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
 
           {formerPeople.length > 0 && (
             <div className="mt-5">
@@ -460,6 +504,9 @@ function PersonCard({
                 )}
                 {role.unconfirmed && (
                   <span className="text-oo-muted text-oo-meta"> ({UNCONFIRMED_LABEL})</span>
+                )}
+                {role.noEndDate && (
+                  <span className="text-oo-muted text-oo-meta"> ({NO_END_DATE_LABEL})</span>
                 )}
               </li>
             ))}

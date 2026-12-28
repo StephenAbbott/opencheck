@@ -18,7 +18,12 @@ from pydantic import BaseModel, Field, field_validator
 
 from .. import pep_wording
 from ..bods.refs import party_ref, statement_index
-from ..register_roles import UNCONFIRMED_LABEL, is_unconfirmed
+from ..register_roles import (
+    NO_END_DATE_LABEL,
+    UNCONFIRMED_LABEL,
+    has_no_end_date,
+    is_unconfirmed,
+)
 
 # Confidence is a small, ordered vocabulary used for both facts and risks.
 Confidence = str  # "high" | "medium" | "low"
@@ -367,6 +372,8 @@ def build_evidence_packet(
         if is_unconfirmed(s):
             # The register's list does not name them (``register_roles``).
             caveat = f" ({UNCONFIRMED_LABEL}: the company's register does not name them)"
+        elif has_no_end_date(s):
+            caveat = f" ({NO_END_DATE_LABEL}, and no register read here confirms it)"
         add_fact(f"{ip} {verb} {phrase} in {subj}{caveat}.", s)
 
     # Subject registration fact (name + jurisdiction + identifiers).

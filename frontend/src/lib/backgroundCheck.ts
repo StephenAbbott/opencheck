@@ -21,7 +21,7 @@
 import { personIdentifierNotes } from "./annotations";
 import { refIndex, resolveRef } from "./bodsRefs";
 import { readableDatesIn } from "./readableDate";
-import { isUnconfirmedInterest } from "./unconfirmedRole";
+import { isNoEndDateInterest, isUnconfirmedInterest } from "./unconfirmedRole";
 import { latinNameOf, shownNameOf, type LatinName } from "./latinNames";
 import {
   ROUTE_ACSP,
@@ -45,6 +45,8 @@ export interface ConnectedPersonRole {
   /** The company's register does not name this person as an officer, so the
    *  role is not a current one (`lib/unconfirmedRole.ts`). */
   unconfirmed?: true;
+  /** Only Wikidata gives this role, and it records no end date. */
+  noEndDate?: true;
 }
 
 export interface ConnectedPerson {
@@ -448,13 +450,23 @@ export function groupPersonRecords(
 
 /**
  * A person is a *current* connection to the entity if they hold at least one
- * role with no end date that the register does not leave unconfirmed. People
- * whose every recorded role has ended or is unconfirmed are listed apart; people with no recorded roles are treated as current
- * (we cannot prove the connection has ended, so we do not hide them).
+ * role with no end date that the register does not leave unconfirmed and that
+ * does not rest on Wikidata's missing end date alone. The others are listed
+ * apart; people with no recorded roles are treated as current (we cannot prove
+ * the connection has ended, so we do not hide them).
  */
 export function isCurrentConnection(person: ConnectedPerson): boolean {
   if (person.roles.length === 0) return true;
-  return person.roles.some((role) => !role.endDate && !role.unconfirmed);
+  return person.roles.some((role) => !role.endDate && !role.unconfirmed && !role.noEndDate);
+}
+
+/**
+ * Neither current nor former: what is left open is a role only Wikidata gives,
+ * with no end date. Telstra's Andy Penn left in 2022; Glencore's Gary Nagle
+ * still serves. The data cannot tell them apart, so the list says so.
+ */
+export function isNoEndDateConnection(person: ConnectedPerson): boolean {
+  return !isCurrentConnection(person) && person.roles.some((role) => !role.endDate && role.noEndDate);
 }
 
 /**
@@ -606,6 +618,7 @@ export function extractConnectedPeople(statements: Stmt[]): ConnectedPerson[] {
           startDate,
           endDate,
           ...(isUnconfirmedInterest(s, index) ? { unconfirmed: true as const } : {}),
+          ...(isNoEndDateInterest(s, index) ? { noEndDate: true as const } : {}),
         });
       }
     }

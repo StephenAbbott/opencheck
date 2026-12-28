@@ -21,7 +21,9 @@ Three groups, three numbers:
     BackgroundCheck list reads them: a role is current when it has not ended
     and the register does not leave it unconfirmed. ``current``: listed as
     current. ``former``: not listed as current. Not being listed at all is
-    right for a former director and wrong for a current one.
+    right for a former director and wrong for a current one. A person listed
+    only as "Wikidata records no end date" is claimed to be neither, so the
+    fact is not tested: a caveat on everybody must not raise the score.
 ``claims``
     Read against the verdict (the headline) and the risk signals. ``signal`` /
     ``no_signal``: a code is or is not raised above low confidence, as the
@@ -30,7 +32,8 @@ Three groups, three numbers:
 
 A fact is **right**, **wrong** or **not tested**. Not tested means the lookup
 failed, or the fact came out wrong while a source it is read ``from`` did not
-answer, twice. An outage is not an error of fact, so it leaves the score
+answer, twice, or OpenCheck makes no claim either way (``directors`` above).
+An outage is not an error of fact, so it leaves the score
 alone, and it is counted and named so that it cannot hide one.
 
 A **drop** is a fact that the last published report has right and this one has
@@ -61,7 +64,7 @@ from .findings_regression import (
     transient_degradations,
 )
 from .names import normalise_name
-from .register_roles import unconfirmed_interests
+from .register_roles import STAKE_INTERESTS, no_end_date_interests, unconfirmed_interests
 
 BACKEND = Path(__file__).resolve().parent.parent
 ACCURACY_DIR = BACKEND / "accuracy_set"
@@ -86,19 +89,6 @@ MAX_RERUNS = 6
 SHARE_TOLERANCE = 1.0
 #: ``no_owner``: nobody the panel names reaches this share.
 OWNER_MIN = 25.0
-
-#: Interests that are a stake, not a role: they never make someone a director.
-_STAKES = frozenset(
-    {
-        "shareholding",
-        "votingRights",
-        "rightsToSurplusAssetsOnDissolution",
-        "rightsToProfitOrIncome",
-        "rightToProfitOrIncomeFromAssets",
-        "unknownInterest",
-        "unpublishedInterest",
-    }
-)
 
 # --- the files ------------------------------------------------------------------
 
@@ -250,7 +240,7 @@ def shown_owners(payload: Mapping[str, Any]) -> list[dict[str, Any]]:
 
 
 def shown_people(payload: Mapping[str, Any], *, as_of: str | None = None) -> list[dict[str, Any]]:
-    """``{"names", "sources", "current"}`` for each person or company the
+    """``{"names", "sources", "current", "no_end_date"}`` for each person or company the
     bundle gives a role at the subject (``lib/backgroundCheck.ts`` reads the
     same statements the same way)."""
     as_of = as_of or today_iso()
@@ -273,18 +263,18 @@ def shown_people(payload: Mapping[str, Any], *, as_of: str | None = None) -> lis
         roles = [
             (i, interest)
             for i, interest in enumerate(details.get("interests") or [])
-            if interest.get("type") not in _STAKES
+            if interest.get("type") not in STAKE_INTERESTS
         ]
         if not roles:
             continue
-        unconfirmed = unconfirmed_interests(stmt)
+        unconfirmed, undated = unconfirmed_interests(stmt), no_end_date_interests(stmt)
         closed = record_closed(stmt)
-        current = any(
-            i not in unconfirmed and not interest_ended(interest, closed, as_of)
-            for i, interest in roles
-        )
+        still_open = {
+            i for i, interest in roles if not interest_ended(interest, closed, as_of)
+        } - unconfirmed
         row = people.setdefault(
-            str(party.get("statementId")), {"names": [], "sources": [], "current": False}
+            str(party.get("statementId")),
+            {"names": [], "sources": [], "current": False, "no_end_date": False},
         )
         for name in _party_names(party):
             if name not in row["names"]:
@@ -292,7 +282,8 @@ def shown_people(payload: Mapping[str, Any], *, as_of: str | None = None) -> lis
         source = (stmt.get("source") or {}).get("opencheckSourceId")
         if source and source not in row["sources"]:
             row["sources"].append(source)
-        row["current"] = row["current"] or current
+        row["current"] = row["current"] or bool(still_open - undated)
+        row["no_end_date"] = row["no_end_date"] or bool(still_open & undated)
     return list(people.values())
 
 
@@ -349,12 +340,17 @@ def _judge_owner(fact: Mapping[str, Any], payload: Mapping[str, Any]) -> tuple[b
     return True, said
 
 
-def _judge_director(fact: Mapping[str, Any], payload: Mapping[str, Any]) -> tuple[bool, str]:
+def _judge_director(
+    fact: Mapping[str, Any], payload: Mapping[str, Any]
+) -> tuple[bool | None, str]:
+    """``None``: listed, but claimed to be neither current nor former."""
     matches = [p for p in shown_people(payload) if _same_name(fact, p["names"])]
     current = [p for p in matches if p["current"]]
     sources = ", ".join(sorted({s for p in (current or matches) for s in p["sources"]}))
     if current:
         said = f"shown as current ({sources})"
+    elif any(p["no_end_date"] for p in matches):
+        return None, f"no claim: listed with no end date and no register to confirm it ({sources})"
     elif matches:
         said = f"shown as former or not confirmed ({sources})"
     else:
@@ -389,7 +385,7 @@ def _judge_claim(fact: Mapping[str, Any], payload: Mapping[str, Any]) -> tuple[b
     return bool(raised) == (kind == "signal"), said
 
 
-_JUDGES: dict[str, Callable[[Mapping[str, Any], Mapping[str, Any]], tuple[bool, str]]] = {
+_JUDGES: dict[str, Callable[[Mapping[str, Any], Mapping[str, Any]], tuple[bool | None, str]]] = {
     "owners": _judge_owner,
     "directors": _judge_director,
     "claims": _judge_claim,
@@ -417,7 +413,9 @@ def judge(company: Mapping[str, Any], payload: Mapping[str, Any] | None) -> list
                 continue
             right, said = _JUDGES[group](fact, payload)
             missing = sorted(silent & set(fact.get("from") or ()))
-            if right:
+            if right is None:
+                result = NOT_TESTED
+            elif right:
                 result = RIGHT
             elif missing:
                 result, said = NOT_TESTED, f"{', '.join(missing)} did not answer; {said}"
@@ -503,8 +501,9 @@ def run(
         payload = fetched.payload
         facts = judge(company, payload)
         silent = transient_degradations(payload) if payload is not None else []
-        unsettled = any(f["result"] == NOT_TESTED for f in facts) or (
-            bool(silent) and any(f["result"] == WRONG for f in facts)
+        # A second lookup helps only where something did not answer.
+        unsettled = payload is None or (
+            bool(silent) and any(f["result"] in (WRONG, NOT_TESTED) for f in facts)
         )
         row = {
             "lei": company["lei"],
