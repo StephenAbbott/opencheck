@@ -46,5 +46,7 @@ Things that will be re-derived otherwise:
 - Nothing touches the response `Cache`: a miss belongs to one build of the
   index. The pre-325 scraper cached its 403 card as the answer (fixed in the
   first commit of the phase, before the scraper was retired).
-
----
+- **The name search reads `entity_fts`** (`sources/name_fts.py`, 28 Dec 2026),
+  added by the builder after its `VACUUM`; an index without it answers by a
+  scan, which can pass the 1.5 s `register_search` allows. Pull `main`
+  before the refresh script, or the new file lacks it.

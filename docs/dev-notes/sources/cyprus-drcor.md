@@ -51,3 +51,6 @@ be re-derived otherwise:
   status annotation carries only the register's Greek words.
 - A search ranks companies before the other types and an exact name first.
   Nothing touches the response `Cache` (the Phase 325 rule).
+- **The name search reads `entity_fts`** (`sources/name_fts.py`, 28 Dec 2026),
+  added by the builder after its `VACUUM`; an index without it answers by a
+  scan, which can pass the 1.5 s `register_search` allows. The table needs the workflow run after the merge.

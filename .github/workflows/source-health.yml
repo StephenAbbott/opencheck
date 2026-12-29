@@ -79,6 +79,17 @@ jobs:
             gh run download "$ID" --name source-health --dir previous
           fi
 
+      # The last run of any colour, as well as the last green one above. The
+      # counts are compared with the green run; this one says whether a drop
+      # beside a failed read was already excused last week. A red run is never
+      # the green run, so without it the same drop was excused every week for
+      # as long as another source kept the sweep red. Every run publishes it.
+      - name: Fetch the last published report, green or red
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download source-health-latest --pattern source-health.json --dir latest
+
       # Phase 163: the Climate TRACE probe requires data/gem/ownership.zip
       # (gitignored) and skipped as "required local artifact absent" on every
       # sweep since Phase 121. It is a 2 MB file on GitHub's own CDN, so it is
@@ -180,12 +191,10 @@ jobs:
           ZEFIX_USERNAME: ${{ secrets.ZEFIX_USERNAME }}
           ZEFIX_PASSWORD: ${{ secrets.ZEFIX_PASSWORD }}
         run: |
-          PREV="$GITHUB_WORKSPACE/previous/source-health.json"
-          if [ -f "$PREV" ]; then
-            uv run python scripts/source_health.py --out "$GITHUB_WORKSPACE/source-health" --previous "$PREV"
-          else
-            uv run python scripts/source_health.py --out "$GITHUB_WORKSPACE/source-health"
-          fi
+          # A file that was not fetched reads as "no comparison available".
+          uv run python scripts/source_health.py --out "$GITHUB_WORKSPACE/source-health" \
+            --previous "$GITHUB_WORKSPACE/previous/source-health.json" \
+            --latest "$GITHUB_WORKSPACE/latest/source-health.json"
         working-directory: backend
 
       - name: Publish the table to the run summary

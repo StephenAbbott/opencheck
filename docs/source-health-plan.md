@@ -284,7 +284,10 @@ reported, while person statements going 3 → 14 is correctly ignored.
 Canada's directors call took `person` from 11 to 0 on a row already marked degraded, and failed the
 run. Such a drop is now listed as not confirmed (`statement_collapses_unconfirmed`), the counts from
 before it are kept as the baseline, and it fails the run if it is still there at the next
-comparison. A drop on a source that answered in full fails at once, as before.
+comparison. A drop on a source that answered in full fails at once, as before. Whether the grace has
+been used is read from **the last published report, green or red** (the `source-health-latest`
+release), not from the green run the counts are compared with: while another source keeps the sweep
+red, the green run never changes, and until 29 Dec 2026 the same drop was excused every week.
 
 Last week's counts come from **the previous successful run's artifact**, downloaded through the
 Actions API. That can legitimately come back empty — 90-day retention, or a failed previous run —

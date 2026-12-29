@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import importlib.util
 import os
+import sqlite3
 from pathlib import Path
 from typing import Any
 
@@ -32,6 +33,7 @@ from opencheck.sources.cyprus_drcor import (
     normalise_he_number,
     register_identifier,
 )
+from opencheck.sources.name_fts import has_name_index
 
 _SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "build_cyprus_drcor_index.py"
 
@@ -332,6 +334,56 @@ async def test_name_search_ranks_companies_and_exact_names_first(index):
     assert [h.hit_id for h in hits] == [BERN, LIQ]
     assert hits[0].identifiers == {"cy_he": BERN}
     assert hits[1].summary == "CY HE 200200 · private company · members' voluntary liquidation"
+
+
+async def test_the_name_index_and_the_scan_find_the_same_companies(index):
+    """The monthly build carries ``entity_fts``; one from before it answers."""
+    adapter = REGISTRY["cyprus_drcor"]
+    path = get_settings().cyprus_drcor_db_file
+    conn = cyprus_drcor._shared_conn()
+    assert conn is not None and has_name_index(conn)
+    queries = ("SEA", "LIMITED", "--")
+    indexed = [[h.hit_id for h in await adapter.search(q, SearchKind.ENTITY)] for q in queries]
+    assert indexed == [["P:10000"], [BERN, LIQ], []]
+    writer = sqlite3.connect(path)
+    writer.execute("DROP TABLE entity_fts")
+    writer.commit()
+    writer.close()
+    cyprus_drcor.reset_connection()
+    assert [[h.hit_id for h in await adapter.search(q, SearchKind.ENTITY)] for q in queries] == indexed
+
+
+async def test_a_company_is_found_behind_many_shorter_business_names(index):
+    """Companies come first even when 50 business names match better, and a
+    search for "y" reads the names, not the ``listed_first`` mark."""
+    conn = sqlite3.connect(get_settings().cyprus_drcor_db_file)
+    conn.execute("DROP TABLE entity_fts")
+    conn.executemany(
+        "INSERT INTO entity (type_code, reg_no, name) VALUES (?, ?, ?)",
+        [("B", str(n), "ZENON") for n in range(60)]
+        + [("C", "999001", "THE OLD ZENON TRADING COMPANY LIMITED"), ("B", "999002", "Y BAR")],
+    )
+    conn.executescript(builder.NAME_FTS)
+    conn.close()
+    cyprus_drcor.reset_connection()
+    adapter = REGISTRY["cyprus_drcor"]
+    hits = await adapter.search("zenon", SearchKind.ENTITY)
+    assert len(hits) == 10 and hits[0].hit_id == "999001"
+    assert [h.hit_id for h in await adapter.search("y", SearchKind.ENTITY)] == ["B:999002"]
+
+
+async def test_a_name_search_never_scans_the_register(index):
+    """The whole-table read is what timed out in production."""
+    conn = cyprus_drcor._shared_conn()
+    statements: list[str] = []
+    conn.set_trace_callback(statements.append)
+    assert cyprus_drcor.CyprusDrcorAdapter._by_name(conn, "LIMITED")
+    conn.set_trace_callback(None)
+    selects = [q for q in statements if "FROM entity e" in q]
+    assert selects
+    for sql in selects:
+        plan = " ".join(r[3] for r in conn.execute("EXPLAIN QUERY PLAN " + sql))
+        assert "SCAN" not in plan, sql
 
 
 # ---------------------------------------------------------------------------

@@ -31,6 +31,7 @@ from opencheck.findings import MAX_FINDING_CHARS, finding_jar_lithuania
 from opencheck.routers.lookup import _LookupCtx, _build_derived, _build_result_hit, _dispatch
 from opencheck.sources import REGISTRY, jar_lithuania
 from opencheck.sources.base import SearchKind
+from opencheck.sources.name_fts import has_name_index
 
 _SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "build_jar_lithuania_index.py"
 
@@ -326,6 +327,36 @@ async def test_search_reads_the_index(index) -> None:
     assert liquidating[0].summary.endswith("in liquidation")
     # A withheld name is not searchable as the form's name.
     assert await REGISTRY["jar_lithuania"].search("Individuali", SearchKind.ENTITY) == []
+
+
+async def test_the_name_index_is_keyed_on_the_code_and_the_scan_still_answers(index) -> None:
+    """``entity`` has no rowid, so ``entity_fts`` carries the code."""
+    adapter = REGISTRY["jar_lithuania"]
+    path = get_settings().jar_lithuania_db_file
+    conn = sqlite3.connect(path)
+    conn.execute("DROP TABLE entity_fts")
+    conn.executemany(
+        "INSERT INTO entity (code, name, deregistered_on) VALUES (?, ?, ?)",
+        [("000000012", 'UAB "Šiaulių vėtra"', None), ("900000013", "Šiaulių", "2020-01-01")],
+    )
+    conn.executescript(builder.NAME_FTS)
+    conn.close()
+    jar_lithuania.reset_connection()
+    shared = jar_lithuania._shared_conn()
+    assert shared is not None and has_name_index(shared)
+    # Registered first; typed without the accents, or without the quotes.
+    hits = await adapter.search("siauliu", SearchKind.ENTITY)
+    assert [h.hit_id for h in hits] == ["000000012", "900000013"]
+    hits = await adapter.search("uab šiaulių", SearchKind.ENTITY)
+    assert [h.hit_id for h in hits] == ["000000012"]
+
+    writer = sqlite3.connect(path)
+    writer.execute("DROP TABLE entity_fts")
+    writer.commit()
+    writer.close()
+    jar_lithuania.reset_connection()
+    hits = await adapter.search("Praeitis", SearchKind.ENTITY)
+    assert [h.hit_id for h in hits] == [GONE]
 
 
 # ---------------------------------------------------------------------------
