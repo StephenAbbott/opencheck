@@ -292,6 +292,15 @@ export const SAVED_DOWNLOADS =
 export const LIVE_DOWNLOADS =
   "A download runs the check as it stands now, so one made later can differ. Save the report to keep a copy that does not change.";
 
+/** Under the report downloads, live and saved: the file is the reader's to
+ *  keep. The backend prints the same words in the file
+ *  (`check_record.keep_line`). */
+export function keepLine(siteName: string, expiresAt?: string | null): string {
+  return expiresAt
+    ? `Download and keep this file in your own records. ${siteName} deletes this saved report after ${utcDate(expiresAt)} unless it is extended.`
+    : `Download and keep this file in your own records. ${siteName} deletes saved reports after 90 days unless extended.`;
+}
+
 /** Said in a source drawer for a result that was not mapped in the saved check. */
 export const NOT_DEEPENED_IN_SAVED =
   "This source's records were not mapped when the check was saved, so there is nothing to show for it here.";

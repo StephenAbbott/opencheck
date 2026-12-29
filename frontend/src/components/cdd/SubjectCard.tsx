@@ -115,7 +115,7 @@ export function SubjectCard({
   /** Phase 217/218: on a saved report the share item copies the saved
    *  report's share link (`/share/saved/{id}`), whose preview is the record's
    *  card and which opens the saved page — instead of the live share page. */
-  savedShare?: { url: string };
+  savedShare?: { url: string; expiresAt?: string };
   /** pKYC stage B: the saved report on the page (opened, or just saved from
    *  this run), pinned to a new watch as its onboarding record. */
   onboardingReportId?: string | null;
@@ -204,6 +204,7 @@ export function SubjectCard({
             }
             save={save}
             note={note}
+            savedExpiresAt={savedShare?.expiresAt}
           />
         </div>
       </div>

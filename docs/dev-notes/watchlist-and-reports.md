@@ -179,6 +179,26 @@ Things that will be re-derived otherwise:
 - The saved share link is `/share/saved/{id}` (API host), not `/report/{id}`
   — the preview must be the record's card and date.
 
+### "About this check" and the manifest are one reading (the Article 77 ticket, 29 Dec 2026)
+
+- **`opencheck/check_record.py` builds the rows once** for the PDF, HTML and
+  Markdown reports and for `sources_consulted` in the export manifest. Which
+  sources were asked is `coverage.report_coverage`; never list the registry.
+  A free-text `/export?q=` has no `sources_applicable`, so it passes `asked`.
+- **A link is called "Record" only when it names the record**: a
+  `register_links` page, or a statement's or card's address that contains the
+  record's own id. Several sources state a search form or their home page as
+  `source.url`; those read "Source website".
+- **A time OpenCheck does not hold is "Not recorded"**, never the run's time.
+  Midnight exactly is a file's day, so it prints with no hour.
+- **`expires_at` is the only value in a saved render that can change**, and
+  only when the report is extended. Keep it out of the ZIP, which is pinned
+  byte-identical.
+- The keep sentence is written twice, `check_record.keep_line` and `keepLine`
+  in `lib/savedReport.ts`. The backend reads the instance's retention setting;
+  the page says 90 days, as its other saved-report wording does.
+- Never write "Article 77 compliant": the duty to keep records is the firm's.
+
 
 ---
 

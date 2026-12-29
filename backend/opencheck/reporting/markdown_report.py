@@ -19,6 +19,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from .. import check_record
 from ..bods.refs import statement_index
 from ..identifier_labels import identifier_label, published_identifier_label
 from ..knowability import (
@@ -86,7 +87,8 @@ def _cover(report: dict[str, Any], subject: dict[str, Any] | None, saved: bool =
     name = title_name(report.get("legal_name"), subject) or "Unknown entity"
     jur = report.get("jurisdiction") or ""
     identity = identity_line(report)
-    meta = " · ".join(b for b in [jur, identity] if b)
+    finished = "" if saved else check_record.finished_line(report)
+    meta = " · ".join(b for b in [jur, identity, finished] if b)
     return [
         f"# {_site_name()} {'saved report' if saved else 'due-diligence report'} — {name}",
         "",
@@ -174,6 +176,7 @@ def _saved_block(saved: dict[str, Any] | None) -> list[str]:
                 ["SHA-256", f"`{t['content_hash']}`"],
                 ["Open it", f"<{t['report_url']}>"],
                 ["Saved JSON", f"<{t['json_url']}>"],
+                *([["Kept until", t["kept_until"]]] if t["kept_until"] else []),
             ],
         ),
         t["verify"],
@@ -695,6 +698,35 @@ def _licensing(report: dict[str, Any], saved: dict[str, Any] | None = None) -> l
     return lines
 
 
+def _about_check(report: dict[str, Any], saved: dict[str, Any] | None = None) -> list[str]:
+    """The text twin of ``html_report._about_check``."""
+    rows = [check_record.row_words(r) for r in check_record.source_rows(report, saved=saved)]
+    lines = [
+        f"## {check_record.HEADING}",
+        "",
+        *[f"- **{label}:** {value}" for label, value in check_record.facts(report, saved)],
+        "",
+    ]
+    if rows:
+        lines += [
+            check_record.CAPTION,
+            *_table(
+                ["Source", "Result", "Time retrieved", "Link", "Licence"],
+                [
+                    [
+                        r["name"], r["result"], r["retrieved"],
+                        f"{r['link_kind']}: <{r['link']}>" if r["link"] else "None held",
+                        r["license"],
+                    ]
+                    for r in rows
+                ],
+            ),
+        ]
+    for sentence in check_record.not_included(report):
+        lines += [sentence, ""]
+    return [*lines, check_record.keep_line(saved), ""]
+
+
 # ---- assembly ---------------------------------------------------------------
 
 
@@ -726,6 +758,7 @@ def build_report_markdown(
     sections += _sanctions_ownership(report)
     sections += _form13f(report)
     sections += _relationships(report)
+    sections += _about_check(report, saved)
     sections += _licensing(report, saved)
     sections += [
         "---",

@@ -56,3 +56,32 @@ describe("ExportMenu discrepancy note", () => {
     expect(note).toBe(md + 1);
   });
 });
+
+describe("ExportMenu keep line (the Article 77 ticket)", () => {
+  function openMenu(savedExpiresAt?: string) {
+    render(
+      <ExportMenu
+        pdfBusy={false}
+        mdBusy={false}
+        onPdf={() => {}}
+        onMarkdown={() => {}}
+        savedExpiresAt={savedExpiresAt}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: /export/i }));
+    return screen.getByRole("menuitem", { name: /Report as PDF/ });
+  }
+
+  it("tells the reader to keep the file, and describes both downloads with it", () => {
+    const words =
+      "Download and keep this file in your own records. OpenCheck deletes saved reports after 90 days unless extended.";
+    expect(openMenu()).toHaveAccessibleDescription(words);
+    expect(screen.getByRole("menuitem", { name: /Report as Markdown/ })).toHaveAccessibleDescription(words);
+  });
+
+  it("gives the date on a saved report", () => {
+    expect(openMenu("2027-03-29T12:00:00Z")).toHaveAccessibleDescription(
+      "Download and keep this file in your own records. OpenCheck deletes this saved report after 29 Mar 2027 unless it is extended.",
+    );
+  });
+});

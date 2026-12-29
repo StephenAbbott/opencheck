@@ -194,9 +194,34 @@ def test_zip_from_a_saved_report_names_it_and_is_byte_stable(client: TestClient,
     assert manifest["saved_report"]["content_hash"] == meta["content_hash"]
     assert manifest["generated_at"] == meta["saved_at"]
     assert manifest["licensing"]["commercial_use"] == "no"
-    assert manifest["sources_consulted"] == ["companies_house", "opensanctions"]
+    assert [s["id"] for s in manifest["sources_consulted"]] == ["gleif", "companies_house", "opensanctions"]
+    assert manifest["deepen_top"] == 5
+    assert manifest["run_completed_at"] == RUN_AT
     licences = next(zf.read(n) for n in zf.namelist() if n.endswith("LICENSES.md")).decode()
     assert "Non-commercial" in licences or "non-commercial" in licences
+
+
+def test_reports_print_when_the_saved_report_is_deleted(client: TestClient, no_new_runs) -> None:
+    meta = _saved(client)
+    body = {"lei": LEI, "saved_report_id": meta["report_id"]}
+    day = ui_date(meta["expires_at"])
+    first = client.post("/export/markdown", json=body).text
+    assert f"| Kept until | {day}, unless extended |" in first
+    assert f"OpenCheck deletes this saved report after {day} unless it is extended." in first
+    zip_params = {"saved_report_id": meta["report_id"], "format": "zip"}
+    before = client.get("/export", params=zip_params).content
+
+    # Extending moves the date in the report and nothing in the record.
+    from datetime import datetime, timedelta
+
+    from opencheck import saved_reports as sr
+
+    later = datetime.fromisoformat(meta["saved_at"].replace("Z", "+00:00")) + timedelta(days=30)
+    moved = sr.extend_report(sr.get_store(), meta["report_id"], meta["manage_token"], now=later)
+    assert ui_date(moved["expires_at"]) != day
+    second = client.post("/export/markdown", json=body).text
+    assert second.replace(ui_date(moved["expires_at"]), day) == first
+    assert client.get("/export", params=zip_params).content == before
 
 
 def test_subsidiaries_cannot_be_added_to_a_saved_export(client: TestClient, no_new_runs) -> None:

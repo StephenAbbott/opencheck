@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import csv
+import hashlib
 import io
 import json
 import re
@@ -21,6 +22,7 @@ from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
 from .. import __version__
+from .. import check_record as _check_record
 from .. import consistency as _consistency
 from .. import data_dictionary as _data_dictionary
 from ..bods import (
@@ -557,8 +559,14 @@ async def export(
         )
 
     # format == "zip"
+    if saved is not None:
+        depth = saved.payload.get("deepen_top", LEI_EXPORT_DEEPEN_TOP)
+    elif deepen_top is not None:
+        depth = deepen_top
+    else:
+        depth = LEI_EXPORT_DEEPEN_TOP if lei is not None or register else QUERY_EXPORT_DEEPEN_TOP
     body = _build_export_zip(
-        payload, q=export_query, kind=kind, slug=slug, stamp=stamp,
+        payload, q=export_query, kind=kind, slug=slug, stamp=stamp, deepen_top=depth,
         subsidiary_statement_count=sub_count,
         saved=saved,
     )
@@ -835,6 +843,12 @@ def _build_aml_ai_zip(
     return buf.getvalue()
 
 
+def _file_digest(data: str) -> dict[str, Any]:
+    """A manifest's entry for one file: ``shasum -a 256`` on it gives the same."""
+    raw = data.encode("utf-8")
+    return {"sha256": hashlib.sha256(raw).hexdigest(), "bytes": len(raw)}
+
+
 def _build_network_zip(
     bods: list[dict[str, Any]], *, slug: str, stamp: str, withheld_sources: list[str] | None = None
 ) -> bytes:
@@ -879,14 +893,19 @@ def _build_network_zip(
     buf = io.BytesIO()
     base = f"opencheck-{slug}-{stamp}"
     with zipfile.ZipFile(buf, mode="w", compression=zipfile.ZIP_DEFLATED) as zf:
-        zf.writestr(f"{base}/bods.json", json.dumps(bods, indent=2))
-        zf.writestr(f"{base}/bods.jsonl", "\n".join(json.dumps(s) for s in bods) + "\n")
-        zf.writestr(f"{base}/bods.xml", _bods_xml_str(_bods_xml_convert(bods)))
-        zf.writestr(f"{base}/senzing.jsonl", to_senzing_jsonl(bods))
-        zf.writestr(f"{base}/ftm.jsonl", to_ftm_jsonl(bods))
-        zf.writestr(f"{base}/network.cypher", to_cypher(bods))
-        zf.writestr(f"{base}/manifest.json", json.dumps(manifest, indent=2, default=str))
-        zf.writestr(f"{base}/LICENSES.md", licenses_md)
+        files = {
+            "bods.json": json.dumps(bods, indent=2),
+            "bods.jsonl": "\n".join(json.dumps(s) for s in bods) + "\n",
+            "bods.xml": _bods_xml_str(_bods_xml_convert(bods)),
+            "senzing.jsonl": to_senzing_jsonl(bods),
+            "ftm.jsonl": to_ftm_jsonl(bods),
+            "network.cypher": to_cypher(bods),
+            "LICENSES.md": licenses_md,
+        }
+        manifest["files"] = {name: _file_digest(data) for name, data in files.items()}
+        files["manifest.json"] = json.dumps(manifest, indent=2, default=str)
+        for name, data in files.items():
+            zf.writestr(f"{base}/{name}", data)
     return buf.getvalue()
 
 
@@ -1168,6 +1187,7 @@ def _build_export_zip(
     kind: SearchKind,
     slug: str,
     stamp: str,
+    deepen_top: int,
     subsidiary_statement_count: int = 0,
     saved: SavedForExport | None = None,
 ) -> bytes:
@@ -1175,12 +1195,10 @@ def _build_export_zip(
 
     From a saved report (Phase 218) nothing reads today's clock or registry:
     the licence assessment is the saved one, ``generated_at`` is the save,
-    ``sources_consulted`` is the run's own ``sources_applicable``, the zip
-    entries are dated to the save, and ``saved_report`` names the record and
+    ``sources_consulted`` reads the saved run, the zip entries are dated to the save, and ``saved_report`` names the record and
     its SHA-256."""
     contributing_ids = _contributing_ids(payload)
     if saved is not None:
-        sources_consulted: list[Any] = list(payload.sources_applicable)
         frozen = saved.saved.get("licensing")
         licensing = (
             LicenseAssessment.model_validate(frozen)
@@ -1189,19 +1207,28 @@ def _build_export_zip(
         )
         generated_at = saved.saved["saved_at"]
     else:
-        sources_consulted = [adapter.info.model_dump() for adapter in REGISTRY.values()]
         licensing = assess_licensing(contributing_ids)
         generated_at = datetime.now(UTC).isoformat(timespec="seconds")
+
+    # A free-text export has no ``sources_applicable``: it asks every source
+    # that can search this kind of subject.
+    asked = (
+        None if hasattr(payload, "sources_applicable")
+        else [sid for sid, a in REGISTRY.items() if kind in a.info.supports]
+    )
+    if asked is not None and payload.withheld_sources:
+        asked = [sid for sid in asked if sid not in payload.withheld_sources]
 
     manifest = {
         "opencheck_version": __version__,
         "generated_at": generated_at,
         "query": q,
         "kind": kind.value,
-        "deepen_top": len(payload.license_notices) + len(
-            [h for h in payload.hits if not h.is_stub]
+        "run_completed_at": getattr(payload, "run_completed_at", None),
+        "deepen_top": deepen_top,
+        "sources_consulted": _check_record.source_rows(
+            payload.model_dump(), asked=asked, saved=saved.saved if saved else None
         ),
-        "sources_consulted": sources_consulted,
         "contributing_source_ids": contributing_ids,
         "hits": [h.model_dump() for h in payload.hits],
         "cross_source_links": payload.cross_source_links,
@@ -1259,7 +1286,10 @@ def _build_export_zip(
 
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, mode="w", compression=zipfile.ZIP_DEFLATED) as zf:
+        digests: dict[str, dict[str, Any]] = {}
+
         def _put(name: str, data: str) -> None:
+            digests[name] = _file_digest(data)
             path = f"opencheck-{slug}-{stamp}/{name}"
             if entry_date is None:
                 zf.writestr(path, data)
@@ -1274,8 +1304,10 @@ def _build_export_zip(
         _put("bods.xml", bods_xml)
         _put("senzing.jsonl", senzing_jsonl)
         _put("ftm.jsonl", ftm_jsonl)
-        _put("manifest.json", json.dumps(manifest, indent=2, default=str))
         _put("LICENSES.md", licenses_md)
+        # Last, because it names every other file; it cannot name itself.
+        manifest["files"] = digests.copy()
+        _put("manifest.json", json.dumps(manifest, indent=2, default=str))
     return buf.getvalue()
 
 

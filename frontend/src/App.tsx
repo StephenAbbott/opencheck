@@ -1436,7 +1436,7 @@ export default function App() {
             onOpenWatchlist={registerSubject ? undefined : () => navigate("watchlist")}
             savedShare={
               savedReport
-                ? { url: savedReportShareUrl(savedReport.report_id) }
+                ? { url: savedReportShareUrl(savedReport.report_id), expiresAt: savedReport.expires_at }
                 : undefined
             }
             onboardingReportId={onboardingReportId}
