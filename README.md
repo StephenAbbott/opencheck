@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 888** — A name search of the Cypriot, Lithuanian and England and Wales charity registers now reads a small name index instead of the whole register, so it is less likely to run out of time.
+**Latest: Phase 889** — The weekly source-health sweep can no longer excuse the same loss of data every week while another source is failing.
 
 → [Full development history](docs/status.md)
 
