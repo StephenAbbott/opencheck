@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 886** — The AI summary is now written by Claude Sonnet 5.6, and always says when a source it relies on is for non-commercial use only.
+**Latest: Phase 887** — UK Companies House data is now described as Crown copyright, with no rules on its use, instead of the Open Government Licence.
 
 → [Full development history](docs/status.md)
 
