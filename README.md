@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 887** — UK Companies House data is now described as Crown copyright, with no rules on its use, instead of the Open Government Licence.
+**Latest: Phase 888** — A name search of the Cypriot, Lithuanian and England and Wales charity registers now reads a small name index instead of the whole register, so it is less likely to run out of time.
 
 → [Full development history](docs/status.md)
 
