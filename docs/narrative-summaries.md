@@ -43,7 +43,8 @@ the model can state "no beneficial owner was disclosed" or "no risks were found"
   source). No PII.
 - `tests/test_narrative.py`: offline builder + validator tests.
 - Config: `ANTHROPIC_API_KEY`, `OPENCHECK_NARRATIVE_MODEL` (default
-  `claude-sonnet-5-5` since 8 Dec 2026, `claude-sonnet-4-6` before); `anthropic` added as a dependency.
+  `claude-sonnet-5-6` since the Sonnet 5.6 change of 28 Dec 2026,
+  `claude-sonnet-5-5` from 8 Dec 2026, `claude-sonnet-4-6` before); `anthropic` added as a dependency.
 
 Prompt is tuned to **compliance-analyst tone, one executive paragraph**: risks
 described as structural/jurisdictional indicators (never determinations of
@@ -197,7 +198,7 @@ shows no "before" note, because nothing is sent from it.
 ## Does it say the same thing twice? The variance check (the ACRA responsible-AI ticket, 17 Dec 2026)
 
 ACRA asks whether an AI tool gives consistent results for the same inputs.
-Sonnet 5.5 refuses a set `temperature`, so sampling cannot be pinned;
+Sonnet 5.6, like 5.5, refuses a set `temperature`, so sampling cannot be pinned;
 `scripts/eval_narrative_variance.py` measures what that leaves. It runs each
 golden packet N times through the production `summarise()` and reports grounded
 runs, rubric passes, the evidence ids cited in every run against those cited in
@@ -240,3 +241,35 @@ What it shows:
   "screening covered 25 of 96 related parties") were cited every time.
 
 Re-run it when the model or the prompt changes, and add the table here.
+
+### Sonnet 5.6 and prompt v13 (28 Dec 2026)
+
+Sonnet 5.5 and 5.6 were compared under prompt v12 on 26-27 Dec 2026, 35 calls
+each, all answered and all grounded: the full rubric passed on 26 and 30 runs
+of 35. Sonnet 5.6 gave counts of related parties by kind where 5.5 mostly
+wrote "many", but on all 5 runs of packet 07 it left the OpenSanctions
+non-commercial licence out of the paragraph and the claims. Prompt v13 asks
+for every gap in the paragraph and in a claim, licence limits named.
+
+Then `claude-sonnet-5-6`, prompt `2026-12-28-v13`, 5 runs of each packet, 35 of
+35 calls answered, 222 s:
+
+| Packet | Grounded | Rubric | Core / union ids | All risks cited | All gaps cited | Id overlap | Word overlap | Confidence | Chars | Claims |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 01_clean_uk | 5/5 | 5/5 | 4 / 4 | 5/5 | 5/5 | 1.00 | 0.83 | high | 496–551 | 4 |
+| 02_sanctioned_related_party | 5/5 | 5/5 | 7 / 7 | 5/5 | 5/5 | 1.00 | 0.89 | medium | 867–958 | 6 |
+| 03_no_psc_gap | 5/5 | 5/5 | 4 / 4 | 5/5 | 5/5 | 1.00 | 0.85 | high | 613–681 | 4 |
+| 04_name_matched_sparse | 5/5 | 5/5 | 5 / 5 | 5/5 | 5/5 | 1.00 | 0.90 | low | 608–637 | 5 |
+| 05_complex_layers | 5/5 | 5/5 | 6 / 6 | 5/5 | 5/5 | 1.00 | 0.72 | medium | 903–1154 | 6–8 |
+| 06_source_errored | 5/5 | 5/5 | 5 / 5 | 5/5 | 5/5 | 1.00 | 0.90 | medium | 683–729 | 5 |
+| 07_many_related_party_risks | 5/5 | 1/5 | 98 / 157 | 1/5 | 5/5 | 0.85 | 0.74 | medium | 1193–1243 | 12 |
+
+- **The licence is stated and cited on every run** of packets 02 and 07.
+- **Packet 07's four failures each miss one id of 88**, the "Outside EU/EEA"
+  context item, not a risk finding.
+- **It is slower on large groups**: packet 07 took a median 15.8 s, against
+  7.8 s for Sonnet 5.5 under v12. The median over all packets was 4.4 s.
+- Read by eye, small slips remain: packet 05 sometimes says GLEIF is "not an
+  official ownership register", which the packet does not say; packet 07
+  sometimes shortens "no AML enhanced due diligence obligation" to "no AML
+  obligation", or says the company, not Russia, is on the EU lists.

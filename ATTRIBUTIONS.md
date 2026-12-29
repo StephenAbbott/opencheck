@@ -15,10 +15,10 @@ OpenCheck's own source code is MIT-licensed (see [`LICENSE`](LICENSE)).
 
 - **Data:** company profiles, officers, Persons with Significant Control (PSC)
 - **API:** <https://developer-specs.company-information.service.gov.uk/companies-house-public-data-api/reference>
-- **License:** [Open Government Licence v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/)
-- **Attribution:** "Contains public sector information licensed under the Open Government Licence v3.0 (Companies House)."
+- **License:** [Crown copyright](https://www.gov.uk/government/publications/companies-house-accreditation-to-information-fair-traders-scheme/public-task-copyright-and-crown-copyright). The register is not under the Open Government Licence, which covers only the material Companies House produces itself (section 2.1 of that page). Register information is made available by approvals under section 47 of the Copyright, Designs and Patents Act 1988 and Schedule 1 of SI 1997/3032 (section 2.2). Users take their own advice on third-party copyright and cannot reproduce the Crown insignia (section 3).
+- **Attribution:** "Crown copyright, Companies House. Companies House imposes no rules or requirements on how the information on the public register is used."
 - **Entry point:** `gb_coh` derived from GLEIF `registeredAs` field
-- **Bulk:** the daily [PSC snapshot](https://download.companieshouse.gov.uk/en_pscdata.html) seeds OpenCheck's local PSC graph (`psc_graph.sqlite`, Phase 186), republished as the `psc-graph-latest` release asset under the same licence.
+- **Bulk:** the daily [PSC snapshot](https://download.companieshouse.gov.uk/en_pscdata.html) seeds OpenCheck's local PSC graph (`psc_graph.sqlite`, Phase 186), republished as the `psc-graph-latest` release asset under the same terms.
 
 ## Brønnøysundregistrene — Norwegian Register Centre (Brreg)
 

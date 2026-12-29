@@ -20,8 +20,8 @@ name: Refresh PSC graph (Companies House snapshot)
 # check picks the new file up within the interval, without the few seconds
 # of downtime a redeploy of a single-instance disk service costs.
 #
-# Licence: Companies House data, Open Government Licence v3.0 — see
-# ATTRIBUTIONS.md.
+# Licence: Crown copyright, Companies House, which imposes no rules on how the
+# public register is used (not the OGL) — see ATTRIBUTIONS.md.
 on:
   schedule:
     - cron: "45 10 * * *" # daily 10:45 UTC — after the register's ~10:00 GMT publish
@@ -126,4 +126,4 @@ jobs:
           fi
           gh release upload psc-graph-latest /tmp/psc_graph.sqlite.gz --clobber
           gh release edit psc-graph-latest \
-            --notes "$(cat summary.txt) Rebuilt automatically by refresh-psc-graph on $(date -u +%Y-%m-%d). Contains public sector information licensed under the Open Government Licence v3.0."
+            --notes "$(cat summary.txt) Rebuilt automatically by refresh-psc-graph on $(date -u +%Y-%m-%d). Crown copyright, Companies House. Companies House imposes no rules or requirements on how the information on the public register is used. https://www.gov.uk/government/publications/companies-house-accreditation-to-information-fair-traders-scheme/public-task-copyright-and-crown-copyright"

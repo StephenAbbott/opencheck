@@ -8,16 +8,17 @@
 
 The `data/demo/` graph is assembled from two freely-shareable published
 BODS v0.4 datasets. The combined graph is freely usable in talks,
-blog posts, and derivative works under the most restrictive of the two
-licences, OGL v3.0:
+blog posts, and derivative works:
 
 | Dataset | Licence |
 |---|---|
-| UK PSC (Companies House via Open Ownership) | OGL v3.0 |
+| UK PSC (Companies House via Open Ownership) | [Crown copyright](https://www.gov.uk/government/publications/companies-house-accreditation-to-information-fair-traders-scheme/public-task-copyright-and-crown-copyright); no rules on use |
 | GLEIF L1 + L2 (GLEIF via Open Ownership) | CC0 1.0 |
 
-Both licences are permissive and compatible. OGL v3.0 requires
-attribution; CC0 does not. Pipeline code
+Neither restricts reuse, and neither requires attribution; OpenCheck
+attributes both. **Companies House register data is not OGL** (Stephen,
+28 Dec 2026): the OGL covers only what Companies House writes itself.
+Its licence id is `Crown-Copyright` in `licensing.py`. Pipeline code
 (`bods-uk-psc-pipeline`, `bods-gleif-pipeline`) is AGPL-3.0 but is
 **not** included in OpenCheck — OpenCheck only reads their published
 BODS output. No AGPL obligations apply to OpenCheck.

@@ -5,7 +5,7 @@ Eighty-five active adapters, each implementing the same `SourceAdapter` protocol
 | ID | Name | License | Entry point | Description |
 |----|------|---------|-------------|-------------|
 | `gleif` | GLEIF | CC0-1.0 | LEI | Legal entity information from the Global Legal Entity Identifier Foundation |
-| `companies_house` | UK Companies House | OGL-3.0 | `gb_coh` from GLEIF | Legal and beneficial ownership information from the UK corporate registry |
+| `companies_house` | UK Companies House | Crown copyright (`Crown-Copyright`) | `gb_coh` from GLEIF | Legal and beneficial ownership information from the UK corporate registry |
 | `brreg` | Brønnøysundregistrene (Norway) | NLOD-2.0 | `no_orgnr` from GLEIF (`RA000472`) | Norwegian central business register — company profile and role-holders (CEO, board, officers) from the public Enhetsregisteret REST API, plus the latest filed annual accounts from Regnskapsregisteret (open to everyone since 1 Oct 2026): facts about the latest period only — period, journal number, group accounts, audit opt-out, liquidation accounts, currency, accounting rules — and a link to the filed PDF; no figures, nothing in BODS. Banks and insurers file in formats the open API does not serve, and the card says so; no API key required |
 | `cro` | Companies Registration Office Ireland | CC-BY-4.0 | `ie_crn` from GLEIF (`RA000402`) | Irish company register — entity details (status, type, registration date, address) from the CRO Open Data Portal CKAN API; no API key required |
 | `prh` | PRH — Finnish Patent and Registration Office | CC-BY-4.0 | `fi_ytunnus` from GLEIF (`RA000188`) | Finnish company register — entity details from the YTJ Open Data API; officer data requires the paid Virre service; no API key required |

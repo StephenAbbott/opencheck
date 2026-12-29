@@ -27,7 +27,7 @@ The [code is on GitHub](https://github.com/StephenAbbott/opencheck) under an MIT
 
 OpenCheck holds no data of its own. Every record it shows was published by a register, a standards body or a civil society project, and every record carries the licence it arrived under.
 
-Where a source is restricted - OpenSanctions is CC BY-NC, Companies House is OGL - the report says so. Where a register publishes nothing about owners, the report says that too, in a dated sentence, rather than leaving a blank that reads as “nothing to see”.
+Where a source is restricted - OpenSanctions is CC BY-NC, Companies House is Crown copyright - the report says so. Where a register publishes nothing about owners, the report says that too, in a dated sentence, rather than leaving a blank that reads as “nothing to see”.
 
 ## Open standards
 

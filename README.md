@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 885** — A chief executive or chair whom only Wikidata names, with no end date, is no longer counted as a current connection.
+**Latest: Phase 887** — UK Companies House data is now described as Crown copyright, with no rules on its use, instead of the Open Government Licence.
 
 → [Full development history](docs/status.md)
 

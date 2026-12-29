@@ -2,7 +2,7 @@
 
 The model is given the packet as its sole evidence and must answer via the
 ``emit_summary`` tool (structured output), no streaming here (Phase 0).
-Sonnet 5.5 refuses a set ``temperature`` and a forced ``tool_choice``, so
+Sonnet 5.6 refuses a set ``temperature`` and a forced ``tool_choice``, so
 the call asks for the tool in the prompt (``tool_choice: auto``) and a
 reply without it is refused below, as before. The result is *always*
 passed through ``validate_narrative`` before it is returned, so a caller
@@ -23,7 +23,7 @@ from .packet import EvidencePacket
 from .prompt import PROMPT_VERSION, SUMMARY_TOOL, SYSTEM_PROMPT, build_user_message
 from .validate import ValidationResult, validate_narrative
 
-DEFAULT_MODEL = "claude-sonnet-5-5"
+DEFAULT_MODEL = "claude-sonnet-5-6"
 #: Generous ceiling for the emit_summary tool call. 1200 was too tight for the
 #: prompt-v6 output: the call was truncated mid-`claims`, the API dropped the
 #: incomplete fields, and every downstream default kicked in silently — a

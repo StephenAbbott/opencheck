@@ -47,7 +47,7 @@ this script neither rebuilds nor removes them. To (re)generate one:
     bods-neo4j to-csv /tmp/<LEI>.jsonl -o /tmp/<LEI>-csv
     # zip the CSVs + import.cypher as data/demo/neo4j/<LEI>.zip, and include a
     # LICENCES.md built with routers.export._build_licenses_md — live exports
-    # combine sources beyond OGL/CC0 (see data/demo/LICENCES.md).
+    # combine sources beyond Companies House and GLEIF (see data/demo/LICENCES.md).
 
 Exit codes: 0 = success, 1 = error.
 """

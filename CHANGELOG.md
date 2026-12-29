@@ -21,6 +21,8 @@ Everything else that changed is in [docs/status.md](docs/status.md).
 - Phase 854: On /person-check, birth_year_compatible can now be null, strong is true only when a birth year agrees too, and match_level says what each match rests on; the MCP person check lists the rest under name_only_matches.
 - Phase 864: The `STATE_CONTROLLED` signal now needs 50% or a stated control right; smaller and unstated state holdings arrive as the context codes `STATE_SHAREHOLDER` and `STATE_OWNERSHIP_UNSTATED`.
 - Phase 868: An instance with OPENCHECK_OPENSANCTIONS_PREFILTER_MODE=shadow now downloads OpenSanctions' 2.6 GB entities file once a day and keeps a further 340 MB (twice that during a rebuild) under OPENCHECK_OPENSANCTIONS_CACHE_DIR.
+- Phase 886: The default summary model is now `claude-sonnet-5-6`; set `OPENCHECK_NARRATIVE_MODEL` to keep another one.
+- Phase 887: The licence id for UK Companies House data is now `Crown-Copyright` instead of `OGL-3.0`, so update anything that matches on the old id.
 
 ## v2026.12.1 (12 December 2026)
 

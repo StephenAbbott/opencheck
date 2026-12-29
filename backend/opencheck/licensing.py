@@ -113,6 +113,28 @@ _CANONICAL: dict[str, LicenseTerms] = {
         url="https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/",
         summary="Commercial use permitted with attribution.",
     ),
+    # Companies House's public register (Stephen, 28 Dec 2026). Not OGL: its
+    # "public task, copyright and Crown copyright" page puts under the OGL
+    # only what Companies House writes itself (section 2.1). The register
+    # (2.2) is made available by approvals under section 47 of the Copyright,
+    # Designs and Patents Act 1988 and Schedule 1 of SI 1997/3032, with no
+    # rules on its use. For Companies House only: another Crown body's
+    # register needs its own entry, since its terms may differ.
+    "crown-copyright": _terms(
+        "Crown-Copyright", "Crown copyright, Companies House",
+        commercial="yes", attribution=False, share_alike=False, redistribution="yes",
+        url=(
+            "https://www.gov.uk/government/publications/"
+            "companies-house-accreditation-to-information-fair-traders-scheme/"
+            "public-task-copyright-and-crown-copyright"
+        ),
+        summary=(
+            "“Companies House imposes no rules or requirements on how the "
+            "information on the public register is used.” Users take their own "
+            "advice on third-party copyright and cannot reproduce the Crown "
+            "insignia. OpenCheck attributes Companies House anyway (read 28 Dec 2026)."
+        ),
+    ),
     # Phase 208: the OECD's own terms for its data (MEIP). Extraction,
     # copying, adaptation, distribution and embedding "for any purpose, even
     # for commercial use", with attribution to the OECD as the source.
@@ -600,9 +622,17 @@ def assess(source_ids: Iterable[str]) -> LicenseAssessment:
 
 def _restrictiveness(t: LicenseTerms) -> int:
     """Rank a licence's re-use restrictiveness (higher = more restrictive).
-    Non-commercial dominates; share-alike and attribution add weight."""
+    Non-commercial dominates; share-alike and attribution add weight. A
+    public-domain dedication ranks last, so a record combining GLEIF with a
+    register that asks for no attribution is not stamped CC0."""
     base = {"no": 3, "conditional": 2, "yes": 1}[t.commercial_use]
-    return base * 10 + (5 if t.share_alike else 0) + (2 if t.attribution_required else 0)
+    dedicated = t.license in ("CC0-1.0", "Public Domain")
+    return (
+        base * 10
+        + (5 if t.share_alike else 0)
+        + (2 if t.attribution_required else 0)
+        + (0 if dedicated else 1)
+    )
 
 
 def most_restrictive(source_ids: Iterable[str]) -> SourceLicensing | None:
