@@ -415,7 +415,7 @@ def test_no_risk_module_reads_the_owners_answer(path):
             names = [a.name for a in node.names]
         else:
             continue
-        assert not any(n.split(".")[-1] in ("owners", "amlr_control", "chain_entities") for n in names), path.name
+        assert not any(n.split(".")[-1] in ("owners", "amlr_control", "amlr_rights", "amlr_entity_rules", "chain_entities") for n in names), path.name
 
 
 # --- Phase 341: through the MCP protocol, not just the Python function ----------

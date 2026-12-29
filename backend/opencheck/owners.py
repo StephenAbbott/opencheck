@@ -19,7 +19,10 @@ directly, from what OpenCheck already computes:
 
 Under the AMLR's own rule a fourth list, ``owners_through_control``, holds the
 people Articles 53 and 54 reach whatever their multiplied share comes to
-(``amlr_control``).
+(``amlr_control``), and a fifth, ``owners_through_rights``, those Article 52
+reaches by voting rights or by rights to profits or assets (``amlr_rights``).
+``entity_rule`` says when the subject is a foundation, trust, association or
+fund, which the company test does not fit (``amlr_entity_rules``).
 
 Stephen's decisions on the Phase 340 ticket (15 Oct 2026):
 
@@ -52,10 +55,10 @@ from collections.abc import Awaitable, Callable, Iterable, Mapping
 from dataclasses import dataclass, field
 from typing import Any
 
-from . import amlr_control, chain_entities
+from . import amlr_control, amlr_entity_rules, amlr_rights, chain_entities
 from . import integrated_ownership as io
 from .bods.lifecycle import record_closed, statement_lifecycle, today_iso
-from .bods.national_thresholds import amlr_in_force, national_threshold
+from .bods.national_thresholds import AMLR_APPLIES_FROM, amlr_in_force, national_threshold
 from .bods.refs import is_own_shares, resolver, unspecified_party
 from .bods.undated import UNDATED_LABEL, is_undated
 from .latin_names import LatinNames, shown_name
@@ -665,20 +668,33 @@ def chain_stops(
     expanded: set[str],
     refused: Mapping[str, str],
     capped: bool,
+    amlr: bool = False,
+    as_of: str | None = None,
 ) -> list[dict[str, Any]]:
     """Companies at or possibly above the threshold whose own owners the
-    answer does not reach, and why."""
+    answer does not reach, and why. ``amlr``: the EU AML Regulation's own rule
+    is applied, so a trust or foundation is always a stop, whoever the sources
+    link to it (Article 55, which the answer does not compute)."""
     def c(x: str) -> str:
         return canon.get(x, x)
 
     resolve = resolver(bods)
+    people = {s.get("statementId") for s in bods if s.get("recordType") == "person"}
+    day = as_of or default_as_of()
     owned = set()
+    linked: dict[str, set[str]] = {}  # company → the people currently linked to it
+    all_records: dict[str, list[dict[str, Any]]] = {}
     for s in bods:
         if s.get("recordType") == "relationship":
             rd = s.get("recordDetails") or {}
             sid = resolve(rd.get("subject"))
             if sid:
                 owned.add(c(sid))
+                who = resolve(rd.get("interestedParty"))
+                if who in people and not statement_lifecycle(s, day).ended:
+                    linked.setdefault(c(sid), set()).add(c(str(who)))
+        elif s.get("recordType") == "entity" and isinstance(s.get("statementId"), str):
+            all_records.setdefault(c(s["statementId"]), []).append(s)
     by_canon: dict[str, dict[str, Any]] = {}
     for s in bods:
         if s.get("recordType") == "entity" and isinstance(s.get("statementId"), str):
@@ -692,7 +708,13 @@ def chain_stops(
         if o["kind"] != "entity":
             continue
         cids = [c(i) for i in io.party_ids(o)]
-        if not owned.isdisjoint(cids):
+        found = amlr_entity_rules.classify(
+            (s for i in cids for s in all_records.get(i, [])), by_name=True
+        )
+        always = amlr and found is not None and found.kind in (
+            amlr_entity_rules.FOUNDATION, amlr_entity_rules.TRUST
+        )
+        if not owned.isdisjoint(cids) and not always:
             continue
         records = [by_canon[i] for i in cids if i in by_canon]
         if any(
@@ -701,7 +723,11 @@ def chain_stops(
         ):
             continue  # a state or state body is the top of its chain
         lei = next(filter(None, map(lei_of, records)), None)
-        if not lei:
+        if found is not None:
+            reason = amlr_entity_rules.stop_reason(
+                found, amlr, len(set().union(*(linked.get(i, set()) for i in cids)))
+            )
+        elif not lei:
             reason = "no LEI to follow; its owners are not in the sources OpenCheck reached"
         elif lei in refused:
             reason = f"its own lookup did not complete ({refused[lei]})"
@@ -712,7 +738,9 @@ def chain_stops(
         else:
             reason = "not followed: raise depth (up to 3) to look up its owners"
         out.append({"name": o["name"], "lei": lei, "figures": [f["text"] for f in o["figures"]],
-                    "reason": reason})
+                    "reason": reason,
+                    **({"entity": found.kind} if found is not None else {}),
+                    **({"note": amlr_entity_rules.ARTICLE_55} if always else {})})
     return out
 
 
@@ -722,6 +750,49 @@ def _control_routes(
     if not amlr_control.applies(rule):
         return []
     return amlr_control.routes(bods, subject_ids, as_of, party_canon(bods, as_of))
+
+
+def rights_owners(
+    bods: list[dict[str, Any]], subject_ids: list[str], rule: Rule, as_of: str,
+    read: Callable[[str], str] = io._as_filed,
+) -> list[dict[str, Any]]:
+    """Every party whose votes, or whose rights to profits or assets, meet or
+    may meet the AMLR's 25%, in the row shape of ``calculated_owners`` with the
+    ``right`` it rests on. Nobody is left out for being listed elsewhere:
+    ``rights_beside`` does that."""
+    if not amlr_control.applies(rule):
+        return []
+    measured = amlr_rights.payloads(bods, subject_ids, as_of, party_canon(bods, as_of))
+    return [
+        {**row, "right": amlr_rights.RIGHTS[right]}
+        for right, payload in measured.items()
+        for row in calculated_owners(payload, rule, read)[0]
+    ]
+
+
+def rights_beside(
+    rows: list[dict[str, Any]],
+    calculated: list[dict[str, Any]],
+    control: Mapping[str, Any],
+    canon: Mapping[str, str],
+) -> list[dict[str, Any]]:
+    """The rights rows that add something: not a party already above on its
+    shares or certain through control, and not a possible one listed as
+    possible."""
+    def ids(row: Mapping[str, Any]) -> set[str]:
+        return {canon.get(i, i) for i in io.party_ids(row)}
+
+    certain: set[str] = set()
+    possible: set[str] = set()
+    for o in calculated:
+        (certain if o["position"] == "above" else possible).update(ids(o))
+    for p in control["people"]:
+        (certain if p["result"] == amlr_control.MEETS else possible).update(ids(p))
+    return [
+        r for r in rows
+        if certain.isdisjoint(ids(r))
+        and (r["position"] == "above" or possible.isdisjoint(ids(r)))
+    ]
 
 
 def _with_control_chains(
@@ -736,10 +807,12 @@ def _with_control_chains(
     figures = {
         i: h.get("figures") or [] for h in io.with_figures(payload) for i in io.party_ids(h)
     }
-    return owners + [
-        {**r, "figures": figures.get(r["party"], [])}
-        for r in routes if r["kind"] == "entity" and r["party"] not in have
-    ]
+    out = list(owners)
+    for r in routes:
+        if r["kind"] == "entity" and r["party"] not in have:
+            have.add(r["party"])
+            out.append({**r, "figures": figures.get(r["party"]) or r.get("figures") or []})
+    return out
 
 
 # ----------------------------------------------------------------------
@@ -790,7 +863,10 @@ async def grow(
     for _layer in range(max(0, min(depth, MAX_DEPTH) - 1)):
         owners, _ = calculated_owners(payload, rule)
         owners = _with_control_chains(
-            owners, _control_routes(bods, subject_ids, rule, as_of), payload
+            owners,
+            _control_routes(bods, subject_ids, rule, as_of)
+            + rights_owners(bods, subject_ids, rule, as_of),
+            payload,
         )
         canon = io.lookup_canon(bods)
         by_canon: dict[str, dict[str, Any]] = {}
@@ -865,8 +941,10 @@ def owners_answer(
     both = in_both(calculated, declared + controllers, canon)
     routes = _control_routes(net.bods, net.subject_ids, rule, as_of)
     control = amlr_control.block(rule, routes, calculated, declared, net.payload, canon)
-    followed = _with_control_chains(calculated, routes, net.payload)
-    stops = chain_stops(followed, net.bods, canon, net.expanded, net.refused, net.capped)
+    amlr = amlr_control.applies(rule)
+    by_right = rights_owners(net.bods, net.subject_ids, rule, as_of, latin.show)
+    followed = _with_control_chains(calculated, routes + by_right, net.payload)
+    stops = chain_stops(followed, net.bods, canon, net.expanded, net.refused, net.capped, amlr, as_of)
     states = state_groups(net.bods)
     filed = filed_bodies(net.bods, states, as_of)
     shown = fold_states(calculated, states, filed)
@@ -874,6 +952,26 @@ def owners_answer(
     # A state already listed above is not listed again for a smaller figure.
     listed = {o["party"] for o in shown}
     below = [o for o in fold_states(below, states, filed) if o["party"] not in listed]
+    # One right at a time, so a state's votes are never folded with its other
+    # rights.
+    beside = rights_beside(by_right, calculated, control, canon)
+    rights = [
+        o for right in amlr_rights.RIGHTS.values()
+        for o in fold_states([r for r in beside if r["right"] == right], states, filed)
+        if not (o["party"] in listed and o.get("kind") == "state")
+    ]
+    measured = {canon.get(i, i) for r in beside for i in io.party_ids(r)}
+    unmeasured = [
+        u for u in unmeasured
+        if u["status"] != io.STATUS_VOTING or canon.get(str(u["party"]), str(u["party"])) not in measured
+    ]
+    subject_ids = set(net.subject_ids)
+    entity = amlr_entity_rules.classify(s for s in net.bods if s.get("statementId") in subject_ids)
+    # Said beside a national rule only where the Regulation will replace it.
+    if entity and not amlr and not (
+        rule.basis == "national" and amlr_in_force(jurisdiction, AMLR_APPLIES_FROM)
+    ):
+        entity = None
     unnamed = unnamed_holdings(net.bods, net.subject_ids, as_of)
     test = sanctions_ownership_block(risk_signals, net, as_of)
     screening = holders_screened(net, canon, unnamed, latin.show)
@@ -890,6 +988,8 @@ def owners_answer(
         "rule": rule.as_dict(),
         "calculated_owners": shown,
         "owners_through_control": control,
+        "owners_through_rights": amlr_rights.block(amlr, rights),
+        "entity_rule": amlr_entity_rules.subject_block(entity, amlr),
         "declared_beneficial_owners": declared,
         "registered_controllers": controllers,
         "in_both": both,
@@ -922,8 +1022,9 @@ def owners_answer(
         "license_notices": license_notices or [],
         "hint": HINT,
         "summary": _summary(latin.show(legal_name or ""), rule, said(shown), said(declared), both, stops,
-                            said(controllers), disclosure, said(below), unnamed)
-        + amlr_control.sentence({**control, "people": said(control["people"])}) + _sanctions_sentence(risk_signals) + caution,
+                            said(controllers), disclosure, said(below), unnamed,
+                            entity=entity, amlr=amlr, rights=rights)
+        + amlr_control.sentence({**control, "people": said(control["people"])}) + amlr_rights.sentence(said(rights)) + _sanctions_sentence(risk_signals) + caution,
         "degraded_sources": net.degraded,
         "sanctions_ownership_test": test,
     }
@@ -1065,7 +1166,7 @@ def sanctions_ownership_block(
 
 
 def _summary(name, rule, calculated, declared, both, stops, controllers=(), disclosure=None,
-             below=(), unnamed=()) -> str:
+             below=(), unnamed=(), *, entity=None, amlr=False, rights=()) -> str:
     above = [o for o in calculated if o["position"] == "above"]
     maybe = [o for o in calculated if o["position"] == "may_be_above"]
     current = [d for d in declared if d["current"]]
@@ -1075,6 +1176,8 @@ def _summary(name, rule, calculated, declared, both, stops, controllers=(), disc
     strict = rule.operator == ">"
     reach = "above" if strict else "at or above"
     bits = [f"{name or 'The company'} — rule applied: {rule.text}."]
+    if entity is not None:
+        bits.append(amlr_entity_rules.subject_sentence(name or "This entity", entity, amlr))
     if above:
         bits.append(
             f"Calculated {reach} the threshold: "
@@ -1088,6 +1191,10 @@ def _summary(name, rule, calculated, declared, both, stops, controllers=(), disc
             )
             + ("; …" if len(above) > 8 else "") + "."
         )
+    elif entity is not None and amlr:
+        pass  # "nobody meets the threshold" would answer a test that is not this entity's
+    elif rights:
+        bits.append(f"No party's shares are calculated {reach} the threshold.")
     else:
         bits.append(f"No party is calculated {reach} the threshold.")
     if maybe:
@@ -1140,8 +1247,15 @@ def _summary(name, rule, calculated, declared, both, stops, controllers=(), disc
         said = _declared_lines(disclosure, quoted)
         if said:
             bits.append("What the sources say about owners: " + "; ".join(said) + ".")
-    if stops:
-        bits.append(f"{len(stops)} chain(s) stop at a company whose owners were not reached.")
+    other = [s for s in stops if s.get("entity")]
+    if len(stops) > len(other):
+        bits.append(f"{len(stops) - len(other)} chain(s) stop at a company whose owners were not reached.")
+    by_reason: dict[str, list[str]] = {}
+    for s in other:
+        by_reason.setdefault(s["reason"], []).append(str(s["name"]))
+    for reason, names in by_reason.items():
+        bits.append(f"The chain stops at {', '.join(names[:8])}: {reason}.")
+    bits.extend(dict.fromkeys(s["note"] for s in other if s.get("note")))
     return " ".join(bits)
 
 

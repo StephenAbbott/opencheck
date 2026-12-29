@@ -39,6 +39,17 @@ people it reaches through control although their multiplied share is below
 `calculated_owners`, give the `routes` text, and read `may_meet` as unknown.
 `applied: false` means it was not computed, not that nobody qualifies.
 
+`owners_through_rights.parties` (same rule) are parties whose voting rights,
+or rights to profits or surplus assets, come to 25% or more, and who are not
+already listed for shares or control. Say which `right` it is. It is not a
+share: never add the two.
+
+`entity_rule` is set when the entity itself is a foundation, trust,
+association or fund. The 25% test is for companies. Say what `counts` says and
+name the `article`. OpenCheck does not find those people, so never report "no
+beneficial owner". A `chain_stops` row with `entity` is a holder of that kind:
+a foundation has no owners, so do not say its owners are missing.
+
 `listed_without_a_figure` holds voting-only and former holders. Mention them,
 without a percentage. `largest_below_threshold` names up to five holders under
 the threshold: when nobody meets it, give these. `unnamed_holdings` is a share

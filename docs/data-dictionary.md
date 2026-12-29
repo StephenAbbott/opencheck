@@ -1340,7 +1340,7 @@ Who owns this company above a threshold — calculated and declared.
 
 Arguments: `lei`, `threshold`, `rule`, `depth`, `deepen_top`.
 
-Keys: `lei`, `legal_name`, `legal_name_latin`, `legal_name_latin_basis`, `jurisdiction`, `rule`, `calculated_owners`, `owners_through_control`, `declared_beneficial_owners`, `registered_controllers`, `in_both`, `listed_without_a_figure`, `largest_below_threshold`, `unnamed_holdings`, `by_source`, `chain_stops`, `depth`, `as_of`, `method`, `note`, `undated_note`, `fullcheck_url`, `license_notices`, `hint`, `summary`, `degraded_sources`, `sanctions_ownership_test`.
+Keys: `lei`, `legal_name`, `legal_name_latin`, `legal_name_latin_basis`, `jurisdiction`, `rule`, `calculated_owners`, `owners_through_control`, `owners_through_rights`, `entity_rule`, `declared_beneficial_owners`, `registered_controllers`, `in_both`, `listed_without_a_figure`, `largest_below_threshold`, `unnamed_holdings`, `by_source`, `chain_stops`, `depth`, `as_of`, `method`, `note`, `undated_note`, `fullcheck_url`, `license_notices`, `hint`, `summary`, `degraded_sources`, `sanctions_ownership_test`.
 
 On a refused call: `error`, `status`.
 

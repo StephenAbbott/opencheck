@@ -145,6 +145,27 @@ decisions on the Phase 340 ticket. Things that will be re-derived otherwise:
   a state controls is dropped: Estonia's register names the minister for
   Eesti Energia. `grow` and `chain_stops` also follow the
   entities on these routes.
+- **Votes and other rights count under the AMLR, each on its own (the AMLR
+  Chapter IV ticket, 29 Dec 2026).** Article 52(1) counts 25% or more of the
+  "shares or voting rights or other ownership interest". `amlr_rights.py`
+  measures `votingRights` and the two economic rights with the share
+  arithmetic, one right at a time, and `owners_through_rights` lists whoever
+  that adds: not someone already above on shares, nor certain through control.
+  Never added to shares, and never multiplied by them: a holder of shares in a
+  company that holds votes is not computed, because no source says those shares
+  carry votes in proportion. Same gate as the control test.
+- **A foundation, trust, association or fund is not a company (same
+  ticket).** `amlr_entity_rules.py` recognises them and `entity_rule` names
+  the article; the summary then never says "No party is calculated" under the
+  AMLR. In an EU state under its national rule the coming rule is said
+  instead. It finds nobody: naming role holders (Articles 55, 57 and 58) is
+  the ticket's item 4, not built. Codes are reviewed one by one, and a form
+  that does not clearly fit stays a company (US statutory trusts,
+  cooperatives). The member states' lists, due 10 October 2027, should replace
+  them. A name is read for a **chain holder only**, when no source gives its
+  form, and the reason says "named as a foundation". A trust or foundation in
+  a chain is always a `chain_stops` row under the AMLR, even when the sources
+  name its trustees.
 - **The summary's words follow the rule's operator (26 Dec 2026).** Under a
   "more than 25%" rule it says "above the threshold" and "Largest holders not
   above it"; under "25% or more", "at or above" and "below it". A holder at
