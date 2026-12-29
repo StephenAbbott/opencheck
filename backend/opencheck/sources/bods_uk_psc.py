@@ -105,11 +105,15 @@ class BODSUKPSCAdapter(SourceAdapter):
                 "BODS v0.4 by Open Ownership. Covers millions of entities "
                 "and PSC individuals with ownership and control interests."
             ),
-            license="OGL-UK-3.0",
+            license="Crown-Copyright",
             attribution=(
                 "UK PSC data sourced from Companies House, processed into "
                 "BODS v0.4 by Open Ownership. "
-                "Licensed under the Open Government Licence v3.0."
+                "Crown copyright, Companies House. Companies House imposes no "
+                "rules or requirements on how the information on the public "
+                "register is used (https://www.gov.uk/government/publications/"
+                "companies-house-accreditation-to-information-fair-traders-scheme/"
+                "public-task-copyright-and-crown-copyright)."
             ),
             supports=[SearchKind.ENTITY, SearchKind.PERSON],
             requires_api_key=False,

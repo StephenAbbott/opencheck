@@ -142,7 +142,7 @@ def test_each_side_carries_dates_licence_and_record_link_from_the_frozen_bods() 
     ch, gl = dn.build_notes(_golden(), now=NOW)
     reg, other = ch.discrepancies[0].register, ch.discrepancies[0].other
     assert reg.statement_date == "2026-10-30" and reg.retrieved_at == "2026-11-02T10:15:00Z"
-    assert reg.record_url == CH_URL and reg.licence == "OGL-3.0"
+    assert reg.record_url == CH_URL and reg.licence == "Crown-Copyright"
     assert other.statement_date == "2026-11-01" and other.licence == "CC0-1.0"
     assert ch.identifiers == [{"scheme": "GB-COH", "id": "04366849"}]
     assert ch.record_url == CH_URL
@@ -206,7 +206,7 @@ def test_markdown_carries_the_subject_the_sides_the_route_and_blank_reporter_lin
     assert f"- LEI: {LEI}" in md and "- GB-COH: 04366849" in md
     assert "UK Companies House records *dissolved (since 3 Apr 2019)*" in md
     assert "GLEIF records *ACTIVE*" in md
-    assert "Stated 30 Oct 2026; retrieved by OpenCheck 2 Nov 2026 10:15 UTC; licence UK Open Government Licence v3.0 (OGL-3.0)." in md
+    assert "Stated 30 Oct 2026; retrieved by OpenCheck 2 Nov 2026 10:15 UTC; licence Crown copyright, Companies House (Crown-Copyright)." in md
     assert "Reporting route: https://find-and-update.company-information.service.gov.uk/report-a-discrepancy/discrepancy-category" in md
     for label in dn.REPORTER_FIELDS:
         assert f"- {label}: ____" in md

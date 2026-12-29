@@ -3,17 +3,14 @@ type: Data Source
 title: UK Companies House
 description: Legal and beneficial ownership information from the UK corporate registry.
 resource: https://find-and-update.company-information.service.gov.uk/
-tags: [cdd, national-register, OGL-3.0, commercial-yes]
+tags: [cdd, national-register, Crown-Copyright, commercial-yes]
 status: stable
 generated:
   by: process:generate_okf
-  at: 2026-12-01T13:43:30Z
+  at: 2026-12-28T15:54:55Z
 verified:
-- by: human:StephenAbbott
-  at: 2026-12-16T00:00:00Z
 - by: process:source-health-sweep
   at: 2026-12-28T18:07:57Z
-stale_after: 2027-12-16T00:00:00Z
 sources:
 - id: register
   resource: https://find-and-update.company-information.service.gov.uk/
@@ -22,15 +19,15 @@ sources:
   resource: https://github.com/StephenAbbott/opencheck/blob/main/backend/opencheck/sources/companies_house.py
   title: OpenCheck companies_house adapter
   author: team:opencheck
-  last_modified: 2026-12-01T13:43:30Z
+  last_modified: 2026-12-28T15:54:55Z
 - id: licence
-  resource: https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/
-  title: UK Open Government Licence v3.0
+  resource: https://www.gov.uk/government/publications/companies-house-accreditation-to-information-fair-traders-scheme/public-task-copyright-and-crown-copyright
+  title: Crown copyright, Companies House
 - id: licence-matrix
   resource: /licensing/matrix.md
   title: OpenCheck licensing compatibility matrix
 source_id: companies_house
-license: OGL-3.0
+license: Crown-Copyright
 commercial_use: 'yes'
 category: cdd
 national_register: true
@@ -49,10 +46,10 @@ Legal and beneficial ownership information from the UK corporate registry. Offic
 
 # Licensing
 
-- **Licence:** `OGL-3.0` — UK Open Government Licence v3.0[^licence]
-- **Commercial use:** yes · **Attribution:** required · **Share-alike:** no
-- **Attribution line:** Contains public sector information licensed under the Open Government Licence v3.0 (Companies House).
-- Commercial use permitted with attribution.
+- **Licence:** `Crown-Copyright` — Crown copyright, Companies House[^licence]
+- **Commercial use:** yes · **Attribution:** not required · **Share-alike:** no
+- **Attribution line:** Crown copyright, Companies House. Companies House imposes no rules or requirements on how the information on the public register is used (https://www.gov.uk/government/publications/companies-house-accreditation-to-information-fair-traders-scheme/public-task-copyright-and-crown-copyright).
+- “Companies House imposes no rules or requirements on how the information on the public register is used.” Users take their own advice on third-party copyright and cannot reproduce the Crown insignia. OpenCheck attributes Companies House anyway (read 28 Dec 2026).
 
 See the [licensing compatibility matrix](/licensing/matrix.md) for how this licence combines with others at export time.[^licence-matrix]
 
@@ -65,5 +62,5 @@ this source with others.
 
 [^register]: UK Companies House
 [^adapter]: OpenCheck companies_house adapter
-[^licence]: UK Open Government Licence v3.0
+[^licence]: Crown copyright, Companies House
 [^licence-matrix]: OpenCheck licensing compatibility matrix

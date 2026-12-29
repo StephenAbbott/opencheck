@@ -84,8 +84,8 @@ For each source, the plan records: what we query it for, how we query it, what l
 - **What we query.** Company search, company profile, officers, Persons with Significant Control (PSC), filing history metadata. For individuals: officer appointments and PSC records across companies.
 - **API.** [Companies House Public Data API](https://developer-specs.company-information.service.gov.uk/companies-house-public-data-api/reference); PSC endpoint [here](https://developer-specs.company-information.service.gov.uk/companies-house-public-data-api/reference/persons-with-significant-control). Authenticated API key required.
 - **Bulk option.** [Snapshot download product](https://download.companieshouse.gov.uk/en_output.html) plus [PSC data snapshots](http://download.companieshouse.gov.uk/en_pscdata.html) for seeding the cache.
-- **License.** [UK Open Government Licence v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/). Attribution required.
-- **Attribution string.** "Contains public sector information licensed under the Open Government Licence v3.0 (Companies House)."
+- **License.** [Crown copyright](https://www.gov.uk/government/publications/companies-house-accreditation-to-information-fair-traders-scheme/public-task-copyright-and-crown-copyright). Companies House imposes no rules on how the public register is used; OpenCheck attributes it anyway.
+- **Attribution string.** "Crown copyright, Companies House. Companies House imposes no rules or requirements on how the information on the public register is used."
 - **BODS mapping.** PSC → BODS person/entity + ownership-or-control statements. The PSC `natures_of_control` codelist maps to BODS `interests[].type` (see BODS skill reference). UK PSC is the canonical reference implementation for BODS.
 
 ### 4.2 GLEIF (Global Legal Entity Identifier Foundation)
@@ -553,7 +553,7 @@ The three earlier open questions — OpenAleph endpoint, OpenSanctions license f
 
 These go in `ATTRIBUTIONS.md` and in the per-export `LICENSE_NOTICE.md`:
 
-- **Companies House** — "Contains public sector information licensed under the Open Government Licence v3.0 (Companies House)."
+- **Companies House** — "Crown copyright, Companies House. Companies House imposes no rules or requirements on how the information on the public register is used."
 - **GLEIF** — "Contains LEI data from GLEIF, available under CC0 1.0."
 - **OpenSanctions** — "Data from OpenSanctions.org, licensed CC BY-NC 4.0."
 - **OpenAleph** — per-collection, read from the API; e.g. "Data from [collection name] in OpenAleph, licensed [CC BY 4.0 / CC BY-SA 4.0 / restricted]."

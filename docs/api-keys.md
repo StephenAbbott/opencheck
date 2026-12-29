@@ -28,7 +28,7 @@ Free, self-service: sign up and the key is issued at once.
 
 | Variable | Unlocks | Needed? | How to get it |
 |---|---|---|---|
-| `COMPANIES_HOUSE_API_KEY` | UK Companies House (`companies_house`, UK Open Government Licence v3.0) | Required | UK Companies House REST API key: create an application on the developer hub and add a REST key. [Link](https://developer.company-information.service.gov.uk/) |
+| `COMPANIES_HOUSE_API_KEY` | UK Companies House (`companies_house`, Crown copyright, Companies House) | Required | UK Companies House REST API key: create an application on the developer hub and add a REST key. [Link](https://developer.company-information.service.gov.uk/) |
 | `COMPANIES_HOUSE_HISTORY_API_KEY` | History tab (Companies House filings) | Optional | A second Companies House REST key for the History tab's filing history, so it does not share the lookup key's rate limit. Falls back to COMPANIES_HOUSE_API_KEY when unset. [Link](https://developer.company-information.service.gov.uk/) |
 | `COMPANIES_HOUSE_STREAM_KEY` | Live PSC graph updates | Optional | Companies House streaming key (a 'Stream key' on the same developer hub application). Keeps the local PSC graph current; only useful with OPENCHECK_PSC_GRAPH_DB_FILE set. [Link](https://developer.company-information.service.gov.uk/) |
 | `NZBN_API_KEY` | New Zealand Companies Register (NZBN) (`nz_companies`, Creative Commons Attribution 4.0) | Required | New Zealand NZBN API subscription key: subscribe to the NZBN product on the business.govt.nz API portal. [Link](https://portal.api.business.govt.nz/) |

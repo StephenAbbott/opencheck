@@ -2,7 +2,14 @@
 
 from __future__ import annotations
 
-from opencheck.licensing import assess, classify, full_matrix, source_licensing
+from opencheck.licensing import (
+    assess,
+    attribution_for,
+    classify,
+    full_matrix,
+    most_restrictive,
+    source_licensing,
+)
 
 
 # --- classify ---------------------------------------------------------------
@@ -50,6 +57,23 @@ def test_classify_bespoke_and_unknown_are_conditional() -> None:
     assert classify(None).commercial_use == "conditional"
 
 
+def test_companies_house_register_is_crown_copyright_not_ogl() -> None:
+    sl = source_licensing("companies_house")
+    assert sl is not None
+    assert sl.license == "Crown-Copyright"
+    assert sl.terms.commercial_use == "yes" and sl.terms.redistribution == "yes"
+    assert sl.terms.attribution_required is False
+    assert sl.terms.url and sl.terms.url.endswith("public-task-copyright-and-crown-copyright")
+    assert "Open Government" not in attribution_for(["companies_house"])
+
+
+def test_a_combined_record_is_not_stamped_public_domain() -> None:
+    # GLEIF (CC0) with a register that requires no attribution: the
+    # register's terms are the ones to carry, whatever the ids sort as.
+    best = most_restrictive(["gleif", "companies_house"])
+    assert best is not None and best.source_id == "companies_house"
+
+
 # --- assess (uses the live REGISTRY) ----------------------------------------
 
 
@@ -57,7 +81,7 @@ def test_assess_all_permissive_is_green() -> None:
     a = assess(["gleif", "companies_house"])
     assert a.commercial_use == "yes"
     assert a.color == "green"
-    assert a.attribution_required is True  # companies_house OGL needs attribution
+    assert a.attribution_required is False  # neither requires it
     assert {s.source_id for s in a.per_source} == {"gleif", "companies_house"}
 
 
