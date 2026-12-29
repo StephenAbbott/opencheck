@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import pytest
 from rdflib import Dataset, Literal, URIRef
-from rdflib.namespace import RDF, XSD
+from rdflib.namespace import RDF, RDFS, XSD
 
 from opencheck.bods import to_rdf
 from opencheck.bods.rdf import BODS, CODES, OC, REC, STMT
@@ -454,3 +454,33 @@ def test_legal_form_code_is_carried_as_a_private_term():
                    legalFormCode="B6ES")
     g = _graph(_parse(to_rdf([stmt])), "ent-1")
     assert (REC["ent-1"], OC.legalFormCode, Literal("B6ES")) in g
+
+
+# --- rdfs:label on records (the RDF viewers ticket) -------------------------
+
+
+def _labels(stmt: dict) -> list[str]:
+    g = _graph(_parse(to_rdf([stmt])), stmt["statementId"])
+    return [str(o) for o in g.objects(REC[stmt["recordId"]], RDFS.label)]
+
+
+def test_entity_record_is_labelled_with_its_name_only():
+    stmt = _entity("ent-1", name="Acme Ltd", alternateNames=["Acme"])
+    assert _labels(stmt) == ["Acme Ltd"]
+
+
+@pytest.mark.parametrize("names, label", [
+    ([{"type": "alternative", "fullName": "A. P."},
+      {"type": "legal", "fullName": "Ada Person"}], "Ada Person"),
+    ([{"type": "alternative", "fullName": "A. P."}], "A. P."),
+    ([{"givenName": "Ada", "familyName": "Person"}], "Ada Person"),
+    (["Ada Person"], "Ada Person"),
+])
+def test_person_record_is_labelled_with_the_legal_name(names, label):
+    assert _labels(_person("per-1", names=names)) == [label]
+
+
+def test_a_record_with_no_name_gets_no_label():
+    assert _labels(_entity("ent-1")) == []
+    assert _labels(_person("per-1")) == []
+    assert _labels(_person("per-2", names=[{"type": "legal", "fullName": ""}])) == []
