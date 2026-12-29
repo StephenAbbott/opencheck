@@ -168,9 +168,9 @@
   },
   "sources/bolagsverket.md": {
    "by": "human:StephenAbbott",
-   "at": "2026-12-16T00:00:00Z",
-   "fingerprint": "17e5df89dc64d787",
-   "note": "Reviewed on the OKF concept reviews board"
+   "at": "2026-12-29T00:00:00Z",
+   "fingerprint": "fcfe76b36b1b56ed",
+   "note": "Reviewed by Stephen; approved in the project thread"
   },
   "sources/borme.md": {
    "by": "human:StephenAbbott",
@@ -246,9 +246,9 @@
   },
   "sources/corporations_canada.md": {
    "by": "human:StephenAbbott",
-   "at": "2026-12-16T00:00:00Z",
-   "fingerprint": "1dbd3a0e146dc667",
-   "note": "Reviewed on the OKF concept reviews board"
+   "at": "2026-12-29T00:00:00Z",
+   "fingerprint": "8bc71ebbe00bb4d7",
+   "note": "Reviewed by Stephen; approved in the project thread"
   },
   "sources/cr_hongkong.md": {
    "by": "human:StephenAbbott",
@@ -380,6 +380,12 @@
    "at": "2026-12-16T00:00:00Z",
    "fingerprint": "3d38b239b36cf19e",
    "note": "Reviewed on the OKF concept reviews board"
+  },
+  "sources/grants_canada.md": {
+   "by": "human:StephenAbbott",
+   "at": "2026-12-29T00:00:00Z",
+   "fingerprint": "82f751acaa7170ca",
+   "note": "Reviewed by Stephen; approved in the project thread"
   },
   "sources/hatvp_lobbying.md": {
    "by": "human:StephenAbbott",

@@ -9,8 +9,11 @@ generated:
   by: process:generate_okf
   at: 2026-12-28T10:40:13Z
 verified:
+- by: human:StephenAbbott
+  at: 2026-12-29T00:00:00Z
 - by: process:source-health-sweep
   at: 2026-12-21T17:10:43Z
+stale_after: 2027-12-29T00:00:00Z
 sources:
 - id: register
   resource: https://ised-isde.canada.ca/site/corporations-canada/en
