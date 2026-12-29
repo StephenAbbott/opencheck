@@ -9,8 +9,11 @@ generated:
   by: process:generate_okf
   at: 2026-12-28T15:54:55Z
 verified:
+- by: human:StephenAbbott
+  at: 2026-12-29T00:00:00Z
 - by: process:source-health-sweep
   at: 2026-12-28T18:07:57Z
+stale_after: 2027-12-29T00:00:00Z
 sources:
 - id: register
   resource: https://find-and-update.company-information.service.gov.uk/
