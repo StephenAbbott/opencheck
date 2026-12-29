@@ -116,6 +116,11 @@ COVERAGE_NOT_IN_INDEX = (
     "a company registered since the file was made is not in it yet."
 )
 
+COVERAGE_API_NO_RECORD = (
+    "Bolagsverket's API holds no record for this number, and neither does its "
+    "weekly open data file as OpenCheck indexes it."
+)
+
 #: What the register's codes mean, in its own Swedish and in English. Only the
 #: certain ones: no list comes with the bulk file, so a code that is not here
 #: is never worded on a card (precision over coverage).
@@ -602,9 +607,14 @@ class BolagsverketAdapter(SourceAdapter):
                 check=degradation.CHECK_SOURCE_READ,
                 reason=degradation.reason_for_failure(describe_exception(exc)),
             )
+            # The client recorded a live read when it was made. The card's
+            # sentence comes from the index, so the index's date must win.
+            declare_snapshot(meta)
             return not_in_index
         if not company and meta:
-            return not_in_index
+            # The API answered: its own read (live, or the cached answer's
+            # date) is the card's date.
+            return {**not_in_index, "tier": "api", "coverage_note": COVERAGE_API_NO_RECORD}
         bundle = self._bundle(org_number, legal_name, company=company, tier="api")
         validate_raw("bolagsverket", BVBundle, bundle)
         return bundle

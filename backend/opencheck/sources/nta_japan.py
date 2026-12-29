@@ -940,6 +940,9 @@ class NtaJapanAdapter(SourceAdapter):
                 check="source_read" if index_cut else "source_fetch",
             )
             if index_cut:
+                # The card's sentence comes from the index, so its date must
+                # win over the live read the failed call recorded.
+                declare_snapshot()
                 return self._note_card(
                     number, legal_name, COVERAGE_NOT_IN_INDEX, cut=index_cut,
                 )

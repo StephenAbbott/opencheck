@@ -38,6 +38,14 @@ Both were found by reading live production output.
   records itself. `tests/_provenance_guard.py` wraps every index adapter's
   `fetch` for the whole suite and fails a test that gets a `not_found`,
   non-stub bundle with nothing recorded.
+- **A failed live call is not "Checked today"** (the Swedish "Checked today"
+  ticket, 29 Dec 2026). `build_client()` records `live` when the client is made,
+  before the call can fail. When the live tier behind an index fails, the card's
+  sentence comes from the index, so the adapter also calls `declare_snapshot()`
+  and the index's older date wins. When the live tier *answers* "no record", the
+  live read stands and the card's sentence names it. `bolagsverket`, `nta_japan`
+  and `ariregister` had the fault. The same guard fails a note card with a
+  failure recorded beside it whose reads are all `live`.
 - **`BULK_ARTIFACT_FETCHERS` is one table**, read by the AST guard in
   `tests/test_source_probes.py` *and* by the request-time rule. A bulk artifact
   download (ClimateTRACE's GEM CSVs) is a request with no provenance claim to
