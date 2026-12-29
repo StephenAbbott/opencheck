@@ -304,8 +304,7 @@ def _degraded_lines(report: dict[str, Any]) -> list[str]:
     """"Screening limitations" — mirrors the HTML report's block.
 
     Independent of the narrative: the limitation belongs to the lookup
-    itself. Counts only — degradation records never carry related-party
-    names.
+    itself. ``_not_screened`` names the parties behind its counts.
     """
     from ..risk import DEGRADATION_REASON_LABELS, degraded_source_name
 
@@ -334,7 +333,20 @@ def _degraded_lines(report: dict[str, Any]) -> list[str]:
             f"- **{name}** — {d.get('detail') or ''} Reason: {reason}.{affected_note}"
         )
     lines.append("")
-    return lines
+    return lines + _not_screened(report)
+
+
+def _not_screened(report: dict[str, Any]) -> list[str]:
+    """The text twin of ``html_report._not_screened``."""
+    from .. import unread_parties as up
+
+    rows = up.report_section(report)
+    if not rows:
+        return []
+    out = [f"#### {up.HEADING}", ""]
+    for r in rows:
+        out += [f"**{r['label']}:** {_cell(r['text'])}.", ""]
+    return out
 
 
 def _signal_line(sig: dict[str, Any], reg: Any) -> str:
@@ -487,6 +499,26 @@ def _ownership_answer(report: dict[str, Any]) -> list[str]:
     for text in (section["source"], *section["notes"], section["reach"]):
         if text:
             out += [_cell(text), ""]
+    return out
+
+
+def _owner_comparison(report: dict[str, Any]) -> list[str]:
+    """The text twin of ``html_report._owner_comparison``."""
+    from .. import owner_comparison as oc
+
+    section = oc.report_section((report.get("ownership_answer") or {}).get("comparison"))
+    if section is None:
+        return []
+
+    out = [f"## {oc.REPORT_HEADING}", "", oc.REPORT_TABLE_CAPTION]
+    out += _table(list(section["columns"]), [list(r) for r in section["rows"]])
+    for text in section["notes"]:
+        out += [_cell(text), ""]
+    if section["records"]:
+        out += [oc.REPORT_RECORDS_CAPTION, *_table(list(oc.REPORT_RECORD_COLUMNS), [
+            [f"[{r['source']}]({r['url']})" if r["url"] else r["source"], r["says"], r["since"], r["dated"]]
+            for r in section["records"]
+        ])]
     return out
 
 
@@ -745,6 +777,7 @@ def build_report_markdown(
     sections += _cover(report, subject, saved=bool(saved))
     sections += _saved_block(saved)
     sections += _ownership_answer(report)
+    sections += _owner_comparison(report)
     sections += _ownership_paths(report)
     sections += _identifiers(report, subject)
     sections += _live_check(live_query(report), saved)

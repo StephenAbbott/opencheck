@@ -287,6 +287,7 @@ def withhold_events(
     from .knowability import chain_for_lei
     from .ownership_answer import for_lookup as _answer_for
     from .subject_profile import build_subject_profile
+    from .unread_parties import without as _unread_without
     from .verdict import build_verdict
 
     profile: dict[str, Any] | None = None
@@ -373,6 +374,7 @@ def withhold_events(
                 "openaleph_screening": [
                     m for m in p.get("openaleph_screening") or [] if not _mentions(m, dropped)
                 ],
+                "parties_not_screened": _unread_without(p.get("parties_not_screened"), dropped),
                 "graph_shape": _graph_shape(kept_bods, signals),
                 "verdict": build_verdict(
                     signals, degraded,

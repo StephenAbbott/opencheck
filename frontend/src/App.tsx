@@ -44,6 +44,7 @@ import {
   notInSavedReport,
   openErrorMessage,
   reportIdFromPath,
+  recordsItem,
 } from "./lib/savedReport";
 import { SavedReportBanner, SavedReportExcluded } from "./components/cdd/SavedReportBanner";
 import { SavedReportContext } from "./components/cdd/savedReportContext";
@@ -292,12 +293,19 @@ export default function App() {
     downloadMarkdown,
     downloadNote,
     noteBusy,
+    recordsId,
+    recordsBusy,
+    downloadRecords,
   } = saved;
   // The discrepancy-report ticket: the Export menu's "Discrepancy note" item,
   // enabled only when the run's Records compared finding has a disagreement.
   const noteItem = useMemo(
     () => ({ ...discrepancyNoteItem(riskSignals, noteBusy), onSelect: downloadNote }),
     [riskSignals, noteBusy, downloadNote],
+  );
+  const recordsMenuItem = useMemo(
+    () => ({ ...recordsItem(recordsId, recordsBusy), onSelect: downloadRecords }),
+    [recordsId, recordsBusy, downloadRecords],
   );
   // Screen-reader announcement for per-source failures and retry outcomes,
   // rendered in the sr-only role="status" region in <main>.
@@ -1442,6 +1450,7 @@ export default function App() {
             onboardingReportId={onboardingReportId}
             save={saveItem}
             note={noteItem}
+            records={recordsMenuItem}
             notice={saveNotice}
             listing={primaryListing}
             registerRecord={registerRecord}

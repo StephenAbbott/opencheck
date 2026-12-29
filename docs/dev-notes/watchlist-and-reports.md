@@ -197,6 +197,18 @@ Things that will be re-derived otherwise:
 - The keep sentence is written twice, `check_record.keep_line` and `keepLine`
   in `lib/savedReport.ts`. The backend reads the instance's retention setting;
   the page says 90 days, as its other saved-report wording does.
+- **"Download for your records" is only for a saved report** (`POST
+  /export/records`). `SavedForExport.data` holds the stored bytes: write those,
+  never a re-serialised payload, or the hash will not match. `_export_manifest`
+  and `_write_zip` are shared with the `/export` ZIP.
+- **The reports name the related parties a screen did not read**
+  (`opencheck/unread_parties.py`; Stephen, 29 Dec 2026, for the reports only,
+  changing his "counts only, never names" of 2 Oct). `DegradedSource` still
+  carries counts only, and so do logs, the page and the AI summary's packet.
+  The run's `parties_not_screened` holds statement ids and no names, and the
+  report reads each name from the run's own statements. Every screen fills
+  `NameScreen.unread` through `missed()`, so a new screen, or a new way for one
+  to fail, has to call it.
 - Never write "Article 77 compliant": the duty to keep records is the firm's.
 
 

@@ -81,6 +81,7 @@ from .. import pep_merge as _pep_merge
 from .. import joint_bo as _joint_bo
 from .. import register_roles as _register_roles
 from .. import sector_exposure as _sector_exposure
+from .. import unread_parties as _unread_parties
 from ..subject_identity import subject_identity
 from ..verdict import build_verdict
 from ..reconcile import possibly_same_entities, reconcile
@@ -711,6 +712,13 @@ class LookupResponse(ReportResponse):
     # never in it — Phase 126/156). Lets a JSON consumer build the Phase 156
     # coverage sentence without the stream.
     sources_applicable: list[str] = []
+    #: The related parties a screen did not read: one row per screen
+    #: (``check``) and per ``source_id`` that failed to read them, where
+    #: ``opencheck`` is OpenCheck's own per-lookup limit. Each of ``parties``
+    #: has the ``statement_ids`` in ``bods`` that describe it, and ``former``.
+    #: Ids only: read the name from the statement. ``degraded_sources`` says
+    #: how many and why.
+    parties_not_screened: list[dict[str, Any]] = []
     #: Sources that apply to this company and were not asked, because this
     #: instance fetches them only when a reader asks (``paid_sources``, Step 6
     #: of the "OpenCheck Out" ticket): each ``source_id`` / ``source_name``.
@@ -2217,6 +2225,8 @@ class _Screened:
     related: list[dict[str, Any]] = dc_field(default_factory=list)
     icij: list[dict[str, Any]] = dc_field(default_factory=list)
     oa_screening: list[dict[str, Any]] = dc_field(default_factory=list)
+    #: The related parties a screen did not read (``unread_parties``).
+    unread: list[dict[str, Any]] = dc_field(default_factory=list)
 
 
 async def _screen_related_parties(
@@ -2380,6 +2390,7 @@ async def _screen_related_parties(
                 out.related = described.result()
             if pending:
                 yield so_far()
+        out.unread = _unread_parties.for_event(screens)
     finally:
         # A screen that raised, or a run that was dropped, leaves nothing running.
         for task in pending:
@@ -3274,6 +3285,7 @@ async def _lookup_pipeline(
                 register_status=(subject_profile or {}).get("register_status"),
             ),
             "openaleph_screening": screened.oa_screening,
+            "parties_not_screened": screened.unread,
             "source_liveness": {
                 sid: prov.to_dict() for sid, prov in sorted(provenances.items())
             },
@@ -3825,6 +3837,7 @@ async def _register_lookup_pipeline(
                 register_status=(subject_profile or {}).get("register_status"),
             ),
             "openaleph_screening": screened.oa_screening,
+            "parties_not_screened": screened.unread,
             "source_liveness": {
                 sid: p.to_dict() for sid, p in sorted(provenances.items())
             },

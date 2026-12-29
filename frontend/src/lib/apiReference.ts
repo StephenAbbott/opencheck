@@ -80,7 +80,7 @@ export const RATE_TIERS: { tier: string; perMinute: number; covers: string }[] =
   {
     tier: "heavy",
     perMinute: 3,
-    covers: "Expensive work: /narrative, /export/pdf, /export/markdown, /export-network, /batch-stream, /batch-export, saving a report.",
+    covers: "Expensive work: /narrative, /export/pdf, /export/markdown, /export/records, /export-network, /batch-stream, /batch-export, saving a report.",
   },
 ];
 

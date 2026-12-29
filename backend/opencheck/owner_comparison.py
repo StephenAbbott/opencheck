@@ -34,6 +34,7 @@ from .bods.source_ids import source_id_of
 from .names import display_name_key
 from .same_owner import same_name
 from .sources.lineage import ancestors
+from .ui_dates import ui_date
 
 #: Rows shown before "N more owners".
 ROWS_MAX = oa.ROWS_MAX
@@ -372,3 +373,72 @@ def without_statements(comparison: Any) -> dict[str, Any] | None:
     if not isinstance(comparison, Mapping):
         return None
     return {k: v for k, v in comparison.items() if k != "statements"}
+
+
+REPORT_HEADING = "The owners each source names, side by side"
+#: The records behind the figures, one row per source that names the owner.
+REPORT_RECORD_COLUMNS = ("Source", "What it says", "Held since", "Statement dated")
+REPORT_TABLE_CAPTION = "One row per owner, one column per source that names one."
+REPORT_RECORDS_CAPTION = "The record behind each figure, as the source gives it."
+#: Beside a figure that disagrees with another source's. Not an asterisk,
+#: which Markdown reads as a list or as emphasis.
+DIFFERS = " †"
+_NO_DATE = "Not given"
+
+
+def report_section(comparison: Any) -> dict[str, Any] | None:
+    """The table as the downloadable reports print it, with the record behind
+    each figure: on the page a press opens one, on paper nothing opens.
+
+    Read from the run's own payload. None where fewer than two sources name
+    owners, as on the page, and for a report saved before the table existed."""
+    if not isinstance(comparison, Mapping) or len(comparison.get("columns") or []) < 2:
+        return None
+    columns = comparison["columns"]
+    short = {c["id"]: c["short"] for c in columns}
+    statements = comparison.get("statements") or {}
+    rows: list[tuple[str, ...]] = []
+    records: list[dict[str, Any]] = []
+    for row in comparison.get("rows") or []:
+        about = [t for t in ((oa._country(row.get("country")) or "").removeprefix("the "), row.get("nominee")) if t]
+        by_source = {c["source_id"]: c for c in row["cells"]}
+        cells = []
+        for c in columns:
+            cell = by_source.get(c["id"]) or {}
+            differs = row.get("differs") and cell.get("named") and cell.get("measure")
+            cells.append(f"{cell.get('text') or NOT_NAMED}{DIFFERS if differs else ''}")
+            if cell.get("named"):
+                urls = (((statements.get(i) or {}).get("source") or {}).get("url") for i in cell.get("statement_ids") or [])
+                records.append({
+                    "source": short[c["id"]],
+                    "url": next((u for u in urls if str(u or "").startswith("https://")), None),
+                    "says": str(cell.get("sentence") or ""),
+                    "since": ui_date(cell.get("since")) or _NO_DATE,
+                    "dated": ui_date(cell.get("record_date")) or _NO_DATE,
+                })
+        rows.append((f"{row['label']} ({'; '.join(about)})" if about else str(row["label"]), *cells))
+    notes: list[str] = []
+    more = int(comparison.get("more_rows") or 0)
+    if more:
+        notes.append(f"{more} smaller {'owner is' if more == 1 else 'owners are'} not listed here.")
+    difference = comparison.get("difference") or {}
+    if difference.get("text"):
+        marked = any(r.get("differs") for r in comparison["rows"])
+        notes.append(" ".join(t for t in (
+            f"{DIFFERS.strip()} {difference['text']}" if marked else difference["text"], comparison.get("why"),
+        ) if t))
+    for how, words in (
+        ("name", "Matched by name, because the records share no identifier"),
+        ("state", "Matched as bodies of one state"),
+    ):
+        matched = [r["label"] for r in comparison["rows"] if r.get("matched_by") == how]
+        if matched:
+            notes.append(f"{words}: {'; '.join(matched)}.")
+    if comparison.get("others"):
+        notes.append("Other sources: " + "; ".join(f"{o['label']}: {o['text']}" for o in comparison["others"]) + ".")
+    return {
+        "columns": ("Owner", *(f"{c['short']} ({c['dated']})" if c.get("dated") else c["short"] for c in columns)),
+        "rows": rows,
+        "notes": notes,
+        "records": records,
+    }

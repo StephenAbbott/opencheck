@@ -242,6 +242,25 @@ What changes on the document:
   extended. Extending changes that date in the PDF and Markdown and nothing
   else; the ZIP leaves it out, so it stays byte-identical (pinned).
 
+**Download for your records** (`POST /export/records`, body
+`{"saved_report_id": "…"}`, heavy tier) gives one ZIP to file away:
+
+| File | What it is |
+|---|---|
+| `README.md` | What is in the file, how to check it, and what it does not record |
+| `report.pdf` | The report, as `POST /export/pdf` renders it |
+| `saved-report.json` | The stored bytes, so its SHA-256 is the report's `content_hash` |
+| `bods.json` | The BODS v0.4 statements |
+| `LICENSES.md` | The licence of each source |
+| `manifest.json` | The manifest of the `/export` ZIP, with a SHA-256 for every other file |
+
+Only a saved report has one, because a live check can change: any other body is
+a 422. Without the PDF toolchain it is a 503, never a ZIP with a file missing.
+Two downloads can differ in `report.pdf`, and so in `manifest.json`, because
+WeasyPrint writes the time into its fonts. The other files are the same each
+time. On the page it is the first item under *Report* in *Share and export*,
+greyed out with its reason until the report is saved.
+
 **About this check** (every report, live or saved): when the check finished,
 the identifier searched, the OpenCheck version and one row per source asked,
 with its result, the time it was read, a link and its licence

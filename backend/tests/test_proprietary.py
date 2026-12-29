@@ -178,6 +178,9 @@ def _events(run_at: str = RUN_AT) -> list[tuple[str, Any]]:
             "signals": [KEPT_SIGNAL, PROVIDER_SIGNAL, POINTING_SIGNAL],
             "degraded_sources": [{"source_id": PROVIDER, "check": "x", "reason": "timeout"}],
             "verdict": "Secret Owner is sanctioned.",
+            "parties_not_screened": [{"check": "cross_source_names", "source_id": "opencheck", "parties": [
+                {"statement_ids": ["p-secret"], "former": False},
+                {"statement_ids": ["s-parent"], "former": False}]}],
             "source_liveness": {"gleif": {"liveness": "live"}, PROVIDER: {"liveness": "live"}},
             "graph_shape": {"nodes": 99},
         }),
@@ -209,6 +212,8 @@ def test_withheld_events_leave_the_source_out_of_the_folded_response() -> None:
     assert [s["code"] for s in folded["risk_signals"]] == ["NON_EU_JURISDICTION"]
     assert folded["cross_source_links"] == []  # one hit left is no link
     assert folded["degraded_sources"] == []
+    # Still counted, with nothing left to name it by.
+    assert [p["statement_ids"] for p in folded["parties_not_screened"][0]["parties"]] == [[], ["s-parent"]]
     assert set(folded["source_liveness"]) == {"gleif"}
     assert [n["source_id"] for n in folded["license_notices"]] == ["gleif"]
     assert set(folded["disclosure_status"]["sources"]) == {"gleif"}

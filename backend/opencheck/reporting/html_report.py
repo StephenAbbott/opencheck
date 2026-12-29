@@ -518,8 +518,8 @@ def _degraded_block(report: dict[str, Any]) -> str:
 
     Independent of the narrative (unlike ``_gaps_block``): the limitation
     is a property of the lookup itself, so it must appear in the record
-    even when no narrative was generated. Counts only — degradation
-    records never carry related-party names.
+    even when no narrative was generated. Degradation records carry counts
+    only; ``_not_screened`` names the parties from the run's own statements.
     """
     from ..risk import DEGRADATION_REASON_LABELS, degraded_source_name
 
@@ -546,7 +546,19 @@ def _degraded_block(report: dict[str, Any]) -> str:
         "<p>The following checks did not fully run for this report. The absence of "
         "their signals is not evidence of absence — an unscreened name is not a "
         "screened-and-clear name.</p>"
-        f"<ul>{''.join(items)}</ul></div>"
+        f"<ul>{''.join(items)}</ul>{_not_screened(report)}</div>"
+    )
+
+
+def _not_screened(report: dict[str, Any]) -> str:
+    """The parties behind the numbers above, so they can be checked by hand."""
+    from .. import unread_parties as up
+
+    rows = up.report_section(report)
+    if not rows:
+        return ""
+    return f"<h3>{escape(up.HEADING)}</h3>" + "".join(
+        f"<p><strong>{escape(r['label'])}:</strong> {escape(r['text'])}.</p>" for r in rows
     )
 
 
@@ -879,6 +891,40 @@ def _ownership_answer(report: dict[str, Any]) -> str:
         + (f"{small}{escape(section['source'])}</p>" if section["source"] else "")
         + "".join(f"<p>{escape(n)}</p>" for n in section["notes"])
         + (f"<p>{escape(section['reach'])}</p>" if section["reach"] else "")
+        + "</section>"
+    )
+
+
+def _owner_comparison(report: dict[str, Any]) -> str:
+    """What each source says about the owners, side by side, and the record
+    behind each figure. Empty when fewer than two sources name owners."""
+    from .. import owner_comparison as oc
+
+    section = oc.report_section((report.get("ownership_answer") or {}).get("comparison"))
+    if section is None:
+        return ""
+
+    def table(caption: str, columns: tuple[str, ...], rows: str) -> str:
+        head = "".join(f'<th scope="col">{escape(c)}</th>' for c in columns)
+        return (
+            f'<table class="check"><caption>{escape(caption)}</caption>'
+            f"<thead><tr>{head}</tr></thead><tbody>{rows}</tbody></table>"
+        )
+
+    owners = "".join(
+        f'<tr><th scope="row">{escape(r[0])}</th>' + "".join(f"<td>{escape(c)}</td>" for c in r[1:]) + "</tr>"
+        for r in section["rows"]
+    )
+    records = "".join(
+        "<tr><td>" + (f'<a href="{escape(r["url"], quote=True)}">{escape(r["source"])}</a>' if r["url"] else escape(r["source"]))
+        + "</td>" + "".join(f"<td>{escape(r[k])}</td>" for k in ("says", "since", "dated")) + "</tr>"
+        for r in section["records"]
+    )
+    return (
+        f'<section aria-labelledby="bysrc"><h2 id="bysrc">{escape(oc.REPORT_HEADING)}</h2>'
+        + table(oc.REPORT_TABLE_CAPTION, section["columns"], owners)
+        + "".join(f'<p style="font-size:8pt;color:#595959">{escape(n)}</p>' for n in section["notes"])
+        + (table(oc.REPORT_RECORDS_CAPTION, oc.REPORT_RECORD_COLUMNS, records) if records else "")
         + "</section>"
     )
 
@@ -1236,6 +1282,7 @@ def build_report_html(
         + _cover(report, subject, saved=bool(saved))
         + _saved_band(saved)
         + _ownership_answer(report)
+        + _owner_comparison(report)
         + _ownership_paths(report)
         + _identifiers(report, subject)
         + _live_check(live_query(report), saved)

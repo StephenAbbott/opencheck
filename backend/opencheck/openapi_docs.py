@@ -189,6 +189,12 @@ OPERATIONS: dict[tuple[str, str], tuple[str, str, str]] = {
         "Export", "Download the report as Markdown",
         "The same report as `/export/pdf`, as Markdown.",
     ),
+    ("post", "/export/records"): (
+        "Export", "Download a saved report for your records",
+        "One ZIP of a saved report to file away: the PDF, the saved record byte for byte, the BODS data, "
+        "the licence of each source, and a manifest with the sources asked, when each was read and the "
+        "SHA-256 of every file. Takes a `saved_report_id` only, because a live check can change.",
+    ),
     ("post", "/export/discrepancy-note"): (
         "Export", "Draft a discrepancy note for a register",
         "When two registers disagree about a company (one records it dissolved, GLEIF records it "
@@ -474,6 +480,7 @@ CONTENT_TYPES: dict[tuple[str, str], dict[str, str]] = {
     ("post", "/export-network"): _EXPORT_TYPES,
     ("post", "/export/pdf"): {"application/pdf": "The report."},
     ("post", "/export/markdown"): {"text/markdown": "The report."},
+    ("post", "/export/records"): {"application/zip": "The PDF, the saved record, BODS, licences and manifest."},
     ("post", "/export/discrepancy-note"): {"text/markdown": "The note.", "application/pdf": "The note, as PDF."},
     ("get", "/batch-export"): {"application/zip": "Merged BODS, rows.csv, manifest and licences."},
     ("get", "/watch/{token}.atom"): {"application/atom+xml": "The feed."},

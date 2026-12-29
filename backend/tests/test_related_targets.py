@@ -458,3 +458,56 @@ def test_an_identifier_merged_party_is_read_under_each_spelling() -> None:
     assert sel.total == 1 and sel.parties_screened == 1 and not sel.truncated
     assert [t["name"] for t in sel.screened] == ["ПАО НК Роснефть", "Rosneft Oil Company"]
     assert all(t["statement_ids"] == ["g", "o", "x"] for t in sel.screened)
+
+
+# ---------------------------------------------------------------------
+# Who a screen did not read (the Article 77 ticket, item 6)
+# ---------------------------------------------------------------------
+
+
+async def test_the_parties_past_the_cap_are_listed_by_statement_and_match_the_count(
+    monkeypatch, _live
+) -> None:
+    from opencheck import unread_parties
+    from opencheck.cross_check import NameScreen
+
+    monkeypatch.setitem(REGISTRY, "opensanctions", _Empty())
+    monkeypatch.setitem(REGISTRY, "everypolitician", _Empty())
+    screen, degraded = NameScreen(), []
+    await assess_cross_source_names(_big_bundle(), degraded=degraded, subject_lei=LEI, screen=screen)
+    rows = unread_parties.for_event({"cross_source_names": screen})
+    assert [(r["check"], r["source_id"], len(r["parties"])) for r in rows] == [
+        ("cross_source_names", "opencheck", 6)
+    ]
+    assert all(p["former"] and p["statement_ids"] for p in rows[0]["parties"])
+    # Ids only: this list and the count both travel without a name.
+    assert "Smithson" not in json.dumps(rows) + json.dumps([d.to_dict() for d in degraded])
+
+
+async def test_a_failed_source_lists_every_related_party_it_was_asked_about(monkeypatch, _live) -> None:
+    from opencheck import unread_parties
+    from opencheck.cross_check import NameScreen
+
+    class _Down:
+        async def search(self, query: str, kind: SearchKind) -> list[SourceHit]:
+            raise httpx.ConnectError("down")
+
+    monkeypatch.setitem(REGISTRY, "opensanctions", _Empty())
+    monkeypatch.setitem(REGISTRY, "everypolitician", _Down())
+    screen = NameScreen()
+    await assess_cross_source_names(_big_bundle(n_former=2), degraded=[], subject_lei=LEI, screen=screen)
+    rows = unread_parties.for_event({"cross_source_names": screen})
+    assert [r["source_id"] for r in rows] == ["everypolitician"]
+    ids = {i for p in rows[0]["parties"] for i in p["statement_ids"]}
+    assert ids == {"f0", "f1", "wd", "oc"}  # never the subject
+
+
+async def test_icij_lists_the_parties_past_its_cap(httpx_mock, _live) -> None:
+    from opencheck.cross_check import NameScreen
+
+    httpx_mock.add_callback(
+        lambda request: httpx.Response(200, json={}), url=_RECONCILE_URL, is_reusable=True
+    )
+    screen = NameScreen()
+    await assess_icij_names(_big_bundle(), degraded=[], subject_lei=LEI, max_targets=10, screen=screen)
+    assert len(screen.unread["opencheck"]) == 21

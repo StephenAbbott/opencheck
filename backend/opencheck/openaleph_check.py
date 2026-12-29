@@ -74,7 +74,7 @@ import logging
 import re
 from typing import Any
 
-from . import names, pep_wording, trade_risk
+from . import names, pep_wording, related_targets, trade_risk
 from .config import get_settings
 from .cross_check import (
     NameScreen,
@@ -276,6 +276,10 @@ async def assess_openaleph_names(
                 call_label,
                 len(call_targets),
             )
+            if screen is not None:
+                # Grouped as the capped screens group them: one row a party.
+                for party in related_targets.select(call_targets, bods, limit=0).left_out:
+                    screen.missed("openaleph", party)
             if degraded is not None:
                 degraded.append(
                     DegradedSource(

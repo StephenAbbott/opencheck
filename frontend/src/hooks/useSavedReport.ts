@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { trackEvent } from "../lib/analytics";
 import {
   downloadDiscrepancyNote,
+  downloadSavedRecords,
   downloadReportMarkdown,
   downloadReportPdf,
   saveReport,
@@ -131,6 +132,24 @@ export function useSavedReport({
     }
   }, [streamingLei, savedReport]);
 
+  // The saved report the records file is made from: the one opened, else the
+  // one just saved from this run.
+  const recordsId = savedReport?.report_id ?? savedFromRun?.report_id ?? null;
+  const [recordsBusy, setRecordsBusy] = useState(false);
+  const downloadRecords = useCallback(async () => {
+    if (!recordsId) return;
+    setRecordsBusy(true);
+    setExportError(null);
+    try {
+      await downloadSavedRecords(recordsId);
+      trackEvent("records_export");
+    } catch (e) {
+      setExportError(e instanceof Error ? e.message : "Could not prepare the file for your records.");
+    } finally {
+      setRecordsBusy(false);
+    }
+  }, [recordsId]);
+
   // Phase 217: a saved report is shared by link and never indexed. robots.txt
   // already disallows /report on this host; the meta tag covers a crawler that
   // renders the page anyway, and comes off again when the reader leaves.
@@ -253,7 +272,7 @@ export function useSavedReport({
     setSavedReport,
     /** pKYC stage B: the saved report this page can pin to a new watch —
      *  the one opened, else the one just saved from this run. */
-    onboardingReportId: savedReport?.report_id ?? savedFromRun?.report_id ?? null,
+    onboardingReportId: recordsId,
     savedOpening,
     setSavedOpening,
     savedOpenError,
@@ -275,5 +294,8 @@ export function useSavedReport({
     downloadMarkdown,
     downloadNote,
     noteBusy,
+    recordsId,
+    recordsBusy,
+    downloadRecords,
   };
 }

@@ -10,6 +10,13 @@ import { fireEvent, render, screen } from "@testing-library/react";
 
 import { ExportMenu } from "./ExportMenu";
 import {
+  RECORDS_BUSY,
+  RECORDS_DESCRIPTION,
+  RECORDS_LABEL,
+  RECORDS_UNAVAILABLE,
+  recordsItem,
+} from "../../lib/savedReport";
+import {
   DISCREPANCY_NOTE_DESCRIPTION,
   DISCREPANCY_NOTE_LABEL,
   DISCREPANCY_NOTE_UNAVAILABLE,
@@ -54,6 +61,57 @@ describe("ExportMenu discrepancy note", () => {
     const note = names.findIndex((n) => n.includes(DISCREPANCY_NOTE_LABEL));
     expect(md).toBeGreaterThanOrEqual(0);
     expect(note).toBe(md + 1);
+  });
+});
+
+describe("ExportMenu records file (the Article 77 ticket)", () => {
+  function openWith(savedReportId: string | null, onSelect = vi.fn(), busy = false) {
+    render(
+      <ExportMenu
+        pdfBusy={false}
+        mdBusy={false}
+        onPdf={() => {}}
+        onMarkdown={() => {}}
+        records={{ ...recordsItem(savedReportId, busy), onSelect }}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: /export/i }));
+    return screen.getAllByRole("menuitem")[0];
+  }
+
+  it("is the first item and downloads for a saved report", () => {
+    const onSelect = vi.fn();
+    const item = openWith("A".repeat(22), onSelect);
+    expect(item).toHaveTextContent(RECORDS_LABEL);
+    expect(item).toHaveTextContent(RECORDS_DESCRIPTION);
+    expect(item).not.toHaveAttribute("aria-disabled");
+    fireEvent.click(item);
+    expect(onSelect).toHaveBeenCalledTimes(1);
+  });
+
+  it("says to save the report first, and does nothing when pressed", () => {
+    const onSelect = vi.fn();
+    const item = openWith(null, onSelect);
+    expect(item).toHaveAttribute("aria-disabled", "true");
+    expect(item).toHaveTextContent(RECORDS_UNAVAILABLE);
+    fireEvent.click(item);
+    expect(onSelect).not.toHaveBeenCalled();
+  });
+
+  it("cannot be pressed twice while the file is being prepared", () => {
+    const item = openWith("A".repeat(22), vi.fn(), true);
+    expect(item).toHaveTextContent(RECORDS_BUSY);
+    expect(item).toHaveAttribute("aria-disabled", "true");
+  });
+
+  it("keeps every item in the arrow-key order", () => {
+    openWith("A".repeat(22));
+    const items = screen.getAllByRole("menuitem");
+    for (const el of items) {
+      expect(el).toHaveFocus();
+      fireEvent.keyDown(el, { key: "ArrowDown" });
+    }
+    expect(items[0]).toHaveFocus();
   });
 });
 

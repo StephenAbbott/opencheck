@@ -129,6 +129,7 @@ export function ExportMenu({
   shareDescription = "Its preview shows a live summary card for this entity",
   save,
   note,
+  records,
   savedExpiresAt,
 }: {
   pdfBusy: boolean;
@@ -158,6 +159,10 @@ export function ExportMenu({
    *  as its description, when the run found no disagreement
    *  (`lib/discrepancyNote.ts` decides). */
   note?: { label: string; description: string; disabled?: boolean; onSelect: () => void };
+  /** The Article 77 ticket: one ZIP of a saved report to file away, first
+   *  under Report. Disabled, with the reason, until the report is saved
+   *  (`lib/savedReport.ts` `recordsItem`). */
+  records?: { label: string; description: string; disabled?: boolean; onSelect: () => void };
   /** On a saved report, when it is deleted unless extended. */
   savedExpiresAt?: string;
 }) {
@@ -214,7 +219,8 @@ export function ExportMenu({
   // focus indexes the items that exist, never a fixed count — the menu is
   // rendered without a share item on surfaces that have no link to copy.
   const saveIndex = onShare ? 1 : 0;
-  const reportIndex = saveIndex + (save ? 1 : 0);
+  const recordsIndex = saveIndex + (save ? 1 : 0);
+  const reportIndex = recordsIndex + (records ? 1 : 0);
 
   function item(index: number) {
     return (el: HTMLButtonElement | null) => {
@@ -338,6 +344,20 @@ export function ExportMenu({
               </>
             )}
             <GroupHeading>Report</GroupHeading>
+            {records && (
+              <ReportItem
+                ref={item(recordsIndex)}
+                unavailable={records.disabled}
+                describedBy={keepId}
+                onSelect={() => {
+                  close(false);
+                  records.onSelect();
+                }}
+              >
+                {records.label}
+                <span className="block text-oo-meta text-oo-muted">{records.description}</span>
+              </ReportItem>
+            )}
             <ReportItem
               ref={item(reportIndex)}
               busy={pdfBusy}
