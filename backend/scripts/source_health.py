@@ -640,7 +640,11 @@ def _compare_statement_counts(
     return collapses, reclassified
 
 
-def hold_unconfirmed_collapses(report: dict[str, Any], previous: dict[str, Any] | None) -> None:
+def hold_unconfirmed_collapses(
+    report: dict[str, Any],
+    previous: dict[str, Any] | None,
+    latest: dict[str, Any] | None = None,
+) -> None:
     """Move a collapse explained by the source's own degradation out of the gate, once.
 
     Corporations Canada, 28 Dec 2026: one HTTP 502 on the directors call took
@@ -654,16 +658,32 @@ def hold_unconfirmed_collapses(report: dict[str, Any], previous: dict[str, Any] 
     partial read next week's normal, and a drop still there at the next
     comparison is reported as a collapse whatever the row's status: an access
     wall also reads as a degradation, and it does not clear in a week.
+
+    ``previous`` is the last *green* run, which is what counts are compared
+    with. ``latest`` is the last run of any colour, and it is the one asked
+    whether the excuse has been used: while another source kept every run red,
+    the mark was written on reports ``previous`` never showed, and the same
+    drop was excused every week. The mark is kept until the source is counted
+    in full again, so a week with no counts at all does not renew the excuse.
     """
     unconfirmed: dict[str, dict[str, Any]] = {}
     collapses = report["statement_collapses"]
-    for source_id in list(collapses):
-        row = report["sources"][source_id]
-        before = ((previous or {}).get("sources") or {}).get(source_id) or {}
-        if row["status"] != DEGRADED or before.get("statement_counts_baseline"):
+    green = (previous or {}).get("sources") or {}
+    last = green
+    if latest and str(latest.get("generated_at") or "") >= str((previous or {}).get("generated_at") or ""):
+        last = {**green, **(latest.get("sources") or {})}
+    for source_id, row in report["sources"].items():
+        used = (last.get(source_id) or {}).get("statement_counts_baseline")
+        if source_id not in collapses:
+            if used and not row.get("statement_counts"):
+                row["statement_counts_baseline"] = used
             continue
-        row["statement_counts_baseline"] = before["statement_counts"]
-        unconfirmed[source_id] = collapses.pop(source_id)
+        before = green[source_id]
+        row["statement_counts_baseline"] = (
+            before.get("statement_counts_baseline") or before["statement_counts"]
+        )
+        if row["status"] == DEGRADED and not used:
+            unconfirmed[source_id] = collapses.pop(source_id)
     report["statement_collapses_unconfirmed"] = unconfirmed
 
 
@@ -871,6 +891,7 @@ def build_report(
     results: list[Result],
     drift: list[DriftResult] | None = None,
     previous: dict[str, Any] | None = None,
+    latest: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     drift = drift or []
     counts = {status: sum(1 for r in results if r.status == status) for status in (OK, DEGRADED, FAIL, SKIPPED)}
@@ -892,7 +913,7 @@ def build_report(
         ),
         "compared_against": (previous or {}).get("generated_at"),
     }
-    hold_unconfirmed_collapses(report, previous)
+    hold_unconfirmed_collapses(report, previous, latest)
     return report
 
 
@@ -1045,6 +1066,12 @@ def main() -> int:
         help="path to the previous run's source-health.json, for the week-over-week diff",
     )
     parser.add_argument(
+        "--latest",
+        default="",
+        help="path to the last published source-health.json, green or red: whether a drop "
+        "beside a failed read has already been excused once",
+    )
+    parser.add_argument(
         "--no-drift-check",
         action="store_true",
         help="skip the GLEIF dispatch-drift check (which needs GLEIF to be reachable)",
@@ -1088,7 +1115,7 @@ def main() -> int:
     )
     drift = asyncio.run(check_dispatch_drift(wanted)) if not args.no_drift_check else []
     previous = load_previous_report(args.previous)
-    report = build_report(results, drift, previous)
+    report = build_report(results, drift, previous, load_previous_report(args.latest))
     markdown = render_markdown(report)
 
     out = Path(args.out)

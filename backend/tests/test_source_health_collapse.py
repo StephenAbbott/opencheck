@@ -175,3 +175,53 @@ def test_a_recovered_source_starts_a_fresh_baseline() -> None:
     second = _report(sweep.OK, CANADA_BEFORE, first)
     assert second["statement_collapses"] == {}
     assert not second["sources"]["corporations_canada"].get("statement_counts_baseline")
+
+
+def _week(status: str, counts: dict[str, int] | None, latest: dict | None, day: str) -> dict:
+    """A sweep in a run of red weeks: the green run it is compared with stays put."""
+    row = sweep.Result(
+        source_id="corporations_canada", tier="index", status=status,
+        reason="", statement_counts=counts,
+    )
+    report = sweep.build_report([row], [], _last_week(CANADA_BEFORE), latest)
+    report["generated_at"] = f"2027-01-{day}T07:30:00Z"
+    return report
+
+
+def test_the_grace_is_used_once_while_another_source_keeps_the_sweep_red() -> None:
+    first = _week(sweep.DEGRADED, CANADA_PARTIAL, None, "04")
+    assert first["statement_collapses"] == {}
+    second = _week(sweep.DEGRADED, CANADA_PARTIAL, first, "11")
+    assert second["statement_collapses"]["corporations_canada"]["person"] == {"was": 11, "now": 0}
+    third = _week(sweep.DEGRADED, CANADA_PARTIAL, second, "18")
+    assert "corporations_canada" in third["statement_collapses"]
+
+
+def test_a_week_with_no_counts_does_not_renew_the_grace() -> None:
+    first = _week(sweep.DEGRADED, CANADA_PARTIAL, None, "04")
+    silent = _week(sweep.FAIL, None, first, "11")
+    assert silent["statement_collapses"] == {}
+    third = _week(sweep.DEGRADED, CANADA_PARTIAL, silent, "18")
+    assert "corporations_canada" in third["statement_collapses"]
+
+
+def test_a_recovery_in_a_red_week_earns_the_grace_again() -> None:
+    first = _week(sweep.DEGRADED, CANADA_PARTIAL, None, "04")
+    recovered = _week(sweep.OK, CANADA_BEFORE, first, "11")
+    third = _week(sweep.DEGRADED, CANADA_PARTIAL, recovered, "18")
+    assert third["statement_collapses"] == {}
+    assert "corporations_canada" in third["statement_collapses_unconfirmed"]
+
+
+def test_a_published_report_older_than_the_green_run_is_not_asked() -> None:
+    """The publish step failed on the green run: the release still holds the
+    report before it, whose mark that run has since answered."""
+    stale = _week(sweep.DEGRADED, CANADA_PARTIAL, None, "04")
+    stale["generated_at"] = "2026-12-14T07:30:00Z"
+    assert _week(sweep.DEGRADED, CANADA_PARTIAL, stale, "11")["statement_collapses"] == {}
+
+
+def test_the_workflow_passes_both_reports() -> None:
+    text = (Path(__file__).parents[2] / ".github/workflows/source-health.yml").read_text("utf-8")
+    assert "gh release download source-health-latest --pattern source-health.json --dir latest" in text
+    assert '--latest "$GITHUB_WORKSPACE/latest/source-health.json"' in text
