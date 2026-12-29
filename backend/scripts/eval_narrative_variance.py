@@ -23,7 +23,7 @@ through the production ``summarise()`` (same prompt, model and validator as
 Why it exists: ACRA's Audit Practice Guidance No. 1 of 2026 asks whether an AI
 tool gives consistent results for the same inputs, and the narrative docs had
 carried "run each golden packet 3–5x" as an open follow-up since Phase 0.
-Sonnet 5.5 refuses a set ``temperature``, so sampling cannot be pinned; this
+Sonnet 5.6 refuses a set ``temperature``, so sampling cannot be pinned; this
 measures what that leaves.
 
 Usage (needs ``ANTHROPIC_API_KEY`` in the environment or ``backend/.env``):

@@ -71,9 +71,17 @@ def test_the_tool_schema_carries_the_same_caps():
     assert str(MAX_CLAIMS) in props["claims"]["description"]
 
 
-def test_prompt_version_was_bumped_for_the_caps():
-    assert PROMPT_VERSION == "2026-12-10-v12"
+def test_prompt_version_is_the_current_one():
+    assert PROMPT_VERSION == "2026-12-28-v13"
     assert prompt_mod.PROMPT_VERSION == summarise_mod.PROMPT_VERSION
+
+
+def test_the_prompt_requires_every_gap_and_names_licence_limits():
+    # Sonnet 5.6 under v12 kept the OpenSanctions licence for ``limitations``.
+    assert "State every gap in the packet in the paragraph" in SYSTEM_PROMPT
+    assert "A licence limit" in SYSTEM_PROMPT
+    assert "only in `limitations` does not cover it" in SYSTEM_PROMPT
+    assert "data licence limits included" in SYSTEM_PROMPT[SYSTEM_PROMPT.index("OUTPUT"):]
 
 
 def _packet(*ids: str) -> EvidencePacket:
@@ -156,8 +164,8 @@ def test_summarise_sends_the_ceiling_and_reports_output_tokens(monkeypatch):
     result = summarise_mod.summarise(_packet("f1"), api_key="test-key")
     assert sent["max_tokens"] == summarise_mod.MAX_TOKENS
     assert sent["tools"] == [SUMMARY_TOOL]
-    # Sonnet 5.5 answers 400 to a set temperature or a forced tool_choice.
-    assert sent["model"] == "claude-sonnet-5-5"
+    # Sonnet 5.6 answers 400 to a set temperature or a forced tool_choice.
+    assert sent["model"] == "claude-sonnet-5-6"
     assert "temperature" not in sent
     assert sent["tool_choice"] == {"type": "auto"}
     assert sent["output_config"] == {"effort": summarise_mod.EFFORT}
