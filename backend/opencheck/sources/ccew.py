@@ -56,6 +56,7 @@ from ..config import get_settings
 from ..identifiers import normalise_ch_company_number
 from .base import LookupDeriver, SearchKind, SourceAdapter, SourceHit, SourceInfo, index_search
 from .index_conn import PerThreadConnections
+from .name_fts import SHOWN, has_name_index, preferred_rowids
 from .schemas import validate_raw
 from .schemas.ccew import CcewBundle
 
@@ -457,6 +458,9 @@ class CcewAdapter(SourceAdapter):
             return []
         q = query.strip()
         try:
+            if has_name_index(conn):
+                return self._hits(self._by_name(conn, q))
+            # An index built before ``entity_fts``: a scan of the whole table.
             rows = conn.execute(
                 f"SELECT {_CHARITY_COLUMNS} FROM charity WHERE name LIKE ?"
                 " ORDER BY status = 'Registered' DESC, suffix = 0 DESC, name = ? DESC, name"
@@ -465,6 +469,26 @@ class CcewAdapter(SourceAdapter):
             ).fetchall()
         except sqlite3.Error:
             return []
+        return self._hits(rows)
+
+    @staticmethod
+    def _by_name(conn: sqlite3.Connection, text: str) -> list[sqlite3.Row]:
+        """Registered charities first, then unlinked ones, then an exact
+        name, then the best match."""
+        numbers = preferred_rowids(conn, text)
+        place = {number: n for n, number in enumerate(numbers)}
+        rows = conn.execute(
+            f"SELECT org_no AS row_id, {_CHARITY_COLUMNS} FROM charity"
+            f" WHERE org_no IN ({','.join('?' * len(numbers))})",
+            numbers,
+        ).fetchall()
+        rows.sort(key=lambda r: (
+            r["status"] != "Registered", r["suffix"] != 0, r["name"] != text.upper(),
+            place[r["row_id"]],
+        ))
+        return rows[:SHOWN]
+
+    def _hits(self, rows: list[sqlite3.Row]) -> list[SourceHit]:
         if not rows:
             return []
         declare_snapshot()

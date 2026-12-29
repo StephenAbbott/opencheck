@@ -67,11 +67,15 @@ cold disk, ~2 s warm). Things that will be re-derived otherwise:
 - **Ukraine** has a contentless `entity_fts` name index (`NAME_FTS` in
   `build_edr_ukraine_index.py`, +~40 MB, built after the `VACUUM` because it is
   keyed on `entity`'s rowid). An index built before it still answers by
-  `LIKE` scan, off the loop. Ten other index searches still scan with
-  `LIKE '%…%'` (`jar_lithuania`, `onrc_romania`, `cyprus_drcor`, …); off the
+  `LIKE` scan, off the loop. Other index searches still scan with
+  `LIKE '%…%'` (`onrc_romania`, `asp_moldova`, `apr_serbia`, …); off the
   loop they cost wall time, not the loop — fix each with its next rebuild.
-  Bulgaria and Israel have had the index since 28 Dec 2026, read through
-  `sources/name_fts.py`: use that for the next one.
+  Bulgaria, Israel, Cyprus, Lithuania and the Charity Commission (`ccew`)
+  have had the index since 28 Dec 2026, read through `sources/name_fts.py`:
+  use that for the next one. Where the register lists some rows first, use its
+  `preferred_rowids` and a `listed_first` column, or 50 short business names
+  hide the company. A `WITHOUT ROWID` table (`jar_lithuania`) needs a numeric
+  key of its own.
 - **The page names the registers that did not answer** (`unansweredLine`,
   `lib/registerSearch.ts`): a timeout used to be counted as an answer, so an
   empty list read as "no such company".

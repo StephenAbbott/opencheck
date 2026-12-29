@@ -124,6 +124,21 @@ CREATE INDEX ix_official ON official(type_code, reg_no);
 CREATE INDEX ix_entity_name ON entity(name);
 """
 
+#: The name search (28 Dec 2026), read by ``opencheck.sources.name_fts``: a
+#: ``LIKE`` search reads the whole table. ``listed_first`` marks companies.
+#: Optional to the reader, so no schema bump. Contentless, keyed on
+#: ``entity``'s rowid, so it is built after the ``VACUUM``, which may
+#: renumber the rowids of a table with no INTEGER PRIMARY KEY.
+NAME_FTS = """
+CREATE VIRTUAL TABLE entity_fts USING fts5(
+  name, listed_first, content='', tokenize='unicode61 remove_diacritics 2'
+);
+INSERT INTO entity_fts(rowid, name, listed_first)
+  SELECT rowid, name, CASE WHEN type_code = 'C' THEN 'y' ELSE '' END
+  FROM entity WHERE name IS NOT NULL;
+INSERT INTO entity_fts(entity_fts) VALUES ('optimize');
+"""
+
 
 class RefusedInput(Exception):
     """The input is not the register as this builder knows it."""
@@ -324,6 +339,9 @@ def build(
     )
     con.commit()
     con.execute("VACUUM")
+    # After the VACUUM, never before it: see ``NAME_FTS``.
+    con.executescript(NAME_FTS)
+    con.commit()
     con.close()
     os.replace(tmp, out)
     stats["seconds"] = int(time.time() - t0)

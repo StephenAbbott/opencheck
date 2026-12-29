@@ -150,6 +150,22 @@ CREATE INDEX ix_other_name ON other_name(org_no);
 CREATE INDEX ix_report ON report(org_no);
 """
 
+#: The name search (28 Dec 2026), read by ``opencheck.sources.name_fts``: a
+#: ``LIKE`` search reads the whole table. ``listed_first`` marks registered
+#: charities (``y``), and those of them linked to another (``z``).
+#: Optional to the reader, so no schema bump. Contentless, keyed on
+#: ``org_no``.
+NAME_FTS = """
+CREATE VIRTUAL TABLE entity_fts USING fts5(
+  name, listed_first, content='', tokenize='unicode61 remove_diacritics 2'
+);
+INSERT INTO entity_fts(rowid, name, listed_first)
+  SELECT org_no, name, CASE WHEN status <> 'Registered' THEN ''
+    WHEN suffix = 0 THEN 'y' ELSE 'z' END
+  FROM charity WHERE name IS NOT NULL;
+INSERT INTO entity_fts(entity_fts) VALUES ('optimize');
+"""
+
 
 class RefusedInput(Exception):
     """The input is not the register as this builder knows it."""
@@ -390,6 +406,8 @@ def build(
     )
     con.commit()
     con.execute("VACUUM")
+    con.executescript(NAME_FTS)
+    con.commit()
     con.close()
     os.replace(tmp, out)
     stats["seconds"] = int(time.time() - t0)

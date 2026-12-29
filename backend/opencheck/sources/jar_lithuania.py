@@ -67,6 +67,7 @@ from .. import degradation, provenance
 from ..config import get_settings
 from .base import LookupDeriver, SearchKind, SourceAdapter, SourceHit, SourceInfo, index_search
 from .index_conn import PerThreadConnections
+from .name_fts import SHOWN, has_name_index, preferred_rowids
 from .schemas import validate_raw
 from .schemas.jar_lithuania import JarLithuaniaBundle
 
@@ -431,12 +432,30 @@ class JarLithuaniaAdapter(SourceAdapter):
         if conn is None:
             return []
         try:
+            if has_name_index(conn):
+                return self._hits(self._by_name(conn, query.strip()))
+            # An index built before ``entity_fts``: a scan of the whole table.
             rows = conn.execute(
                 _ENTITY_SQL + " WHERE e.name LIKE ? LIMIT 10",
                 (f"%{query.strip()}%",),
             ).fetchall()
         except sqlite3.Error:
             return []
+        return self._hits(rows)
+
+    @staticmethod
+    def _by_name(conn: sqlite3.Connection, text: str) -> list[sqlite3.Row]:
+        """Registered entities first, then the best match. ``entity_fts`` is
+        keyed on the code, ``entity`` having no rowid."""
+        codes = [f"{number:09d}" for number in preferred_rowids(conn, text)]
+        place = {code: n for n, code in enumerate(codes)}
+        rows = conn.execute(
+            _ENTITY_SQL + f" WHERE e.code IN ({','.join('?' * len(codes))})", codes
+        ).fetchall()
+        rows.sort(key=lambda r: (r["deregistered_on"] is not None, place[r["code"]]))
+        return rows[:SHOWN]
+
+    def _hits(self, rows: list[sqlite3.Row]) -> list[SourceHit]:
         if not rows:
             return []
         declare_snapshot()
