@@ -9,8 +9,8 @@ company's (55). Until 29 Dec 2026 ``opencheck_owners`` applied the company
 test to all of them and said "No party is calculated at or above the
 threshold", which reads as "nobody owns this".
 
-This module only recognises the entity and names the rule; nothing here finds
-the people. Precision over coverage: a legal form is read from a reviewed
+This module recognises the entity and names the rule; ``amlr_people`` lists the
+people a source records in a foundation's or trust's positions. Precision over coverage: a legal form is read from a reviewed
 list of ISO 20275 codes and from exactly those forms' own names, and one that
 does not clearly fit is left as a company (US statutory and business trusts,
 cooperatives, condominium associations, bodies of public law). Member states
@@ -201,33 +201,48 @@ def classify(records: Iterable[Mapping[str, Any]], *, by_name: bool = False) -> 
     return None
 
 
-def subject_block(found: Found | None, applied: bool) -> dict[str, Any] | None:
-    """The answer's ``entity_rule``: None for a company."""
+def subject_block(
+    found: Found | None, applied: bool, holders: Mapping[str, Any] | None = None
+) -> dict[str, Any] | None:
+    """The answer's ``entity_rule``: None for a company. ``holders``: a
+    foundation's or trust's people by role (``amlr_people.role_holders``)."""
     if found is None:
         return None
     return {
         "entity": found.kind, "basis": found.basis, "article": found.rule.article,
         "counts": found.rule.counts, "applied": applied,
-        "note": "OpenCheck names the rule; it does not find these people for you.",
+        "people": holders["people"] if holders else None,
+        "roles_not_given": holders["roles_not_given"] if holders else None,
+        "note": ROLES_NOTE if holders else "OpenCheck names the rule; it does not find these people for you.",
     }
 
 
-def subject_sentence(name: str, found: Found, applied: bool) -> str:
-    """The words for a looked-up entity the company test does not fit."""
+#: Beside the people in a foundation's or trust's positions.
+ROLES_NOTE = (
+    "The people the sources record in these positions, and the positions no source gives. A position "
+    "held by a company counts that company's own owners, which OpenCheck does not follow here."
+)
+
+
+def subject_sentence(name: str, found: Found, applied: bool, said: str = "") -> str:
+    """The words for a looked-up entity the company test does not fit. ``said``
+    is what the sources record of its positions."""
     r = found.rule
     what = f"{name} is {r.noun} ({found.basis})."
     if applied:
         return (f"{what} The 25% ownership test is for companies. For this kind of entity, "
                 f"Article {r.article} of the EU AML Regulation counts {r.counts}. "
-                "OpenCheck does not work that out.")
+                + (said or "OpenCheck does not work that out."))
     return (f"{what} From 10 July 2027, Article {r.article} of the EU AML Regulation "
-            f"has its own rule for this kind of entity: it counts {r.counts}.")
+            f"has its own rule for this kind of entity: it counts {r.counts}."
+            + (f" {said}" if said else ""))
 
 
 #: Beside a trust or foundation in a chain, once per answer in the summary.
 ARTICLE_55 = (
     "Under Article 55 of the EU AML Regulation, the beneficial owners of a trust or "
-    "foundation in the chain count as this company's. OpenCheck does not carry them through."
+    "foundation in the chain count as this company's: see owners_through_arrangements for the "
+    "people the sources record."
 )
 
 
@@ -239,7 +254,7 @@ def stop_reason(found: Found, amlr: bool, recorded: int) -> str:
         text = f"named as a foundation: {text}"
     if amlr and found.kind not in (FOUNDATION, TRUST):
         text += f" (EU AML Regulation, Article {found.rule.article})"
-    if recorded:
+    if recorded and not (amlr and found.kind in (FOUNDATION, TRUST)):
         people = "1 person" if recorded == 1 else f"{recorded} people"
         text += f"; the sources link {people} to it (see opencheck_export_bods)"
     return text

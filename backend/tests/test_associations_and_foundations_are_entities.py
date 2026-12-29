@@ -43,18 +43,16 @@ def test_a_polish_association_is_no_trust():
 
 
 @pytest.mark.parametrize("form", ["FUNDACJA", "FUNDACJA RODZINNA"])
-def test_a_polish_foundation_is_an_entity_and_keeps_the_signal(form):
-    """Whether a foundation stays a risk signal is Stephen's open decision, so
-    this fix leaves it as it was."""
+def test_a_polish_foundation_is_an_entity_with_no_trust_signal(form):
     bods = _polish(form)
     assert _type(bods)["type"] == "registeredEntity"
-    assert TRUST_OR_ARRANGEMENT in _signals("krs_poland", KRS, bods)
+    assert TRUST_OR_ARRANGEMENT not in _signals("krs_poland", KRS, bods)
 
 
-def test_a_czech_foundation_is_an_entity_and_keeps_the_signal():
+def test_a_czech_foundation_is_an_entity_with_no_trust_signal():
     bods = _czech("801")
     assert _type(bods) == {"type": "registeredEntity", "details": "Nadace — foundation"}
-    assert TRUST_OR_ARRANGEMENT in _signals("ares", ICO, bods)
+    assert TRUST_OR_ARRANGEMENT not in _signals("ares", ICO, bods)
 
 
 def test_ordinary_companies_and_state_enterprises_are_unchanged():

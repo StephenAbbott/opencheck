@@ -46,9 +46,16 @@ share: never add the two.
 
 `entity_rule` is set when the entity itself is a foundation, trust,
 association or fund. The 25% test is for companies. Say what `counts` says and
-name the `article`. OpenCheck does not find those people, so never report "no
-beneficial owner". A `chain_stops` row with `entity` is a holder of that kind:
-a foundation has no owners, so do not say its owners are missing.
+name the `article`. For a foundation or trust, name the `people` by role, then
+say which roles no source gives (`roles_not_given`). For an association or a
+fund OpenCheck finds nobody: never report "no beneficial owner". A `chain_stops` row with `entity` is a holder of that kind:
+a foundation has no owners, so do not say its owners are missing. Its people
+are in `owners_through_arrangements`: under Article 55 they count for the
+company.
+
+`senior_managers` is set only when no person is found to own the company. Call
+them senior managers, never beneficial owners, and repeat its `note`. When
+`executive_not_stated` is true, say the register does not say who is executive.
 
 `listed_without_a_figure` holds voting-only and former holders. Mention them,
 without a percentage. `largest_below_threshold` names up to five holders under

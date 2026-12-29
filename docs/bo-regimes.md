@@ -59,6 +59,33 @@ beneficial owner whatever the multiplied share comes to: 60 % of a holding compa
 is 18 % multiplied, and still counts. `opencheck_owners` lists these people under
 `owners_through_control` when the AMLR rule applies (`backend/opencheck/amlr_control.py`).
 
+### AMLR Chapter IV, article by article
+
+What Articles 51 to 68 ask, and what OpenCheck does with each. The answer is in `opencheck_owners`
+(`rule="amlr"`) and, for a company in an EU member state, in the section "Under the EU AML Regulation"
+on the website and in the PDF, HTML and Markdown reports. Checked against the English text on
+29 December 2026. A reading of the text, not legal advice.
+
+| Article | What it asks | What OpenCheck does |
+|---|---|---|
+| 51, 53 | Look for control separately from ownership | Tests control apart from shares (`owners_through_control`). Not computed: agreements, family ties, nominees, vetoes, people acting together |
+| 52(1) | 25 % or more of the shares, voting rights or other ownership interest, including profits and liquidation balance | Shares (`calculated_owners`); votes, profits and surplus assets, each on its own and never added to shares (`owners_through_rights`) |
+| 52(2) | A lower threshold (15 % or less) for riskier companies, after a review due by 10 July 2029 | A caller can set any threshold |
+| 52(4) | Associations and similar bodies: only the people who control them | Names the rule (`entity_rule`). Does not find the people |
+| 54 | Chains that mix ownership and control | Done (`owners_through_control`) |
+| 55 | A trust or foundation in the chain: its beneficial owners are the company's | Lists the people recorded in its positions (`owners_through_arrangements`) and the positions no source gives |
+| 57 | Foundations: founders, both boards, beneficiaries, anyone else in control | Lists the people an official register records, by role, and the roles no source gives (`entity_rule.people`). Anyone else in control only where a register declares them |
+| 58 to 60 | Trusts: settlors, trustees, protectors, beneficiaries or their class | The same, from the BODS trust roles. A class of beneficiaries is not described |
+| 61 | Funds: 25 % of the units, or influence over the investment policy | Names the rule. Does not find the people |
+| 62 | Personal details; nature, extent and start of the interest; the structure | Shows what registers publish, with dates, and a table of the chain. Does not collect home addresses or document numbers |
+| 63(3) and (4), 22(2) | No owner found: say so, explain, and name the senior managing officials | Lists the executives an official register records, headed "Senior managers, not beneficial owners" (`senior_managers`). Supervisory board members are left out. Where a register has one word for every director, the row says it does not state who is executive |
+| 65 | A narrow exemption for some listed companies and for public bodies | Calls a company exempt only when a source records it |
+| 66 | Nominees disclose who they act for | Shows a nominee where a source states one |
+| 67 | Entities from outside the EU register their owners in a member state in some cases, such as winning a public contract | A context note for a company from outside the EU and EEA with a win on TED (`eu_contract_note`). Cannot say whether it has registered |
+| 56, 57(3), 58(4), 68 | Lists and penalty rules from the member states and the Commission | Not tracked. The lists, due by 10 October 2027, should replace the legal form codes in `amlr_entity_rules.py` |
+
+None of this is a risk signal, and none of it decides who a beneficial owner is.
+
 On 25 September 2026 the European Commission sent letters of formal notice to 18 member states
 (AT, BE, BG, HR, CY, CZ, EE, FI, FR, DE, GR, LT, LU, NL, PL, PT, RO, ES) for not fully
 transposing parts of AMLD6 (presscorner inf_26_1834) — Estonia is included; Latvia and Slovakia

@@ -105,9 +105,10 @@ diligence measure (Art 21(d)).
 
 * ``TRUST_OR_ARRANGEMENT`` — the subject or an ``entityStatement`` above it
   on the ownership chain whose entityType is ``arrangement``, or whose
-  ``legalForm``/``entitySubtype``/``details`` mentions ``trust``,
-  ``foundation``, ``stiftung`` or ``anstalt``. Subsidiaries never count, and
-  neither does a subject GLEIF files as a fund (a unit trust fund).
+  ``legalForm``/``entitySubtype``/``details`` mentions ``trust`` or
+  ``anstalt``. Subsidiaries never count, neither does a subject GLEIF files as
+  a fund (a unit trust fund), and a foundation never does, as the subject or
+  above it (Stephen, 29 Dec 2026).
 * ``NON_EU_JURISDICTION`` — ``kind="context"``. An entity on the ownership
   chain above the subject registered outside the EU+EEA set. A structural
   observation only; it feeds no other signal.
@@ -707,13 +708,21 @@ def high_risk_lists_for(code: str) -> list[str]:
 
 # Free-text fragments that signal a trust / non-corporate arrangement
 # in legal-form / details fields. Lower-cased.
+# "foundation" and "stiftung" were here until 29 Dec 2026: a foundation is a
+# legal person in its own right, and its form alone is not a reason to ask more
+# of it (Stephen, on the AMLR Chapter IV ticket). ``_FOUNDATION_FORM`` keeps one
+# out even where a source types it an arrangement.
 _TRUST_LEGAL_FORM_FRAGMENTS = (
     "trust",
-    "foundation",
-    "stiftung",
     "anstalt",
     "fideicomiso",  # ES/LATAM trust
     "treuhand",     # German trust-equivalent
+)
+
+_FOUNDATION_FORM = re.compile(
+    r"foundation|stiftung|stiftelse|stichting|fondation|fundaci|fundação|fondazione|"
+    r"fundacja|nadace|nadácia|sihtasutus|nodibinājums|säätiö",
+    re.IGNORECASE,
 )
 
 # "Nominee" terms across English / common European legal-vocabulary.
@@ -3432,7 +3441,10 @@ def _trust_matches(bods: list[dict[str, Any]]) -> list[dict[str, str]]:
         if _stmt_kind(stmt) != "entity":
             continue
         et = _entity_type(stmt)
+        forms = _entity_legal_form_fields(stmt)
         if et == "arrangement":
+            if any(_FOUNDATION_FORM.search(v) and "trust" not in v.lower() for _, v in forms):
+                continue
             matches.append(
                 {
                     "statement_id": _statement_id(stmt),
@@ -3441,7 +3453,7 @@ def _trust_matches(bods: list[dict[str, Any]]) -> list[dict[str, str]]:
             )
             continue
         matched = False
-        for field, value in _entity_legal_form_fields(stmt):
+        for field, value in forms:
             low = value.lower()
             for frag in _TRUST_LEGAL_FORM_FRAGMENTS:
                 if frag in low:

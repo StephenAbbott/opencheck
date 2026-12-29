@@ -139,14 +139,14 @@ def test_trust_or_arrangement_fires_on_legal_form_keyword() -> None:
         _entity(
             "E1",
             entity_type="legalEntity",
-            legal_form="Liechtenstein Stiftung",
+            legal_form="Liechtenstein Anstalt",
         )
     ]
     signals = assess_amla("companies_house", {"entity_id": "X"}, bods)
     codes = {s.code for s in signals}
     assert TRUST_OR_ARRANGEMENT in codes
     sig = next(s for s in signals if s.code == TRUST_OR_ARRANGEMENT)
-    assert "stiftung" in sig.evidence["matches"][0]["match"].lower()
+    assert "anstalt" in sig.evidence["matches"][0]["match"].lower()
 
 
 def test_no_trust_signal_for_plain_company() -> None:
@@ -174,13 +174,24 @@ def test_trust_signal_fires_on_legal_form_label_annotation() -> None:
     """The `legalFormLabel` annotation (what mappers attach) is a matched field,
     and the evidence names that field rather than mislabelling it 'legalForm'."""
     bods = [
-        _entity("E1", entity_type="registeredEntity", name="Some Foundation")
+        _entity("E1", entity_type="registeredEntity", name="Some Company")
     ]
-    bods[0]["recordDetails"]["legalFormLabel"] = "Foundation"
+    bods[0]["recordDetails"]["legalFormLabel"] = "Business Trust"
     signals = assess_amla("zefix", {"entity_id": "X"}, bods)
     sig = next(s for s in signals if s.code == TRUST_OR_ARRANGEMENT)
     match = sig.evidence["matches"][0]["match"]
-    assert match == "legalFormLabel contains 'foundation'"
+    assert match == "legalFormLabel contains 'trust'"
+
+
+@pytest.mark.parametrize("entity_type", ["registeredEntity", "arrangement"])
+@pytest.mark.parametrize("form", ["Foundation", "Privatstiftung", "Stichting", "Sihtasutus"])
+def test_a_foundation_never_carries_the_trust_signal(form: str, entity_type: str) -> None:
+    """Neither as the company checked nor above it, nor as an element of a
+    layered chain, whatever type a source gives it (Stephen, 29 Dec 2026)."""
+    subject = [_entity("E1", entity_type=entity_type, legal_form=form)]
+    assert TRUST_OR_ARRANGEMENT not in {s.code for s in assess_amla("zefix", {"entity_id": "X"}, subject)}
+    above = [_entity("E1"), _entity("F1", entity_type=entity_type, legal_form=form), _rel("R1", "E1", "F1")]
+    assert TRUST_OR_ARRANGEMENT not in {s.code for s in assess_amla("zefix", {"entity_id": "X"}, above)}
 
 
 def test_trust_signal_fires_on_entity_type_subtype() -> None:
@@ -763,7 +774,7 @@ def test_structure_counts_arrangements_the_way_the_trust_signal_does() -> None:
     ]
     counts = _structure(bods)
     assert counts["structure_entities"] == 4
-    assert counts["structure_arrangements"] == 2
+    assert counts["structure_arrangements"] == 1  # the foundation is not one
     # The trust has no jurisdiction: said, so the list never reads as complete.
     assert counts["structure_jurisdictions"] == ["AT", "DE"]
     assert counts["structure_jurisdiction_unstated"] == 1

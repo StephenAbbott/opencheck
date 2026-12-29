@@ -598,6 +598,9 @@ export interface SubjectProfile {
    *  sentence (`opencheck/sector_exposure.py`). Absent on payloads recorded
    *  before it; null when no such source holds the company — never "none". */
   sector_exposure?: SectorExposure | null;
+  /** A company from outside the EU that has won EU public contracts: what
+   *  Article 67 of the EU AML Regulation will ask of it. Context, never risk. */
+  eu_contract_note?: { source_id: string; source_name: string; wins: number; text: string } | null;
   statement_ids: string[];
 }
 

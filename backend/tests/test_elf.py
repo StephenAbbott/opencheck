@@ -69,14 +69,12 @@ def test_map_gleif_no_label_when_no_legal_form() -> None:
     assert "legalFormLabel" not in ent["recordDetails"]
 
 
-def test_gleif_only_foundation_fires_trust_signal() -> None:
-    # The reported case: GLEIF's own LEI, resolved via ELF code (no national
-    # register), must trip the trust/arrangement signal on the legal form —
-    # not the "…Foundation" in its name.
+def test_gleif_only_foundation_draws_no_trust_signal() -> None:
+    # GLEIF's own LEI carried a high-confidence trust risk signal for being a
+    # Swiss foundation until 29 Dec 2026.
     bods = map_gleif(_gleif_bundle("2JZ4")).statements
     signals = assess_amla("gleif", {"entity_id": "506700GE1G29325QX363"}, bods)
-    sig = next(s for s in signals if s.code == TRUST_OR_ARRANGEMENT)
-    assert sig.evidence["matches"][0]["match"] == "legalFormLabel contains 'foundation'"
+    assert TRUST_OR_ARRANGEMENT not in {s.code for s in signals}
 
 
 # The ELF-code ticket (13 Nov 2026): the code itself, beside its label.

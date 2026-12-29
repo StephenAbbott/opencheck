@@ -941,7 +941,7 @@
         "code": "TRUST_OR_ARRANGEMENT",
         "label": "Trust / arrangement",
         "kind": "risk",
-        "meaning": "The company, or an entity above it on the ownership path, is a trust, foundation or similar legal arrangement.",
+        "meaning": "The company, or an entity above it on the ownership path, is a trust or similar legal arrangement. A foundation is not counted as one.",
         "retired": false
       },
       {

@@ -38,6 +38,7 @@ import { BackToComparison, type ArrivedSource } from "./BackToComparison";
 import { CrossSourceIdentifiersTable } from "./CrossSourceIdentifiersTable";
 import { ModeBlurb } from "./ModeTabs";
 import { NarrativePanel, type ReportExportPayload } from "./NarrativePanel";
+import { AmlrSection } from "./AmlrSection";
 import { OwnershipDiagram } from "./OwnershipDiagram";
 import { OpenAlephArchiveMatches } from "./OpenAlephArchiveMatches";
 import { PossiblySameTable } from "./PossiblySameTable";
@@ -532,6 +533,8 @@ export default function QuickCheckPanel({
       {ownershipAnswer?.diagram && onOpenNetwork && (
         <OwnershipDiagram diagram={ownershipAnswer.diagram} signals={riskSignals} onOpenNetwork={onOpenNetwork} />
       )}
+
+      {ownershipAnswer?.amlr && <AmlrSection amlr={ownershipAnswer.amlr} />}
 
       {/* "Archive matches — OpenAleph" (informational percolation matches,
           Phase 97) renders underneath the OpenAleph source card in the

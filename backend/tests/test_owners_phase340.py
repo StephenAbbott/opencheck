@@ -25,7 +25,7 @@ _CASES = _BACKEND.parent / "frontend" / "src" / "lib" / "integratedOwnershipCase
 
 AS_OF = "2026-10-15"
 NAMES = {"opensanctions": "OpenSanctions", "wikidata": "Wikidata", "climatetrace": "Global Energy Monitor / Climate TRACE",
-         "companies_house": "UK Companies House", "ariregister": "Estonian e-Business Register (e-Äriregister)", "gleif": "GLEIF"}
+         "companies_house": "UK Companies House", "brreg": "Brønnøysund Register Centre", "ur_latvia": "Latvian Register of Enterprises", "ariregister": "Estonian e-Business Register (e-Äriregister)", "gleif": "GLEIF"}
 
 
 def src(s):
@@ -415,7 +415,7 @@ def test_no_risk_module_reads_the_owners_answer(path):
             names = [a.name for a in node.names]
         else:
             continue
-        assert not any(n.split(".")[-1] in ("owners", "amlr_control", "amlr_rights", "amlr_entity_rules", "chain_entities") for n in names), path.name
+        assert not any(n.split(".")[-1] in ("owners", "amlr_control", "amlr_rights", "amlr_entity_rules", "amlr_people", "amlr_answer", "chain_entities") for n in names), path.name
 
 
 # --- Phase 341: through the MCP protocol, not just the Python function ----------

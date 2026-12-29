@@ -1036,6 +1036,7 @@ def compute(
         "reach": _reach(run, lead, [r for r in rows[:about] if case not in ("small_holders", "exempt")]),
         "notes": _notes(run, sources, lead, rows, disclosure),
         "paths": _paths(run, rows),
+        "amlr": _amlr(bods, subject_ids, jurisdiction, integrated, as_of),
         "comparison": compare(run, sources, lead, rows, all_unnamed, disclosure) if lead else None,
     }
     return {**answer, "latin_note": _latin_note(run, answer)}
@@ -1045,12 +1046,28 @@ def _latin_note(run: _Run, answer: Mapping[str, Any]) -> str | None:
     """Says that a name in brackets is a transliteration, when one shown in
     the answer is. The paths and the diagram are left out: they are not on the
     page beside it."""
-    said = json.dumps({k: v for k, v in answer.items() if k not in ("paths", "diagram")}, ensure_ascii=False)
+    said = json.dumps({k: v for k, v in answer.items() if k not in ("paths", "diagram", "amlr")}, ensure_ascii=False)
     bases = {basis for shown, basis in run.read.items() if json.dumps(shown, ensure_ascii=False)[1:-1] in said}
     if TRANSLITERATION not in bases:
         return None
     which = "Names" if bases == {TRANSLITERATION} else "Some names"
     return f"{which} in brackets are transliterations, not names a source gives."
+
+
+def _amlr(
+    bods: list[dict[str, Any]], subject_ids: list[str], jurisdiction: str | None,
+    integrated: Mapping[str, Any] | None, as_of: str,
+) -> dict[str, Any] | None:
+    """What the EU AML Regulation's tests find, for a company in the EU. Left
+    out rather than failing the sentence above it."""
+    from . import amlr_answer
+
+    try:
+        return amlr_answer.compute(
+            bods, subject_ids, jurisdiction=jurisdiction, integrated=integrated, as_of=as_of)
+    except Exception as exc:  # noqa: BLE001
+        _LOG.warning("amlr_answer: payload failed: %s", describe_exception(exc))
+        return None
 
 
 def _paths(run: _Run, rows: list[dict[str, Any]]) -> dict[str, Any] | None:

@@ -138,7 +138,7 @@ def test_a_trust_with_recorded_parties_is_still_a_stop_under_the_amlr():
                      rel("3", "H", "C", t="trustee", end="2020-01-01"))
     a = answer(bods, "DE", rule="amlr")
     (stop,) = a["chain_stops"]
-    assert "the sources link 2 people to it" in stop["reason"]
+    assert set(stop) == {"name", "lei", "figures", "reason", "entity", "note"}
     assert "The chain stops at The Pat Trust" in a["summary"]
     assert a["summary"].count("Article 55") == 1
     assert answer(bods, "DE")["chain_stops"] == []
