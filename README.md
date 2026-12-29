@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 885** — A chief executive or chair whom only Wikidata names, with no end date, is no longer counted as a current connection.
+**Latest: Phase 886** — The AI summary is now written by Claude Sonnet 5.6, and always says when a source it relies on is for non-commercial use only.
 
 → [Full development history](docs/status.md)
 
