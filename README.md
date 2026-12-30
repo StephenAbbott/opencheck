@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 893** — Companies in the EU get a section on what the EU AML Regulation's ownership tests find, foundations no longer carry the trust risk signal, and Polish and Czech associations and foundations are recorded as registered entities.
+**Latest: Phase 894** — The beneficial ownership access table now has Germany's legitimate-interest rules in force since 30 December 2026, Poland's published act, Honduras's new register, and a new status for registers open to authorities only, starting with Argentina.
 
 → [Full development history](docs/status.md)
 
