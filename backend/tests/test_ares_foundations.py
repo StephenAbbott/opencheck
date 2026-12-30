@@ -13,8 +13,9 @@ import pytest
 
 from opencheck.amlr_people import Links, role_holders
 from opencheck.bods import map_ares
+from opencheck.bods.mapper import _GLEIF_RA_TO_ORG_ID
 from opencheck.disclosure import entries_from_statements
-from opencheck.sources.ares import _LEGAL_FORMS, CZ_RA_CODES, AresAdapter
+from opencheck.sources.ares import _LEGAL_FORMS, AresAdapter
 from opencheck.sources.gleif import _CZ_RA_CODES
 
 ICO = "24053538"
@@ -170,7 +171,9 @@ def test_a_cooperative_is_no_state_body() -> None:
     assert list(map_ares(_bundle(pravniForma="301")))[0]["recordDetails"]["entityType"]["type"] == "stateBody"
 
 
-def test_the_foundations_register_reaches_ares() -> None:
-    assert CZ_RA_CODES == _CZ_RA_CODES == {"RA000163", "RA000165"}
+@pytest.mark.parametrize("ra_code", ["RA000163", "RA000164", "RA000165", "RA000166", "RA000167"])
+def test_every_czech_public_register_reaches_ares(ra_code: str) -> None:
     (deriver,) = AresAdapter.lookup_derivers
-    assert "RA000165" in deriver.ra_codes and deriver.normalise(ICO) == ICO
+    assert ra_code in deriver.ra_codes and deriver.normalise(ICO) == ICO
+    assert ra_code in _CZ_RA_CODES
+    assert _GLEIF_RA_TO_ORG_ID[ra_code][0] == "CZ-ICO"

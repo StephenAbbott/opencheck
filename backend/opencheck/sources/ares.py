@@ -26,7 +26,10 @@ GLEIF integration
 -----------------
 GLEIF Registration Authority code for the Czech Obchodní rejstřík:
   RA000163  (Ministerstvo spravedlnosti / Commercial Register)
+  RA000164  (associations)
   RA000165  (Nadační rejstřík / Register of Foundations)
+  RA000166  (Rejstřík ústavů / Register of Institutes)
+  RA000167  (Rejstřík obecně prospěšných společností / public benefit companies)
 
 The ``registeredAs`` field in the GLEIF record contains the IČO (8-digit
 Identifikační číslo osoby, zero-padded).  ``app.py`` extracts ``cz_ico``
@@ -60,10 +63,13 @@ _log = logging.getLogger(__name__)
 
 # GLEIF Registration Authority code for the Czech Commercial Register.
 CZ_RA_CODE: str = "RA000163"
-# The Register of Foundations is another of the public registers the VR endpoint
-# answers for, under the same IČO: 150 of its 154 LEIs answered on 30 Dec 2026.
-CZ_FOUNDATIONS_RA_CODE: str = "RA000165"
-CZ_RA_CODES: frozenset[str] = frozenset({CZ_RA_CODE, CZ_FOUNDATIONS_RA_CODE})
+# The other public registers file the same IČO, and ARES answers for it. LEIs
+# answered on 30 Dec 2026: associations (RA000164, "Federal Register" in GLEIF's
+# list) 245 of 258, foundations (RA000165) 150 of 154, institutes (RA000166)
+# 23 of 23, public benefit companies (RA000167) 26 of 29.
+CZ_RA_CODES: frozenset[str] = frozenset(
+    {CZ_RA_CODE, "RA000164", "RA000165", "RA000166", "RA000167"}
+)
 
 _BASE = "https://ares.gov.cz/ekonomicke-subjekty-v-be/rest"
 _SEARCH_URL = f"{_BASE}/ekonomicke-subjekty/vyhledat"

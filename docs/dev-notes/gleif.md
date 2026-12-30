@@ -30,7 +30,7 @@
 | Canada | corporations_canada | `RA000072` — Corporate Registry (federal; provinces are RA000073–RA000085) | 2026-08-28. `registeredAs` carries the check digit after a hyphen (`1709920-7`; re-checked 2026-09-28), which `normalise_corp_id` folds to `17099207`; scheme `CA-CC` since Phase 257 |
 | Denmark | cvr_denmark | `RA000170` — Central Business Register (Erhvervsstyrelsen) | 2026-08-28 |
 | Croatia | sudreg_croatia | `RA000156` — Croatian Court Registry (Sudski registar) | 2026-08-28 |
-| Czechia | ares | `RA000163` — Commercial Register (Ministerstvo spravedlnosti); `RA000165` — Register of Foundations | 2026-08-28 — ⚠️ ambiguous; the adapter is named for **ARES**, which is `RA000168` (Register of Economic Entities, Ministerstvo financí) |
+| Czechia | ares | `RA000163` — Commercial Register (Ministerstvo spravedlnosti); `RA000164` to `RA000167` — associations, foundations, institutes, public benefit companies | 2026-08-28 — ⚠️ ambiguous; the adapter is named for **ARES**, which is `RA000168` (Register of Economic Entities, Ministerstvo financí) |
 | Cyprus | cyprus_drcor | `RA000161` — Companies Section (DRCOR) | 2026-08-28 |
 | Finland | prh | `RA000188` — Business Information System (PRH) | 2026-08-28 |
 | Malta | malta_mbr | `RA000443` — Registry of Companies (MBR) | 2026-08-28 |
@@ -137,10 +137,11 @@ Recorded so they are not "re-found" later:
   (45/50). `RA000168` — literally named "ARES" — appeared once, on a
   municipality. The adapter is named after the *API it queries*, not the
   register it dispatches on. Since 30 Dec 2026 it also dispatches on
-  `RA000165` (Register of Foundations, 154 LEIs): the same IČO, and the same
-  endpoint answered for 150 of them. The registers of associations
-  (`RA000164`), institutes (`RA000166`) and public benefit companies
-  (`RA000167`) file the IČO too and are not dispatched yet.
+  the registers of associations (`RA000164`, "Federal Register" in GLEIF's
+  list), foundations (`RA000165`), institutes (`RA000166`) and public benefit
+  companies (`RA000167`): the same IČO on all 464 LEIs, and ARES answered for
+  444. `RA000168` (2,103 LEIs, mostly funds and municipalities) is not
+  dispatched: ARES did not know most of the unit funds sampled.
 
 Re-verify with the GLEIF RA endpoint before changing any of them:
 `https://api.gleif.org/api/v1/registration-authorities` — but note the raw
