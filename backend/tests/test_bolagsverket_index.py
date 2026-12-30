@@ -213,10 +213,15 @@ async def test_the_api_is_asked_for_a_number_the_index_lacks(index, monkeypatch,
         token = respx.post(bv._TOKEN_URL).mock(
             return_value=Response(200, text="<title>Request Rejected</title>")
         )
-        with degradation.recording() as recorder:
-            bundle, _ = await _card("5560484837")
+        with degradation.recording() as recorder, provenance.recording() as reads:
+            bundle, hit = await _card("5560484837")
         [failed] = recorder
         assert bundle["not_found"] and failed.check == degradation.CHECK_SOURCE_READ
+        # Elivågor AB, 29 Dec 2026: "Checked today" beside the index's sentence.
+        chip = reads.resolve()
+        assert chip.liveness == "snapshot"
+        assert chip.source_as_of_iso() == "2026-12-21T00:00:00Z"
+        assert "as indexed, which leaves out" in hit.finding
 
         token.mock(return_value=Response(200, json={"access_token": "t"}))
         respx.post(bv._ORGANISATIONER_URL).mock(
@@ -224,6 +229,22 @@ async def test_the_api_is_asked_for_a_number_the_index_lacks(index, monkeypatch,
         )
         bundle, hit = await _card("5560484837")
     assert hit.name == "Nytt AB" and bundle["tier"] == "api"
+
+
+async def test_the_api_saying_no_record_is_a_live_read_and_says_so(index, monkeypatch) -> None:
+    monkeypatch.setenv("BOLAGSVERKET_API_KEY", "id")
+    monkeypatch.setenv("BOLAGSVERKET_CLIENT_SECRET", "secret")
+    get_settings.cache_clear()
+    with respx.mock, degradation.recording() as failures, provenance.recording() as reads:
+        respx.post(bv._TOKEN_URL).mock(return_value=Response(200, json={"access_token": "t"}))
+        respx.post(bv._ORGANISATIONER_URL).mock(
+            return_value=Response(200, json={"organisationer": []})
+        )
+        bundle, hit = await _card("5560484837")
+    assert bundle["not_found"] and failures == []
+    assert reads.resolve().liveness == "live"
+    assert bundle["coverage_note"] == bv.COVERAGE_API_NO_RECORD
+    assert hit.finding == "No record in the register's API or in its open data as indexed."
 
 
 def test_no_sentence_for_a_stub_or_an_empty_record() -> None:

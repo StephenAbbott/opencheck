@@ -2637,11 +2637,13 @@ def finding_bolagsverket(bundle: dict[str, Any]) -> str | None:
     the open data carries them for nobody.
     """
     from .bods.mappers.sweden import winding_up
-    from .sources.bolagsverket import FORMS, PENDING
+    from .sources.bolagsverket import COVERAGE_API_NO_RECORD, FORMS, PENDING
 
     if not bundle or bundle.get("is_stub"):
         return None
     if bundle.get("not_found"):
+        if bundle.get("coverage_note") == COVERAGE_API_NO_RECORD:
+            return "No record in the register's API or in its open data as indexed."
         return "Not in the register's open data as indexed, which leaves out sole traders."
     company = bundle.get("company") or {}
     if not company:
@@ -3443,11 +3445,13 @@ def finding_nta_japan(bundle: dict[str, Any]) -> str | None:
     * Deliberately **not** said: officers, shareholders or owners. The
       register publishes none for any body.
     """
-    from .sources.nta_japan import close_cause_label, kind_label
+    from .sources.nta_japan import COVERAGE_NOT_ASSIGNED, close_cause_label, kind_label
 
     if not bundle or bundle.get("is_stub"):
         return None
     if bundle.get("not_found"):
+        if bundle.get("coverage_note") == COVERAGE_NOT_ASSIGNED:
+            return "The National Tax Agency's Web-API holds no record for this number."
         return (
             "Not in the National Tax Agency's corporate-number file as indexed; "
             "the company may be newer than the monthly file."

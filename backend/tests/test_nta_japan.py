@@ -450,6 +450,20 @@ async def test_the_web_api_saying_no_record_is_a_note_card(api_with_index):
         bundle = await _fetch(_fresh("011001900002"))
     assert bundle["not_found"] is True and bundle["coverage_note"] == nta_japan.COVERAGE_NOT_ASSIGNED
     assert list(degraded) == []
+    assert finding_nta_japan(bundle) == (
+        "The National Tax Agency's Web-API holds no record for this number."
+    )
+
+
+@respx.mock
+async def test_a_failed_web_api_call_never_reads_as_checked_today(api_with_index):
+    from opencheck import provenance
+
+    respx.get(f"{API_BASE}/num").mock(return_value=httpx.Response(503))
+    with provenance.recording() as reads:
+        await _fetch(_fresh("011001900004"))
+    chip = reads.resolve()
+    assert chip.liveness == "snapshot" and chip.source_as_of is not None
 
 
 @respx.mock

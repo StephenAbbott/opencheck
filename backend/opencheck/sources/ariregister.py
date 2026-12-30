@@ -1524,6 +1524,7 @@ class AriregisterAdapter(SourceAdapter):
             "holds nothing.",
             reason=degradation.reason_for_failure(why),
         )
+        declare_snapshot(meta)  # the failed call recorded a live read
         return self._note_card(
             registry_code, legal_name, meta,
             COVERAGE_PAGE_UNREACHABLE.format(cut=cut, why=why),
@@ -1569,6 +1570,7 @@ class AriregisterAdapter(SourceAdapter):
                     "register holds nothing.",
                     reason=exc.reason,
                 )
+                declare_snapshot(meta)  # the failed call recorded a live read
                 return self._note_card(
                     registry_code, legal_name, meta,
                     COVERAGE_REST_UNAVAILABLE.format(cut=cut, why=exc.detail),
@@ -1580,6 +1582,7 @@ class AriregisterAdapter(SourceAdapter):
                     "could not be read for a code the open-data index does not hold.",
                     reason=degradation.REASON_UPSTREAM_ERROR,
                 )
+                declare_snapshot(meta)  # the failed call recorded a live read
                 return self._note_card(
                     registry_code, legal_name, meta,
                     COVERAGE_REST_UNAVAILABLE.format(cut=cut, why="its answer could not be read"),

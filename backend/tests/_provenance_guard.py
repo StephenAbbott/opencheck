@@ -8,6 +8,11 @@ sentence saying what the source does not hold. BORME did so for every Spanish
 company with no act since 2020, and nineteen other index sources had the same
 fault.
 
+The opposite fault is caught too (the Swedish "Checked today" ticket). A source
+with a live tier behind its index records a live read when the client is made,
+before the call can fail. When it does fail, the card's sentence comes from the
+index, so a note card with a failure beside it must not resolve to ``live``.
+
 So the ``fetch`` of every registered adapter that reads a local index is
 wrapped for the whole suite. (A source that only makes live calls records them
 in ``http.build_client``, which its tests replace, so it is left out.) A call
@@ -33,25 +38,26 @@ def drain() -> list[str]:
 
 
 def _guard(source_id: str, fetch: Any) -> Any:
-    from opencheck import provenance
+    from opencheck import degradation, provenance
 
     @functools.wraps(fetch)
     async def guarded(self: Any, *args: Any, **kwargs: Any) -> Any:
         recorder = provenance.current_recorder()
         if recorder is None:
-            with provenance.recording() as recorder:
-                bundle = await fetch(self, *args, **kwargs)
-            before = 0
-        else:
-            before = len(recorder.observations)
-            bundle = await fetch(self, *args, **kwargs)
-        if (
-            isinstance(bundle, dict)
-            and bundle.get("not_found")
-            and not bundle.get("is_stub")
-            and len(recorder.observations) == before
-        ):
-            _violations.append(source_id)
+            with provenance.recording():
+                return await guarded(self, *args, **kwargs)
+        failures = degradation._CURRENT.get()
+        if failures is None:
+            with degradation.recording():
+                return await guarded(self, *args, **kwargs)
+        reads, failed = len(recorder.observations), len(failures)
+        bundle = await fetch(self, *args, **kwargs)
+        if isinstance(bundle, dict) and bundle.get("not_found") and not bundle.get("is_stub"):
+            seen = {o.liveness for o in recorder.observations[reads:]}
+            if not seen:
+                _violations.append(f"{source_id} (no read recorded)")
+            elif seen == {"live"} and any(f.source_id == source_id for f in failures[failed:]):
+                _violations.append(f"{source_id} (a failed call reads as live)")
         return bundle
 
     guarded._provenance_guarded = True  # type: ignore[attr-defined]
