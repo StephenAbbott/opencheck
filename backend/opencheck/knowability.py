@@ -542,10 +542,8 @@ def _access_rung_sentences(j: Jurisdiction, upcoming: str | None) -> list[str]:
         head = f"{reg} is open to authorities only"
         if since:
             head += f", since {since}"
-        return [
-            clauses_to_sentence([head, upcoming], sep="; "),
-            clauses_to_sentence(["obliged entities have no direct access"], sep="; "),
-        ]
+        said = (clauses_to_sentence([head, upcoming], sep="; "), "Obliged entities have no direct access.")
+        return [s for s in said if s]
     if r.access == "no_register":
         return [
             clauses_to_sentence(
