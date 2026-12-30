@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 889** — The weekly source-health sweep can no longer excuse the same loss of data every week while another source is failing.
+**Latest: Phase 890** — The PDF, HTML and Markdown reports now end with "About this check", which gives the time of the check and one row per source asked, with its result, the time it was read, a link and its licence; they also set out the owners each source names side by side and name the related parties that were not screened, and a saved report downloads as one ZIP for your records.
 
 → [Full development history](docs/status.md)
 
