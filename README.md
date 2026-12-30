@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 895** — The beneficial ownership access table now says that Ireland's registers have limited ability to verify filings until July 2027, and notes a planned authorities-only register for non-EEA partners of limited partnerships.
+**Latest: Phase 897** — A register card now says when ten or more live companies have the same registered address, and 100 or more is a context signal.
 
 → [Full development history](docs/status.md)
 
