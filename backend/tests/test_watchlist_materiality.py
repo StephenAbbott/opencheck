@@ -100,6 +100,9 @@ def test_event_recheck_types_are_disjoint_from_terminal_and_excluded() -> None:
         ({"kind": "signal_unchecked", "code": "SANCTIONED"}, "note"),
         ({"kind": "signal_retired", "code": "SANCTIONED"}, "note"),
         ({"kind": "context_new", "code": "NON_EU_JURISDICTION"}, "note"),
+        # 30 Dec 2026: the one context code whose appearance is recheck
+        ({"kind": "context_new", "code": "REGISTERED_OFFICE_DEFAULT_ADDRESS"}, "recheck"),
+        ({"kind": "context_retired", "code": "REGISTERED_OFFICE_DEFAULT_ADDRESS"}, "note"),
         ({"kind": "coverage_changed"}, "note"),
         ({"kind": "coverage_unchecked"}, "note"),
         ({"kind": "verdict"}, "note"),
@@ -322,8 +325,7 @@ def test_the_doc_states_every_row_of_the_three_tables() -> None:
 
 
 def test_rules_2_says_what_moved_and_a_parent_change_still_escalates() -> None:
-    assert m.MATERIALITY_RULES == 2
-    assert set(m.MATERIALITY_RULES_CHANGED) == {1, 2}
+    assert set(m.MATERIALITY_RULES_CHANGED) == set(range(1, m.MATERIALITY_RULES + 1))
     for field in ("registered_at", "registered_as", "direct_exception", "ultimate_exception"):
         assert field in m.MATERIALITY_RULES_CHANGED[2]
     # An exception replaced by a named parent is two changes; the entry escalates.

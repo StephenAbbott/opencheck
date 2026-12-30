@@ -80,6 +80,7 @@ from .. import sanction_dates as _sanction_dates
 from .. import pep_merge as _pep_merge
 from .. import joint_bo as _joint_bo
 from .. import register_roles as _register_roles
+from .. import shared_address as _shared_address
 from .. import sector_exposure as _sector_exposure
 from .. import unread_parties as _unread_parties
 from ..subject_identity import subject_identity
@@ -1984,7 +1985,13 @@ def _build_result_hit(source_id: str, result: Any, ctx: _LookupCtx) -> SourceHit
     local_id = _local_id_for(spec, ctx.derived)
     if not local_id:
         return None
-    return spec.build(result, local_id, ctx)
+    hit = spec.build(result, local_id, ctx)
+    # The shared-address ticket: one line for the nine registers with counts,
+    # after the card's own sentence and outside its length cap.
+    shared = _shared_address.card_sentence(source_id, result) if hit is not None else None
+    if shared:
+        hit.finding = f"{hit.finding} {shared}" if hit.finding else shared
+    return hit
 
 
 #: Resolvers for globally-collapsing codes where "last source wins" is
