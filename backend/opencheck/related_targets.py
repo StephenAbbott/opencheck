@@ -38,7 +38,9 @@ This module replaces "the first N" with a deliberate choice, in three steps:
    2026). Ties go to the party more sources name, then by name key,
    birth/founding year and identifiers. statementIds are never used: they
    change between runs.
-5. **Cap**, and report what the cap left out — counts only, never names.
+5. **Cap**, and report what the cap left out. The sentence is counts only;
+   ``left_out`` holds the parties' statement ids, which only the downloadable
+   reports turn into names (Stephen, 29 Dec 2026).
 
 A screen then reads one representative per cluster, and a signal it earns is
 attached to the whole party (``attach_to_party``): one signal per party per
@@ -134,6 +136,8 @@ class Selection:
     not_screened_former: int = 0
     not_screened_current_other: int = 0
     not_screened_current_role_or_owner: int = 0
+    #: The parties the cap left out, best-ranked first (``unread_party``).
+    left_out: list[dict[str, Any]] = field(default_factory=list)
 
     @property
     def not_screened(self) -> int:
@@ -235,13 +239,25 @@ def select(
         if i < limit:
             out.screened.extend(reps)
             out.parties_screened += 1
-        elif rep["former"]:
+            continue
+        out.left_out.append(unread_party(rep))
+        if rep["former"]:
             out.not_screened_former += 1
         elif tier == TIER_OTHER:
             out.not_screened_current_other += 1
         else:
             out.not_screened_current_role_or_owner += 1
     return out
+
+
+def unread_party(target: dict[str, Any]) -> dict[str, Any]:
+    """A related party a screen did not read, by the statements that describe
+    it. Never a name: whoever prints one reads it from the BODS beside it."""
+    ids = target.get("statement_ids") or [target.get("statement_id")]
+    return {
+        "statement_ids": [str(i) for i in ids if i],
+        "former": bool(target.get("former")),
+    }
 
 
 def officer_only_entity_ids(bods: list[dict[str, Any]]) -> set[str]:

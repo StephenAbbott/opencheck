@@ -122,6 +122,8 @@ class SavedForExport:
     payload: dict[str, Any]
     response: Any  # LookupResponse
     saved: dict[str, Any]
+    #: The canonical bytes ``content_hash`` covers.
+    data: bytes
 
     @property
     def narrative(self) -> dict[str, Any] | None:
@@ -173,8 +175,11 @@ async def open_for_export(report_id: str, lei: str | None = None) -> SavedForExp
         "report_url": f"{_frontend()}{meta['report_path']}",
         "json_url": f"{_api_base()}/saved-reports/{meta['report_id']}.json",
         "licensing": payload.get("licensing"),
+        # Not in the hashed record: extending the report moves it.
+        "expires_at": meta["expires_at"],
+        "generator_version": (payload.get("generator") or {}).get("version"),
     }
-    return SavedForExport(meta=meta, payload=payload, response=response, saved=saved)
+    return SavedForExport(meta=meta, payload=payload, response=response, saved=saved, data=data)
 
 
 # Every handler under @limiter.limit that returns a dict takes

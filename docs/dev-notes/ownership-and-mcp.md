@@ -352,8 +352,12 @@ chose this layout ("Column per source") from four. Decisions and traps:
   its tile opens. No card, no link.
 - **On a phone** the table waits behind one line, with the sources that name
   nobody, because each line above the tabs pushes them off the first screen.
-- **The PDF and Markdown reports are unchanged**: they print the first source's
-  holders and the notes. A report saved before this has no `comparison`.
+- **The reports print the same table** (`owner_comparison.report_section`; the
+  Article 77 ticket, 29 Dec 2026), after "Who owns and controls it?", and only
+  when two sources or more name owners. The heading is "The owners each source
+  names, side by side", because "What each source says about owners" is already
+  the disclosure section. A differing figure carries `†`: `*` is a bullet in
+  Markdown. A report saved before the comparison existed has none.
 
 ## Two sources' rows for one owner are one row (the listed-several-times ticket, 26 Dec 2026)
 

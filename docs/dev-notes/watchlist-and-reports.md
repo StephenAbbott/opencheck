@@ -179,6 +179,38 @@ Things that will be re-derived otherwise:
 - The saved share link is `/share/saved/{id}` (API host), not `/report/{id}`
   — the preview must be the record's card and date.
 
+### "About this check" and the manifest are one reading (the Article 77 ticket, 29 Dec 2026)
+
+- **`opencheck/check_record.py` builds the rows once** for the PDF, HTML and
+  Markdown reports and for `sources_consulted` in the export manifest. Which
+  sources were asked is `coverage.report_coverage`; never list the registry.
+  A free-text `/export?q=` has no `sources_applicable`, so it passes `asked`.
+- **A link is called "Record" only when it names the record**: a
+  `register_links` page, or a statement's or card's address that contains the
+  record's own id. Several sources state a search form or their home page as
+  `source.url`; those read "Source website".
+- **A time OpenCheck does not hold is "Not recorded"**, never the run's time.
+  Midnight exactly is a file's day, so it prints with no hour.
+- **`expires_at` is the only value in a saved render that can change**, and
+  only when the report is extended. Keep it out of the ZIP, which is pinned
+  byte-identical.
+- The keep sentence is written twice, `check_record.keep_line` and `keepLine`
+  in `lib/savedReport.ts`. The backend reads the instance's retention setting;
+  the page says 90 days, as its other saved-report wording does.
+- **"Download for your records" is only for a saved report** (`POST
+  /export/records`). `SavedForExport.data` holds the stored bytes: write those,
+  never a re-serialised payload, or the hash will not match. `_export_manifest`
+  and `_write_zip` are shared with the `/export` ZIP.
+- **The reports name the related parties a screen did not read**
+  (`opencheck/unread_parties.py`; Stephen, 29 Dec 2026, for the reports only,
+  changing his "counts only, never names" of 2 Oct). `DegradedSource` still
+  carries counts only, and so do logs, the page and the AI summary's packet.
+  The run's `parties_not_screened` holds statement ids and no names, and the
+  report reads each name from the run's own statements. Every screen fills
+  `NameScreen.unread` through `missed()`, so a new screen, or a new way for one
+  to fail, has to call it.
+- Never write "Article 77 compliant": the duty to keep records is the firm's.
+
 
 ---
 

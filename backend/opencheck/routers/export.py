@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import csv
+import hashlib
 import io
 import json
 import re
@@ -18,9 +19,10 @@ from bods_xml.canonical import convert as _bods_xml_convert
 from bods_xml.canonical import to_string as _bods_xml_str
 from fastapi import APIRouter, HTTPException, Query, Request
 from fastapi.responses import Response
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from .. import __version__
+from .. import check_record as _check_record
 from .. import consistency as _consistency
 from .. import data_dictionary as _data_dictionary
 from ..bods import (
@@ -39,12 +41,14 @@ from ..bods import (
 )
 from ..bods.source_ids import contributing_source_ids, record_unresolved
 from ..dispositions import load_dispositions
+from ..instance import name as instance_name
 from ..licensing import LicenseAssessment
 from ..licensing import assess as assess_licensing
 from ..licensing import answer_source_ids, full_matrix
 from ..ratelimit import default_tier, heavy_tier, limiter, lookup_tier
 from ..reporting import PdfUnavailable, build_report_markdown, build_report_pdf
 from ..sources import REGISTRY, SearchKind
+from ..ui_dates import ui_moment
 from .. import proprietary as _proprietary
 from .lookup import ReportResponse, _build_report, _lookup_impl
 from .saved_reports import SavedForExport, open_for_export
@@ -557,8 +561,14 @@ async def export(
         )
 
     # format == "zip"
+    if saved is not None:
+        depth = saved.payload.get("deepen_top", LEI_EXPORT_DEEPEN_TOP)
+    elif deepen_top is not None:
+        depth = deepen_top
+    else:
+        depth = LEI_EXPORT_DEEPEN_TOP if lei is not None or register else QUERY_EXPORT_DEEPEN_TOP
     body = _build_export_zip(
-        payload, q=export_query, kind=kind, slug=slug, stamp=stamp,
+        payload, q=export_query, kind=kind, slug=slug, stamp=stamp, deepen_top=depth,
         subsidiary_statement_count=sub_count,
         saved=saved,
     )
@@ -835,6 +845,12 @@ def _build_aml_ai_zip(
     return buf.getvalue()
 
 
+def _file_digest(data: str | bytes) -> dict[str, Any]:
+    """A manifest's entry for one file: ``shasum -a 256`` on it gives the same."""
+    raw = data.encode("utf-8") if isinstance(data, str) else data
+    return {"sha256": hashlib.sha256(raw).hexdigest(), "bytes": len(raw)}
+
+
 def _build_network_zip(
     bods: list[dict[str, Any]], *, slug: str, stamp: str, withheld_sources: list[str] | None = None
 ) -> bytes:
@@ -879,14 +895,19 @@ def _build_network_zip(
     buf = io.BytesIO()
     base = f"opencheck-{slug}-{stamp}"
     with zipfile.ZipFile(buf, mode="w", compression=zipfile.ZIP_DEFLATED) as zf:
-        zf.writestr(f"{base}/bods.json", json.dumps(bods, indent=2))
-        zf.writestr(f"{base}/bods.jsonl", "\n".join(json.dumps(s) for s in bods) + "\n")
-        zf.writestr(f"{base}/bods.xml", _bods_xml_str(_bods_xml_convert(bods)))
-        zf.writestr(f"{base}/senzing.jsonl", to_senzing_jsonl(bods))
-        zf.writestr(f"{base}/ftm.jsonl", to_ftm_jsonl(bods))
-        zf.writestr(f"{base}/network.cypher", to_cypher(bods))
-        zf.writestr(f"{base}/manifest.json", json.dumps(manifest, indent=2, default=str))
-        zf.writestr(f"{base}/LICENSES.md", licenses_md)
+        files = {
+            "bods.json": json.dumps(bods, indent=2),
+            "bods.jsonl": "\n".join(json.dumps(s) for s in bods) + "\n",
+            "bods.xml": _bods_xml_str(_bods_xml_convert(bods)),
+            "senzing.jsonl": to_senzing_jsonl(bods),
+            "ftm.jsonl": to_ftm_jsonl(bods),
+            "network.cypher": to_cypher(bods),
+            "LICENSES.md": licenses_md,
+        }
+        manifest["files"] = {name: _file_digest(data) for name, data in files.items()}
+        files["manifest.json"] = json.dumps(manifest, indent=2, default=str)
+        for name, data in files.items():
+            zf.writestr(f"{base}/{name}", data)
     return buf.getvalue()
 
 
@@ -1042,6 +1063,54 @@ async def export_markdown(request: Request, req: PdfExportRequest) -> Response:
     )
 
 
+class RecordsExportRequest(BaseModel):
+    """Body for ``POST /export/records``. Only a saved report has a record that
+    cannot change, so there is no live form."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    saved_report_id: str = Field(pattern=r"^[A-Za-z0-9_-]{22}$")
+
+
+@router.post("/export/records")
+@limiter.limit(heavy_tier)
+async def export_records(request: Request, req: RecordsExportRequest) -> Response:
+    """One ZIP of a saved report to file away: the PDF, the saved record byte
+    for byte, the BODS data, the licence notes and a manifest with a SHA-256
+    for each. Returns 503 when the PDF toolchain is unavailable."""
+    saved = await open_for_export(req.saved_report_id)
+    payload = saved.response
+    try:
+        pdf = await asyncio.to_thread(build_report_pdf, payload.model_dump(), **_saved_kwargs(saved))
+    except PdfUnavailable as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    # As in ``export``: one statement per id, with the run's disagreements.
+    bods = _consistency.annotate_disagreements(unique_statements(payload.bods), payload.risk_signals)
+    payload = payload.model_copy(update={"bods": bods})
+    record_unresolved(payload.bods, "export")
+    manifest, licenses_md = _export_manifest(
+        payload, q=_payload_subject(payload), kind=SearchKind.ENTITY,
+        deepen_top=saved.payload.get("deepen_top", LEI_EXPORT_DEEPEN_TOP), saved=saved,
+    )
+    slug = f"{_filename_slug(payload.legal_name or _payload_subject(payload) or 'export')}-saved"
+    base = f"opencheck-{slug}-{saved.stamp}-records"
+    body = _write_zip(base, {
+        "README.md": _records_readme(saved, instance_name()),
+        "report.pdf": pdf,
+        "saved-report.json": saved.data,
+        "bods.json": json.dumps(payload.bods, indent=2),
+        "LICENSES.md": licenses_md,
+    }, manifest, saved)
+    return Response(
+        content=body,
+        media_type="application/zip",
+        headers={
+            **_proprietary.withheld_headers(payload.withheld_sources),
+            "Content-Disposition": f'attachment; filename="{base}.zip"',
+        },
+    )
+
+
 class DiscrepancyNoteRequest(BaseModel):
     """Body for ``POST /export/discrepancy-note`` (the discrepancy-report
     ticket). The subject is an LEI, or a register number as ``scheme`` +
@@ -1161,26 +1230,22 @@ async def _merge_subsidiaries(payload: ReportResponse) -> tuple[ReportResponse, 
     )
 
 
-def _build_export_zip(
+def _export_manifest(
     payload: ReportResponse,
     *,
     q: str,
     kind: SearchKind,
-    slug: str,
-    stamp: str,
+    deepen_top: int,
     subsidiary_statement_count: int = 0,
     saved: SavedForExport | None = None,
-) -> bytes:
-    """Assemble the canonical export bundle: BODS + manifest + licenses.
-
-    From a saved report (Phase 218) nothing reads today's clock or registry:
-    the licence assessment is the saved one, ``generated_at`` is the save,
-    ``sources_consulted`` is the run's own ``sources_applicable``, the zip
-    entries are dated to the save, and ``saved_report`` names the record and
-    its SHA-256."""
+) -> tuple[dict[str, Any], str]:
+    """The manifest of an export ZIP, without its ``files``, and the licence
+    notes. From a saved report (Phase 218) nothing reads today's clock or
+    registry: the licence assessment is the saved one, ``generated_at`` is the
+    save, ``sources_consulted`` reads the saved run, and ``saved_report`` names
+    the record and its SHA-256."""
     contributing_ids = _contributing_ids(payload)
     if saved is not None:
-        sources_consulted: list[Any] = list(payload.sources_applicable)
         frozen = saved.saved.get("licensing")
         licensing = (
             LicenseAssessment.model_validate(frozen)
@@ -1189,19 +1254,28 @@ def _build_export_zip(
         )
         generated_at = saved.saved["saved_at"]
     else:
-        sources_consulted = [adapter.info.model_dump() for adapter in REGISTRY.values()]
         licensing = assess_licensing(contributing_ids)
         generated_at = datetime.now(UTC).isoformat(timespec="seconds")
+
+    # A free-text export has no ``sources_applicable``: it asks every source
+    # that can search this kind of subject.
+    asked = (
+        None if hasattr(payload, "sources_applicable")
+        else [sid for sid, a in REGISTRY.items() if kind in a.info.supports]
+    )
+    if asked is not None and payload.withheld_sources:
+        asked = [sid for sid in asked if sid not in payload.withheld_sources]
 
     manifest = {
         "opencheck_version": __version__,
         "generated_at": generated_at,
         "query": q,
         "kind": kind.value,
-        "deepen_top": len(payload.license_notices) + len(
-            [h for h in payload.hits if not h.is_stub]
+        "run_completed_at": getattr(payload, "run_completed_at", None),
+        "deepen_top": deepen_top,
+        "sources_consulted": _check_record.source_rows(
+            payload.model_dump(), asked=asked, saved=saved.saved if saved else None
         ),
-        "sources_consulted": sources_consulted,
         "contributing_source_ids": contributing_ids,
         "hits": [h.model_dump() for h in payload.hits],
         "cross_source_links": payload.cross_source_links,
@@ -1243,12 +1317,18 @@ def _build_export_zip(
         kind=kind,
     )
 
-    bods_json = json.dumps(payload.bods, indent=2)
-    bods_jsonl = "\n".join(json.dumps(s) for s in payload.bods) + "\n"
-    bods_xml = _bods_xml_str(_bods_xml_convert(payload.bods))
-    senzing_jsonl = to_senzing_jsonl(payload.bods)
-    ftm_jsonl = to_ftm_jsonl(payload.bods)
+    return manifest, licenses_md
 
+
+def _write_zip(
+    base: str,
+    files: dict[str, str | bytes],
+    manifest: dict[str, Any],
+    saved: SavedForExport | None,
+) -> bytes:
+    """The files and then the manifest that hashes them, under one folder. A
+    saved report's entries are dated to the save, so the same report gives the
+    same bytes on any day."""
     entry_date: tuple[int, int, int, int, int, int] | None = None
     if saved is not None:
         try:
@@ -1256,27 +1336,84 @@ def _build_export_zip(
             entry_date = (d.year, d.month, d.day, d.hour, d.minute, d.second)
         except ValueError:
             entry_date = None
-
+    # The manifest goes last, because it names every other file; it cannot
+    # name itself.
+    manifest = {**manifest, "files": {name: _file_digest(data) for name, data in files.items()}}
+    files = {**files, "manifest.json": json.dumps(manifest, indent=2, default=str)}
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, mode="w", compression=zipfile.ZIP_DEFLATED) as zf:
-        def _put(name: str, data: str) -> None:
-            path = f"opencheck-{slug}-{stamp}/{name}"
+        for name, data in files.items():
             if entry_date is None:
-                zf.writestr(path, data)
+                zf.writestr(f"{base}/{name}", data)
             else:
-                info = zipfile.ZipInfo(path, date_time=entry_date)
+                info = zipfile.ZipInfo(f"{base}/{name}", date_time=entry_date)
                 info.compress_type = zipfile.ZIP_DEFLATED
                 info.external_attr = 0o644 << 16
                 zf.writestr(info, data)
-
-        _put("bods.json", bods_json)
-        _put("bods.jsonl", bods_jsonl)
-        _put("bods.xml", bods_xml)
-        _put("senzing.jsonl", senzing_jsonl)
-        _put("ftm.jsonl", ftm_jsonl)
-        _put("manifest.json", json.dumps(manifest, indent=2, default=str))
-        _put("LICENSES.md", licenses_md)
     return buf.getvalue()
+
+
+def _build_export_zip(
+    payload: ReportResponse,
+    *,
+    q: str,
+    kind: SearchKind,
+    slug: str,
+    stamp: str,
+    deepen_top: int,
+    subsidiary_statement_count: int = 0,
+    saved: SavedForExport | None = None,
+) -> bytes:
+    """Assemble the canonical export bundle: BODS + manifest + licenses."""
+    manifest, licenses_md = _export_manifest(
+        payload, q=q, kind=kind, deepen_top=deepen_top,
+        subsidiary_statement_count=subsidiary_statement_count, saved=saved,
+    )
+    files: dict[str, str | bytes] = {
+        "bods.json": json.dumps(payload.bods, indent=2),
+        "bods.jsonl": "\n".join(json.dumps(s) for s in payload.bods) + "\n",
+        "bods.xml": _bods_xml_str(_bods_xml_convert(payload.bods)),
+        "senzing.jsonl": to_senzing_jsonl(payload.bods),
+        "ftm.jsonl": to_ftm_jsonl(payload.bods),
+        "LICENSES.md": licenses_md,
+    }
+    return _write_zip(f"opencheck-{slug}-{stamp}", files, manifest, saved)
+
+
+def _records_readme(saved: SavedForExport, site: str) -> str:
+    """How to check the files and what the reader is now holding. It says what
+    the file supports and never that it meets a rule: the duty is the firm's."""
+    return f"""# {site} saved report, for your records
+
+- Subject: {saved.response.legal_name or _payload_subject(saved.response)} ({_payload_subject(saved.response)})
+- Check finished: {ui_moment(saved.saved["run_completed_at"])}
+- Saved: {ui_moment(saved.saved["saved_at"])}
+- Saved report: {saved.saved["report_url"]}
+
+## Files
+
+- `report.pdf`: the report to read.
+- `saved-report.json`: the saved record, exactly as {site} stored it.
+- `bods.json`: the ownership data in the Beneficial Ownership Data Standard, version 0.4.
+- `LICENSES.md`: the licence of each source. Keep it with the data.
+- `manifest.json`: the sources asked, when each was read, and the SHA-256 of every other file here.
+
+## Check that nothing has changed
+
+Run `shasum -a 256` on a file and compare the result with its entry under
+`files` in `manifest.json`. `saved-report.json` must give:
+
+    {saved.saved["content_hash"]}
+
+## Keeping it
+
+{site} deletes a saved report when its time runs out, and this file does not
+depend on it. These files name people. Keep them only as long as your own rules
+allow, then delete them.
+
+They record what the sources said at the time of the check. They do not record
+your decision or your reasons, which you need to keep yourself.
+"""
 
 
 def _build_licenses_md(

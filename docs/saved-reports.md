@@ -203,7 +203,8 @@ disallows `/report` on this host), and analytics rolls `/report/{id}` up to
 (expiry and integrity checked, as every read), folds its events with
 `fold_lookup_events` — the same fold `/lookup` uses — and returns that
 response with a `saved` block: `report_id`, `content_hash`, `saved_at`,
-`run_completed_at`, `report_url`, `json_url` and the frozen `licensing`. A
+`run_completed_at`, `report_url`, `json_url`, the frozen `licensing`, the
+`generator_version` it was saved by and `expires_at`. A
 `lei` naming a different company is a 400.
 
 | Route | With `saved_report_id` |
@@ -229,12 +230,42 @@ What changes on the document:
   report {id}, saved {date}."; download names are
   `opencheck-{slug}-saved-{YYYYMMDD of the save}`; RDF's `run_date` is the
   run's date; the ZIP manifest's `generated_at` is the save,
-  `sources_consulted` is the run's own `sources_applicable` (not today's
-  registry), `saved_report` names the record, and zip entries are dated to the
+  `sources_consulted` is read from the saved run (not today's registry),
+  `files` gives a SHA-256 for every other file, `saved_report` names the record, and zip entries are dated to the
   save — the ZIP is byte-identical across downloads (pinned). The Markdown is
   identical however the engine or the licence table changes afterwards
   (pinned). The PDF's *content* is identical; WeasyPrint's file metadata
   differs between renders, so compare text, not file hashes.
+
+- **The one thing that can move is the expiry date.** The *Saved report* band
+  and *About this check* print when OpenCheck deletes the report unless it is
+  extended. Extending changes that date in the PDF and Markdown and nothing
+  else; the ZIP leaves it out, so it stays byte-identical (pinned).
+
+**Download for your records** (`POST /export/records`, body
+`{"saved_report_id": "…"}`, heavy tier) gives one ZIP to file away:
+
+| File | What it is |
+|---|---|
+| `README.md` | What is in the file, how to check it, and what it does not record |
+| `report.pdf` | The report, as `POST /export/pdf` renders it |
+| `saved-report.json` | The stored bytes, so its SHA-256 is the report's `content_hash` |
+| `bods.json` | The BODS v0.4 statements |
+| `LICENSES.md` | The licence of each source |
+| `manifest.json` | The manifest of the `/export` ZIP, with a SHA-256 for every other file |
+
+Only a saved report has one, because a live check can change: any other body is
+a 422. Without the PDF toolchain it is a 503, never a ZIP with a file missing.
+Two downloads can differ in `report.pdf`, and so in `manifest.json`, because
+WeasyPrint writes the time into its fonts. The other files are the same each
+time. On the page it is the first item under *Report* in *Share and export*,
+greyed out with its reason until the report is saved.
+
+**About this check** (every report, live or saved): when the check finished,
+the identifier searched, the OpenCheck version and one row per source asked,
+with its result, the time it was read, a link and its licence
+(`opencheck/check_record.py`). The ZIP manifest's `sources_consulted` holds the
+same rows as data.
 
 **The share link** of a saved report is `/share/saved/{id}` (API host): Open
 Graph tags from the saved events — "Saved report · 16 Sept 2026 · N risk

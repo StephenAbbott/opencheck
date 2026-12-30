@@ -555,6 +555,7 @@ def fold_lookup_events(lei: str, events: Iterable[LookupEvent]) -> LookupRespons
     production_locations: dict[str, Any] | None = None
     tax_reports: dict[str, Any] | None = None
     oa_screening: list[dict[str, Any]] = []
+    unread: list[dict[str, Any]] = []
     bods_all: list[dict[str, Any]] = []
     same_pairs: list[dict[str, Any]] = []
     bods_issues: list[str] = []
@@ -639,6 +640,7 @@ def fold_lookup_events(lei: str, events: Iterable[LookupEvent]) -> LookupRespons
             degraded_sources = payload.get("degraded_sources") or []
             verdict = payload.get("verdict")
             oa_screening = payload.get("openaleph_screening") or []
+            unread = payload.get("parties_not_screened") or []
             source_liveness = payload.get("source_liveness") or {}
             graph_shape = payload.get("graph_shape") or {}
         elif event == "on_demand_sources":
@@ -694,6 +696,7 @@ def fold_lookup_events(lei: str, events: Iterable[LookupEvent]) -> LookupRespons
         possibly_same_entities=same_pairs,
         degraded_sources=degraded_sources,
         openaleph_screening=oa_screening,
+        parties_not_screened=unread,
         source_liveness=source_liveness,
         graph_shape=graph_shape,
         verdict=verdict,

@@ -194,9 +194,34 @@ def test_zip_from_a_saved_report_names_it_and_is_byte_stable(client: TestClient,
     assert manifest["saved_report"]["content_hash"] == meta["content_hash"]
     assert manifest["generated_at"] == meta["saved_at"]
     assert manifest["licensing"]["commercial_use"] == "no"
-    assert manifest["sources_consulted"] == ["companies_house", "opensanctions"]
+    assert [s["id"] for s in manifest["sources_consulted"]] == ["gleif", "companies_house", "opensanctions"]
+    assert manifest["deepen_top"] == 5
+    assert manifest["run_completed_at"] == RUN_AT
     licences = next(zf.read(n) for n in zf.namelist() if n.endswith("LICENSES.md")).decode()
     assert "Non-commercial" in licences or "non-commercial" in licences
+
+
+def test_reports_print_when_the_saved_report_is_deleted(client: TestClient, no_new_runs) -> None:
+    meta = _saved(client)
+    body = {"lei": LEI, "saved_report_id": meta["report_id"]}
+    day = ui_date(meta["expires_at"])
+    first = client.post("/export/markdown", json=body).text
+    assert f"| Kept until | {day}, unless extended |" in first
+    assert f"OpenCheck deletes this saved report after {day} unless it is extended." in first
+    zip_params = {"saved_report_id": meta["report_id"], "format": "zip"}
+    before = client.get("/export", params=zip_params).content
+
+    # Extending moves the date in the report and nothing in the record.
+    from datetime import datetime, timedelta
+
+    from opencheck import saved_reports as sr
+
+    later = datetime.fromisoformat(meta["saved_at"].replace("Z", "+00:00")) + timedelta(days=30)
+    moved = sr.extend_report(sr.get_store(), meta["report_id"], meta["manage_token"], now=later)
+    assert ui_date(moved["expires_at"]) != day
+    second = client.post("/export/markdown", json=body).text
+    assert second.replace(ui_date(moved["expires_at"]), day) == first
+    assert client.get("/export", params=zip_params).content == before
 
 
 def test_subsidiaries_cannot_be_added_to_a_saved_export(client: TestClient, no_new_runs) -> None:
@@ -395,3 +420,85 @@ def test_a_payload_without_the_knowability_events_has_no_section() -> None:
     assert "Beneficial ownership registers" not in build_report_markdown(report)
     assert "Beneficial ownership registers" not in build_report_html(report)
 
+
+
+# ---- "Download for your records" (the Article 77 ticket) -----------------------
+
+
+def _records(client: TestClient, report_id: str):
+    return client.post("/export/records", json={"saved_report_id": report_id})
+
+
+@pytest.fixture
+def fake_pdf(monkeypatch: pytest.MonkeyPatch) -> dict:
+    seen: dict = {}
+
+    def build(report, *, narrative=None, dispositions=None, saved=None):
+        seen.update(report=report, saved=saved, narrative=narrative)
+        return b"%PDF-1.7 fake"
+
+    monkeypatch.setattr(export_mod, "build_report_pdf", build)
+    return seen
+
+
+def test_the_records_zip_holds_the_saved_record_and_hashes_every_file(
+    client: TestClient, no_new_runs, fake_pdf
+) -> None:
+    import hashlib
+
+    meta = _saved(client)
+    r = _records(client, meta["report_id"])
+    assert r.status_code == 200, r.text
+    stamp = meta["saved_at"][:10].replace("-", "")
+    assert r.headers["content-disposition"].endswith(f'-saved-{stamp}-records.zip"')
+    zf = zipfile.ZipFile(io.BytesIO(r.content))
+    files = {n.split("/", 1)[1]: zf.read(n) for n in zf.namelist()}
+    assert list(files) == ["README.md", "report.pdf", "saved-report.json", "bods.json", "LICENSES.md", "manifest.json"]
+    manifest = json.loads(files["manifest.json"])
+    assert {n: hashlib.sha256(files[n]).hexdigest() for n in files if n != "manifest.json"} == {
+        n: f["sha256"] for n, f in manifest["files"].items()
+    }
+    # The record is the stored one, byte for byte, so its hash is the report's.
+    assert files["saved-report.json"] == client.get(f"/saved-reports/{meta['report_id']}.json").content
+    assert manifest["files"]["saved-report.json"]["sha256"] == meta["content_hash"]
+    assert manifest["saved_report"]["content_hash"] == meta["content_hash"]
+    assert fake_pdf["saved"]["report_id"] == meta["report_id"]
+    readme = files["README.md"].decode()
+    assert meta["content_hash"] in readme and "BP P.L.C." in readme
+    assert "do not record\nyour decision" in readme
+    assert "compliant" not in readme.lower() and "article 77" not in readme.lower()
+    # Extending the report moves this date, so it is not in the file.
+    assert ui_date(meta["expires_at"]) not in readme
+    assert _records(client, meta["report_id"]).content == r.content
+
+
+def test_the_records_zip_needs_a_saved_report(client: TestClient, no_new_runs, fake_pdf) -> None:
+    r = _records(client, "A" * 22)
+    assert r.status_code == 404
+    assert r.headers["x-opencheck-refusal"] == "not_found"
+    assert client.post("/export/records", json={"lei": LEI}).status_code == 422
+
+
+def test_the_records_zip_is_refused_without_the_pdf_rather_than_sent_short(
+    client: TestClient, no_new_runs, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from opencheck.reporting import PdfUnavailable
+
+    def unavailable(*a, **k):
+        raise PdfUnavailable("PDF export is not available.")
+
+    monkeypatch.setattr(export_mod, "build_report_pdf", unavailable)
+    assert _records(client, _saved(client)["report_id"]).status_code == 503
+
+
+def test_a_real_records_zip_carries_a_real_pdf(client: TestClient, no_new_runs) -> None:
+    """The PDF library writes the time into its fonts, so two downloads can
+    differ in ``report.pdf`` and in the manifest that hashes it, and nowhere
+    else."""
+    pytest.importorskip("weasyprint")
+    r = _records(client, _saved(client)["report_id"])
+    if r.status_code == 503:
+        pytest.skip("PDF toolchain unavailable")
+    assert r.status_code == 200, r.text
+    zf = zipfile.ZipFile(io.BytesIO(r.content))
+    assert next(zf.read(n) for n in zf.namelist() if n.endswith("report.pdf")).startswith(b"%PDF")

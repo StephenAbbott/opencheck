@@ -191,7 +191,7 @@ The table above lines up signals with rules about *complexity*. Three further pr
 
 | Art 77 | How OpenCheck relates to it |
 |---|---|
-| (1)(a) a copy of the documents and information obtained in customer due diligence | A saved report freezes a check with its dates and a SHA-256. The JSON and BODS downloads are copies a firm can keep |
+| (1)(a) a copy of the documents and information obtained in customer due diligence | A saved report freezes a check with its dates and a SHA-256. The JSON and BODS downloads are copies a firm can keep. The PDF and Markdown reports end with "About this check": when the check finished, and each source asked with its result, the time it was read, a link and its licence |
 | (2) a reference may replace the copy only if the information can be given to authorities immediately and "cannot be modified or altered" | A link to a live lookup does not do this, because the answer changes with the registers. Nor should a firm rely on a saved report's link: it expires after 90 days unless extended, and whoever holds its manage token can delete it |
 | (3) five years from the end of the relationship or the occasional transaction, then deletion of personal data | The firm's duty, not OpenCheck's. OpenCheck does not hold personal data for years on a firm's behalf |
 

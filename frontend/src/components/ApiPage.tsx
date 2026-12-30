@@ -391,6 +391,11 @@ export function ApiPage() {
             <code className={mono}>saved_report_id</code> it renders a saved report instead —
             its own summary and sign-off, its SHA-256 in every page’s footer, no new check.
           </ApiEndpoint>
+          <ApiEndpoint method="POST" path="/export/records">
+            One ZIP of a saved report to file away: the PDF, the saved record byte for
+            byte, the BODS data, the licences and a manifest with the SHA-256 of each
+            file. Takes only a <code className={mono}>saved_report_id</code>.
+          </ApiEndpoint>
         </BtsCard>
 
         <BtsCard title="Enrichments — on demand">

@@ -10,6 +10,13 @@ import { fireEvent, render, screen } from "@testing-library/react";
 
 import { ExportMenu } from "./ExportMenu";
 import {
+  RECORDS_BUSY,
+  RECORDS_DESCRIPTION,
+  RECORDS_LABEL,
+  RECORDS_UNAVAILABLE,
+  recordsItem,
+} from "../../lib/savedReport";
+import {
   DISCREPANCY_NOTE_DESCRIPTION,
   DISCREPANCY_NOTE_LABEL,
   DISCREPANCY_NOTE_UNAVAILABLE,
@@ -54,5 +61,85 @@ describe("ExportMenu discrepancy note", () => {
     const note = names.findIndex((n) => n.includes(DISCREPANCY_NOTE_LABEL));
     expect(md).toBeGreaterThanOrEqual(0);
     expect(note).toBe(md + 1);
+  });
+});
+
+describe("ExportMenu records file (the Article 77 ticket)", () => {
+  function openWith(savedReportId: string | null, onSelect = vi.fn(), busy = false) {
+    render(
+      <ExportMenu
+        pdfBusy={false}
+        mdBusy={false}
+        onPdf={() => {}}
+        onMarkdown={() => {}}
+        records={{ ...recordsItem(savedReportId, busy), onSelect }}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: /export/i }));
+    return screen.getAllByRole("menuitem")[0];
+  }
+
+  it("is the first item and downloads for a saved report", () => {
+    const onSelect = vi.fn();
+    const item = openWith("A".repeat(22), onSelect);
+    expect(item).toHaveTextContent(RECORDS_LABEL);
+    expect(item).toHaveTextContent(RECORDS_DESCRIPTION);
+    expect(item).not.toHaveAttribute("aria-disabled");
+    fireEvent.click(item);
+    expect(onSelect).toHaveBeenCalledTimes(1);
+  });
+
+  it("says to save the report first, and does nothing when pressed", () => {
+    const onSelect = vi.fn();
+    const item = openWith(null, onSelect);
+    expect(item).toHaveAttribute("aria-disabled", "true");
+    expect(item).toHaveTextContent(RECORDS_UNAVAILABLE);
+    fireEvent.click(item);
+    expect(onSelect).not.toHaveBeenCalled();
+  });
+
+  it("cannot be pressed twice while the file is being prepared", () => {
+    const item = openWith("A".repeat(22), vi.fn(), true);
+    expect(item).toHaveTextContent(RECORDS_BUSY);
+    expect(item).toHaveAttribute("aria-disabled", "true");
+  });
+
+  it("keeps every item in the arrow-key order", () => {
+    openWith("A".repeat(22));
+    const items = screen.getAllByRole("menuitem");
+    for (const el of items) {
+      expect(el).toHaveFocus();
+      fireEvent.keyDown(el, { key: "ArrowDown" });
+    }
+    expect(items[0]).toHaveFocus();
+  });
+});
+
+describe("ExportMenu keep line (the Article 77 ticket)", () => {
+  function openMenu(savedExpiresAt?: string) {
+    render(
+      <ExportMenu
+        pdfBusy={false}
+        mdBusy={false}
+        onPdf={() => {}}
+        onMarkdown={() => {}}
+        savedExpiresAt={savedExpiresAt}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: /export/i }));
+    return screen.getByRole("menuitem", { name: /Report as PDF/ });
+  }
+
+  it("tells the reader to keep the file, and describes both downloads with it", () => {
+    const words =
+      "Download and keep this file in your own records. OpenCheck deletes saved reports after 90 days unless extended.";
+    expect(openMenu()).toHaveAccessibleDescription(words);
+    expect(screen.getByRole("menuitem", { name: /Report as Markdown/ })).toHaveAccessibleDescription(words);
+  });
+
+  it("gives the date on a saved report", () => {
+    expect(openMenu("2027-03-29T12:00:00Z")).toHaveAccessibleDescription(
+      "Download and keep this file in your own records. OpenCheck deletes this saved report after 29 Mar 2027 unless it is extended.",
+    );
   });
 });

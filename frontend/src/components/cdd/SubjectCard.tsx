@@ -58,6 +58,7 @@ export function SubjectCard({
   onboardingReportId = null,
   save,
   note,
+  records,
   notice,
   listing = null,
   registerRecord = null,
@@ -115,7 +116,7 @@ export function SubjectCard({
   /** Phase 217/218: on a saved report the share item copies the saved
    *  report's share link (`/share/saved/{id}`), whose preview is the record's
    *  card and which opens the saved page — instead of the live share page. */
-  savedShare?: { url: string };
+  savedShare?: { url: string; expiresAt?: string };
   /** pKYC stage B: the saved report on the page (opened, or just saved from
    *  this run), pinned to a new watch as its onboarding record. */
   onboardingReportId?: string | null;
@@ -123,6 +124,8 @@ export function SubjectCard({
   save?: { label: string; description: string; disabled?: boolean; onSelect: () => void };
   /** The discrepancy-note item of Share and export (see `ExportMenu`). */
   note?: { label: string; description: string; disabled?: boolean; onSelect: () => void };
+  /** The "Download for your records" item (see `ExportMenu`). */
+  records?: { label: string; description: string; disabled?: boolean; onSelect: () => void };
   /** Phase 217: a one-line outcome of a save, under the header row. */
   notice?: string | null;
   /** Phase 236: the primary stock-exchange listing from PermID, as the
@@ -204,6 +207,8 @@ export function SubjectCard({
             }
             save={save}
             note={note}
+            records={records}
+            savedExpiresAt={savedShare?.expiresAt}
           />
         </div>
       </div>

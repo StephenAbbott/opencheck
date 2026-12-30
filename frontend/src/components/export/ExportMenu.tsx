@@ -1,5 +1,7 @@
-import { forwardRef, type ReactNode, useCallback, useEffect, useRef, useState } from "react";
+import { forwardRef, type ReactNode, useCallback, useEffect, useId, useRef, useState } from "react";
 import { scrollBehavior } from "../../lib/motion";
+import { useInstance } from "../../lib/instance";
+import { keepLine } from "../../lib/savedReport";
 import { Icon } from "../ui";
 
 /**
@@ -83,8 +85,14 @@ function GroupHeading({ children }: { children: string }) {
  */
 const ReportItem = forwardRef<
   HTMLButtonElement,
-  { busy?: boolean; unavailable?: boolean; onSelect: () => void; children: ReactNode }
->(function ReportItem({ busy = false, unavailable = false, onSelect, children }, ref) {
+  {
+    busy?: boolean;
+    unavailable?: boolean;
+    describedBy?: string;
+    onSelect: () => void;
+    children: ReactNode;
+  }
+>(function ReportItem({ busy = false, unavailable = false, describedBy, onSelect, children }, ref) {
   return (
     <button
       ref={ref}
@@ -92,6 +100,7 @@ const ReportItem = forwardRef<
       role="menuitem"
       disabled={busy}
       aria-disabled={unavailable || undefined}
+      aria-describedby={describedBy}
       onClick={() => {
         if (unavailable) return;
         onSelect();
@@ -120,6 +129,8 @@ export function ExportMenu({
   shareDescription = "Its preview shows a live summary card for this entity",
   save,
   note,
+  records,
+  savedExpiresAt,
 }: {
   pdfBusy: boolean;
   mdBusy: boolean;
@@ -148,7 +159,15 @@ export function ExportMenu({
    *  as its description, when the run found no disagreement
    *  (`lib/discrepancyNote.ts` decides). */
   note?: { label: string; description: string; disabled?: boolean; onSelect: () => void };
+  /** The Article 77 ticket: one ZIP of a saved report to file away, first
+   *  under Report. Disabled, with the reason, until the report is saved
+   *  (`lib/savedReport.ts` `recordsItem`). */
+  records?: { label: string; description: string; disabled?: boolean; onSelect: () => void };
+  /** On a saved report, when it is deleted unless extended. */
+  savedExpiresAt?: string;
 }) {
+  const keepId = useId();
+  const { name } = useInstance();
   const [open, setOpen] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -200,7 +219,8 @@ export function ExportMenu({
   // focus indexes the items that exist, never a fixed count — the menu is
   // rendered without a share item on surfaces that have no link to copy.
   const saveIndex = onShare ? 1 : 0;
-  const reportIndex = saveIndex + (save ? 1 : 0);
+  const recordsIndex = saveIndex + (save ? 1 : 0);
+  const reportIndex = recordsIndex + (records ? 1 : 0);
 
   function item(index: number) {
     return (el: HTMLButtonElement | null) => {
@@ -324,9 +344,24 @@ export function ExportMenu({
               </>
             )}
             <GroupHeading>Report</GroupHeading>
+            {records && (
+              <ReportItem
+                ref={item(recordsIndex)}
+                unavailable={records.disabled}
+                describedBy={keepId}
+                onSelect={() => {
+                  close(false);
+                  records.onSelect();
+                }}
+              >
+                {records.label}
+                <span className="block text-oo-meta text-oo-muted">{records.description}</span>
+              </ReportItem>
+            )}
             <ReportItem
               ref={item(reportIndex)}
               busy={pdfBusy}
+              describedBy={keepId}
               onSelect={() => {
                 close(false);
                 onPdf();
@@ -338,6 +373,7 @@ export function ExportMenu({
             <ReportItem
               ref={item(reportIndex + 1)}
               busy={mdBusy}
+              describedBy={keepId}
               onSelect={() => {
                 close(false);
                 onMarkdown();
@@ -359,6 +395,9 @@ export function ExportMenu({
                 <span className="block text-oo-meta text-oo-muted">{note.description}</span>
               </ReportItem>
             )}
+            <p id={keepId} role="presentation" className="px-3 pt-1 pb-1.5 text-oo-meta text-oo-muted">
+              {keepLine(name, savedExpiresAt)}
+            </p>
             <div
               className="my-1.5 border-t border-oo-rule"
               role="presentation"
