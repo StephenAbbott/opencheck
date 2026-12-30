@@ -107,7 +107,7 @@ _EXECUTIVE = re.compile(
     r"juhatus|juhataja|management board|executive board|board of managers|directoire|vorstand|"
     r"chief executive|\bceo\b|managing director|general director|directeur|director general|"
     r"\bmanager\b|gérant|geschäftsführ|daglig leder|forretningsfører|administrerende|"
-    r"\badministrator\b|představenstv|διαχειριστ|διευθύνων|jednatel|президент|директор|керівник|"
+    r"\badministrator\b|představenstv|ředitel|διαχειριστ|διευθύνων|jednatel|президент|директор|керівник|"
     r"board member\(s\), no owner identified|président de sas",
     re.IGNORECASE,
 )
@@ -166,7 +166,12 @@ def _role(interest: Mapping[str, Any], kind: str, register: bool) -> str | None:
             # A foundation's settlor founded it and its trustees are its board.
             return {SETTLOR: FOUNDER, TRUSTEE: BOARD}.get(typed, typed)
         return {FOUNDER: SETTLOR}.get(typed, typed)
-    return seat(interest) if register and kind == FOUNDATION else None
+    if not register or kind != FOUNDATION:
+        return None
+    on = seat(interest)
+    # A Czech foundation's správní rada is its statutory body, as the register
+    # files it. In a company the same board both manages and supervises.
+    return MANAGEMENT if on == BOARD and re.search(r"správní rad", words, re.IGNORECASE) else on
 
 
 class Links:

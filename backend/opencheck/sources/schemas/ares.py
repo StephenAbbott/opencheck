@@ -51,3 +51,5 @@ class AresBundle(_Base):
     entity: AresEntity | None = None
     owners: list[dict[str, Any]] = Field(default_factory=list)
     directors: list[dict[str, Any]] = Field(default_factory=list)
+    founders: list[dict[str, Any]] = Field(default_factory=list)
+    board_members: list[dict[str, Any]] = Field(default_factory=list)

@@ -50,7 +50,7 @@ def test_a_polish_foundation_is_an_entity_with_no_trust_signal(form):
 
 
 def test_a_czech_foundation_is_an_entity_with_no_trust_signal():
-    bods = _czech("801")
+    bods = _czech("117")
     assert _type(bods) == {"type": "registeredEntity", "details": "Nadace — foundation"}
     assert TRUST_OR_ARRANGEMENT not in _signals("ares", ICO, bods)
 
