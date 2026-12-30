@@ -140,9 +140,8 @@ def test_map_zefix_carries_legal_form_label() -> None:
     assert stmts[0]["recordDetails"]["legalFormLabel"] == "Limited liability company"
 
 
-def test_map_zefix_foundation_legal_form_drives_trust_signal() -> None:
-    # A Swiss Stiftung carries legalForm.name.en "Foundation"; the mapped
-    # legalFormLabel is what the AMLA trust signal keys off — not the name.
+def test_map_zefix_foundation_draws_no_trust_signal() -> None:
+    # A foundation's form is not a reason to ask more of it (29 Dec 2026).
     from opencheck.risk import TRUST_OR_ARRANGEMENT, assess_amla
 
     foundation = {
@@ -162,8 +161,7 @@ def test_map_zefix_foundation_legal_form_drives_trust_signal() -> None:
     stmts = list(map_zefix(_bundle(foundation)))
     assert stmts[0]["recordDetails"]["legalFormLabel"] == "Foundation"
     signals = assess_amla("zefix", {"entity_id": "X"}, stmts)
-    sig = next(s for s in signals if s.code == TRUST_OR_ARRANGEMENT)
-    assert sig.evidence["matches"][0]["match"] == "legalFormLabel contains 'foundation'"
+    assert TRUST_OR_ARRANGEMENT not in {s.code for s in signals}
 
 
 def test_map_zefix_entity_jurisdiction_canton() -> None:

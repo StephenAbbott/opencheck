@@ -71,7 +71,11 @@ DESCRIPTION = (
 NOT_COMPUTED = (
     "Not computed: control by agreement, family ties, nominees, veto or profit "
     "rights; people acting together; and chains that mix ownership and control "
-    "more than once. A power to appoint the board is 'may_meet' only."
+    "more than once. A power to appoint the board is 'may_meet' only. For a "
+    "trust or foundation, OpenCheck lists the people recorded in the positions "
+    "Articles 57 and 58 name, not everyone who controls it in another way, and "
+    "not a class of beneficiaries (Articles 59 and 60). For an association or a "
+    "fund it names the rule only (Articles 52(4) and 61)."
 )
 NOT_APPLIED = (
     "Computed only under the EU AML Regulation's own 25% rule. Pass rule='amlr' "

@@ -107,6 +107,7 @@ _LEGAL_FORM_MAP: dict[str, str] = {
     "SPÓŁKA JAWNA": "sp. j. (general partnership)",
     "SPÓŁKA PARTNERSKA": "sp. p. (professional partnership)",
     "FUNDACJA": "fundacja (foundation)",
+    "FUNDACJA RODZINNA": "fundacja rodzinna (family foundation)",
     "STOWARZYSZENIE": "stowarzyszenie (association)",
     "SPÓŁDZIELNIA": "spółdzielnia (cooperative)",
     "SPÓŁKA EUROPEJSKA": "SE (European company)",

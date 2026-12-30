@@ -20,7 +20,7 @@
 - `EU_TAX_NON_COOPERATIVE` (Phase 319) → cyan, the `oo.taxlist` token tier (#ecfeff / #155e75), graph severity 1 — Annex I of the EU tax list; a tax-governance list with no AML EDD obligation, so deliberately outside the rose/red/orange AML ramp. Annex II is not read. See `docs/risk-signals.md`
 - `NON_EU_JURISDICTION` → slate context palette (orange on the og share card)
 - `OFFSHORE_LEAKS` → amber (#fef3c7 / #92400e)
-- `TRUST_OR_ARRANGEMENT` → indigo (#eef2ff / #4338ca)
+- `TRUST_OR_ARRANGEMENT` → indigo (#eef2ff / #4338ca). **Never a foundation**, as the subject or above it (Stephen, 29 Dec 2026, on the AMLR Chapter IV ticket): the words are out of `_TRUST_LEGAL_FORM_FRAGMENTS`, and `_FOUNDATION_FORM` keeps one out even where a source types it an arrangement. The layered-chain element and `structure_arrangements` read the same function
 - `COMPLEX_OWNERSHIP_LAYERS` → sky (#f0f9ff / #0369a1)
 
 **Signal→BODS node mapping** (evidence fields) — owned by `frontend/src/lib/signalScope.ts`, **not** by `BODSGraph.tsx`. Add a new evidence shape there and every consumer picks it up:

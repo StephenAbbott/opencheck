@@ -502,6 +502,24 @@ def _ownership_answer(report: dict[str, Any]) -> list[str]:
     return out
 
 
+def _amlr_answer(report: dict[str, Any]) -> list[str]:
+    """The text twin of ``html_report._amlr_answer``."""
+    from .. import amlr_answer as aa
+
+    note = aa.contract_note(report)
+    section = aa.report_section(report.get("ownership_answer"))
+    if section is None:
+        return [f"## {aa.CONTRACT_HEADING}", "", _cell(note), ""] if note else []
+    out = [f"## {section['heading']}", "", f"**{_cell(section['sentence'])}**", ""]
+    for g in section["groups"]:
+        out += [f"### {_cell(g['title'])}", ""]
+        if g["rows"]:
+            out += [*(f"- {_cell(r)}" for r in g["rows"]), ""]
+        if g["note"]:
+            out += [_cell(g["note"]), ""]
+    return [*out, _cell(section["note"]), ""]
+
+
 def _owner_comparison(report: dict[str, Any]) -> list[str]:
     """The text twin of ``html_report._owner_comparison``."""
     from .. import owner_comparison as oc
@@ -778,6 +796,7 @@ def build_report_markdown(
     sections += _saved_block(saved)
     sections += _ownership_answer(report)
     sections += _owner_comparison(report)
+    sections += _amlr_answer(report)
     sections += _ownership_paths(report)
     sections += _identifiers(report, subject)
     sections += _live_check(live_query(report), saved)

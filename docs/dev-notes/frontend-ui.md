@@ -349,6 +349,11 @@ A licence condition is `warn`, never `risk`: the export panel's red
 
 ## Company age and sector sit under Risk signals (the AMLA design check, 19 Dec 2026)
 
+An "EU public contracts" row (`eu_contract_note`, 29 Dec 2026) says what Article
+67 of the EU AML Regulation will ask of a company from outside the EU and EEA
+that has won contracts on TED. Past wins are no duty and no breach: keep it
+context.
+
 QuickCheck shows a "Company age and sector" section, open, straight after Risk
 signals: the company's age when it is under a year old (AMLA draft risk factor
 guidelines, para 23(t)) and the Public contracts and Extractives rows (para

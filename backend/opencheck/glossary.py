@@ -813,8 +813,8 @@ SIGNALS: tuple[Signal, ...] = (
         "TRUST_OR_ARRANGEMENT",
         "Trust / arrangement",
         RISK,
-        "The company, or an entity above it on the ownership path, is a trust, foundation "
-        "or similar legal arrangement.",
+        "The company, or an entity above it on the ownership path, is a trust or similar "
+        "legal arrangement. A foundation is not counted as one.",
     ),
     Signal(
         "NON_EU_JURISDICTION",

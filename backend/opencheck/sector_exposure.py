@@ -156,4 +156,45 @@ def sector_exposure(hits: Iterable[Any]) -> dict[str, list[dict[str, str]]] | No
     return {"public_contracts": contracts, "extractives": extractives}
 
 
-__all__ = ["EXTRACTIVES_SOURCES", "GEM_EXTRACTION_TRACKERS", "sector_exposure"]
+#: When Article 67 of the EU AML Regulation starts to apply, as written.
+ARTICLE_67_FROM = "10 July 2027"
+
+
+def eu_contract_note(jurisdiction: str | None, hits: Iterable[Any]) -> dict[str, Any] | None:
+    """For a company from outside the EU that has won EU public contracts:
+    what Article 67 of the EU AML Regulation (2024/1624) will ask of it.
+
+    A legal entity created outside the Union that is "awarded a public contract
+    for goods or services, or concessions by a contracting authority in the
+    Union" must send its beneficial ownership information to that member
+    state's central register before it signs (67(1)(d), 67(3)(c)). Past wins
+    say the company sells to EU buyers, never that it has a duty now or has
+    missed one. ``None`` for an EU or EEA company (the text has EEA relevance),
+    for one whose country is not known, and without a confirmed win on TED."""
+    from .knowability import _EU_EEA
+
+    country = str(jurisdiction or "").strip().upper().split("-")[0]
+    if len(country) != 2 or country in _EU_EEA:
+        return None
+    for hit in hits:
+        h = _hit_dict(hit)
+        if h.get("source_id") != "ted_eu" or not _usable(h):
+            continue
+        wins = _count(h.get("raw") or {}, _SUPPLIER_COUNTS["ted_eu"])
+        if wins <= 0:
+            continue
+        won = "1 EU public contract notice names" if wins == 1 else f"{wins} EU public contract notices name"
+        return {
+            "source_id": "ted_eu", "source_name": source_display_name("ted_eu"), "wins": wins,
+            "article": "67", "applies_from": "2027-07-10",
+            "text": (
+                f"{won} this company as a winner, and it is registered outside the EU. From "
+                f"{ARTICLE_67_FROM}, Article 67 of the EU AML Regulation has a company from outside the EU "
+                "register its beneficial owners in the member state before it signs a public contract for "
+                "goods or services, or a concession. OpenCheck cannot see whether it has registered."
+            ),
+        }
+    return None
+
+
+__all__ = ["eu_contract_note", "EXTRACTIVES_SOURCES", "GEM_EXTRACTION_TRACKERS", "sector_exposure"]

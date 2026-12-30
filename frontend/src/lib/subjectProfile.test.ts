@@ -577,6 +577,14 @@ describe("public contracts and extractives rows (AMLA para 23(b))", () => {
     expect(ageAndSectorRows(profile, NAMES).map((r) => r.label)).toEqual(["Public contracts", "Extractives"]);
   });
 
+  it("adds what Article 67 will ask of a company outside the EU, after the contracts", () => {
+    const eu_contract_note = { source_id: "ted_eu", source_name: "TED", wins: 23, text: "23 EU public contract notices name it." };
+    const rows = ageAndSectorRows(shell({ sector_exposure: exposure, eu_contract_note }), NAMES);
+    expect(rows.map((r) => r.label)).toEqual(["Public contracts", "Extractives", "EU public contracts"]);
+    expect(rows[2].value).toBe(eu_contract_note.text);
+    expect(rows[2].sources).toMatch(/^Source: /);
+  });
+
   it("shows no row when no source holds the company — never 'none'", () => {
     expect(sectorRows(null)).toEqual([]);
     expect(sectorRows({ public_contracts: [], extractives: [] })).toEqual([]);

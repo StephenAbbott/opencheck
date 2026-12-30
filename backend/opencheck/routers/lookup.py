@@ -630,6 +630,9 @@ class ReportResponse(BaseModel):
     #: (``opencheck.ownership_paths``). Absent from runs recorded before
     #: 23 Dec 2026. A name filed in another script is followed by its Latin
     #: form in brackets; ``latin_note`` says when one is a transliteration.
+    #: ``amlr`` is what the EU AML Regulation's tests find, for a company in an
+    #: EU member state: groups of people under one article each
+    #: (``opencheck.amlr_answer``). None elsewhere.
     ownership_answer: dict[str, Any] | None = None
     #: The subject's primary stock-exchange listing (Phase 236), from LSEG
     #: PermID: ``status`` ("listed" / "not_listed" / "unavailable"),
@@ -3148,6 +3151,7 @@ async def _lookup_pipeline(
     # extractives sources that hold the company, gathered (``sector_exposure``).
     if subject_profile is not None:
         subject_profile["sector_exposure"] = _sector_exposure.sector_exposure(hits)
+        subject_profile["eu_contract_note"] = _sector_exposure.eu_contract_note(ctx.jurisdiction, hits)
     yield ("subject_profile", {"profile": subject_profile})
 
     # Phase 226: what is knowable along the ownership path — one statement
@@ -3743,6 +3747,7 @@ async def _register_lookup_pipeline(
     subject_profile = build_subject_profile(subject, bods_all)
     if subject_profile is not None:
         subject_profile["sector_exposure"] = _sector_exposure.sector_exposure(hits)
+        subject_profile["eu_contract_note"] = _sector_exposure.eu_contract_note(ctx.jurisdiction, hits)
     yield ("subject_profile", {"profile": subject_profile})
     yield ("knowability_chain", knowability_chain_for_lei(subject, bods_all))
     integrated_payload = _integrated_ownership.for_lookup(subject, bods_all, _today_iso())

@@ -74,6 +74,35 @@ export interface AnswerDiagram {
   edges: DiagramEdge[];
 }
 
+export interface AmlrPerson {
+  party: string | null;
+  name: string;
+  kind: string;
+  detail: string;
+  /** The records leave open whether they reach the test. */
+  uncertain: boolean;
+}
+
+export interface AmlrGroup {
+  key: string;
+  title: string;
+  /** "53 and 54"; empty for a group no article names. */
+  article: string;
+  people: AmlrPerson[];
+  more: number;
+  note: string | null;
+}
+
+/** What the EU AML Regulation's tests find (backend `amlr_answer.py`). */
+export interface AmlrAnswer {
+  heading: string;
+  applies_from: string;
+  in_force: boolean;
+  sentence: string;
+  groups: AmlrGroup[];
+  note: string;
+}
+
 export interface OwnershipAnswer {
   template: number;
   as_of: string;
@@ -93,6 +122,9 @@ export interface OwnershipAnswer {
   /** One route up to each last known owner, drawn beside FullCheck's graph.
    *  Null when it could not be worked out; absent on older saved reports. */
   paths?: OwnershipPaths | null;
+  /** For a company in an EU member state; null elsewhere, and absent on a run
+   *  recorded before it existed. */
+  amlr?: AmlrAnswer | null;
   /** The sources side by side. Absent on a run recorded before it existed;
    *  null when no source names an owner. */
   comparison?: OwnerComparison | null;

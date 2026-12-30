@@ -727,6 +727,20 @@ async def opencheck_owners(
     is lower (Articles 53 and 54: 60% of a company that holds 30%). ``result``
     is "meets", or "may_meet" when a band or unstated share leaves it open;
     ``routes`` says how, per source. ``applied`` is false under any other rule.
+    ``owners_through_rights`` (same rule) lists parties whose voting rights,
+    or rights to profits or surplus assets, come to 25% or more and who are
+    not already listed for shares or control (Article 52(1)). ``right`` says
+    which; report it as that right, never as a share, and never add the two.
+    ``entity_rule`` is set when the entity is a foundation, trust, association
+    or fund: the 25% test is for companies, and ``article`` and ``counts`` say
+    whom the Regulation counts instead. For a foundation or trust, ``people``
+    lists who the sources record in those positions and ``roles_not_given``
+    the positions no source gives: say both, and never "no beneficial owner".
+    ``owners_through_arrangements`` lists the same people for a foundation or
+    trust in the company's chain (Article 55). ``senior_managers`` is set only
+    when no person is found to own a company: name them as senior managers,
+    never as beneficial owners, and say when ``executive`` is null that the
+    register does not say who is executive.
     Plus ``rule`` (the threshold applied, and why), ``chain_stops`` (companies
     above the threshold whose own owners were not reached),
     ``listed_without_a_figure`` (voting rights only, or formerly),

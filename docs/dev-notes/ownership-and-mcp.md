@@ -145,6 +145,39 @@ decisions on the Phase 340 ticket. Things that will be re-derived otherwise:
   a state controls is dropped: Estonia's register names the minister for
   Eesti Energia. `grow` and `chain_stops` also follow the
   entities on these routes.
+- **Votes and other rights count under the AMLR, each on its own (the AMLR
+  Chapter IV ticket, 29 Dec 2026).** Article 52(1) counts 25% or more of the
+  "shares or voting rights or other ownership interest". `amlr_rights.py`
+  measures `votingRights` and the two economic rights with the share
+  arithmetic, one right at a time, and `owners_through_rights` lists whoever
+  that adds: not someone already above on shares, nor certain through control.
+  Never added to shares, and never multiplied by them: a holder of shares in a
+  company that holds votes is not computed, because no source says those shares
+  carry votes in proportion. Same gate as the control test.
+- **A foundation, trust, association or fund is not a company (same
+  ticket).** `amlr_entity_rules.py` recognises them and `entity_rule` names
+  the article; the summary then never says "No party is calculated" under the
+  AMLR. In an EU state under its national rule the coming rule is said
+  instead. Codes are reviewed one by one, and a form
+  that does not clearly fit stays a company (US statutory trusts,
+  cooperatives). The member states' lists, due 10 October 2027, should replace
+  them. A name is read for a **chain holder only**, when no source gives its
+  form, and the reason says "named as a foundation". A trust or foundation in
+  a chain is always a `chain_stops` row under the AMLR, even when the sources
+  name its trustees.
+- **A foundation's or trust's people are listed by role (same ticket, item
+  4).** `amlr_people.role_holders` reads them for the entity itself
+  (`entity_rule.people`) and, under Article 55, for one in the chain
+  (`owners_through_arrangements`), with `roles_not_given` always said. A board
+  seat counts only from an official register and by the register's own words
+  (`seat`): add a new register's words to `test_amlr_people.py` before
+  trusting it. A founder stays one after the link ends; nobody else does. A
+  procurator, liquidator, secretary, auditor or deputy member holds no seat.
+- **Senior managers are offered only when no person is found (item 5).**
+  `senior_managers` is null as soon as anyone is named, even as possible.
+  Companies House has one word for every director, so its rows carry
+  `executive: null`, never a guess. OpenCorporates' officers are not used: it
+  gives no role words and seldom an end date (Robert Bosch GmbH has 215).
 - **The summary's words follow the rule's operator (26 Dec 2026).** Under a
   "more than 25%" rule it says "above the threshold" and "Largest holders not
   above it"; under "25% or more", "at or above" and "below it". A holder at
@@ -313,6 +346,14 @@ Decisions Stephen took, and traps:
 - **Isolation:** `risk.py`, `verdict.py` and `signalstats.py` must not import
   it (a test pins this). A withheld source's holder is removed by recomputing
   the answer (`proprietary.py`), never by editing the sentence.
+
+**The EU AML Regulation section** (item 7 of the AMLR Chapter IV ticket,
+29 Dec 2026) is `ownership_answer.amlr`, from `amlr_answer.py`: for a company in
+an EU member state only, `owners_answer` under the AMLR rule, regrouped under
+one heading per article. `AmlrSection.tsx` draws it on QuickCheck and
+`report_section` gives the reports the same words. It never looks anything up,
+so a chain stops where the run did. Stephen asked for it to see how it looks:
+expect the wording and place to change.
 
 **Nigeria's register is quoted, not repeated as fact** (the MTN Nigeria ticket,
 28 Dec 2026): "Nigeria's register lists A as holding 73.39% of it", and each

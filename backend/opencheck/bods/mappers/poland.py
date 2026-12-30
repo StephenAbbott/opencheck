@@ -45,8 +45,6 @@ def map_krs_poland(bundle: dict[str, Any]) -> Iterable[dict[str, Any]]:
     # ----------------------------------------------------------------
     legal_form: str = (bundle.get("legal_form") or "").upper()
     _BODS_ENTITY_TYPE: dict[str, str] = {
-        "FUNDACJA": "arrangement",
-        "STOWARZYSZENIE": "arrangement",
         "PRZEDSIĘBIORSTWO PAŃSTWOWE": "stateBody",
         "AGENCJA": "stateBody",
     }
@@ -55,6 +53,13 @@ def map_krs_poland(bundle: dict[str, Any]) -> Iterable[dict[str, Any]]:
         if kw in legal_form:
             entity_type = bods_type
             break
+    # A foundation or an association is entered in the KRS as a legal person
+    # of its own. BODS keeps ``arrangement`` for parties with no "collective
+    # legal identity", so until the AMLR Chapter IV ticket (29 Dec 2026) every
+    # Polish association drew a trust risk signal. The form is said in words.
+    entity_details: str | None = None
+    if "FUNDACJA" in legal_form or "STOWARZYSZENIE" in legal_form:
+        entity_details = bundle.get("legal_form_label") or bundle.get("legal_form")
 
     # ----------------------------------------------------------------
     # Address
@@ -101,6 +106,7 @@ def map_krs_poland(bundle: dict[str, Any]) -> Iterable[dict[str, Any]]:
         founding_date=founding_date,
         addresses=addresses,
         entity_type=entity_type,
+        entity_details=entity_details,
         source_url=source_url,
         # dataOstatniegoWpisu — "date of the last entry" in the KRS. When the
         # court register last revised this record, i.e. its declaration date.

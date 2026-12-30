@@ -343,6 +343,8 @@ def withhold_events(
                 lei_registration=old.get("lei_registration"),
                 lei_successor=old.get("lei_successor"),
             )
+            if profile is not None and "ted_eu" not in w and old.get("eu_contract_note"):
+                profile["eu_contract_note"] = old["eu_contract_note"]
             p = {**p, "profile": profile}
         elif name == "knowability_chain":
             p = chain_for_lei(subject, kept_bods)

@@ -119,13 +119,15 @@ def map_ares(bundle: dict[str, Any]) -> Iterable[dict[str, Any]]:
         "k.s.": "registeredEntity",
         "state enterprise": "stateBody",
         "organisational unit of state": "stateBody",
-        "foundation": "arrangement",
     }
     entity_type: str = "registeredEntity"
     for kw, bods_type in _BODS_ENTITY_TYPE.items():
         if kw.lower() in entity_type_label.lower():
             entity_type = bods_type
             break
+    # A foundation (nadace) is a registered legal person, not a BODS
+    # ``arrangement``: the form is said in words instead (see poland.py).
+    entity_details = entity_type_label if "foundation" in entity_type_label.lower() else None
 
     raw_address: str = (entity_rec.get("address") or "").strip()
     addresses: list[dict[str, Any]] = (
@@ -168,6 +170,7 @@ def map_ares(bundle: dict[str, Any]) -> Iterable[dict[str, Any]]:
         founding_date=founding_date,
         addresses=addresses,
         entity_type=entity_type,
+        entity_details=entity_details,
         source_url=source_url,
         statement_date=ares_last_updated,
     )

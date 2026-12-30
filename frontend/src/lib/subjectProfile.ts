@@ -422,7 +422,15 @@ export function ageAndSectorRows(
   names?: Record<string, string>,
 ): ProfileRow[] {
   if (!profile) return [];
-  return [companyAgeRow(profile, names), ...sectorRows(profile.sector_exposure, names)].filter(
+  const note = profile.eu_contract_note;
+  const eu: ProfileRow | null = note
+    ? {
+        label: "EU public contracts",
+        value: note.text,
+        sources: `Source: ${sourceList([note.source_id], { [note.source_id]: note.source_name, ...(names ?? {}) })}`,
+      }
+    : null;
+  return [companyAgeRow(profile, names), ...sectorRows(profile.sector_exposure, names), eu].filter(
     (r): r is ProfileRow => r !== null,
   );
 }

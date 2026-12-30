@@ -895,6 +895,32 @@ def _ownership_answer(report: dict[str, Any]) -> str:
     )
 
 
+def _amlr_answer(report: dict[str, Any]) -> str:
+    """What the EU AML Regulation's tests find, for a company in the EU, and
+    what Article 67 will ask of one outside it that wins EU contracts. Empty
+    for a run recorded before either existed."""
+    from .. import amlr_answer as aa
+
+    small = '<p style="font-size:8pt;color:#595959">'
+    note = aa.contract_note(report)
+    section = aa.report_section(report.get("ownership_answer"))
+    if section is None:
+        return (
+            f'<section aria-labelledby="eucon"><h2 id="eucon">{escape(aa.CONTRACT_HEADING)}</h2>'
+            f"<p>{escape(note)}</p></section>" if note else ""
+        )
+    groups = "".join(
+        f"<h3>{escape(g['title'])}</h3>"
+        + (f"<ul>{''.join(f'<li>{escape(r)}</li>' for r in g['rows'])}</ul>" if g["rows"] else "")
+        + (f"{small}{escape(g['note'])}</p>" if g["note"] else "")
+        for g in section["groups"]
+    )
+    return (
+        f'<section aria-labelledby="amlr"><h2 id="amlr">{escape(section["heading"])}</h2>'
+        f"<p><strong>{escape(section['sentence'])}</strong></p>{groups}{small}{escape(section['note'])}</p></section>"
+    )
+
+
 def _owner_comparison(report: dict[str, Any]) -> str:
     """What each source says about the owners, side by side, and the record
     behind each figure. Empty when fewer than two sources name owners."""
@@ -1283,6 +1309,7 @@ def build_report_html(
         + _saved_band(saved)
         + _ownership_answer(report)
         + _owner_comparison(report)
+        + _amlr_answer(report)
         + _ownership_paths(report)
         + _identifiers(report, subject)
         + _live_check(live_query(report), saved)
