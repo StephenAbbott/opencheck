@@ -7,7 +7,7 @@ tags: [glossary, terminology, beneficial-ownership, risk-signals]
 status: stable
 generated:
   by: process:generate_okf
-  at: 2026-12-29T22:56:41Z
+  at: 2026-12-30T08:51:38Z
 sources:
 - id: risk-signals
   resource: https://github.com/StephenAbbott/opencheck/blob/main/docs/risk-signals.md
@@ -33,7 +33,7 @@ sources:
   resource: https://github.com/StephenAbbott/opencheck/blob/main/docs/disclosure-status.md
   title: What each source says about owners (docs/disclosure-status.md)
   author: team:opencheck
-  last_modified: 2026-12-22T15:14:57Z
+  last_modified: 2026-12-30T08:35:48Z
 - id: knowability
   resource: https://opencheck.world/knowability
   title: What can be known, by country
