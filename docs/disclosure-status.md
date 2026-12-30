@@ -187,7 +187,7 @@ detail saying it is a head office, never "None on record" or "Exempt".
 | `degraded_sources` with `check: source_fetch` for the source | `unreachable` (the only value) |
 | `degraded_sources` with `check: source_read` | `unreachable`, beside what was read |
 | Coverage: the source answered with no record | `no_record` (ownership sources) or `not_covered` |
-| Knowability: the subject's country has `legitimate_interest`, `restricted_no_lia_route_yet` or `authorities_and_obliged_entities_only` access, and the source is that country's register | `restricted`, for beneficial owners the register did not show |
+| Knowability: the subject's country has `legitimate_interest`, `restricted_no_lia_route_yet`, `authorities_and_obliged_entities_only` or `authorities_only` access, and the source is that country's register | `restricted`, for beneficial owners the register did not show |
 
 ## Where it appears
 

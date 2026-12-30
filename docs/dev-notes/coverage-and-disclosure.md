@@ -68,9 +68,9 @@ otherwise:
 - **The access enum, not a date, is the model:** `public` ·
   `public_with_registration_or_justification` · `legitimate_interest` ·
   `restricted_no_lia_route_yet` · `authorities_and_obliged_entities_only` ·
-  `no_register` · `in_progress`, with `access_since` and
+  `authorities_only` · `no_register` · `in_progress`, with `access_since` and
   `next_change_expected`. `bo_access.py` is now a **view** over it
-  (`data/eu_bo_access.json` is gone): the three restricted statuses give a
+  (`data/eu_bo_access.json` is gone): the four restricted statuses give a
   "restricted" footnote, a public register with an announced change gives
   "becoming restricted", everything else none. Its public names and the
   `/sources` shape are unchanged.

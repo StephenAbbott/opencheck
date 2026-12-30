@@ -61,6 +61,7 @@ CIRCULAR = "The companies at the top hold each other, so no one is above them."
 #: Access values under which nobody can simply look the owners up.
 _CLOSED_ACCESS = frozenset({
     "legitimate_interest", "restricted_no_lia_route_yet", "authorities_and_obliged_entities_only",
+    "authorities_only",
 })
 _KIND_ORDER = {"own": 0, "votes": 1, "control": 2, "named": 3, "accounts": 4}
 

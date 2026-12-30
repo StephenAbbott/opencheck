@@ -76,6 +76,7 @@ const ACCESS_LABEL: Record<string, string> = {
   restricted_no_lia_route_yet:
     "Authorities and obliged entities; legitimate-interest route in law, not yet open",
   authorities_and_obliged_entities_only: "Authorities and obliged entities only",
+  authorities_only: "Authorities only; obliged entities have no direct access",
   no_register: "No central register",
   in_progress: "Register being set up",
 };
@@ -146,6 +147,8 @@ const ACCESS_LINE: Record<string, string> = {
   restricted_no_lia_route_yet: "The beneficial ownership register is open only to authorities and obliged entities.",
   authorities_and_obliged_entities_only:
     "The beneficial ownership register is open only to authorities and obliged entities.",
+  authorities_only:
+    "The beneficial ownership register is open only to authorities. Obliged entities have no direct access.",
   no_register: "There is no central beneficial ownership register.",
   in_progress: "The beneficial ownership register is being set up.",
 };

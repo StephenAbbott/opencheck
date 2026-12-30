@@ -21,7 +21,7 @@ old ``data/eu_bo_access.json`` is gone. This module keeps its public names
 Mapping from the jurisdiction's access enum to the footnote:
 
 * ``legitimate_interest``, ``restricted_no_lia_route_yet``,
-  ``authorities_and_obliged_entities_only`` → **restricted now**;
+  ``authorities_and_obliged_entities_only``, ``authorities_only`` → **restricted now**;
   ``restricted_from`` is the ``access_since`` date when one is recorded.
 * ``public`` / ``public_with_registration_or_justification`` with a
   ``next_change_expected`` in the future → **becoming restricted** on that
@@ -88,6 +88,7 @@ _RESTRICTED_NOW: frozenset[str] = frozenset(
         "legitimate_interest",
         "restricted_no_lia_route_yet",
         "authorities_and_obliged_entities_only",
+        "authorities_only",
     }
 )
 _PUBLIC: frozenset[str] = frozenset({"public", "public_with_registration_or_justification"})
