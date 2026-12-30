@@ -30,6 +30,8 @@ Deliberate mapping choices (see the spike ticket for the full rationale):
 * ``legalFormLabel`` → ``bods:entityType codes:LegalEntity`` +
   ``bods:entityTypeDetails "<local label>"`` — the published term for a local
   legal-form name, so no private predicate is needed.
+* An entity or person record carries its main name as ``rdfs:label`` too, so
+  RDF viewers that do not follow ``bods:name``'s blank node can show it.
 * Known 0.4.0 ttl domain/range glitches (``bods:source`` domain, ``bods:url``/
   ``bods:description`` domains, identifier ``bods:uri``, statement-level
   ``bods:declaration``) are used per the *documented intent* rather than the
@@ -220,6 +222,31 @@ def _add_name(g, holder, name_obj: Any, cls=BODS.Legal, prop=BODS.name) -> None:
             g.add((node, prop, Literal(name_obj[key])))
 
 
+def _name_text(name_obj: Any) -> str:
+    """A name as one string: ``fullName``, else its parts in reading order."""
+    if isinstance(name_obj, str):
+        return name_obj.strip()
+    if not isinstance(name_obj, dict):
+        return ""
+    if name_obj.get("fullName"):
+        return str(name_obj["fullName"]).strip()
+    parts = (name_obj.get(k) for k in ("givenName", "patronymicName", "familyName"))
+    return " ".join(str(p).strip() for p in parts if p)
+
+
+def _add_label(g, rec_uri, name_obj: Any) -> None:
+    """``rdfs:label`` on an entity or person record: its main name, once.
+
+    BODS keeps names in blank nodes (``bods:name`` → ``bods:fullName``), which
+    general RDF viewers do not follow, so a record drew there as a bare IRI.
+    The label repeats the main name and adds nothing: ``bods:name`` stays the
+    statement of it. A record with no name gets no label.
+    """
+    text = _name_text(name_obj)
+    if text:
+        g.add((rec_uri, RDFS.label, Literal(text)))
+
+
 def _add_jurisdiction(g, holder, prop, jur: dict[str, Any]) -> None:
     node = BNode()
     g.add((holder, prop, node))
@@ -295,6 +322,7 @@ def _add_entity(g, rec_uri, rd: dict[str, Any]) -> None:
         g.add((rec_uri, OC.legalFormCode, Literal(rd["legalFormCode"])))
     if rd.get("name"):
         _add_name(g, rec_uri, rd["name"])
+        _add_label(g, rec_uri, rd["name"])
     for alt in rd.get("alternateNames") or []:
         _add_name(g, rec_uri, alt, cls=BODS.Alternative, prop=BODS.alternateName)
     for ident in rd.get("identifiers") or []:
@@ -341,6 +369,12 @@ def _add_person(g, rec_uri, rd: dict[str, Any]) -> None:
         legal = isinstance(name, str) or name.get("type") in (None, "legal")
         cls = BODS.Legal if legal else BODS.Alternative
         _add_name(g, rec_uri, name, cls=cls)
+    names = [n for n in rd.get("names") or [] if _name_text(n)]
+    main = next(
+        (n for n in names if isinstance(n, str) or n.get("type") in (None, "legal")),
+        names[0] if names else None,
+    )
+    _add_label(g, rec_uri, main)
     for nat in rd.get("nationalities") or []:
         if isinstance(nat, dict):
             _add_jurisdiction(g, rec_uri, BODS.nationality, nat)
