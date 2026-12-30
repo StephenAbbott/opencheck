@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 897** — A register card now says when ten or more live companies have the same registered address, and 100 or more is a context signal.
+**Latest: Phase 898** — Founders of Czech foundations, institutes and associations are shown as founders instead of shareholders, with their supervisory boards, and entities on the Czech registers of associations, foundations, institutes and public benefit companies now reach ARES.
 
 → [Full development history](docs/status.md)
 
