@@ -70,7 +70,7 @@ cold disk, ~2 s warm). Things that will be re-derived otherwise:
   `LIKE` scan, off the loop. Other index searches still scan with
   `LIKE '%…%'` (`onrc_romania`, `asp_moldova`, `apr_serbia`, …); off the
   loop they cost wall time, not the loop — fix each with its next rebuild.
-  Bulgaria, Israel, Cyprus, Lithuania and the Charity Commission (`ccew`)
+  Slovakia (30 Dec 2026), Bulgaria, Israel, Cyprus, Lithuania and the Charity Commission (`ccew`)
   have had the index since 28 Dec 2026, read through `sources/name_fts.py`:
   use that for the next one. Where the register lists some rows first, use its
   `preferred_rowids` and a `listed_first` column, or 50 short business names

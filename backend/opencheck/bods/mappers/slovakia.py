@@ -54,7 +54,7 @@ def map_rpo_slovakia(bundle: dict[str, Any]) -> Iterable[dict[str, Any]]:
     # Address — pre-formatted string from the RPO response.
     raw_address: str = (bundle.get("address") or "").strip()
     addresses: list[dict[str, Any]] = (
-        [_addr("registered", raw_address, "SK")]
+        [_addr("registered", raw_address, bundle.get("address_country") or "SK")]
         if raw_address
         else []
     )
@@ -69,7 +69,9 @@ def map_rpo_slovakia(bundle: dict[str, Any]) -> Iterable[dict[str, Any]]:
 
     # Registration number in source register (e.g. Obchodný register number).
     reg_numbers: list[str] = bundle.get("registration_numbers") or []
-    if reg_numbers:
+    # Only the Business Register numbers under SK-OR: RPO also takes in the
+    # registers of associations, foundations and others.
+    if reg_numbers and bundle.get("source_register") == "Obchodný register":
         identifiers.append({
             "id": reg_numbers[0],
             "scheme": "SK-OR",

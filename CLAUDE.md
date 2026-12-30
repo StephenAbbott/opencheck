@@ -500,6 +500,7 @@ applies across the codebase belongs in this file.
 - `docs/dev-notes/sources/us-new-york-dos.md`: read when changing that source's adapter, mapper, index builder or workflow. Sections: "New York DOS (ny_dos) — the All Filings family (Phase 263)".
 - `docs/dev-notes/sources/lithuania-jar.md`: read when changing that source's adapter, mapper, index builder or workflow. Sections: "Lithuania JAR is a weekly index built off-datacentre (Phase 325)".
 - `docs/dev-notes/sources/latvia-ur.md`: read when changing that source's adapter, mapper or timing. Sections: "Latvia: an optional file never costs the register card (the 30-second-limit ticket, 24 Dec 2026)".
+- `docs/dev-notes/sources/slovakia-rpo.md`: read when changing that source's adapter, mapper, index builder or workflow. Sections: "Slovakia is an index of the bulk export first, the API second (the Slovak name search ticket, 30 Dec 2026)".
 - `docs/dev-notes/sources/belgium-kbo.md`: read when changing that source's adapter, mapper, index builder or workflow. Sections: "Belgium is a monthly index of the KBO Open Data full file (the Belgium wiring, 29 Oct 2026)".
 - `docs/dev-notes/sources/czechia-ares.md`: read when changing the ARES adapter or mapper. Sections: "`spolecnici` is not always shareholders (the Czech foundations ticket, 30 Dec 2026)".
 - `docs/dev-notes/sources/ukraine-edr.md`: read when changing that source's adapter, mapper, index builder or workflow. Sections: "Ukraine's ЄДР is an index tier with beneficial owners (the EDR wiring, 29 Oct 2026)".

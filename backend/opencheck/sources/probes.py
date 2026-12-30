@@ -1223,20 +1223,18 @@ PROBES: dict[str, SourceProbe] = {
         bods_mapper="map_prh",
     ),
     "rpo_slovakia": _p(
-        tier="live",
+        tier="index",
         subject="Slovenský plynárenský priemysel, a.s.",
         args=("35815256",),
-        expect_fields=("name", "status", "source_register"),
+        expect_fields=("name", "status", "source_register", "address"),
         anchor_lei="529900BJGD0X650NVB68",
+        requires_files=("rpo_slovakia.sqlite",),
+        expect_liveness=frozenset({"snapshot"}),
+        # Rebuilt daily by refresh-rpo-slovakia-index.yml; a week is several
+        # missed runs, not a late one.
+        snapshot_max_age_days=7,
         bods_mapper="map_rpo_slovakia",
-        notes=(
-            "Two things learned from the first sweep. The original subject "
-            "(IČO 31320155) resolves to a *dissolved branch* of VÚB banka "
-            "rather than the live parent, which is worth a look on its own. "
-            "And `address` is None for every active entity tried — SPP, "
-            "Slovenská pošta, Slovnaft, Slovak Telekom — so it is either "
-            "absent upstream or unparsed, and cannot be asserted."
-        ),
+        notes="An index of the register's bulk export; the API answers for a number it lacks.",
     ),
     "rpvs_slovakia": _p(
         tier="live",

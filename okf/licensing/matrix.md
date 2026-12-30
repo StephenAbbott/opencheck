@@ -17,7 +17,6 @@ sources:
   resource: https://github.com/StephenAbbott/opencheck/blob/main/backend/opencheck/licensing.py
   title: OpenCheck licence classification (opencheck.licensing)
   author: team:opencheck
-  last_modified: 2026-12-28T15:54:55Z
 - id: attributions
   resource: https://github.com/StephenAbbott/opencheck/blob/main/ATTRIBUTIONS.md
   title: OpenCheck source attributions

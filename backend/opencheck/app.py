@@ -346,6 +346,17 @@ async def _warm_caches_background() -> None:
         raise
     except Exception as exc:  # noqa: BLE001
         log.warning("Bolagsverket index warm-up failed (the API answers instead): %s", exc)
+    # The Slovak register's index: the same arrangement. Until it lands, the
+    # API is asked.
+    try:
+        from .sources.rpo_slovakia import warm_index as warm_rpo_slovakia_index
+
+        stats = await asyncio.to_thread(warm_rpo_slovakia_index)
+        log.info("RPO Slovakia index warm-up: %s", stats)
+    except asyncio.CancelledError:
+        raise
+    except Exception as exc:  # noqa: BLE001
+        log.warning("RPO Slovakia index warm-up failed (the API answers instead): %s", exc)
     # Phase 325: the Lithuanian Register of Legal Entities index — download the
     # release asset when absent, replace it when the asset changed, keep it
     # otherwise. It cannot be built here: the register's open-data files sit

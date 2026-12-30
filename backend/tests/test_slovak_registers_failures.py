@@ -37,7 +37,7 @@ RPVS_DETAIL = re.compile(r"https://rpvs\.gov\.sk/opendatav2/Partneri\(4242\).*")
 
 RPO_RECORD: dict[str, Any] = {
     "id": 1,
-    "identifiers": [{"type": {"id": "ICO", "value": "IČO"}, "value": ICO}],
+    "identifiers": [{"value": ICO, "validFrom": "1999-01-01"}],
     "fullNames": [{"value": "Slovenský plynárenský priemysel, a.s.", "validFrom": "1999-01-01"}],
     "addresses": [],
     "establishment": "1999-01-01",

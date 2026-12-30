@@ -94,6 +94,8 @@ from opencheck.meip import db_path as meip_db_path  # noqa: E402
 from opencheck.meip import warm_meip_db  # noqa: E402
 from opencheck.sources.bolagsverket import db_path as bolagsverket_db_path  # noqa: E402
 from opencheck.sources.bolagsverket import warm_index as warm_bolagsverket_index  # noqa: E402
+from opencheck.sources.rpo_slovakia import db_path as rpo_slovakia_db_path  # noqa: E402
+from opencheck.sources.rpo_slovakia import warm_index as warm_rpo_slovakia_index  # noqa: E402
 from opencheck.sources.jar_lithuania import db_path as jar_db_path  # noqa: E402
 from opencheck.sources.jar_lithuania import warm_index as warm_jar_index  # noqa: E402
 from opencheck.sources.bce_belgium import db_path as bce_db_path  # noqa: E402
@@ -160,6 +162,7 @@ WARMERS = (
     ("chilecompra", warm_chilecompra_index, chilecompra_db_path),
     ("find_tender_uk", warm_find_tender_index, find_tender_db_path),
     ("bolagsverket", warm_bolagsverket_index, bolagsverket_db_path),
+    ("rpo_slovakia", warm_rpo_slovakia_index, rpo_slovakia_db_path),
     ("jar_lithuania", warm_jar_index, jar_db_path),
     ("bce_belgium", warm_bce_index, bce_db_path),
     ("dart_korea", warm_dart_korea_index, dart_korea_db_path),
