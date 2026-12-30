@@ -156,6 +156,13 @@ export const RISK_PRESENTATION: Record<
     label: "Registered office at default address",
     classes: CONTEXT_CLASSES,
   },
+  // Context, not risk (the shared-address ticket, 30 Dec 2026): 100 or more
+  // live companies on the register have this address. Common: about four in ten
+  // Irish and a third of UK companies with an LEI.
+  SHARED_ADDRESS: {
+    label: "Shared registered address",
+    classes: CONTEXT_CLASSES,
+  },
   // Context, not risk (Phase 273): subsidiaries in FATF- or EU-listed
   // jurisdictions (the EU tax list too, since Phase 319). Until Phase 273 they fired the red list chips themselves,
   // worded as the company's ownership chain.

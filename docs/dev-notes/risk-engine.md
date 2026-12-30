@@ -612,6 +612,34 @@ office is one of the registrar's three default addresses.
 - The three addresses live in one table, from the Registrar's Rules, Volume 6.
   The registrar can change them.
 
+## How many companies share the registered address (the shared-address ticket, 30 Dec 2026)
+
+`SHARED_ADDRESS` (`backend/opencheck/shared_address.py`, fired from
+`assess_bundle`) reads one number from `address_counts.sqlite`, built monthly by
+`scripts/build_address_counts.py` (`refresh-address-counts.yml`).
+
+- **Bulk files only.** Stephen ruled out running a check per LEI to collect
+  addresses. A register with no bulk address file gets no count.
+- **The signal is at 100, the card from 10** (Stephen, 30 Dec 2026). Context,
+  never a finding: 40% of Irish and 35% of UK LEI companies are at 100 or more.
+- **One key function for both sides.** The builder and the lookup call
+  `address_keys`. Change a key and you must bump `SCHEMA_VERSION`, or old
+  counts read with new keys match nothing. After the bump the signal is silent
+  until the workflow has run.
+- **A count is "at least", and silence is never "not shared".** An address
+  that names no building has no key, or a municipality ("Klaipėdos m. sav.")
+  would count as one address.
+- **Irish addresses are counted at their Eircode where the same words carry one
+  elsewhere.** 37% of live companies have no Eircode. A spelling filed under
+  several Eircodes joins none, and words with no building number count only
+  when an Eircode backs them.
+- **The subject only.** `routers/expand.py` drops `SUBJECT_ONLY_CODES`, or a
+  FullCheck would show a chip for every company it adds.
+- **The file holds hashes and numbers**: no address, name or company number.
+  Keep it that way; it is a public release asset.
+- A register that cannot be read keeps last month's counts. One whose live
+  companies fell by more than a fifth stops the build.
+
 ## A shared birth year never rescues a different name (the Ahrens / Åhrén ticket, 23 Dec 2026)
 
 - `cross_check.person_match_basis` is the one place that says what a person

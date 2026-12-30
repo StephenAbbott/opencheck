@@ -1380,6 +1380,21 @@ class Settings(BaseSettings):
         alias="GRANTS_CANADA_DB_URL",
     )
 
+    # --- Live companies per registered address (the shared-address ticket) ---
+    # Built monthly from bulk register files by
+    # .github/workflows/refresh-address-counts.yml. Unset: the data-root
+    # default (``address_counts.sqlite``).
+    address_counts_db_file: str | None = Field(default=None, alias="ADDRESS_COUNTS_DB_FILE")
+    # Downloaded at boot when absent and replaced when the asset changed.
+    # Empty string disables the download.
+    address_counts_db_url: str = Field(
+        default=(
+            "https://github.com/StephenAbbott/opencheck/releases/download/"
+            "address-counts-index/address_counts.sqlite.gz"
+        ),
+        alias="ADDRESS_COUNTS_DB_URL",
+    )
+
     # --- FINTRAC Money Services Business registry (Canada, OGL - Canada) ---
     # The registration index built weekly from FINTRAC's XLSX by
     # .github/workflows/refresh-fintrac-msb-index.yml. Unset: the data-root

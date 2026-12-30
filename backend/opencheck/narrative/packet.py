@@ -275,6 +275,10 @@ _RISK_LABELS = {
         "Registered office at Companies House's default address "
         "(context, not a finding)"
     ),
+    "SHARED_ADDRESS": (
+        "Registered address shared with many other companies "
+        "(context, not a finding)"
+    ),
     "OFFSHORE_LEAKS": "Offshore Leaks match",
     "TRUST_OR_ARRANGEMENT": "Trust / arrangement",
     "NOMINEE": "Nominee arrangement",

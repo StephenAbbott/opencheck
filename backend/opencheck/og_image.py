@@ -85,6 +85,8 @@ SIGNAL_STYLE: dict[str, tuple[str, str, str]] = {
     "IDENTITY_VERIFICATION_OVERDUE": ("Identity verification overdue", "#f8fafc", "#475569"),
     # Context (the default-address ticket) — never counted on the card.
     "REGISTERED_OFFICE_DEFAULT_ADDRESS": ("Registered office at default address", "#f8fafc", "#475569"),
+    # Context (the shared-address ticket) — never counted on the card.
+    "SHARED_ADDRESS": ("Shared registered address", "#f8fafc", "#475569"),
     "STATE_CONTROLLED": ("State-controlled", "#fff7ed", "#c2410c"),
     # Context (the state-shareholder ticket) — never counted on the card.
     "STATE_SHAREHOLDER": ("State shareholder", "#f8fafc", "#475569"),

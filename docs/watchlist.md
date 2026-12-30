@@ -491,7 +491,8 @@ can appear with nothing in a company's records changed.
 Version 6 reads crime and regulatory topics on the subject's own
 OpenSanctions record (exact LEI): `CRIME_RECORD`, `REGULATORY_ACTION` and
 `REGULATORY_WARNING` can appear with nothing upstream changed.
-Version 16 adds the context code `REGISTERED_OFFICE_DEFAULT_ADDRESS`.
+Version 16 adds the context code `REGISTERED_OFFICE_DEFAULT_ADDRESS`, and
+version 17 the context code `SHARED_ADDRESS`.
 Bump `SIGNAL_RULES` and add an entry whenever a rule change moves which codes
 fire for an unchanged company.
 
@@ -792,6 +793,7 @@ notable, not a risk.
 | `REGULATORY_WARNING` | note |
 | `RECORD_CONSISTENCY` | note |
 | `IDENTITY_VERIFICATION_OVERDUE` | note |
+| `SHARED_ADDRESS` | note |
 | `SANCTIONS_OWNERSHIP_TEST_POSSIBLE` | note |
 | `COMPLEX_CORPORATE_STRUCTURE` | note |
 

@@ -28,6 +28,7 @@ Every credential, with what it unlocks and where to sign up, is in [API keys](ap
 | `ZEFIX_PASSWORD` | Zefix (Switzerland) API password. |
 | `OPENCORPORATES_API_KEY` | OpenCorporates API key — unlocks live company + officer data via the OC REST API. |
 | `OPENCORPORATES_RELATIONSHIPS_FILE` | Path to the OC Relationships bulk CSV file. When set, network relationship data is read from this file instead of the live `/network` API endpoint (which requires a premium tier). |
+| `ADDRESS_COUNTS_DB_FILE` | Path to the shared-address counts built by `scripts/build_address_counts.py`. Unset, the data-root default (`address_counts.sqlite`), which `ADDRESS_COUNTS_DB_URL` (the `address-counts-index` release asset, about 1 MB, monthly) fills at boot. Without the file nothing is said about shared addresses. |
 | `BCE_BELGIUM_DB_FILE` | Path to the KBO index built by `scripts/build_bce_belgium_index.py`. Unset, the data-root default (`bce_belgium.sqlite`), which `BCE_BELGIUM_DB_URL` (the `bce-belgium-index` release asset) fills at boot. The workflow that builds it needs the `KBO_OPEN_DATA_USERNAME` / `KBO_OPEN_DATA_PASSWORD` secrets — the portal's free account. |
 | `ARIREGISTER_USERNAME` | Username for the Estonian e-Business Register SOAP/XML API (`ariregxmlv6.rik.ee`). Free RIK contract credentials. |
 | `ARIREGISTER_PASSWORD` | Password for the Estonian e-Business Register SOAP/XML API. |

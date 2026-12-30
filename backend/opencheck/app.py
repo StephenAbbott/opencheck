@@ -602,6 +602,17 @@ async def _warm_caches_background() -> None:
             "not announced until present): %s",
             exc,
         )
+    # Live companies per registered address, counted monthly from bulk register
+    # files by a GitHub workflow. Until it lands nothing is said about addresses.
+    try:
+        from .shared_address import warm_index as warm_address_counts
+
+        stats = await asyncio.to_thread(warm_address_counts)
+        log.info("Address counts warm-up: %s", stats)
+    except asyncio.CancelledError:
+        raise
+    except Exception as exc:  # noqa: BLE001
+        log.warning("Address counts warm-up failed: %s", exc)
     # FINTRAC's money services business registry: FINTRAC's XLSX, rebuilt
     # weekly into an index by a GitHub workflow and downloaded here when
     # absent or changed. Until it lands ``fintrac_msb`` is not announced.

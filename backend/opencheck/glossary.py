@@ -788,6 +788,14 @@ SIGNALS: tuple[Signal, ...] = (
         "proof of wrongdoing, but the company may be struck off if it gives no new address.",
     ),
     Signal(
+        "SHARED_ADDRESS",
+        "Shared registered address",
+        CONTEXT,
+        "At least 100 live companies on the same register have the company's registered address, "
+        "counted monthly from the register's bulk file. Often a formation agent, fund "
+        "administrator, serviced office or group head office, so never a finding on its own.",
+    ),
+    Signal(
         "RECORD_CONSISTENCY",
         "Records compared",
         CONTEXT,
