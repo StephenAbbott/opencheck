@@ -47,9 +47,15 @@ def _figures(row: Mapping[str, Any], of: str = "") -> str:
 
 def _group(key: str, title: str, article: str, people: list[dict[str, Any]], note: str | None = None) -> dict[str, Any]:
     return {
-        "key": key, "title": title, "article": article, "people": people[:GROUP_MAX],
-        "more": max(0, len(people) - GROUP_MAX), "note": note or None,
+        "key": key, "title": title, "article": article, "people": people,
+        "more": 0, "note": note or None,
     }
+
+
+def _capped(group: dict[str, Any]) -> dict[str, Any]:
+    """The group as shown. Cut last, so the sentence counts everyone."""
+    people = group["people"]
+    return {**group, "people": people[:GROUP_MAX], "more": max(0, len(people) - GROUP_MAX)}
 
 
 def _person(row: Mapping[str, Any], detail: str, uncertain: bool = False) -> dict[str, Any]:
@@ -163,13 +169,14 @@ def section(answer: Mapping[str, Any], jurisdiction: str | None, as_of: str) -> 
     people = {p["party"]: p["uncertain"] for p in sorted(tested, key=lambda p: not p["uncertain"]) if p["kind"] == "person"}
     sure = sum(1 for uncertain in people.values() if not uncertain)
     maybe = len(people) - sure
+    bodies = len({p["party"] for g in groups if g["key"] == "positions" for p in g["people"] if p["kind"] != "person"})
     return {
         "heading": HEADING,
         "applies_from": AMLR_APPLIES_FROM,
         "in_force": as_of >= AMLR_APPLIES_FROM,
         "sentence": " ".join(x for x in (
-            _sentence(rule, sure, maybe, bool(also), as_of), _stops(answer["chain_stops"], sure)) if x),
-        "groups": groups,
+            _sentence(rule, sure, maybe, bool(also), as_of, bodies), _stops(answer["chain_stops"], sure)) if x),
+        "groups": [_capped(g) for g in groups],
         "note": NOTE,
     }
 
@@ -188,14 +195,19 @@ def _words_of(name: str) -> frozenset[str]:
     return frozenset(name.casefold().replace(",", " ").split())
 
 
-def _sentence(rule: Mapping[str, Any] | None, sure: int, maybe: int, declared: bool, as_of: str) -> str:
+def _sentence(rule: Mapping[str, Any] | None, sure: int, maybe: int, declared: bool, as_of: str, bodies: int = 0) -> str:
+    from .ownership_answer import _number
+
     when = "The Regulation's tests" if as_of >= AMLR_APPLIES_FROM else "The Regulation's tests, which apply from 10 July 2027,"
     if rule:
         noun = rule["entity"]
         lead = f"This is {'an' if noun[0] in 'aeiou' else 'a'} {noun}, so Article {rule['article']} counts {rule['counts']}."
         if rule["people"] is None:
             return f"{lead} OpenCheck does not find these people for you."
-        return f"{lead} The sources record {_count(sure).lower() if sure else 'nobody'} in these positions."
+        held = [_count(sure).lower()] if sure else []
+        if bodies:
+            held.append(f"{_number(bodies)} organisation{'' if bodies == 1 else 's'}")
+        return f"{lead} The sources record {' and '.join(held) or 'nobody'} in these positions."
     if sure:
         text = f"{when} reach {_count(sure).lower()} in the records read"
         return f"{text}, and may reach {maybe} more." if maybe else f"{text}."

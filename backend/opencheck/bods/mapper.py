@@ -519,6 +519,7 @@ from .mappers.lithuania import (  # noqa: F401  (re-exported, Phase 246)
 from .mappers.czechia import (  # noqa: F401  (re-exported, Phase 246)
     _ares_party_key,
     _ares_person,
+    _ARES_BOARD_INTEREST,
     _ares_stake_number,
     map_ares,
 )
@@ -1107,6 +1108,12 @@ _GLEIF_RA_TO_ORG_ID: dict[str, tuple[str, str]] = {
     "RA000156": ("HR-MBS", "Court Registry — MBS (Croatia)"),
     # Czechia — Commercial Register (Ministerstvo spravedlnosti); the IČO.
     "RA000163": ("CZ-ICO", "Identification number — IČO (Czechia)"),
+    # Associations, foundations, institutes and public benefit companies file the
+    # same IČO (all 464 LEIs, 30 Dec 2026).
+    "RA000164": ("CZ-ICO", "Identification number — IČO (Czechia)"),
+    "RA000165": ("CZ-ICO", "Identification number — IČO (Czechia)"),
+    "RA000166": ("CZ-ICO", "Identification number — IČO (Czechia)"),
+    "RA000167": ("CZ-ICO", "Identification number — IČO (Czechia)"),
     # Slovenia — the Slovenian Business Register (AJPES); ``registeredAs`` is
     # the bare ten-digit registration number on all 3,077 ISSUED records
     # (12 Nov 2026). org-id's SI-PRS, the scheme si_prs's mapper writes.

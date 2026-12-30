@@ -26,6 +26,10 @@ GLEIF integration
 -----------------
 GLEIF Registration Authority code for the Czech Obchodní rejstřík:
   RA000163  (Ministerstvo spravedlnosti / Commercial Register)
+  RA000164  (associations)
+  RA000165  (Nadační rejstřík / Register of Foundations)
+  RA000166  (Rejstřík ústavů / Register of Institutes)
+  RA000167  (Rejstřík obecně prospěšných společností / public benefit companies)
 
 The ``registeredAs`` field in the GLEIF record contains the IČO (8-digit
 Identifikační číslo osoby, zero-padded).  ``app.py`` extracts ``cz_ico``
@@ -42,6 +46,7 @@ Open-data catalogue entry: https://data.mf.gov.cz/
 from __future__ import annotations
 
 import logging
+import re
 from typing import Any
 
 import httpx
@@ -58,6 +63,13 @@ _log = logging.getLogger(__name__)
 
 # GLEIF Registration Authority code for the Czech Commercial Register.
 CZ_RA_CODE: str = "RA000163"
+# The other public registers file the same IČO, and ARES answers for it. LEIs
+# answered on 30 Dec 2026: associations (RA000164, "Federal Register" in GLEIF's
+# list) 245 of 258, foundations (RA000165) 150 of 154, institutes (RA000166)
+# 23 of 23, public benefit companies (RA000167) 26 of 29.
+CZ_RA_CODES: frozenset[str] = frozenset(
+    {CZ_RA_CODE, "RA000164", "RA000165", "RA000166", "RA000167"}
+)
 
 _BASE = "https://ares.gov.cz/ekonomicke-subjekty-v-be/rest"
 _SEARCH_URL = f"{_BASE}/ekonomicke-subjekty/vyhledat"
@@ -77,7 +89,9 @@ _CACHE_NS = "ares"
 # bundle-v4: a partner's ``stake_percent`` is a number, parsed from a fraction
 # (ZLOMEK "13500;13500") or a percentage (PROCENTA "100;00"), and the register's
 # own wording is ``stake_text``. A v3 bundle dropped every fractional share.
-_BUNDLE_NS = f"{_CACHE_NS}/bundle-v4"
+# bundle-v5: founders are their own list, never partners; the supervisory board
+# is read; the record in force is chosen; legal forms follow ARES's code list.
+_BUNDLE_NS = f"{_CACHE_NS}/bundle-v5"
 
 # Degradation details — fixed sentences, never an entity name (the
 # ``DegradedSource`` privacy contract).
@@ -95,29 +109,63 @@ def _failure_label(exc: httpx.HTTPError) -> str:
         return f"HTTP {exc.response.status_code}"
     return type(exc).__name__
 
-# Czech legal-form codes → English description.
+# Czech legal-form codes → Czech name and English description. The codes are
+# ARES's own ``PravniForma`` list (``POST /ciselniky-nazevniky/vyhledat``, read
+# 30 Dec 2026), every one still valid that a legal entity can have. Until then
+# most of this table was wrong: 801 is a municipality, not a foundation, and 205
+# a cooperative, not a state enterprise. A code not here is shown as its number.
 _LEGAL_FORMS: dict[str, str] = {
-    "101": "Veřejná obchodní společnost (v.o.s.) — general partnership",
-    "105": "Komanditní společnost (k.s.) — limited partnership",
+    "101": "Fyzická osoba podnikající dle živnostenského zákona — sole trader",
+    "105": "Fyzická osoba podnikající dle jiných zákonů — sole trader under other laws",
+    "107": "Zemědělský podnikatel - fyzická osoba — farmer (natural person)",
+    "111": "Veřejná obchodní společnost (v.o.s.) — general partnership",
     "112": "Společnost s ručením omezeným (s.r.o.) — LLC",
+    "113": "Společnost komanditní (k.s.) — limited partnership",
+    "117": "Nadace — foundation",
+    "118": "Nadační fond — endowment fund",
     "121": "Akciová společnost (a.s.) — joint-stock company",
-    "141": "Družstvo — cooperative",
-    "145": "Bytové družstvo — housing cooperative",
-    "151": "Zapsaný spolek — registered association",
-    "161": "Obecně prospěšná společnost",
-    "205": "Státní podnik — state enterprise",
-    "231": "Příspěvková organizace — contributory organisation",
-    "301": "Státní organizace — state organisation",
+    "141": "Obecně prospěšná společnost — public benefit company",
+    "145": "Společenství vlastníků jednotek — association of unit owners",
+    "151": "Komoditní burza — commodity exchange",
+    "161": "Ústav — institute",
+    "205": "Družstvo — cooperative",
+    "301": "Státní podnik — state enterprise",
+    "313": "Česká národní banka — Czech National Bank",
     "325": "Organizační složka státu — organisational unit of state",
-    "331": "Příspěvková organizace zřízená územním samosprávným celkem",
-    "421": "Zahraniční fyzická osoba — foreign natural person",
-    "422": "Zahraniční právnická osoba — foreign legal entity",
-    "501": "Fyzická osoba podnikající — sole trader",
-    "601": "Sdružení (bez právní subjektivity)",
-    "711": "Obecní úřad — municipal office",
-    "721": "Krajský úřad — regional authority",
-    "801": "Nadace — foundation",
-    "805": "Nadační fond — endowment fund",
+    "331": "Příspěvková organizace — contributory organisation",
+    "352": "Státní organizace Správa železnic — state railway administration",
+    "361": "Veřejnoprávní instituce — public service institution",
+    "381": "Fond (ze zákona) — statutory fund",
+    "391": "Zdravotní pojišťovna — health insurance fund",
+    "421": "Odštěpný závod zahraniční právnické osoby — branch of a foreign legal entity",
+    "422": "Organizační složka zahraničního nadačního fondu — branch of a foreign endowment fund",
+    "423": "Organizační složka zahraniční nadace — branch of a foreign foundation",
+    "424": "Zahraniční fyzická osoba — foreign natural person",
+    "425": "Odštěpný závod zahraniční fyzické osoby — branch of a foreign natural person",
+    "426": "Zastoupení zahraniční banky — representative office of a foreign bank",
+    "501": "Odštěpný závod — branch",
+    "541": "Podílový, penzijní fond — unit or pension fund",
+    "601": "Vysoká škola — university",
+    "641": "Školská právnická osoba — school legal entity",
+    "661": "Veřejná výzkumná instituce — public research institution",
+    "706": "Spolek — association",
+    "707": "Odborová organizace — trade union",
+    "708": "Organizace zaměstnavatelů — employers' organisation",
+    "711": "Politická strana, politické hnutí — political party or movement",
+    "721": "Církve a náboženské společnosti — church or religious society",
+    "722": "Evidované církevní právnické osoby — church legal entity",
+    "736": "Pobočný spolek — branch association",
+    "741": "Stavovská organizace - profesní komora — professional chamber",
+    "745": "Komora — chamber",
+    "751": "Zájmové sdružení právnických osob — interest association of legal entities",
+    "761": "Honební společenstvo — hunting community",
+    "771": "Dobrovolný svazek obcí — voluntary union of municipalities",
+    "801": "Obec nebo městská část hlavního města Prahy — municipality",
+    "804": "Kraj a hl. m. Praha — region",
+    "906": "Zahraniční spolek — foreign association",
+    "931": "Evropské hospodářské zájmové sdružení — European economic interest grouping",
+    "932": "Evropská společnost (SE) — European company",
+    "933": "Evropská družstevní společnost (SCE) — European cooperative society",
 }
 
 # ARES status codes → normalised label.
@@ -266,6 +314,57 @@ def _extract_person(member: dict) -> dict[str, Any] | None:
     return None
 
 
+def _primary_record(vr_data: dict[str, Any]) -> dict[str, Any]:
+    """The VR record in force. An entity moved between registers has a closed
+    one too (``primarniZaznam: false``), and it can come first."""
+    records = vr_data.get("zaznamy") or [{}]
+    return next((z for z in records if z.get("primarniZaznam")), records[0])
+
+
+#: A function that names no body: "člen", "předsedkyně", "místopředseda".
+_BARE_FUNCTION = re.compile(r"^(člen(ka)?|(místo)?předsed(a|kyně))$", re.IGNORECASE)
+#: The boards read from ``ostatniOrgany`` → the board's name, a member of it.
+#: Audit and arbitration bodies (``REVIZOR_SEKCE``, ``KONTROLNI_KOMISE``) are not boards.
+_OTHER_BOARDS = {
+    "DOZORCI_RADA": ("Dozorčí rada", "Člen dozorčí rady"),
+    "SPRAVNI_RADA": ("Správní rada", "Člen správní rady"),
+}
+
+
+def _is_founder(group: dict[str, Any], osoba: dict[str, Any]) -> bool:
+    """``spolecnici`` holds a company's partners, and for a foundation, an
+    institute, a public benefit company or an association its founders."""
+    return group.get("typOrganu") == "ZAKLADATEL_SEKCE" or str(
+        osoba.get("typAngazma") or ""
+    ).startswith("ZAKLADATEL")
+
+
+def _merge_founders(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """One row per founder. The register changes an address by striking the
+    entry and making a new one, so a struck entry is left out where another
+    names the same founder; the first entry's date is kept."""
+    kept: list[dict[str, Any]] = []
+    for row in sorted(rows, key=lambda r: r.get("end_date") or "9999", reverse=True):
+        same = next(
+            (
+                k for k in kept
+                if row.get("end_date")
+                and k["type"] == row["type"]
+                and k["name"].casefold() == row["name"].casefold()
+                and all(
+                    not k.get(f) or not row.get(f) or k[f] == row[f]
+                    for f in ("birth_date", "ico")
+                )
+            ),
+            None,
+        )
+        if same is None:
+            kept.append(row)
+        elif row.get("start_date") and row["start_date"] < (same.get("start_date") or "9999"):
+            same["start_date"] = row["start_date"]
+    return kept
+
+
 # ---------------------------------------------------------------------------
 # Adapter
 # ---------------------------------------------------------------------------
@@ -278,7 +377,7 @@ class AresAdapter(SourceAdapter):
     supplies = frozenset({"identity", "status", "officers", "shareholders"})
 
     lookup_derivers = (
-        LookupDeriver(frozenset({CZ_RA_CODE}), "cz_ico", normalise_ico),
+        LookupDeriver(CZ_RA_CODES, "cz_ico", normalise_ico),
     )
     lookup_pass_legal_name = True
 
@@ -530,10 +629,12 @@ class AresAdapter(SourceAdapter):
         #: out — the graph draws serving officers only (Phase 192).
         former_owners: list[dict[str, Any]] = []
         directors: list[dict[str, Any]] = []
+        founders: list[dict[str, Any]] = []
+        #: Boards other than the statutory body: the supervisory board.
+        board_members: list[dict[str, Any]] = []
 
         if vr_data:
-            zaznamy = vr_data.get("zaznamy", [])
-            zaznam = zaznamy[0] if zaznamy else {}
+            zaznam = _primary_record(vr_data)
 
             # Override status with VR stavSubjektu if present.
             vr_status = zaznam.get("stavSubjektu")
@@ -561,12 +662,22 @@ class AresAdapter(SourceAdapter):
                     else:
                         owners.append(row)
 
-            # --- Partners: s.r.o. spolecnici ---
+            # --- Partners: s.r.o. spolecnici, and founders filed beside them ---
             for group in zaznam.get("spolecnici", []):
                 for sp in group.get("spolecnik", []):
                     osoba = sp.get("osoba", {})
                     person = _extract_person(osoba)
-                    if person:
+                    if person and _is_founder(group, osoba):
+                        founder = {
+                            **person,
+                            "role": "founder",
+                            "role_label": osoba.get("nazevAngazma") or "Zakladatel",
+                            "start_date": sp.get("datumZapisu"),
+                        }
+                        if sp.get("datumVymazu"):
+                            founder["end_date"] = sp["datumVymazu"]
+                        founders.append(founder)
+                    elif person:
                         # The current share, as a percentage where the
                         # register states one, and in the register's words.
                         stake: float | None = None
@@ -601,12 +712,38 @@ class AresAdapter(SourceAdapter):
                         clenstvi = member.get("clenstvi", {})
                         funkce = clenstvi.get("funkce", {})
                         role_label = funkce.get("nazev") or organ_name or "Director"
+                        if organ_name and _BARE_FUNCTION.match(role_label):
+                            role_label = f"{role_label} ({organ_name})"
                         directors.append({
                             **person,
                             "role": "director",
                             "role_label": role_label,
                             "start_date": member.get("datumZapisu"),
                         })
+
+            # --- Supervisory and administrative boards: ostatniOrgany ---
+            for organ in zaznam.get("ostatniOrgany", []):
+                board = _OTHER_BOARDS.get(organ.get("typOrganu") or "")
+                if board is None or organ.get("datumVymazu"):
+                    continue
+                board_name, member_label = board
+                for member in organ.get("clenoveOrganu", []):
+                    if member.get("datumVymazu"):
+                        continue
+                    person = _extract_person(member)
+                    if not person:
+                        continue
+                    funkce = (member.get("clenstvi") or {}).get("funkce") or {}
+                    label = (funkce.get("nazev") or member_label).strip()
+                    # "předseda" alone does not say which board it chairs.
+                    if board_name.split()[0][:5].casefold() not in label.casefold():
+                        label = f"{label} ({board_name})"
+                    board_members.append({
+                        **person,
+                        "role": "board_chair" if label.casefold().startswith("předsed") else "board_member",
+                        "role_label": label,
+                        "start_date": member.get("datumZapisu"),
+                    })
 
         bundle = {
             "source_id": self.id,
@@ -618,6 +755,8 @@ class AresAdapter(SourceAdapter):
             "owners": owners,
             "former_owners": former_owners,
             "directors": directors,
+            "founders": _merge_founders(founders),
+            "board_members": board_members,
         }
         validate_raw("ares", AresBundle, bundle)
         return bundle

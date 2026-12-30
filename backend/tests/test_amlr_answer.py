@@ -72,6 +72,18 @@ def test_a_foundation_nobody_is_named_for_is_said_not_dropped():
     assert "reach nobody" in s["sentence"]
 
 
+def test_the_sentence_counts_everyone_in_a_position_not_only_those_shown():
+    """Nadace nemocnice v Jablonci nad Nisou read "nobody": the eight rows shown
+    were companies that founded it, and its eight board members came after."""
+    said = []
+    for n in range(10):
+        said += [ent(f"C{n}", f"Company {n}", EE), _role(f"c{n}", "T", f"C{n}", "Founder (asutaja)", t="shareholding")]
+    s = _section([_foundation(), *said, *_boards()])
+    assert s["sentence"].endswith("The sources record three people and ten organisations in these positions.")
+    (g,) = s["groups"]
+    assert len(g["people"]) == 8 and g["more"] == 5
+
+
 def test_a_foundation_itself_is_read_by_its_positions():
     s = _section([_foundation(), *_boards()])
     assert s["sentence"].startswith("This is a foundation, so Article 57 counts the founders")
