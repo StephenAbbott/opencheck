@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 894** — The beneficial ownership access table now has Germany's legitimate-interest rules in force since 30 December 2026, Poland's published act, Honduras's new register, and a new status for registers open to authorities only, starting with Argentina.
+**Latest: Phase 895** — The beneficial ownership access table now says that Ireland's registers have limited ability to verify filings until July 2027, and notes a planned authorities-only register for non-EEA partners of limited partnerships.
 
 → [Full development history](docs/status.md)
 
