@@ -7,10 +7,13 @@ tags: [cdd, national-register, CC-BY-4.0, commercial-yes]
 status: stable
 generated:
   by: process:generate_okf
-  at: 2026-12-30T18:42:10Z
+  at: 2026-12-30T18:42:25Z
 verified:
+- by: human:StephenAbbott
+  at: 2026-12-30T00:00:00Z
 - by: process:source-health-sweep
   at: 2026-12-28T18:07:57Z
+stale_after: 2027-12-30T00:00:00Z
 sources:
 - id: register
   resource: https://ariregister.rik.ee/eng
@@ -19,7 +22,7 @@ sources:
   resource: https://github.com/StephenAbbott/opencheck/blob/main/backend/opencheck/sources/ariregister.py
   title: OpenCheck ariregister adapter
   author: team:opencheck
-  last_modified: 2026-12-30T18:42:10Z
+  last_modified: 2026-12-30T18:42:25Z
 - id: licence
   resource: https://creativecommons.org/licenses/by/4.0/
   title: Creative Commons Attribution 4.0
