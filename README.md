@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 892** — Swedish, Japanese and Estonian cards now show the index's date, not "Checked today", when the register's live service did not answer.
+**Latest: Phase 893** — Companies in the EU get a section on what the EU AML Regulation's ownership tests find, foundations no longer carry the trust risk signal, and Polish and Czech associations and foundations are recorded as registered entities.
 
 → [Full development history](docs/status.md)
 
