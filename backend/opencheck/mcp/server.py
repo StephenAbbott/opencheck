@@ -1220,7 +1220,8 @@ async def opencheck_knowability(jurisdictions: list[str]) -> dict[str, Any]:
     subdivisions accepted): what the beneficial ownership register publishes,
     who may see it (``access``: public · public_with_registration_or_justification
     · legitimate_interest · restricted_no_lia_route_yet ·
-    authorities_and_obliged_entities_only · no_register · in_progress), when
+    authorities_and_obliged_entities_only · authorities_only · no_register ·
+    in_progress), when
     that changed or will change, the sources behind the row, and which
     OpenCheck sources read the country (``opencheck_reads``, with whether each
     reads beneficial owners or only officers and shareholders). The sentence

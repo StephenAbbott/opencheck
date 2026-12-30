@@ -259,6 +259,16 @@ def test_lower_rungs_name_the_amld_floor(monkeypatch) -> None:
     assert "a change is announced for 10 Nov 2026" in ie
 
 
+def test_authorities_only_says_obliged_entities_are_left_out(monkeypatch) -> None:
+    """Argentina's shape: banks get the owners from the customer, not the register."""
+    from opencheck.ownership_paths import _country_limit
+
+    monkeypatch.setitem(JURISDICTIONS, "AR", _fixture(name="BO register", access="authorities_only"))
+    ar = statement_for("AR", _TODAY).sentence
+    assert "open to authorities only. Obliged entities have no direct access." in ar
+    assert _country_limit("AR") == "The beneficial ownership register in Argentina is not open to the public."
+
+
 @pytest.mark.parametrize("access", ACCESS_STATUSES)
 def test_every_access_status_has_a_sentence(access: str, monkeypatch) -> None:
     monkeypatch.setitem(JURISDICTIONS, "EE", _fixture(name="Register", access=access))
@@ -336,7 +346,7 @@ def test_bo_access_is_a_view_over_the_same_data() -> None:
         j = JURISDICTIONS[code]
         assert j.eu_eea
         access = j.bo_register.access
-        if access in {"legitimate_interest", "restricted_no_lia_route_yet", "authorities_and_obliged_entities_only"}:
+        if access in {"legitimate_interest", "restricted_no_lia_route_yet", "authorities_and_obliged_entities_only", "authorities_only"}:
             assert entry.restricted_from == j.bo_register.access_since
             assert notice_for(code, _TODAY) is not None
         else:

@@ -87,6 +87,13 @@ describe("knowabilityBadge (Phase 224)", () => {
   it("names a stated absence as such", () => {
     expect(knowabilityBadge(ABSENT)).toEqual({ label: "No register notes held", tone: "neutral" });
   });
+  it("says who a register open to authorities only leaves out", () => {
+    const st = { ...GB, access: "authorities_only" };
+    expect(knowabilityAccessLine(st)).toBe(
+      "The beneficial ownership register is open only to authorities. Obliged entities have no direct access.",
+    );
+    expect(knowabilityRows(st).map((r) => r.value)).toContain("Authorities only; obliged entities have no direct access");
+  });
   it("never picks a risk or warn tone", () => {
     for (const st of [GB, ABSENT, { ...GB, access: "authorities_and_obliged_entities_only" }]) {
       expect(["context", "neutral"]).toContain(knowabilityBadge(st).tone);

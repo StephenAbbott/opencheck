@@ -45,6 +45,7 @@ body:
         - Authorities, obliged entities, and others with a legitimate interest
         - Authorities and obliged entities. No route for a legitimate interest is open yet
         - Authorities and obliged entities only
+        - Authorities only. Obliged entities have no direct access
         - No central register
         - Register being set up
         - Not sure

@@ -70,6 +70,7 @@ ACCESS_WORDS: dict[str | None, tuple[Group, str]] = {
         "Authorities and obliged entities. No route for a legitimate interest is open yet",
     ),
     "authorities_and_obliged_entities_only": ("authorities", "Authorities and obliged entities only"),
+    "authorities_only": ("authorities", "Authorities only. Obliged entities have no direct access"),
     "no_register": ("no_register", "No central register"),
     "in_progress": ("in_progress", "Register being set up"),
     None: ("not_recorded", "Not recorded yet"),
@@ -329,6 +330,10 @@ def _summary_access(j: Jurisdiction) -> str:
             f"{opening} has a register of beneficial owners that only authorities and obliged "
             "entities can see."
         ),
+        "authorities_only": (
+            f"{opening} has a register of beneficial owners that only authorities can see. "
+            "Obliged entities have no direct access."
+        ),
         "no_register": f"{opening} keeps no central register of beneficial owners.",
         "in_progress": (
             f"{opening} is setting up a register of beneficial owners. It is not open yet."
@@ -384,6 +389,7 @@ _LEGITIMATE_INTEREST = {
     "legitimate_interest": "Yes",
     "restricted_no_lia_route_yet": "Not yet. No way to apply is open",
     "authorities_and_obliged_entities_only": "No open route is recorded",
+    "authorities_only": "No open route is recorded",
 }
 
 

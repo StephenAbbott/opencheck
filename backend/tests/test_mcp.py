@@ -541,7 +541,7 @@ async def test_knowability_tool_answers_known_and_unknown_codes_through_call_too
     assert gb["sentence"] and gb["sentences"]
     assert gb["access"] in {
         "public", "public_with_registration_or_justification", "legitimate_interest",
-        "restricted_no_lia_route_yet", "authorities_and_obliged_entities_only", "no_register",
+        "restricted_no_lia_route_yet", "authorities_and_obliged_entities_only", "authorities_only", "no_register",
         "in_progress",
     }
     assert gb["register"] and gb["register"]["name"]

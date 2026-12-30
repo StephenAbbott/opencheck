@@ -84,6 +84,8 @@ _DATA_PATH = Path(__file__).parent / "data" / "jurisdictions.json"
 #:   force: not legislated, or legislated but not commenced (a known
 #:   commencement date goes in ``next_change_expected`` — Ireland; a draft
 #:   with no date is described in ``pending_changes`` — Italy).
+#: * ``authorities_only`` — competent authorities only; obliged entities have
+#:   no direct access (Argentina, added 30 Dec 2026).
 #: * ``no_register`` / ``in_progress`` — nothing to consult, yet or at all.
 #:
 #: ``amld6_lia`` records the *legal* position; ``access`` records *practice*.
@@ -95,6 +97,7 @@ AccessStatus = Literal[
     "legitimate_interest",
     "restricted_no_lia_route_yet",
     "authorities_and_obliged_entities_only",
+    "authorities_only",
     "no_register",
     "in_progress",
 ]
@@ -105,6 +108,7 @@ ACCESS_STATUSES: tuple[str, ...] = (
     "legitimate_interest",
     "restricted_no_lia_route_yet",
     "authorities_and_obliged_entities_only",
+    "authorities_only",
     "no_register",
     "in_progress",
 )
@@ -534,6 +538,14 @@ def _access_rung_sentences(j: Jurisdiction, upcoming: str | None) -> list[str]:
         if since:
             head += f", since {since}"
         return [clauses_to_sentence([head, upcoming], sep="; ")]
+    if r.access == "authorities_only":
+        head = f"{reg} is open to authorities only"
+        if since:
+            head += f", since {since}"
+        return [
+            clauses_to_sentence([head, upcoming], sep="; "),
+            clauses_to_sentence(["obliged entities have no direct access"], sep="; "),
+        ]
     if r.access == "no_register":
         return [
             clauses_to_sentence(

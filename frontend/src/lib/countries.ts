@@ -13,7 +13,7 @@ const FILTER_LABELS: [CountryFilter, string][] = [
   ["all", "All recorded"],
   ["anyone", "Anyone"],
   ["legitimate_interest", "Legitimate interest"],
-  ["authorities", "Authorities and obliged entities"],
+  ["authorities", "Authorities or obliged entities"],
   ["in_progress", "Being set up"],
   ["no_register", "No register"],
   ["not_recorded", "Not recorded yet"],

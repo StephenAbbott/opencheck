@@ -150,6 +150,7 @@ RESTRICTED_ACCESS: frozenset[str] = frozenset(
         "legitimate_interest",
         "restricted_no_lia_route_yet",
         "authorities_and_obliged_entities_only",
+        "authorities_only",
     }
 )
 
