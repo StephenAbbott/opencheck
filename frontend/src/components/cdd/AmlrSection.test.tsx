@@ -1,4 +1,4 @@
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import type { AmlrAnswer } from "../../lib/ownershipAnswer";
 import { AmlrSection } from "./AmlrSection";
@@ -38,6 +38,28 @@ describe("AmlrSection", () => {
     const group = screen.getByRole("heading", { level: 3, name: /not beneficial owners/ }).parentElement as HTMLElement;
     expect(within(group).getByText("and 3 more")).toBeInTheDocument();
     expect(group).toHaveTextContent("does not say which of them are executive");
+  });
+
+  it("shows three people, with the rest behind Show more", () => {
+    const people = Array.from({ length: 10 }, (_, i) => ({
+      party: `p${i}`, name: `Person ${i}`, kind: "person" as const, detail: "Founder", uncertain: false,
+    }));
+    render(<AmlrSection amlr={amlr({ groups: [{ key: "positions", title: "Positions", article: "57", people, more: 2, note: null }] })} />);
+    expect(screen.getAllByRole("listitem").map((li) => li.textContent)).toEqual([
+      "Person 0Founder", "Person 1Founder", "Person 2Founder",
+    ]);
+    const button = screen.getByRole("button", { name: /^Show more \(9\)\s*: Positions$/ });
+    expect(button).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(button);
+    expect(screen.getAllByRole("listitem")).toHaveLength(11);
+    expect(screen.getByText("and 2 more")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /^Show less\s*: Positions$/ }));
+    expect(screen.getAllByRole("listitem")).toHaveLength(3);
+  });
+
+  it("has no button for three people or fewer", () => {
+    render(<AmlrSection amlr={amlr()} />);
+    expect(screen.queryByRole("button", { name: /Show more/ })).toBeNull();
   });
 
   it("is one sentence and no list when nobody is reached", () => {

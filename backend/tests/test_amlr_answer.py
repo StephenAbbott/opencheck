@@ -81,7 +81,10 @@ def test_the_sentence_counts_everyone_in_a_position_not_only_those_shown():
     s = _section([_foundation(), *said, *_boards()])
     assert s["sentence"].endswith("The sources record three people and ten organisations in these positions.")
     (g,) = s["groups"]
-    assert len(g["people"]) == 8 and g["more"] == 5
+    assert len(g["people"]) == 13 and g["more"] == 0
+    # The page folds a long group; the reports cut it and count the rest.
+    rows = A.report_section({"amlr": s})["groups"][0]["rows"]
+    assert len(rows) == 9 and rows[-1] == "and 5 more"
 
 
 def test_a_foundation_itself_is_read_by_its_positions():
@@ -110,11 +113,14 @@ def test_a_declared_owner_the_tests_do_not_reach_is_kept_apart():
     assert [p["name"] for p in _groups(s)["declared"]["people"]] == ["Dan"]
 
 
-def test_a_long_group_is_cut_and_counted():
+def test_a_very_long_group_is_cut_and_counted(monkeypatch):
+    monkeypatch.setattr(A, "GROUP_MAX", 9)
     seats = [x for n in range(11) for x in (
         per(f"p{n}", f"Person {n:02}", EE), _role(f"r{n}", "T", f"p{n}", "Board member (juhatuse liige)"))]
     (g,) = _section([ent("T", "Target", EE), *seats])["groups"]
-    assert (len(g["people"]), g["more"]) == (8, 3)
+    assert (len(g["people"]), g["more"]) == (9, 2)
+    # Cut twice, counted once: 11 people, 8 printed.
+    assert A.report_section({"amlr": {"heading": "h", "sentence": "s", "groups": [g]}})["groups"][0]["rows"][-1] == "and 3 more"
 
 
 def test_the_reports_print_what_the_page_shows():
