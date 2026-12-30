@@ -740,7 +740,7 @@ def chain_stops(
         out.append({"name": o["name"], "lei": lei, "figures": [f["text"] for f in o["figures"]],
                     "reason": reason,
                     **({"entity": found.kind} if found is not None else {}),
-                    **({"parties": cids, "position": o["position"], "held": [
+                    **({"parties": cids, "position": o["position"], "held": o.get("held") or [
                         f"{f['text']}, {f['source']}" for f in o["figures"] if f["position"] != "below"
                     ]} if always else {}),
                     **({"note": amlr_entity_rules.ARTICLE_55} if always else {})})
@@ -831,16 +831,36 @@ def _with_control_chains(
 ) -> list[dict[str, Any]]:
     """``owners`` plus the entities a control route reaches below the
     threshold: whoever stands above one may be an owner under Article 54, so
-    its chain is followed, and its stop said, like any other."""
+    its chain is followed, and its stop said, like any other. ``routes`` are
+    control routes and then ``rights_owners`` rows: a row is given the position
+    a calculated one has, and a right's figure says which right it is."""
     have = {i for o in owners for i in io.party_ids(o)}
     figures = {
         i: h.get("figures") or [] for h in io.with_figures(payload) for i in io.party_ids(h)
     }
+    rights: dict[str, list[dict[str, Any]]] = {}
+    for r in routes:
+        if r.get("right"):
+            rights.setdefault(r["party"], []).append(r)
     out = list(owners)
     for r in routes:
-        if r["kind"] == "entity" and r["party"] not in have:
-            have.add(r["party"])
-            out.append({**r, "figures": figures.get(r["party"]) or r.get("figures") or []})
+        if r["kind"] != "entity" or r["party"] in have:
+            continue
+        have.add(r["party"])
+        by_right = [
+            {**f, "text": f"{f['text']} of the {row['right']}"}
+            for row in rights.get(r["party"], []) for f in row["figures"]
+        ]
+        out.append({
+            **r,
+            "position": r.get("position") or (
+                "above" if r.get("result") == amlr_control.MEETS else "may_be_above"),
+            "figures": [
+                {"position": "below", **f} for f in figures.get(r["party"]) or []
+            ] + by_right,
+            "held": [] if by_right else [
+                f"{x['text']}, {x['source']}" for x in r.get("routes") or []],
+        })
     return out
 
 

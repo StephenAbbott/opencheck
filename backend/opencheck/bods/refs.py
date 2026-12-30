@@ -82,6 +82,10 @@ def unspecified_party(raw: Any) -> dict[str, str] | None:
 #: be untrue: the readers below word them with this text alone.
 OWN_SHARES = "The company's own shares (treasury stock)"
 
+#: Ends an interest's ``details`` where the source gives a figure that cannot be
+#: read as a share of the company, so "it gives no share" would be untrue.
+SHARE_NOT_STATED = "so no share is stated"
+
 
 def is_own_shares(description: Any) -> bool:
     """Whether an unspecified party's description says the holding is the
