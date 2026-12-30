@@ -1923,26 +1923,14 @@ export function reportRequestBody(
 }
 
 /**
- * POST a report-export request and trigger the browser download of the
- * response. Shared by the PDF and Markdown report downloads — same request
- * body, different route/extension. Throws with the backend detail on failure.
+ * POST a JSON body and trigger the browser download of the answer, under the
+ * name the server gives it. Throws with the backend detail on failure.
  */
-async function downloadReport(
-  path: "/export/pdf" | "/export/markdown",
-  fallbackExt: "pdf" | "md",
-  lei: string,
-  narrative?: NarrativeResponse | null,
-  dispositions?: DispositionRecord | null,
-  savedReportId?: string | null,
-): Promise<void> {
+async function postForDownload(path: string, body: unknown, fallbackName: string): Promise<void> {
   const r = await fetch(`${BASE_URL}${path}`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    // A saved report is rendered from its own summary and frozen sign-off;
-    // the server refuses a posted one beside it (Phase 218).
-    body: JSON.stringify(
-      reportRequestBody(lei, narrative ?? null, dispositions ?? null, savedReportId ?? null),
-    ),
+    body: JSON.stringify(body),
   });
   if (!r.ok) {
     let detail = `${r.status} ${r.statusText}`;
@@ -1957,7 +1945,7 @@ async function downloadReport(
   const blob = await r.blob();
   const cd = r.headers.get("Content-Disposition") ?? "";
   const filename =
-    /filename="?([^"]+)"?/.exec(cd)?.[1] ?? `opencheck-${lei}.${fallbackExt}`;
+    /filename="?([^"]+)"?/.exec(cd)?.[1] ?? fallbackName;
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
@@ -1966,6 +1954,27 @@ async function downloadReport(
   a.click();
   a.remove();
   URL.revokeObjectURL(url);
+}
+
+/**
+ * Shared by the PDF and Markdown report downloads: same request body,
+ * different route and extension.
+ */
+async function downloadReport(
+  path: "/export/pdf" | "/export/markdown",
+  fallbackExt: "pdf" | "md",
+  lei: string,
+  narrative?: NarrativeResponse | null,
+  dispositions?: DispositionRecord | null,
+  savedReportId?: string | null,
+): Promise<void> {
+  // A saved report is rendered from its own summary and frozen sign-off;
+  // the server refuses a posted one beside it (Phase 218).
+  return postForDownload(
+    path,
+    reportRequestBody(lei, narrative ?? null, dispositions ?? null, savedReportId ?? null),
+    `opencheck-${lei}.${fallbackExt}`,
+  );
 }
 
 /**
@@ -2009,34 +2018,25 @@ export async function downloadDiscrepancyNote(
   savedReportId?: string | null,
   format: "markdown" | "pdf" = "markdown",
 ): Promise<void> {
-  const r = await fetch(`${BASE_URL}/export/discrepancy-note`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ ...subjectParams(lei), format, saved_report_id: savedReportId ?? null }),
-  });
-  if (!r.ok) {
-    let detail = `${r.status} ${r.statusText}`;
-    try {
-      const body = await r.json();
-      if (body?.detail) detail = body.detail;
-    } catch {
-      /* fall through */
-    }
-    throw new Error(detail);
-  }
-  const blob = await r.blob();
-  const cd = r.headers.get("Content-Disposition") ?? "";
-  const filename =
-    /filename="?([^"]+)"?/.exec(cd)?.[1] ??
-    `opencheck-discrepancy-note-${lei}.${format === "pdf" ? "pdf" : "md"}`;
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  URL.revokeObjectURL(url);
+  return postForDownload(
+    "/export/discrepancy-note",
+    { ...subjectParams(lei), format, saved_report_id: savedReportId ?? null },
+    `opencheck-discrepancy-note-${lei}.${format === "pdf" ? "pdf" : "md"}`,
+  );
+}
+
+/**
+ * Download one ZIP of a saved report to file away: the PDF, the saved record,
+ * the BODS data, the licences and a manifest with a SHA-256 for each (the
+ * Article 77 ticket). Only a saved report has one, because only its record
+ * cannot change.
+ */
+export async function downloadSavedRecords(savedReportId: string): Promise<void> {
+  return postForDownload(
+    "/export/records",
+    { saved_report_id: savedReportId },
+    `opencheck-${savedReportId}-records.zip`,
+  );
 }
 
 /** ISO 17442 LEI: 20-char alphanumeric. */

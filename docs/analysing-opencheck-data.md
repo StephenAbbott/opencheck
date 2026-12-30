@@ -106,7 +106,9 @@ context, never a risk signal.
 The `rdf` export and a release's `.nq.gz` use Open Ownership's
 [BODS RDF vocabulary](https://vocab.openownership.org/). Every statement is
 its own named graph, with its licence on it (`bods:license`), and OpenCheck's
-signals are annotations in a separate graph. A release's `.rete` file runs
+signals are annotations in a separate graph. Each company and person also
+carries its main name as `rdfs:label`, so viewers that do not follow BODS'
+name nodes can show it. A release's `.rete` file runs
 SPARQL with no server; see
 [datasets.md](datasets.md#query-the-rdf-with-sparql-no-server-rete). Any
 triple store that reads N-Quads or TriG takes the same files.

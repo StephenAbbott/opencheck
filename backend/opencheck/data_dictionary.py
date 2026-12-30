@@ -1829,7 +1829,9 @@ def render_markdown() -> str:
     w(
         "`GET /export?format=` and the MCP `opencheck_export_bods` serve the same bundle in "
         "every format. `json`, `jsonl`, `xml` and `zip` are the BODS statements themselves "
-        "(the zip adds a manifest and `LICENSES.md`); `rdf` is BODS as TriG under the "
+        "(the zip adds `LICENSES.md` and a `manifest.json` that names each source asked, "
+        "what it answered and when it was read, and gives a SHA-256 for every other "
+        "file); `rdf` is BODS as TriG under the "
         "[BODS RDF vocabulary](https://vocab.openownership.org/); `cypher` is a script "
         "for Neo4j, Memgraph or Relate (no APOC) with one node per party statement and "
         "one `OWNS_OR_CONTROLS` edge per relationship statement, never merged across "

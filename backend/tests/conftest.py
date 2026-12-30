@@ -291,8 +291,9 @@ def _provenance_guard_check():
     silent = _provenance_guard.drain()
     if silent:
         pytest.fail(
-            "A source returned a note card (not_found, not a stub) and recorded "
-            "no provenance, so the card would say no source was contacted. Call "
+            "A source returned a note card (not_found, not a stub) whose "
+            "freshness chip would be wrong: \"No source was contacted\" when no "
+            "read was recorded, \"Checked today\" when the live call failed. Call "
             "declare_snapshot() / provenance.record_*() before returning it: "
             + ", ".join(sorted(set(silent))),
             pytrace=False,

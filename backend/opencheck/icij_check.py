@@ -343,6 +343,8 @@ async def assess_icij_names(
         return []
     if screen is not None:
         screen.names_screened = len(selection.screened)
+        for party in selection.left_out:
+            screen.missed(OPENCHECK_SOURCE_ID, party)
     if selection.truncated and degraded is not None:
         degraded.append(
             DegradedSource(
@@ -360,6 +362,14 @@ async def assess_icij_names(
     batches = 0
     skipped_names = 0
     reason_counts: dict[str, int] = {}
+    read = {id(t) for t in selection.screened}
+
+    def missed(names: list[dict[str, Any]]) -> None:
+        for target in names:
+            # The subject's own names are not a related party.
+            if screen is not None and id(target) in read:
+                screen.missed("icij", target)
+
     for batch_start in range(0, len(targets), _BATCH_SIZE):
         batch = targets[batch_start: batch_start + _BATCH_SIZE]
         batches += 1
@@ -384,6 +394,7 @@ async def assess_icij_names(
             if not _retry_per_name(exc):
                 failed += 1
                 skipped_names += len(batch)
+                missed(batch)
                 reason = classify_degradation_reason(exc)
                 reason_counts[reason] = reason_counts.get(reason, 0) + 1
                 continue
@@ -395,6 +406,7 @@ async def assess_icij_names(
             # add latency (and load) to an upstream that is already down.
             failed += 1
             skipped_names += len(batch)
+            missed(batch)
             reason = classify_degradation_reason(exc)
             reason_counts[reason] = reason_counts.get(reason, 0) + 1
             _LOG.warning(
@@ -421,6 +433,7 @@ async def assess_icij_names(
                 )
             except Exception as exc:  # noqa: BLE001
                 batch_skipped += 1
+                missed([target])
                 reason = classify_degradation_reason(exc)
                 reason_counts[reason] = reason_counts.get(reason, 0) + 1
                 _LOG.warning(

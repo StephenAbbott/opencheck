@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 889** — The weekly source-health sweep can no longer excuse the same loss of data every week while another source is failing.
+**Latest: Phase 892** — Swedish, Japanese and Estonian cards now show the index's date, not "Checked today", when the register's live service did not answer.
 
 → [Full development history](docs/status.md)
 

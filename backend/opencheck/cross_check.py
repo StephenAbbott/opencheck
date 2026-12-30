@@ -201,6 +201,18 @@ class NameScreen:
 
     names_screened: int = 0
     matches: list[NameMatch] = field(default_factory=list)
+    #: The related parties the screen did not read, by who failed to read
+    #: them: ``opencheck`` for its own limit, a source id for a failed search.
+    #: Statement ids only, like everything else that leaves a screen.
+    unread: dict[str, list[dict[str, Any]]] = field(default_factory=dict)
+
+    def missed(self, source_id: str, target: dict[str, Any]) -> None:
+        """Note one party ``source_id`` did not read. A party read under two
+        spellings is one party."""
+        party = related_targets.unread_party(target)
+        rows = self.unread.setdefault(source_id, [])
+        if party["statement_ids"] and party not in rows:
+            rows.append(party)
 
 
 async def assess_cross_source_names(
@@ -302,6 +314,8 @@ async def assess_cross_source_names(
     # signals, which only exist where something matched.
     if screen is not None:
         screen.names_screened = len(targets)
+        for party in selection.left_out:
+            screen.missed(OPENCHECK_SOURCE_ID, party)
     if selection.truncated and degraded is not None:
         # Phase 279: the cap left parties unread. The screen ran, so this is
         # not an upstream failure — but an unread party reads exactly like a
@@ -348,9 +362,13 @@ async def assess_cross_source_names(
     failed_by_source: dict[str, dict[str, int]] = {}
     target_errors = 0
     target_error_reasons: dict[str, int] = {}
-    for r in results:
+    for index, r in enumerate(results):
+        # The subject's own names come first and are not a related party.
+        related = targets[index] if index >= len(subject_targets) else None
         if isinstance(r, BaseException):
             target_errors += 1
+            if screen is not None and related is not None:
+                screen.missed(OPENCHECK_SOURCE_ID, related)
             reason = classify_degradation_reason(r)
             target_error_reasons[reason] = target_error_reasons.get(reason, 0) + 1
             _LOG.warning(
@@ -384,6 +402,8 @@ async def assess_cross_source_names(
         for source_id, reason in failures.items():
             by_reason = failed_by_source.setdefault(source_id, {})
             by_reason[reason] = by_reason.get(reason, 0) + 1
+            if screen is not None and related is not None:
+                screen.missed(source_id, related)
 
     if failed_by_source or target_errors:
         detail = ", ".join(

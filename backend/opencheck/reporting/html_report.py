@@ -20,7 +20,7 @@ UTC = timezone.utc
 from html import escape
 from typing import Any
 
-from .. import pep_wording
+from .. import check_record, pep_wording
 from ..bods.refs import statement_index
 from ..identifier_labels import identifier_label, published_identifier_label
 from ..knowability import (
@@ -75,6 +75,11 @@ caption { text-align:left; font-size:8.5pt; color:#595959; margin-bottom:1mm; br
 th, td { text-align:left; vertical-align:top; padding:2mm 3mm; border-bottom:0.5px solid #d9d9de; }
 th[scope="row"] { width:38%; font-weight:normal; color:#595959; }
 thead th { background:#f5f5f7; color:#191d23; border-bottom:1px solid #d9d9de; }
+.check { font-size:8pt; }
+.check tr { break-inside:avoid; }
+.check th, .check td { padding:1.5mm; }
+.check th[scope="row"] { width:22%; color:#191d23; }
+.check .link { width:30%; word-break:break-all; }
 .chain { font-size:8pt; }
 .chain tr { break-inside:avoid; }
 .chain th, .chain td { padding:1.5mm; }
@@ -170,10 +175,12 @@ def _subject_entity(bods: list[dict[str, Any]], lei: str | None) -> dict[str, An
     return next((s for s in bods if s.get("recordType") == "entity"), None)
 
 
-def _cover(report: dict[str, Any], subject: dict[str, Any] | None) -> str:
+def _cover(report: dict[str, Any], subject: dict[str, Any] | None, saved: bool = False) -> str:
     name = title_name(report.get("legal_name"), subject) or "Unknown entity"
     jur = report.get("jurisdiction") or ""
-    meta_bits = [b for b in [jur, identity_line(report)] if b]
+    # A saved report's band gives the same time beside when it was saved.
+    finished = "" if saved else check_record.finished_line(report)
+    meta_bits = [b for b in [jur, identity_line(report), finished] if b]
     return (
         '<div class="band">'
         f'<div class="brand">{_LOGO}<span class="word">Open<span class="k">Check</span></span></div>'
@@ -297,6 +304,9 @@ def saved_report_lines(saved: dict[str, Any]) -> dict[str, str]:
         "content_hash": str(saved.get("content_hash", "")),
         "report_url": str(saved.get("report_url", "")),
         "json_url": str(saved.get("json_url", "")),
+        "kept_until": (
+            f"{ui_date(saved['expires_at'])}, unless extended" if saved.get("expires_at") else ""
+        ),
         "verify": (
             "To check this report against the record: download the saved JSON and run "
             "shasum -a 256 on it. The result must equal the SHA-256 above."
@@ -319,7 +329,8 @@ def _saved_band(saved: dict[str, Any] | None) -> str:
         f'<tr><th scope="row">SHA-256</th><td class="mono">{escape(t["content_hash"])}</td></tr>'
         f'<tr><th scope="row">Open it</th><td class="mono">{escape(t["report_url"])}</td></tr>'
         f'<tr><th scope="row">Saved JSON</th><td class="mono">{escape(t["json_url"])}</td></tr>'
-        "</tbody></table>"
+        + (f'<tr><th scope="row">Kept until</th><td>{escape(t["kept_until"])}</td></tr>' if t["kept_until"] else "")
+        + "</tbody></table>"
         f'<p class="cites">{escape(t["verify"])}</p>'
         "</section>"
     )
@@ -507,8 +518,8 @@ def _degraded_block(report: dict[str, Any]) -> str:
 
     Independent of the narrative (unlike ``_gaps_block``): the limitation
     is a property of the lookup itself, so it must appear in the record
-    even when no narrative was generated. Counts only — degradation
-    records never carry related-party names.
+    even when no narrative was generated. Degradation records carry counts
+    only; ``_not_screened`` names the parties from the run's own statements.
     """
     from ..risk import DEGRADATION_REASON_LABELS, degraded_source_name
 
@@ -535,7 +546,19 @@ def _degraded_block(report: dict[str, Any]) -> str:
         "<p>The following checks did not fully run for this report. The absence of "
         "their signals is not evidence of absence — an unscreened name is not a "
         "screened-and-clear name.</p>"
-        f"<ul>{''.join(items)}</ul></div>"
+        f"<ul>{''.join(items)}</ul>{_not_screened(report)}</div>"
+    )
+
+
+def _not_screened(report: dict[str, Any]) -> str:
+    """The parties behind the numbers above, so they can be checked by hand."""
+    from .. import unread_parties as up
+
+    rows = up.report_section(report)
+    if not rows:
+        return ""
+    return f"<h3>{escape(up.HEADING)}</h3>" + "".join(
+        f"<p><strong>{escape(r['label'])}:</strong> {escape(r['text'])}.</p>" for r in rows
     )
 
 
@@ -898,6 +921,40 @@ def _amlr_answer(report: dict[str, Any]) -> str:
     )
 
 
+def _owner_comparison(report: dict[str, Any]) -> str:
+    """What each source says about the owners, side by side, and the record
+    behind each figure. Empty when fewer than two sources name owners."""
+    from .. import owner_comparison as oc
+
+    section = oc.report_section((report.get("ownership_answer") or {}).get("comparison"))
+    if section is None:
+        return ""
+
+    def table(caption: str, columns: tuple[str, ...], rows: str) -> str:
+        head = "".join(f'<th scope="col">{escape(c)}</th>' for c in columns)
+        return (
+            f'<table class="check"><caption>{escape(caption)}</caption>'
+            f"<thead><tr>{head}</tr></thead><tbody>{rows}</tbody></table>"
+        )
+
+    owners = "".join(
+        f'<tr><th scope="row">{escape(r[0])}</th>' + "".join(f"<td>{escape(c)}</td>" for c in r[1:]) + "</tr>"
+        for r in section["rows"]
+    )
+    records = "".join(
+        "<tr><td>" + (f'<a href="{escape(r["url"], quote=True)}">{escape(r["source"])}</a>' if r["url"] else escape(r["source"]))
+        + "</td>" + "".join(f"<td>{escape(r[k])}</td>" for k in ("says", "since", "dated")) + "</tr>"
+        for r in section["records"]
+    )
+    return (
+        f'<section aria-labelledby="bysrc"><h2 id="bysrc">{escape(oc.REPORT_HEADING)}</h2>'
+        + table(oc.REPORT_TABLE_CAPTION, section["columns"], owners)
+        + "".join(f'<p style="font-size:8pt;color:#595959">{escape(n)}</p>' for n in section["notes"])
+        + (table(oc.REPORT_RECORDS_CAPTION, oc.REPORT_RECORD_COLUMNS, records) if records else "")
+        + "</section>"
+    )
+
+
 def _ownership_paths(report: dict[str, Any]) -> str:
     """The path to the top, as FullCheck lists it: one route per last known
     owner, that owner first. Empty for a report saved before it existed."""
@@ -1183,6 +1240,37 @@ def _licensing(report: dict[str, Any], saved: dict[str, Any] | None = None) -> s
     )
 
 
+def _about_check(report: dict[str, Any], saved: dict[str, Any] | None = None) -> str:
+    """The Article 77 ticket: when the check ran, what was searched and one
+    row per source asked (``opencheck.check_record``)."""
+    rows = [check_record.row_words(r) for r in check_record.source_rows(report, saved=saved)]
+    facts = "".join(
+        f'<tr><th scope="row">{escape(label)}</th><td>{escape(value)}</td></tr>'
+        for label, value in check_record.facts(report, saved)
+    )
+    body = "".join(
+        f'<tr><th scope="row">{escape(r["name"])}</th><td>{escape(r["result"])}</td>'
+        f'<td>{escape(r["retrieved"])}</td><td class="link">'
+        + (f'{r["link_kind"]}: <a href="{escape(r["link"])}">{escape(r["link"])}</a>' if r["link"] else "None held")
+        + f'</td><td>{escape(r["license"])}</td></tr>'
+        for r in rows
+    )
+    table = (
+        f'<table class="check"><caption>{escape(check_record.CAPTION)}</caption>'
+        '<thead><tr><th scope="col">Source</th><th scope="col">Result</th>'
+        '<th scope="col">Time retrieved</th><th scope="col">Link</th>'
+        f'<th scope="col">Licence</th></tr></thead><tbody>{body}</tbody></table>'
+        if rows else ""
+    )
+    notes = "".join(f"<p>{escape(s)}</p>" for s in check_record.not_included(report))
+    return (
+        f'<section aria-labelledby="about"><h2 id="about">{check_record.HEADING}</h2>'
+        "<table><caption>When this check ran and what it searched for.</caption>"
+        f"<tbody>{facts}</tbody></table>{table}{notes}"
+        f"<p>{escape(check_record.keep_line(saved))}</p></section>"
+    )
+
+
 def _generated_line(saved: dict[str, Any] | None = None) -> str:
     if saved:
         return saved_report_lines(saved)["generated"]
@@ -1203,7 +1291,7 @@ def build_report_html(
 
     ``saved`` (Phase 218) marks a report rendered from a saved report:
     ``{report_id, content_hash, saved_at, run_completed_at, report_url,
-    json_url, licensing}``.
+    json_url, licensing, expires_at, generator_version}``.
     """
     bods = report.get("bods") or []
     subject = _subject_entity(bods, subject_id(report))
@@ -1217,9 +1305,10 @@ def build_report_html(
     return (
         "<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"utf-8\"/>"
         f"<title>{escape(title)}</title><style>{_CSS}{_saved_page_css(saved)}</style></head><body>"
-        + _cover(report, subject)
+        + _cover(report, subject, saved=bool(saved))
         + _saved_band(saved)
         + _ownership_answer(report)
+        + _owner_comparison(report)
         + _amlr_answer(report)
         + _ownership_paths(report)
         + _identifiers(report, subject)
@@ -1234,6 +1323,7 @@ def build_report_html(
         + _sanctions_ownership(report)
         + _form13f(report)
         + _diagrams(report)
+        + _about_check(report, saved)
         + _licensing(report, saved)
         + "<footer><p style=\"font-size:8pt;color:#595959\">OpenCheck aggregates open corporate and "
         "beneficial ownership data and maps it to BODS v0.4. It is an information tool, not a substitute "
