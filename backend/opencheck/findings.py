@@ -52,6 +52,7 @@ import re
 from datetime import datetime
 from typing import Any
 
+from .default_address import at_default_address as _at_default_address
 from .topics import topic_label
 from .ui_dates import MONTHS, ui_dates_in, ui_month
 
@@ -685,7 +686,15 @@ def finding_companies_house(bundle: dict[str, Any]) -> str | None:
 
     officer_clause = f"{plural(len(officers), 'officer')} listed" if officers else None
 
-    return clauses_to_sentence([lead, detail, officer_clause], sep=sep)
+    if not _at_default_address(bundle.get("profile")):
+        return clauses_to_sentence([lead, detail, officer_clause], sep=sep)
+    # The default-address ticket: said beside who is on file, and the name
+    # gives way to it when the row has no room for both.
+    office = "office at Companies House's default address"
+    sentence = clauses_to_sentence([lead, detail, office, officer_clause], sep=sep)
+    if sentence and "default address" in sentence:
+        return sentence
+    return clauses_to_sentence([lead, office, officer_clause], sep=sep)
 
 
 #: A current PSC exemption (``/company/{n}/exemptions``) in the sentence's

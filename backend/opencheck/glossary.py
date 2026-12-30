@@ -780,6 +780,22 @@ SIGNALS: tuple[Signal, ...] = (
         "date. Common, so never a finding on its own.",
     ),
     Signal(
+        "REGISTERED_OFFICE_DEFAULT_ADDRESS",
+        "Registered office at default address",
+        CONTEXT,
+        "The company's registered office is Companies House's own default address. The registrar "
+        "moves a company there when satisfied that the address it gave was not appropriate. Not "
+        "proof of wrongdoing, but the company may be struck off if it gives no new address.",
+    ),
+    Signal(
+        "SHARED_ADDRESS",
+        "Shared registered address",
+        CONTEXT,
+        "At least 100 live companies on the same register have the company's registered address, "
+        "counted monthly from the register's bulk file. Often a formation agent, fund "
+        "administrator, serviced office or group head office, so never a finding on its own.",
+    ),
+    Signal(
         "RECORD_CONSISTENCY",
         "Records compared",
         CONTEXT,

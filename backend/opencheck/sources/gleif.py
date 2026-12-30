@@ -77,7 +77,7 @@ from .inpi import (
 )
 from .kvk import KVK_RA_CODE as _KVK_RA_CODE, normalise_kvk as _normalise_kvk
 from .prh import FI_RA_CODE as _PRH_RA_CODE, normalise_ytunnus as _normalise_ytunnus
-from .ares import CZ_RA_CODE as _CZ_RA_CODE, normalise_ico as _normalise_ico
+from .ares import CZ_RA_CODES as _CZ_RA_CODES, normalise_ico as _normalise_ico
 from .krs_poland import PL_KRS_RA_CODE as _PL_KRS_RA_CODE, normalise_krs as _normalise_krs
 from .firmenbuch import AT_FB_RA_CODE as _AT_FB_RA_CODE, normalise_fn as _normalise_fn
 from .jar_lithuania import LT_RA_CODE as _LT_RA_CODE, normalise_code as _normalise_lt_code
@@ -1462,7 +1462,7 @@ class GleifAdapter(SourceAdapter):
                 identifiers["lt_code"] = _normalise_lt_code(registered_as)
             # Czech IČO — expose as ``cz_ico`` so the reconciler can
             # bridge GLEIF ↔ ARES.
-            if registered_at_id == _CZ_RA_CODE:
+            if registered_at_id in _CZ_RA_CODES:
                 identifiers["cz_ico"] = _normalise_ico(registered_as)
             # Polish KRS number — expose as ``pl_krs`` so the reconciler
             # can bridge GLEIF ↔ KRS Poland.

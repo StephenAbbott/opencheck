@@ -7,13 +7,13 @@ tags: [glossary, terminology, beneficial-ownership, risk-signals]
 status: stable
 generated:
   by: process:generate_okf
-  at: 2026-12-30T08:51:38Z
+  at: 2026-12-30T14:24:33Z
 sources:
 - id: risk-signals
   resource: https://github.com/StephenAbbott/opencheck/blob/main/docs/risk-signals.md
   title: 'OpenCheck risk signals: the codes and their rules'
   author: team:opencheck
-  last_modified: 2026-12-30T07:25:41Z
+  last_modified: 2026-12-30T14:24:33Z
 - id: signal-tally
   resource: https://github.com/StephenAbbott/opencheck/blob/main/backend/opencheck/signal_tally.py
   title: How OpenCheck counts signals (opencheck.signal_tally)
@@ -387,6 +387,8 @@ Every code a check can return, with the label the results page gives it and its 
 | `OPAQUE_OWNERSHIP` | Opaque ownership | risk | A source states that an owner exists whose identity is withheld or could not be obtained. |
 | `GLEIF_REPORTING_EXCEPTION` | GLEIF parent exception | context | The company gave GLEIF a permitted reason for reporting no consolidating parent, such as control by natural persons. |
 | `IDENTITY_VERIFICATION_OVERDUE` | Identity verification overdue | context | Companies House shows an officer or individual person with significant control of the company with no identity verification statement after the register's own due date. Common, so never a finding on its own. |
+| `REGISTERED_OFFICE_DEFAULT_ADDRESS` | Registered office at default address | context | The company's registered office is Companies House's own default address. The registrar moves a company there when satisfied that the address it gave was not appropriate. Not proof of wrongdoing, but the company may be struck off if it gives no new address. |
+| `SHARED_ADDRESS` | Shared registered address | context | At least 100 live companies on the same register have the company's registered address, counted monthly from the register's bulk file. Often a formation agent, fund administrator, serviced office or group head office, so never a finding on its own. |
 | `RECORD_CONSISTENCY` | Records compared | context | Where two or more sources describe the company: what they agree on and each disagreement, with both values. |
 | `STATE_CONTROLLED` | State-controlled | risk | A state or state body holds 50% or more of the company's shares or votes, directly or through companies it controls, or a source states that it has a right to control the company. A smaller holding is a state shareholder, never state control. |
 | `STATE_SHAREHOLDER` | State shareholder | context | A state or state body holds shares in the company, directly or further up the path, and no source shows it holding 50% or a right to control the company. The summary gives the share. A smaller holding can still carry influence the sources do not state. |

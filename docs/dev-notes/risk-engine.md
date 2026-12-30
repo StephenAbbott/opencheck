@@ -589,6 +589,57 @@ an early filing risk signal", after a test on the bulk files and 710 companies:
   statement that is not yet due, and there is still no mark: overdue is words
   (the context chip, the BackgroundCheck sentence), never a tick variant.
 
+## A company at Companies House's default address is context (the default-address ticket, 30 Dec 2026)
+
+`REGISTERED_OFFICE_DEFAULT_ADDRESS` (`backend/opencheck/default_address.py`,
+fired from `assess_bundle`'s Companies House path) says the subject's registered
+office is one of the registrar's three default addresses.
+
+- **Context only, and a recheck on the watchlist.** It is the one context code
+  whose appearance is not a note (`watchlist_materiality.CONTEXT_RECHECK`,
+  Stephen, 30 Dec 2026), because a strike-off can follow.
+- **The rule is the register's words, or PO box and postcode together.** Never
+  the postcode alone. Read the address through `is_default_address`; the card
+  sentence and the BODS annotation do.
+- **The sentence says where the office is, not when it moved.** Companies
+  House's code list has a filing description for the move
+  (`default-companies-house-registered-office-address-applied`), but none of
+  nine live companies read on 30 Dec 2026 had that filing.
+- **`registered_office_is_in_dispute` is evidence, never the trigger.** It was
+  true on all nine. What else sets it is not documented.
+- The address in the BODS export stays as filed, with a `commenting` annotation
+  saying it is not one the company gave.
+- The three addresses live in one table, from the Registrar's Rules, Volume 6.
+  The registrar can change them.
+
+## How many companies share the registered address (the shared-address ticket, 30 Dec 2026)
+
+`SHARED_ADDRESS` (`backend/opencheck/shared_address.py`, fired from
+`assess_bundle`) reads one number from `address_counts.sqlite`, built monthly by
+`scripts/build_address_counts.py` (`refresh-address-counts.yml`).
+
+- **Bulk files only.** Stephen ruled out running a check per LEI to collect
+  addresses. A register with no bulk address file gets no count.
+- **The signal is at 100, the card from 10** (Stephen, 30 Dec 2026). Context,
+  never a finding: 40% of Irish and 35% of UK LEI companies are at 100 or more.
+- **One key function for both sides.** The builder and the lookup call
+  `address_keys`. Change a key and you must bump `SCHEMA_VERSION`, or old
+  counts read with new keys match nothing. After the bump the signal is silent
+  until the workflow has run.
+- **A count is "at least", and silence is never "not shared".** An address
+  that names no building has no key, or a municipality ("Klaipėdos m. sav.")
+  would count as one address.
+- **Irish addresses are counted at their Eircode where the same words carry one
+  elsewhere.** 37% of live companies have no Eircode. A spelling filed under
+  several Eircodes joins none, and words with no building number count only
+  when an Eircode backs them.
+- **The subject only.** `routers/expand.py` drops `SUBJECT_ONLY_CODES`, or a
+  FullCheck would show a chip for every company it adds.
+- **The file holds hashes and numbers**: no address, name or company number.
+  Keep it that way; it is a public release asset.
+- A register that cannot be read keeps last month's counts. One whose live
+  companies fell by more than a fifth stops the build.
+
 ## A shared birth year never rescues a different name (the Ahrens / Åhrén ticket, 23 Dec 2026)
 
 - `cross_check.person_match_basis` is the one place that says what a person

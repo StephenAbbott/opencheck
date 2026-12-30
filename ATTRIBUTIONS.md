@@ -869,6 +869,14 @@ OpenCheck's own source code is MIT-licensed (see [`LICENSE`](LICENSE)).
 
 ---
 
+## Companies at one registered address (counts derived from nine registers)
+
+- **Data:** for each registered address with ten or more live companies, a hash of the address and the number of companies. No address, name or company number.
+- **Derived from:** CRO (Ireland), Companies House (UK), KBO/BCE (Belgium), Bolagsverket (Sweden), Corporations Canada, DRCOR (Cyprus), ICA (Israel), JAR (Lithuania) and AJPES (Slovenia), each under the licence and attribution given in its own section
+- **Access:** built monthly from the registers' bulk files by `backend/scripts/build_address_counts.py` (`refresh-address-counts.yml`), shipped as the `address-counts-index` release asset and downloaded by the backend at boot
+
+---
+
 ## BODS — Beneficial Ownership Data Standard
 
 Exports conform to the [Beneficial Ownership Data Standard (BODS)](https://standard.openownership.org/en/0.4.0/), a project of Open Ownership.

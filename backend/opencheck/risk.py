@@ -160,7 +160,9 @@ from . import debarment as _debarment
 from . import pep_wording
 from . import sanction_dates as _sanction_dates
 from . import trade_risk as _trade_risk
+from . import default_address as _default_address
 from . import identity_overdue as _identity_overdue
+from . import shared_address as _shared_address
 from . import ownership_math as _ownership_math
 from .bods import jurisdiction as _bods_jurisdiction
 from .bods.components import without_summaries
@@ -293,6 +295,24 @@ EU_TAX_NON_COOPERATIVE = "EU_TAX_NON_COOPERATIVE"
 #: finding (Stephen, 16 Dec 2026): 15% of active private limited companies had
 #: an individual PSC in this state when it was measured.
 IDENTITY_VERIFICATION_OVERDUE = "IDENTITY_VERIFICATION_OVERDUE"
+
+#: The default-address ticket (30 Dec 2026) — ``kind="context"``. The company's
+#: registered office is one of Companies House's three default addresses, where
+#: the registrar moves a company whose own address was not appropriate. Built by
+#: ``default_address.py`` from the profile alone. Never a risk finding.
+REGISTERED_OFFICE_DEFAULT_ADDRESS = "REGISTERED_OFFICE_DEFAULT_ADDRESS"
+
+#: The shared-address ticket (30 Dec 2026) — ``kind="context"``. A hundred or
+#: more live companies on the subject's register have its registered address,
+#: by ``shared_address.py``'s monthly counts from bulk register files. About
+#: four in ten Irish and a third of UK companies with an LEI: never a risk finding.
+SHARED_ADDRESS = "SHARED_ADDRESS"
+
+#: Read off the looked-up company's own record only (Stephen, 30 Dec 2026):
+#: a company reached by expanding the graph does not carry them.
+SUBJECT_ONLY_CODES: frozenset[str] = frozenset(
+    {REGISTERED_OFFICE_DEFAULT_ADDRESS, SHARED_ADDRESS}
+)
 
 #: Phase 273 — ``kind="context"``. Subsidiaries (entities BELOW the subject)
 #: registered in a jurisdiction on one of the three lists above. Until Phase
@@ -1401,6 +1421,35 @@ def assess_bundle(
                     evidence=evidence,
                 )
             )
+        moved = _default_address.facts(raw, bods)
+        if moved is not None:
+            summary, evidence = moved
+            signals.append(
+                RiskSignal(
+                    code=REGISTERED_OFFICE_DEFAULT_ADDRESS,
+                    confidence="high",
+                    kind="context",
+                    summary=summary,
+                    source_id=source_id,
+                    hit_id=hit_id or evidence["company_number"],
+                    evidence=evidence,
+                )
+            )
+
+    shared = _shared_address.facts(source_id, raw)
+    if shared is not None:
+        summary, evidence = shared
+        signals.append(
+            RiskSignal(
+                code=SHARED_ADDRESS,
+                confidence="high",
+                kind="context",
+                summary=summary,
+                source_id=source_id,
+                hit_id=hit_id,
+                evidence=evidence,
+            )
+        )
 
     if bods:
         signals.extend(_opaque_ownership_signals(source_id, raw, bods, hit_id=hit_id))

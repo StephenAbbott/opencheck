@@ -491,6 +491,8 @@ can appear with nothing in a company's records changed.
 Version 6 reads crime and regulatory topics on the subject's own
 OpenSanctions record (exact LEI): `CRIME_RECORD`, `REGULATORY_ACTION` and
 `REGULATORY_WARNING` can appear with nothing upstream changed.
+Version 16 adds the context code `REGISTERED_OFFICE_DEFAULT_ADDRESS`, and
+version 17 the context code `SHARED_ADDRESS`.
 Bump `SIGNAL_RULES` and add an entry whenever a rule change moves which codes
 fire for an unchanged company.
 
@@ -616,7 +618,7 @@ A change log answers *what changed?*; it did not say whether it mattered. A
 `signal_new: SANCTIONED` with equal weight. Since the pKYC stage A work
 every change the diff names, and every entry, carries one of three
 **materiality tiers**, graded by a closed table in
-`opencheck/watchlist_materiality.py` (`MATERIALITY_RULES` is 2):
+`opencheck/watchlist_materiality.py` (`MATERIALITY_RULES` is 3):
 
 | Tier | Key | Meaning |
 |---|---|---|
@@ -664,7 +666,7 @@ disagree. Decisions are Stephen's, 17 Oct 2026.
 | `founding_date` | note | A source corrected the incorporation date. |
 | `signal_retired` | note | Good news is still news; a retirement never outranks note. |
 | `signal_unchecked` | note | The producer did not answer. Absence of evidence is not a finding; the periodic-review line (part C) says which sources were not re-fetched. |
-| `context_new` | note | A `kind="context"` observation never counts as a finding. |
+| `context_new` | note | A `kind="context"` observation never counts as a finding. One code is recheck by rule: see below. |
 | `context_retired` | note | As above. |
 | `context_unchecked` | note | As above. |
 | `coverage_changed` | note | About OpenCheck, not the company. |
@@ -683,6 +685,11 @@ threshold, and registers publish bands, so "crossing 25 %" is a ≥25 % band
 appearing or disappearing, never a figure moving) — while a move between two
 bands above 25 % stays recheck. That is the one place a kind's tier reads the
 change's contents rather than its kind. `gleif_field` takes the field table.
+
+One context code is **recheck** when it appears (Stephen, 30 Dec 2026):
+`REGISTERED_OFFICE_DEFAULT_ADDRESS`. The registrar moving a watched UK company
+to its default address can come before a strike-off, so the register is worth
+opening. It is still not a finding. The set is `CONTEXT_RECHECK`.
 
 ### The material GLEIF fields (`gleif_field`, Tier 1)
 
@@ -731,7 +738,7 @@ Drawn at two lines: **escalate** is a listing or control finding against the
 subject or a party in its chain, or a black-list jurisdiction; **recheck** is
 a linkage, a PEP, a debarment or an EU high-risk jurisdiction; **note** is
 structure, state ownership, the grey and tax lists, leaks, counter-sanctions,
-and every `kind="context"` code. `OFFSHORE_LEAKS` is note because the leaks
+and every `kind="context"` code but `REGISTERED_OFFICE_DEFAULT_ADDRESS`. `OFFSHORE_LEAKS` is note because the leaks
 data is often years out of date; `STATE_CONTROLLED` because state control is
 notable, not a risk.
 
@@ -756,6 +763,7 @@ notable, not a risk.
 | `PEP` | recheck |
 | `RELATED_PEP` | recheck |
 | `EU_HIGH_RISK_THIRD_COUNTRY` | recheck |
+| `REGISTERED_OFFICE_DEFAULT_ADDRESS` | recheck |
 | `COUNTER_SANCTIONED` | note |
 | `RELATED_COUNTER_SANCTIONED` | note |
 | `EXPORT_RISK` | note |
@@ -785,6 +793,7 @@ notable, not a risk.
 | `REGULATORY_WARNING` | note |
 | `RECORD_CONSISTENCY` | note |
 | `IDENTITY_VERIFICATION_OVERDUE` | note |
+| `SHARED_ADDRESS` | note |
 | `SANCTIONS_OWNERSHIP_TEST_POSSIBLE` | note |
 | `COMPLEX_CORPORATE_STRUCTURE` | note |
 

@@ -64,7 +64,7 @@ from .bods import gleif_events as _gleif_events
 #: what moved in :data:`MATERIALITY_RULES_CHANGED`; an entry stores the
 #: version it was graded under so a later re-drawing of a line is visible as
 #: the rule's doing, not the company's.
-MATERIALITY_RULES = 2
+MATERIALITY_RULES = 3
 
 #: version -> what that version changed. 1 is the first table.
 MATERIALITY_RULES_CHANGED: dict[int, str] = {
@@ -73,6 +73,10 @@ MATERIALITY_RULES_CHANGED: dict[int, str] = {
         "the GLEIF fields registered_at, registered_as, direct_exception and "
         "ultimate_exception moved from recheck to note (the daily-deltas "
         "measurement, 13 Nov 2026)"
+    ),
+    3: (
+        "a new REGISTERED_OFFICE_DEFAULT_ADDRESS is recheck, the one context "
+        "code that is not note (the default-address ticket, 30 Dec 2026)"
     ),
 }
 
@@ -318,10 +322,19 @@ SIGNAL_TIER: dict[str, str] = {
     "REGULATORY_WARNING": NOTE,
     "RECORD_CONSISTENCY": NOTE,
     "IDENTITY_VERIFICATION_OVERDUE": NOTE,
+    "SHARED_ADDRESS": NOTE,
+    "REGISTERED_OFFICE_DEFAULT_ADDRESS": RECHECK,  # see CONTEXT_RECHECK
     "SANCTIONS_OWNERSHIP_TEST_POSSIBLE": NOTE,
     # retired (Phase 272) — never diffed, kept so the table names every code
     "COMPLEX_CORPORATE_STRUCTURE": NOTE,
 }
+
+
+#: Context codes whose **appearance** is recheck rather than the ``context_new``
+#: note. One, by decision (Stephen, 30 Dec 2026): the registrar moving a watched
+#: company to its default address comes before a possible strike-off, so the
+#: register is worth opening. It stays context: it is not a finding.
+CONTEXT_RECHECK: frozenset[str] = frozenset({"REGISTERED_OFFICE_DEFAULT_ADDRESS"})
 
 
 def signal_tier(code: Any) -> str:
@@ -510,6 +523,8 @@ def tier_for_change(change: dict[str, Any]) -> str:
         liveness = new.get("liveness") if isinstance(new, dict) else None
         return REGISTER_STATUS_TERMINAL_TIER if liveness == "terminal" else REGISTER_STATUS_OTHER_TIER
     if kind == "signal_new":
+        return signal_tier(change.get("code"))
+    if kind == "context_new" and change.get("code") in CONTEXT_RECHECK:
         return signal_tier(change.get("code"))
     if kind == "ownership_changed" and change.get("crossed_25"):
         # Q4 (Stephen, 19 Oct 2026): a shareholding or voting-rights band at

@@ -34,6 +34,7 @@ _ASSETS = (
     "seao_quebec.sqlite",
     "grants_canada.sqlite",
     "fintrac_msb.sqlite",
+    "address_counts.sqlite",
     "dgcp_dominican.sqlite",
     "mtender_moldova.sqlite",
     "prozorro_ukraine.sqlite",

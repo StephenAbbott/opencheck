@@ -38,7 +38,7 @@ from ..bods.declaration import stamp_bundle
 from ..bods.state_bodies import classify_government_entities
 from ..cross_check import assess_cross_source_names
 from ..ratelimit import default_tier, limiter, lookup_tier
-from ..risk import DegradedSource, assess_bundle
+from ..risk import SUBJECT_ONLY_CODES, DegradedSource, assess_bundle
 from ..secret_scrub import describe_exception
 from ..sources import REGISTRY
 from . import lookup as _lookup
@@ -306,7 +306,9 @@ async def _register_one_layer(
                 hit_id=local_id,
             )
             bundle_signals = [
-                s.to_dict() for s in assess_bundle(hop.source_id, raw, bods, hit_id=local_id)
+                s.to_dict()
+                for s in assess_bundle(hop.source_id, raw, bods, hit_id=local_id)
+                if s.code not in SUBJECT_ONLY_CODES
             ]
     finally:
         signalstats.walk_origin.reset(origin_token)

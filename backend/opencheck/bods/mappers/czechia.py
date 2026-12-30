@@ -12,6 +12,7 @@ import pycountry
 
 from .. import liveness as _liveness
 from ..annotations import annotate, entry_date_as_start, pointer, transformation
+from ..officer_roles import mark_officer
 from ..residence import residence_address, residence_note
 from ..statements import (
     content_addressed,
@@ -26,6 +27,9 @@ from ..statements import (
 # ----------------------------------------------------------------------
 # ARES (Czechia) → BODS
 # ----------------------------------------------------------------------
+
+
+_ARES_BOARD_INTEREST = {"board_member": "boardMember", "board_chair": "boardChair"}
 
 
 def _ares_stake_number(value: Any) -> float | None:
@@ -89,7 +93,9 @@ def map_ares(bundle: dict[str, Any]) -> Iterable[dict[str, Any]]:
     1. One entity statement for the registered company.
     2. For each current shareholder / partner (from VR akcionari / spolecnici):
        a person or entity statement, then the OOC relationship statement.
-    3. For each current director (from VR statutarniOrgany):
+       A founder (a ``ZAKLADATEL_SEKCE`` group) is never a shareholder.
+    3. For each current director (from VR statutarniOrgany) and member of the
+       supervisory or administrative board (from VR ostatniOrgany):
        a person or entity statement, then the OOC relationship statement.
 
     Ownership data is only present when the entity is registered in the
@@ -127,7 +133,11 @@ def map_ares(bundle: dict[str, Any]) -> Iterable[dict[str, Any]]:
             break
     # A foundation (nadace) is a registered legal person, not a BODS
     # ``arrangement``: the form is said in words instead (see poland.py).
-    entity_details = entity_type_label if "foundation" in entity_type_label.lower() else None
+    entity_details = (
+        entity_type_label
+        if entity_type_label.startswith(("Nadace", "Nadační fond", "Spolek", "Pobočný spolek"))
+        else None
+    )
 
     raw_address: str = (entity_rec.get("address") or "").strip()
     addresses: list[dict[str, Any]] = (
@@ -212,7 +222,7 @@ def map_ares(bundle: dict[str, Any]) -> Iterable[dict[str, Any]]:
     former: list[dict[str, Any]] = bundle.get("former_owners") or []
     for prefix, idx, owner in [("owner", i, o) for i, o in enumerate(owners)] + [
         ("former-owner", i, o) for i, o in enumerate(former)
-    ]:
+    ] + [("founder", i, o) for i, o in enumerate(bundle.get("founders") or [])]:
         o_name: str = (owner.get("name") or "").strip()
         if not o_name:
             continue
@@ -317,6 +327,10 @@ def map_ares(bundle: dict[str, Any]) -> Iterable[dict[str, Any]]:
             interest["startDate"] = start_date
         if owner.get("end_date"):
             interest["endDate"] = owner["end_date"]
+        if role == "founder":
+            # Nobody holds shares in a foundation, and BODS has no type for a
+            # founder ("settlor" is for trusts), so the role is said in words.
+            mark_officer(interest, f"Founder ({(owner.get('role_label') or 'zakladatel').lower()})")
         interests.append(interest)
 
         rel_local_id = f"{prefix}-rel-{ico}-{idx}"
@@ -344,11 +358,14 @@ def map_ares(bundle: dict[str, Any]) -> Iterable[dict[str, Any]]:
         yield owner_rel
 
     # ----------------------------------------------------------------
-    # 3.  Directors
+    # 3.  Directors, then the members of the other boards
     # ----------------------------------------------------------------
 
     directors: list[dict[str, Any]] = bundle.get("directors") or []
-    for idx, director in enumerate(directors):
+    boards: list[dict[str, Any]] = bundle.get("board_members") or []
+    for prefix, idx, director in [("director", i, d) for i, d in enumerate(directors)] + [
+        ("board", i, d) for i, d in enumerate(boards)
+    ]:
         d_name: str = (director.get("name") or "").strip()
         if not d_name:
             continue
@@ -368,7 +385,7 @@ def map_ares(bundle: dict[str, Any]) -> Iterable[dict[str, Any]]:
                 except Exception:  # noqa: BLE001
                     pass
 
-            dir_local_id = f"director-person-{ico}-{idx}"
+            dir_local_id = f"{prefix}-person-{ico}-{idx}"
             dir_stmt: dict[str, Any] | None = None
             if _ares_party_key(director) not in seen:
                 dir_stmt = _ares_person(
@@ -393,7 +410,7 @@ def map_ares(bundle: dict[str, Any]) -> Iterable[dict[str, Any]]:
                 except Exception:  # noqa: BLE001
                     d_jur = (d_country, d_country)
 
-            dir_local_id = f"director-entity-{ico}-{idx}"
+            dir_local_id = f"{prefix}-entity-{ico}-{idx}"
             dir_stmt = None
             if _ares_party_key(director) not in seen:
                 dir_stmt = make_entity_statement(
@@ -419,9 +436,10 @@ def map_ares(bundle: dict[str, Any]) -> Iterable[dict[str, Any]]:
         # A member of the statutory body manages the company. BODS reserves
         # appointmentOfBoard for the *power to appoint* directors, so this
         # was the wrong type; seniorManagingOfficial since Phase 295, which
-        # also brings a corporate member under the Phase 293 officer gate.
+        # also brings a corporate member under the Phase 293 officer gate. A
+        # supervisory board oversees and does not manage: boardMember.
         dir_interest: dict[str, Any] = {
-            "type": "seniorManagingOfficial",
+            "type": _ARES_BOARD_INTEREST.get(str(director.get("role")), "seniorManagingOfficial"),
             "directOrIndirect": "direct",
             "beneficialOwnershipOrControl": False,
             "details": role_label,
@@ -429,7 +447,7 @@ def map_ares(bundle: dict[str, Any]) -> Iterable[dict[str, Any]]:
         if start_date_d:
             dir_interest["startDate"] = start_date_d
 
-        dir_rel_local_id = f"director-rel-{ico}-{idx}"
+        dir_rel_local_id = f"{prefix}-rel-{ico}-{idx}"
         director_rel = make_relationship_statement(
             source_id="ares",
             local_id=dir_rel_local_id,

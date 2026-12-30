@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 895** — The beneficial ownership access table now says that Ireland's registers have limited ability to verify filings until July 2027, and notes a planned authorities-only register for non-EEA partners of limited partnerships.
+**Latest: Phase 898** — Founders of Czech foundations, institutes and associations are shown as founders instead of shareholders, with their supervisory boards, and entities on the Czech registers of associations, foundations, institutes and public benefit companies now reach ARES.
 
 → [Full development history](docs/status.md)
 

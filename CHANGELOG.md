@@ -23,6 +23,7 @@ Everything else that changed is in [docs/status.md](docs/status.md).
 - Phase 868: An instance with OPENCHECK_OPENSANCTIONS_PREFILTER_MODE=shadow now downloads OpenSanctions' 2.6 GB entities file once a day and keeps a further 340 MB (twice that during a rebuild) under OPENCHECK_OPENSANCTIONS_CACHE_DIR.
 - Phase 886: The default summary model is now `claude-sonnet-5-6`; set `OPENCHECK_NARRATIVE_MODEL` to keep another one.
 - Phase 887: The licence id for UK Companies House data is now `Crown-Copyright` instead of `OGL-3.0`, so update anything that matches on the old id.
+- Phase 897: The shared-address counts are a new release asset, address-counts-index, downloaded at boot (ADDRESS_COUNTS_DB_URL; ADDRESS_COUNTS_DB_FILE to place it); run refresh-address-counts.yml once to publish it.
 
 ## v2026.12.1 (12 December 2026)
 
