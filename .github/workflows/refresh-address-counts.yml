@@ -1,0 +1,66 @@
+name: Refresh the shared-address counts
+
+# Counts live companies per registered address in nine registers and replaces
+# the `address-counts-index` release asset the backend downloads at boot
+# (ADDRESS_COUNTS_DB_URL). Bulk files only: seven indexes OpenCheck already
+# publishes, plus the Irish (~46 MB) and UK (~470 MB) registers' own files,
+# each deleted once counted. The asset holds a hash and a number for every
+# address with ten or more companies: no address, name or company number.
+#
+# A register that cannot be read keeps last month's counts; one whose live
+# companies fell by more than a fifth stops the build
+# (scripts/build_address_counts.py).
+on:
+  schedule:
+    - cron: "23 5 10 * *" # 05:23 UTC on the 10th: after the UK and Belgian monthly files
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: refresh-address-counts
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write # required to create/upload the release asset
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false # uploads use GH_TOKEN; nothing pushes
+
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+
+      - name: Fetch last month's counts (none on the first run)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: |
+          if gh release view address-counts-index --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release download address-counts-index --repo "$GITHUB_REPOSITORY" \
+              --pattern address_counts.sqlite.gz --output "$RUNNER_TEMP/previous.sqlite.gz"
+            gunzip "$RUNNER_TEMP/previous.sqlite.gz"
+          fi
+
+      - name: Count the companies at each address
+        working-directory: backend
+        run: |
+          uv sync
+          uv run python scripts/build_address_counts.py --work "$RUNNER_TEMP/registers" \
+            --previous "$RUNNER_TEMP/previous.sqlite" \
+            --out "$RUNNER_TEMP/address_counts.sqlite" --gzip
+
+      - name: Replace the `address-counts-index` release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: |
+          gh release view address-counts-index >/dev/null 2>&1 || gh release create address-counts-index \
+            --title "Live companies per registered address" \
+            --notes "Built by refresh-address-counts.yml from the bulk files of nine company registers: Ireland (CRO, CC BY 4.0), the UK (Companies House), Belgium (KBO), Sweden (Bolagsverket), Canada (Corporations Canada, OGL-Canada-2.0), Cyprus (DRCOR, CC BY 4.0), Israel (ICA), Lithuania (JAR, CC BY 4.0) and Slovenia (AJPES, CC BY 4.0). A hash and a number for each address with ten or more live companies; no addresses, names or company numbers. Downloaded by the backend at boot (ADDRESS_COUNTS_DB_URL)."
+          bash backend/scripts/replace_release_asset.sh address-counts-index \
+            "$RUNNER_TEMP/address_counts.sqlite.gz" address_counts.sqlite.gz

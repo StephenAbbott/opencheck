@@ -75,6 +75,16 @@
       "code": "STATE_CONTROLLED",
       "kind": "risk",
       "source": "https://find-and-update.company-information.service.gov.uk/company/04366849/persons-with-significant-control"
+    },
+    {
+      "fact": "signal",
+      "code": "SHARED_ADDRESS",
+      "kind": "context",
+      "from": [
+        "companies_house"
+      ],
+      "note": "The register's own search lists 132 active companies at Shell Centre, SE1 7NA (read 30 Dec 2026). A group head office: context, never a finding.",
+      "source": "https://find-and-update.company-information.service.gov.uk/advanced-search/get-results?registeredOfficeAddress=Shell+Centre+SE1+7NA&status=active"
     }
   ]
 }

@@ -16,6 +16,7 @@ from typing import Any
 
 import pycountry
 
+from ...default_address import is_default_address as _is_default_address
 from ...identifiers import ch_identification_is_uk, ch_psc_item_id, normalise_ch_company_number
 from .. import ch_filings as _ch_filings
 from .. import former_names as _former_names, identity_verification as _idv, liveness as _liveness
@@ -1220,6 +1221,17 @@ def _emit_company_statements(
         source_url=company_url,
     )
     annotate(entity, *_former_names.former_name_annotations(alternate_names, former_legal_names))
+    if _is_default_address(profile.get("registered_office_address")):
+        annotate(
+            entity,
+            commenting(
+                pointer("recordDetails", "addresses", 0),
+                "This is Companies House's own default address, not an address the "
+                "company gave. The registrar moves a company's registered office "
+                "there when satisfied that the office is not an appropriate address "
+                "(SI 2024/233).",
+            ),
+        )
     # Register status → liveness (Phase 151). The Companies House
     # ``company_status`` codelist (constants.yml) distinguishes the closed
     # states from the insolvency processes; only the former end the company.

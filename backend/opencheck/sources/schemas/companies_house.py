@@ -28,10 +28,14 @@ class CHProfile(_Base):
     company_number: str  # required — mapper key
     company_name: str | None = None
     company_status: str | None = None
+    company_status_detail: str | None = None
     type: str | None = None
     date_of_creation: str | None = None
     jurisdiction: str | None = None
     registered_office_address: CHAddress | None = None
+    #: True on every live record read at a Companies House default address (nine
+    #: of nine, 30 Dec 2026); what else sets it is undocumented. Evidence only.
+    registered_office_is_in_dispute: bool | None = None
     # Former names the company traded under → BODS alternateNames.
     # Each item: {"name": ..., "effective_from": ..., "ceased_on": ...}.
     previous_company_names: list[dict[str, Any]] = Field(default_factory=list)

@@ -1,0 +1,20 @@
+{
+  "lei": "98450068A4A100DEYE58",
+  "name": "YES CASH LIMITED",
+  "country": "GB",
+  "why": "Its registered office is Companies House's default address, which is context and never a finding.",
+  "checked_on": "2026-12-30",
+  "owners": [],
+  "directors": [],
+  "claims": [
+    {
+      "fact": "signal",
+      "code": "REGISTERED_OFFICE_DEFAULT_ADDRESS",
+      "kind": "context",
+      "from": [
+        "companies_house"
+      ],
+      "source": "https://find-and-update.company-information.service.gov.uk/company/06888716"
+    }
+  ]
+}
