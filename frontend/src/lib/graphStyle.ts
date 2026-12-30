@@ -90,6 +90,8 @@ export const SIGNAL_STYLE: Record<string, SignalStyle> = {
   // this person's identity verification statement as overdue. Slate and
   // severity 0: a fact about the register, never the person's own risk.
   IDENTITY_VERIFICATION_OVERDUE: { bg:"#f8fafc", border:"#64748b", text:"#475569", label:"Iv", severity:0 },
+  // Context (the default-address ticket): the office is the registrar's.
+  REGISTERED_OFFICE_DEFAULT_ADDRESS: { bg:"#f8fafc", border:"#64748b", text:"#475569", label:"Da", severity:0 },
   STATE_CONTROLLED:         { bg:"#fff7ed", border:"#c2410c", text:"#c2410c", label:"St", severity:2 },
   // Context (the state-shareholder ticket): a state holding below control, or
   // with no share stated. Slate and severity 0, unlike state control above.

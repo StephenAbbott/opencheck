@@ -160,6 +160,7 @@ from . import debarment as _debarment
 from . import pep_wording
 from . import sanction_dates as _sanction_dates
 from . import trade_risk as _trade_risk
+from . import default_address as _default_address
 from . import identity_overdue as _identity_overdue
 from . import ownership_math as _ownership_math
 from .bods import jurisdiction as _bods_jurisdiction
@@ -293,6 +294,12 @@ EU_TAX_NON_COOPERATIVE = "EU_TAX_NON_COOPERATIVE"
 #: finding (Stephen, 16 Dec 2026): 15% of active private limited companies had
 #: an individual PSC in this state when it was measured.
 IDENTITY_VERIFICATION_OVERDUE = "IDENTITY_VERIFICATION_OVERDUE"
+
+#: The default-address ticket (30 Dec 2026) — ``kind="context"``. The company's
+#: registered office is one of Companies House's three default addresses, where
+#: the registrar moves a company whose own address was not appropriate. Built by
+#: ``default_address.py`` from the profile alone. Never a risk finding.
+REGISTERED_OFFICE_DEFAULT_ADDRESS = "REGISTERED_OFFICE_DEFAULT_ADDRESS"
 
 #: Phase 273 — ``kind="context"``. Subsidiaries (entities BELOW the subject)
 #: registered in a jurisdiction on one of the three lists above. Until Phase
@@ -1393,6 +1400,20 @@ def assess_bundle(
             signals.append(
                 RiskSignal(
                     code=IDENTITY_VERIFICATION_OVERDUE,
+                    confidence="high",
+                    kind="context",
+                    summary=summary,
+                    source_id=source_id,
+                    hit_id=hit_id or evidence["company_number"],
+                    evidence=evidence,
+                )
+            )
+        moved = _default_address.facts(raw, bods)
+        if moved is not None:
+            summary, evidence = moved
+            signals.append(
+                RiskSignal(
+                    code=REGISTERED_OFFICE_DEFAULT_ADDRESS,
                     confidence="high",
                     kind="context",
                     summary=summary,

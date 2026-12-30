@@ -589,6 +589,29 @@ an early filing risk signal", after a test on the bulk files and 710 companies:
   statement that is not yet due, and there is still no mark: overdue is words
   (the context chip, the BackgroundCheck sentence), never a tick variant.
 
+## A company at Companies House's default address is context (the default-address ticket, 30 Dec 2026)
+
+`REGISTERED_OFFICE_DEFAULT_ADDRESS` (`backend/opencheck/default_address.py`,
+fired from `assess_bundle`'s Companies House path) says the subject's registered
+office is one of the registrar's three default addresses.
+
+- **Context only, and a recheck on the watchlist.** It is the one context code
+  whose appearance is not a note (`watchlist_materiality.CONTEXT_RECHECK`,
+  Stephen, 30 Dec 2026), because a strike-off can follow.
+- **The rule is the register's words, or PO box and postcode together.** Never
+  the postcode alone. Read the address through `is_default_address`; the card
+  sentence and the BODS annotation do.
+- **The sentence says where the office is, not when it moved.** Companies
+  House's code list has a filing description for the move
+  (`default-companies-house-registered-office-address-applied`), but none of
+  nine live companies read on 30 Dec 2026 had that filing.
+- **`registered_office_is_in_dispute` is evidence, never the trigger.** It was
+  true on all nine. What else sets it is not documented.
+- The address in the BODS export stays as filed, with a `commenting` annotation
+  saying it is not one the company gave.
+- The three addresses live in one table, from the Registrar's Rules, Volume 6.
+  The registrar can change them.
+
 ## A shared birth year never rescues a different name (the Ahrens / Åhrén ticket, 23 Dec 2026)
 
 - `cross_check.person_match_basis` is the one place that says what a person

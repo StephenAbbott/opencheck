@@ -150,6 +150,12 @@ export const RISK_PRESENTATION: Record<
     label: "Identity verification overdue",
     classes: CONTEXT_CLASSES,
   },
+  // Context, not risk (the default-address ticket, 30 Dec 2026): the registered
+  // office is Companies House's own default address. Not proof of wrongdoing.
+  REGISTERED_OFFICE_DEFAULT_ADDRESS: {
+    label: "Registered office at default address",
+    classes: CONTEXT_CLASSES,
+  },
   // Context, not risk (Phase 273): subsidiaries in FATF- or EU-listed
   // jurisdictions (the EU tax list too, since Phase 319). Until Phase 273 they fired the red list chips themselves,
   // worded as the company's ownership chain.
