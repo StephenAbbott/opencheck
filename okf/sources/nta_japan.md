@@ -7,7 +7,7 @@ tags: [cdd, national-register, PDL-1.0, commercial-yes]
 status: stable
 generated:
   by: process:generate_okf
-  at: 2026-12-28T10:40:13Z
+  at: 2026-12-29T22:38:46Z
 verified:
 - by: human:StephenAbbott
   at: 2026-12-16T00:00:00Z
@@ -22,7 +22,7 @@ sources:
   resource: https://github.com/StephenAbbott/opencheck/blob/main/backend/opencheck/sources/nta_japan.py
   title: OpenCheck nta_japan adapter
   author: team:opencheck
-  last_modified: 2026-12-28T10:40:13Z
+  last_modified: 2026-12-29T22:38:46Z
 - id: licence
   resource: https://www.digital.go.jp/resources/open_data/public_data_license_v1.0
   title: Public Data License, version 1.0 (Japan, Digital Agency)
