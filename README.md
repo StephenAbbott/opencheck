@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 891** — Companies and people in the RDF export now carry their name as rdfs:label, so general RDF viewers can show it.
+**Latest: Phase 892** — Swedish, Japanese and Estonian cards now show the index's date, not "Checked today", when the register's live service did not answer.
 
 → [Full development history](docs/status.md)
 

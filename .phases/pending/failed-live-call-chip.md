@@ -1,6 +1,0 @@
----
-title: A card no longer says "Checked today" when the register's live service failed and only the index was read.
-readme: Swedish, Japanese and Estonian cards now show the index's date, not "Checked today", when the register's live service did not answer.
-tests: backend +2
----
-For a Swedish company missing from the index of Bolagsverket's open data (Elivågor AB, `636700CJZ6905ZBU6P44`), the card said "Checked today" although the API had not answered and its sentence came from the index file of 21 Dec 2026. The HTTP client records a live read when it is made, before the call can fail, and the adapter did not declare the index. `bolagsverket` now does, so the chip reads "Snapshot" with the index's date. `nta_japan` (Web-API failure) and `ariregister` (REST or page failure) had the same fault and are fixed the same way. When the live service answers that it holds no record, the live date stands, and the Swedish and Japanese cards now say that the API was asked instead of naming only the index. The suite-wide guard in `tests/_provenance_guard.py` now also fails a note card that carries a failed call and only live reads; it failed on all three sources before the fix. To check in production: `/lookup` for Elivågor AB gives the `bolagsverket` hit `liveness: snapshot` with a `source_as_of`.
