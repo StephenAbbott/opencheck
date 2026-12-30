@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Build the Estonian e-Business Register (e-Äriregister) index (Phase 330).
 
-The Centre of Registers and Information Systems (RIK) publishes the whole
+Riigi Digikeskus (Govtech Estonia; the Centre of Registers and Information
+Systems, RIK, until 31 December 2026, and RIK below) publishes the whole
 register — every entity that is entered, in liquidation or in bankruptcy —
 as daily open-data files under CC BY 4.0:
 

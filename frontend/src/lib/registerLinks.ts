@@ -64,7 +64,7 @@ export const REGISTER_LINKS: Record<string, RegisterLinkEntry> = {
     ]
   },
   "ariregister": {
-    "register": "e-Business Register (RIK)",
+    "register": "Estonian e-Business Register",
     "identifierKey": "ee_registry_code",
     "record": [
       ["^\\d{8}$", "https://ariregister.rik.ee/eng/company/{id}"]

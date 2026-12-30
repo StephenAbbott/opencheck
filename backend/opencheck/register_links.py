@@ -111,7 +111,7 @@ REGISTER_LINKS: dict[str, RegisterLink] = {
         record=((r"^\d{9}$", "https://data.inpi.fr/entreprises/{id}"),),
     ),
     "ariregister": RegisterLink(
-        register="e-Business Register (RIK)",
+        register="Estonian e-Business Register",
         identifier_key="ee_registry_code",
         record=((r"^\d{8}$", "https://ariregister.rik.ee/eng/company/{id}"),),
     ),

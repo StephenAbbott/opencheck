@@ -1244,7 +1244,7 @@ class AriregisterAdapter(SourceAdapter):
                 "of control, and the persons outside the registry card "
                 "(supervisory board members, the shareholders of a public "
                 "limited company the register records, founders) — read from a "
-                "daily index of RIK's open-data files, with the public "
+                "daily index of the register's open-data files, with the public "
                 "e-Business Register page as the fallback for a company the "
                 "files do not hold. An Estonian corporate owner's own record "
                 "is read from the same index up the chain (six hops, "
@@ -1258,8 +1258,8 @@ class AriregisterAdapter(SourceAdapter):
             license="CC-BY-4.0",
             attribution=(
                 "Data from the Estonian e-Business Register (e-Äriregister), "
-                "published by the Centre of Registers and Information Systems "
-                "(RIK), CC BY 4.0."
+                "published by Riigi Digikeskus (Govtech Estonia), formerly the "
+                "Centre of Registers and Information Systems (RIK), CC BY 4.0."
             ),
             supports=[SearchKind.ENTITY],
             requires_api_key=False,

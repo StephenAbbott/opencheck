@@ -1,5 +1,10 @@
 """One shared client for RIK's e-Business Register services.
 
+RIK is the agency behind the register: Riigi Digikeskus (Govtech Estonia)
+since 1 January 2027, the Centre of Registers and Information Systems before
+that. The contract and its terms did not change with the name; code and
+counters keep the short name RIK.
+
 RIK publishes two credentialed services beside the open-data files: the SOAP
 X-Road service at ``ariregxmlv6.rik.ee`` (the history reads,
 ``ariregister.py::fetch_timeline_data``) and a REST API at ``ar-rest.rik.ee``

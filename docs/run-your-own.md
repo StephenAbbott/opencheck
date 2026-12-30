@@ -48,7 +48,7 @@ adapter answers from its stub, whatever keys you have.
 |---|---|---|
 | **Minimal** | none | GLEIF, Wikidata and the keyless registers and bulk indexes (Norway, Estonia, Latvia, Belgium, Japan, New York, Colombia and many more). Enough to see a real lookup end to end. |
 | **Open** | the free, self-service keys | Adds UK Companies House, New Zealand, Australia, France (Sirene), Korea, India, Denmark, Croatia, Austria and the rest of the first table in [API keys](api-keys.md). Each takes minutes to get. |
-| **Full** | everything in [API keys](api-keys.md) | Adds the sources that need an approval or an agreement (INPI, Zefix, Bolagsverket, RIK), and the paid or restricted ones: OpenSanctions, OpenCorporates and the AI summary. |
+| **Full** | everything in [API keys](api-keys.md) | Adds the sources that need an approval or an agreement (INPI, Zefix, Bolagsverket, Estonia's Riigi Digikeskus), and the paid or restricted ones: OpenSanctions, OpenCorporates and the AI summary. |
 
 [API keys](api-keys.md) lists every key: what it unlocks, whether the source
 still answers without it, and where to sign up. It is generated from the code,

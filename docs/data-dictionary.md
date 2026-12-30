@@ -669,7 +669,7 @@ Every company a legal person has held a role in on the Estonian e-Business Regis
 |---|---|---|---|
 | `code` | `str` | `required` | — |
 | `country` | `str` | `required` | — |
-| `status` | `str` | `required` | `ok`; `not_configured` (no REST key on this server); `unavailable` (RIK refused or did not answer — `detail` says why, `reason` in the degradation vocabulary). Never "no companies" when it was not read. |
+| `status` | `str` | `required` | `ok`; `not_configured` (no REST key on this server); `unavailable` (the register refused or did not answer — `detail` says why, `reason` in the degradation vocabulary). Never "no companies" when it was not read. |
 | `reason` | `str \| None` | `None` | — |
 | `detail` | `str \| None` | `None` | — |
 | `total` | `int` | `0` | — |

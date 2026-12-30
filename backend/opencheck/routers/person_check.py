@@ -644,7 +644,7 @@ class LegalPersonRelationsResponse(BaseModel):
     code: str
     country: str
     #: ``ok``; ``not_configured`` (no REST key on this server); ``unavailable``
-    #: (RIK refused or did not answer — ``detail`` says why, ``reason`` in the
+    #: (the register refused or did not answer — ``detail`` says why, ``reason`` in the
     #: degradation vocabulary). Never "no companies" when it was not read.
     status: str
     reason: str | None = None
@@ -668,7 +668,7 @@ _EE_RELATIONS_CAVEAT = (
 
 async def ee_legal_person_relations(code: str, country: str | None = "EST") -> LegalPersonRelationsResponse:
     """The relations for one legal person, worded for the page and the MCP
-    tool. A bad code is a 400; anything RIK did not answer is said."""
+    tool. A bad code is a 400; anything the register did not answer is said."""
     from ..sources import ariregister_relations as rel
     from ..sources import ariregister_rest as rik
 
@@ -705,7 +705,7 @@ async def legal_person_relations(
     country: str = Query("EST", description="ISO 3166-1 alpha-3 country of the code (EST by default)."),
 ) -> LegalPersonRelationsResponse:
     """Every company a legal person has held a role in on the Estonian
-    e-Business Register, deleted companies included — on demand, from RIK's
+    e-Business Register, deleted companies included — on demand, from the register's
     REST service (one call, cached a day). Legal persons only."""
     return await ee_legal_person_relations(code, country)
 
