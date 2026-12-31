@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 900** — On QuickCheck, "Under the EU AML Regulation" now shows the first three people in each group and keeps the rest behind a "Show more" button, so the register results sit higher on the page.
+**Latest: Phase 901** — Chile's beneficial ownership entry now says what the pending register bill would and would not make public, and quotes the 10% rule in force today.
 
 → [Full development history](docs/status.md)
 
