@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 899** — Wikidata's voting-rights figures are now recorded and shown as votes, and shares that add up to more than the whole company are left out.
+**Latest: Phase 900** — On QuickCheck, "Under the EU AML Regulation" now shows the first three people in each group and keeps the rest behind a "Show more" button, so the register results sit higher on the page.
 
 → [Full development history](docs/status.md)
 
