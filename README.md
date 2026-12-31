@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 902** — A Slovak company can now be found by name. OpenCheck reads a daily index of the Register of Legal Persons instead of asking its API, which often did not answer.
+**Latest: Phase 903** — Belgium's beneficial ownership entry is checked against the official gazette to 30 December 2026, and discrepancy notes for Belgian companies now explain how Flemish Bar lawyers report a mismatch.
 
 → [Full development history](docs/status.md)
 

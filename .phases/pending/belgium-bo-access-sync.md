@@ -1,5 +1,0 @@
----
-title: Belgium's beneficial ownership entry is checked to 30 December 2026 and says how Flemish Bar lawyers report discrepancies.
-readme: Belgium's beneficial ownership entry is checked against the official gazette to 30 December 2026, and discrepancy notes for Belgian companies now explain how Flemish Bar lawyers report a mismatch.
----
-Two proposals accepted by Stephen on 31 December 2026, from a search of the Moniteur belge for 21 October to 30 December 2026. Access status is unchanged (`legitimate_interest`): no act transposing Articles 11 to 13 and 15 of Directive (EU) 2024/1640 was found. The discrepancy note was blank and now gives the Flemish Bar's route (numac 2026008804, published 2 December 2026): the head of the bar, then the Treasury. It covers those lawyers only; the route for other obliged entities is not recorded, so `discrepancy_route` stays empty. `discrepancy_note.py` prints this text on a note drafted for a Belgian company. The BE row was spliced into `jurisdictions.json` and `docs/knowability.md` regenerated; no other row changed.
