@@ -25,6 +25,7 @@ _ASSETS = (
     "ariregister.db",
     "meip.sqlite",
     "bolagsverket.sqlite",
+    "rpo_slovakia.sqlite",
     "jar_lithuania.sqlite",
     "onrc_romania.sqlite",
     "chilecompra.sqlite",

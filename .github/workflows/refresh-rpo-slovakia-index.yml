@@ -1,0 +1,94 @@
+name: Refresh RPO Slovakia index
+
+# Brings the index of the Slovak Register of Legal Persons up to date from the
+# register's bulk export and replaces the `rpo-slovakia-index` release asset
+# the backend downloads at boot (RPO_SLOVAKIA_DB_URL). The Slovak name search
+# ticket, 30 Dec 2026.
+#
+# An ordinary day applies the day's file of changed records (1 to 3 MB, written
+# about 03:00 UTC) to yesterday's index. The full set (950 MB) is read on the
+# first run, when the register publishes a new one (monthly), and when a day is
+# missing. The builder refuses a set with a part missing, fewer than 600,000
+# companies or more than 50 unreadable lines, and writes nothing when it
+# refuses. The result is ~164 MB (~54 MB gzipped).
+#
+# It also runs when the builder changes on main, so the first merge publishes
+# the first index and a new schema is followed by a new file.
+on:
+  schedule:
+    - cron: "41 3 * * *" # 03:41 UTC daily, after the ~03:00 UTC file
+  push:
+    branches: [main]
+    paths:
+      - backend/scripts/build_rpo_slovakia_index.py
+      - .github/workflows/refresh-rpo-slovakia-index.yml
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: refresh-rpo-slovakia-index
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write # required to create/upload the release asset
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false # uploads use GH_TOKEN; nothing pushes
+
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+
+      - name: Fetch yesterday's index
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/base"
+          if gh release download rpo-slovakia-index --repo "$GITHUB_REPOSITORY" \
+               -p rpo_slovakia.sqlite.gz -D "$RUNNER_TEMP/base"; then
+            gunzip "$RUNNER_TEMP/base/rpo_slovakia.sqlite.gz"
+          else
+            echo "No index yet: the full set will be read."
+          fi
+
+      - name: Build the index
+        working-directory: backend
+        run: |
+          uv sync
+          uv run python scripts/build_rpo_slovakia_index.py \
+            --base "$RUNNER_TEMP/base/rpo_slovakia.sqlite" \
+            --out "$RUNNER_TEMP/rpo_slovakia.sqlite" --gzip
+
+      - name: Sanity-check the output (guard against a broken or partial export)
+        run: |
+          python3 - <<'PY'
+          import os, sqlite3, sys
+          conn = sqlite3.connect(os.path.join(os.environ["RUNNER_TEMP"], "rpo_slovakia.sqlite"))
+          meta = dict(conn.execute("SELECT key, value FROM meta"))
+          live = conn.execute("SELECT COUNT(*) FROM entity WHERE termination IS NULL").fetchone()[0]
+          found = conn.execute(
+              "SELECT COUNT(*) FROM entity WHERE ico = '31322832' AND id IN "
+              "(SELECT rowid FROM entity_fts WHERE entity_fts MATCH 'name : slovnaft')"
+          ).fetchone()[0]
+          print(f"{meta['rows']} entities, {live} live, cut {meta['cut']}")
+          if live < 450_000 or not found:
+              sys.exit("Refusing to publish: likely a source or format change.")
+          PY
+
+      - name: Replace the `rpo-slovakia-index` release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: |
+          gh release view rpo-slovakia-index >/dev/null 2>&1 || gh release create rpo-slovakia-index \
+            --title "RPO Slovakia index" \
+            --notes "Built daily by refresh-rpo-slovakia-index.yml from the bulk export of the Slovak Register of Legal Persons (CC BY 4.0, Statistical Office of the Slovak Republic), without sole traders. Downloaded by the backend at boot (RPO_SLOVAKIA_DB_URL)."
+          bash backend/scripts/replace_release_asset.sh rpo-slovakia-index \
+            "$RUNNER_TEMP/rpo_slovakia.sqlite.gz" rpo_slovakia.sqlite.gz \
+            "Rebuilt automatically by refresh-rpo-slovakia-index on $(date -u +%Y-%m-%d)."

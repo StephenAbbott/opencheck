@@ -57,6 +57,7 @@ INDEX_SOURCES: tuple[str, ...] = (
     "jar_lithuania",
     "nta_japan",
     "registro_sociedades_argentina",
+    "rpo_slovakia",
     "si_prs",
     "sunbiz_florida",
 )
@@ -73,7 +74,6 @@ LIVE_SOURCES: tuple[str, ...] = (
     "nz_companies",
     "abr_australia",
     "ares",
-    "rpo_slovakia",
     "ur_latvia",
     "zefix",
 )

@@ -66,6 +66,12 @@ def preferred_rowids(conn: sqlite3.Connection, phrase: str) -> list[int]:
     return list(dict.fromkeys(found))
 
 
+def former_rowids(conn: sqlite3.Connection, phrase: str) -> list[int]:
+    """As :func:`matching_rowids`, for a table with a ``former`` column
+    (``rpo_slovakia``): the rows with a former name that matches."""
+    return _matching(conn, [phrase], CANDIDATES, "former : ({})")
+
+
 def _matching(
     conn: sqlite3.Connection, phrases: Iterable[str], limit: int, template: str
 ) -> list[int]:

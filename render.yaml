@@ -258,6 +258,8 @@ services:
         value: /var/data/oece_rnp.sqlite
       - key: SI_PRS_DB_FILE
         value: /var/data/si_prs.sqlite
+      - key: RPO_SLOVAKIA_DB_FILE # 164 MB, replaced daily
+        value: /var/data/rpo_slovakia.sqlite
       - key: BOLAGSVERKET_DB_FILE
         value: /var/data/bolagsverket.sqlite
       - key: JAR_LITHUANIA_DB_FILE

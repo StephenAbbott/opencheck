@@ -1,17 +1,13 @@
 ---
 type: Data Source
 title: RPO — Register of Legal Entities, Entrepreneurs and Public Authorities (Slovakia)
-description: Slovak Register of Legal Persons (Register právnických osôb), operated by the Statistical Office of the Slovak Republic.
+description: 'Slovak Register of Legal Persons (Register právnických osôb), operated by the Statistical Office of the Slovak Republic: name, registered address, dates of establishment and dissolution, and registration number, read from a daily index of the register''s bulk export, without sole traders. A number the index lacks is asked of the register''s API.'
 resource: https://rpo.statistics.sk/
 tags: [cdd, national-register, CC-BY-4.0, commercial-yes]
 status: stable
 generated:
   by: process:generate_okf
-  at: 2026-12-01T10:27:11Z
-verified:
-- by: human:StephenAbbott
-  at: 2026-12-16T00:00:00Z
-stale_after: 2027-12-16T00:00:00Z
+  at: 2026-12-30T18:55:18Z
 sources:
 - id: register
   resource: https://rpo.statistics.sk/
@@ -20,7 +16,7 @@ sources:
   resource: https://github.com/StephenAbbott/opencheck/blob/main/backend/opencheck/sources/rpo_slovakia.py
   title: OpenCheck rpo_slovakia adapter
   author: team:opencheck
-  last_modified: 2026-12-01T10:27:11Z
+  last_modified: 2026-12-30T18:55:18Z
 - id: licence
   resource: https://creativecommons.org/licenses/by/4.0/
   title: Creative Commons Attribution 4.0
@@ -36,7 +32,7 @@ national_register: true
 
 # Overview
 
-Slovak Register of Legal Persons (Register právnických osôb), operated by the Statistical Office of the Slovak Republic. Official national company / beneficial ownership register.[^register]
+Slovak Register of Legal Persons (Register právnických osôb), operated by the Statistical Office of the Slovak Republic: name, registered address, dates of establishment and dissolution, and registration number, read from a daily index of the register's bulk export, without sole traders. A number the index lacks is asked of the register's API. Official national company / beneficial ownership register.[^register]
 
 - **Source id:** `rpo_slovakia`
 - **Category:** cdd (customer due diligence / compliance)
