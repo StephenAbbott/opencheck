@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 901** — Chile's beneficial ownership entry now says what the pending register bill would and would not make public, and quotes the 10% rule in force today.
+**Latest: Phase 902** — A Slovak company can now be found by name. OpenCheck reads a daily index of the Register of Legal Persons instead of asking its API, which often did not answer.
 
 → [Full development history](docs/status.md)
 
