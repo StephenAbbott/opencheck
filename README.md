@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 898** — Founders of Czech foundations, institutes and associations are shown as founders instead of shareholders, with their supervisory boards, and entities on the Czech registers of associations, foundations, institutes and public benefit companies now reach ARES.
+**Latest: Phase 901** — Chile's beneficial ownership entry now says what the pending register bill would and would not make public, and quotes the 10% rule in force today.
 
 → [Full development history](docs/status.md)
 

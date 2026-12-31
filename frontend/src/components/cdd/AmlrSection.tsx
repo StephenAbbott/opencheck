@@ -1,6 +1,46 @@
+import { useId, useState } from "react";
 import type { AmlrAnswer } from "../../lib/ownershipAnswer";
+import { Button } from "../ui";
 import { NoteRow } from "../ui/Note";
 import NotedSection from "../ui/NotedSection";
+
+/** People shown before "Show more", so the register results stay near the top. */
+const PEOPLE_SHOWN = 3;
+
+function People({ group }: { group: AmlrAnswer["groups"][number] }) {
+  const [all, setAll] = useState(false);
+  const listId = useId();
+  const { people, more, title } = group;
+  if (people.length === 0) return null;
+  const folds = people.length > PEOPLE_SHOWN;
+  return (
+    <>
+      <ul id={listId} className="mt-1.5 flex flex-col gap-1.5">
+        {(all ? people : people.slice(0, PEOPLE_SHOWN)).map((p) => (
+          <li key={`${p.party}:${p.detail}`} className="min-w-0 break-words text-oo-small text-oo-ink">
+            <span className="font-semibold">{p.name}</span>
+            {p.uncertain && <span className="text-oo-muted"> (possible)</span>}
+            <span className="block text-oo-meta text-oo-muted">{p.detail}</span>
+          </li>
+        ))}
+        {more > 0 && (all || !folds) && <li className="text-oo-meta text-oo-muted">and {more} more</li>}
+      </ul>
+      {folds && (
+        <Button
+          variant="ghost"
+          size="sm"
+          className="-ml-3 mt-1"
+          aria-expanded={all}
+          aria-controls={listId}
+          onClick={() => setAll((v) => !v)}
+        >
+          {all ? "Show less" : `Show more (${people.length - PEOPLE_SHOWN + more})`}
+          <span className="sr-only">: {title}</span>
+        </Button>
+      )}
+    </>
+  );
+}
 
 /**
  * What the EU AML Regulation's own tests find, for a company in the EU (item 7
@@ -44,18 +84,7 @@ export function AmlrSection({ amlr }: { amlr: AmlrAnswer }) {
                   </span>
                 )}
               </h3>
-              {g.people.length > 0 && (
-                <ul className="mt-1.5 flex flex-col gap-1.5">
-                  {g.people.map((p) => (
-                    <li key={`${p.party}:${p.detail}`} className="min-w-0 break-words text-oo-small text-oo-ink">
-                      <span className="font-semibold">{p.name}</span>
-                      {p.uncertain && <span className="text-oo-muted"> (possible)</span>}
-                      <span className="block text-oo-meta text-oo-muted">{p.detail}</span>
-                    </li>
-                  ))}
-                  {g.more > 0 && <li className="text-oo-meta text-oo-muted">and {g.more} more</li>}
-                </ul>
-              )}
+              <People group={g} />
               {g.note && <p className="mt-1.5 text-oo-meta text-oo-muted">{g.note}</p>}
             </div>
           ))}

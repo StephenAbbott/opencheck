@@ -1,0 +1,24 @@
+{
+  "lei": "529900F0LT5OP4SV6122",
+  "name": "Robert Bosch GmbH",
+  "country": "DE",
+  "why": "30 Dec 2026: 93.2% of the votes was shown as a 93.2% shareholding.",
+  "checked_on": "2026-12-30",
+  "owners": [
+    {
+      "fact": "holds",
+      "name": "Robert Bosch Stiftung",
+      "also": [
+        "Robert Bosch Foundation"
+      ],
+      "share": [
+        92,
+        94
+      ],
+      "note": "Roughly 94% of the share capital.",
+      "source": "https://www.bosch.us/our-company/bosch-group-worldwide/"
+    }
+  ],
+  "directors": [],
+  "claims": []
+}

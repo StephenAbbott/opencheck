@@ -47,7 +47,7 @@ from . import integrated_ownership as io
 from .bods.bo_regimes import get_regime
 from .bods.lifecycle import interest_ended, record_closed, today_iso
 from .bods.nominees import is_nominee_nature
-from .bods.refs import is_own_shares, resolver
+from .bods.refs import SHARE_NOT_STATED, is_own_shares, resolver
 from .bods.source_ids import source_id_of
 from .bods.statements import OFFICIAL_REGISTER_SOURCES
 from .chain_entities import _link
@@ -317,13 +317,14 @@ def _rows_by_source(run: _Run, payload: Mapping[str, Any] | None) -> dict[str, d
             "state_code": state[0].removeprefix("state:") if state else None,
             "country": None if person else run.country_code(owner),
             "shares": None, "votes": None, "holds_shares": False,
-            "control": False, "declared": False, "nominee": None, "route": [], "dates": set(), "statements": [],
+            "control": False, "withheld": False, "declared": False, "nominee": None, "route": [], "dates": set(), "statements": [],
             "listed_by": claiming_register(stmt),
         })
         row["shares"] = _larger(row["shares"], _bounds(interests, io.SHAREHOLDING))
         row["votes"] = _larger(row["votes"], _bounds(interests, io.VOTING_RIGHTS))
         row["holds_shares"] |= io.SHAREHOLDING in types
         row["control"] |= bool(types - {io.SHAREHOLDING, io.VOTING_RIGHTS})
+        row["withheld"] |= any(SHARE_NOT_STATED in str(i.get("details") or "") for i in interests)
         row["declared"] |= any(i.get("beneficialOwnershipOrControl") is True for i in interests)
         if any(is_nominee_nature(str(i.get("details") or "")) or
                "as nominee" in str(i.get("details") or "").lower() for i in interests):
@@ -450,14 +451,23 @@ def _abroad(rows: list[dict[str, Any]], home: str | None) -> str:
     return f" registered in {country}"
 
 
-def _loose(who: str, route: str, told: str, several: bool = False) -> str | None:
+def _loose(
+    who: str, route: str, told: str, several: bool = False, withheld: bool = False
+) -> str | None:
     """Wikidata's "owned by" and "parent organisation" with no size. Its entry
     does not say which, or that anyone controls the company, so neither does
-    the sentence."""
+    the sentence. ``withheld``: it gives a figure OpenCheck does not state."""
     if told != ", according to Wikidata":
         return None
     role = "its owners or parents" if several else "its owner or parent"
-    return f"Wikidata names {who} as {role}{route}. It gives no {'shares' if several else 'share'}."
+    if withheld:
+        size = (
+            "Its figures cannot be read as shares of the company"
+            if several else "Its figure cannot be read as a share of the company"
+        )
+    else:
+        size = f"It gives no {'shares' if several else 'share'}"
+    return f"Wikidata names {who} as {role}{route}. {size}."
 
 
 def _one(row: Mapping[str, Any], home: str | None, route: str, told: str) -> str:
@@ -484,7 +494,7 @@ def _one(row: Mapping[str, Any], home: str | None, route: str, told: str) -> str
         return f"{who} owns shares in it{route}{told}. The source does not say how many."
     if votes:
         return f"{who} holds {votes} of the votes in it{route}{told}."
-    loose = _loose(_label(row) if row["state"] else who, route, told)
+    loose = _loose(_label(row) if row["state"] else who, route, told, withheld=row["withheld"])
     return loose or f"{who} controls it{route}{told}. The source gives no share."
 
 
@@ -492,7 +502,10 @@ def _sentence(rows: list[dict[str, Any]], home: str | None, told: str = "") -> t
     """(case, sentence, how many rows it is about) for the parties one source
     names, largest first. ``told``: ", according to Wikidata"."""
     sized = [r for r in rows if r["shares"]]
-    main = [r for r in rows if not r["shares"] or r["shares"][1] is None or r["shares"][1] >= LEAD_MIN]
+    main = [
+        r for r in rows
+        if not (size := r["shares"] or r["votes"]) or size[1] is None or size[1] >= LEAD_MIN
+    ]
     total = sum(r["shares"][0] for r in sized)
     if sized and not main and total <= 50:
         return "small_holders", (
@@ -524,16 +537,19 @@ def _sentence(rows: list[dict[str, Any]], home: str | None, told: str = "") -> t
         known = [r["shares"] for r in lead if r["shares"]]
         most = sum(s[1] if s[1] is not None else 100.0 for s in known)
         part = " part of" if len(known) == len(lead) and most <= 50 else ""
+        # A holder of votes alone is not an owner of shares (Bosch: 93.2% of
+        # the votes, held by a partnership with 0.01% of the capital).
+        votes_only = any(r["votes"] and not r["holds_shares"] for r in lead)
         if register:
-            return case, f"{listed} holding{part or ' shares in'} it{route}: {names}.{rest}", len(lead)
-        return case, f"{who} own{part} it{route}{told}: {names}.{rest}", len(lead)
+            return case, f"{listed} holding{part or (' shares or votes in' if votes_only else ' shares in')} it{route}: {names}.{rest}", len(lead)
+        return case, f"{who} own{part} it{' or hold votes in it' if votes_only else ''}{route}{told}: {names}.{rest}", len(lead)
     if any(r["votes"] for r in lead):
         if register:
             return "votes", f"{listed} holding votes in it{route}: {names}.{rest}", len(lead)
         return "votes", f"{who} hold votes in it{route}{told}: {names}.{rest}", len(lead)
     if register:
         return "control", f"{listed} controlling it{route}: {names}. It gives no shares.", len(lead)
-    loose = _loose(names, route, told, several=True)
+    loose = _loose(names, route, told, several=True, withheld=any(r["withheld"] for r in lead))
     return "control", loose or f"{who} control it{route}{told}: {names}. The source gives no shares.", len(lead)
 
 

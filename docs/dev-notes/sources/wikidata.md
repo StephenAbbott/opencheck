@@ -75,3 +75,29 @@ register".
 - **A name filed only in another script cannot be compared**, so TSMC's
   C. C. Wei is marked although the Taiwanese register lists the same person in Chinese. The
   note says OpenCheck "did not find" the person, which stays true.
+
+## Votes are not a shareholding, and shares cannot pass 100% (the Bosch votes ticket, 30 Dec 2026)
+
+Robert Bosch Industrietreuhand's 93.2% of the votes was shown as a 93.2%
+shareholding, beside Robert Bosch Stiftung's 92% of the capital. Wikidata says
+which is which; the query did not ask.
+
+- **What a figure (P1107) measures** is on the statement's "criterion used"
+  (P1013), sometimes "applies to part" (P518) or "nature of statement" (P5102).
+  `_statement_basis` reads them by exact QID: votes become `votingRights`,
+  share capital stays `shareholding`. One owner can have both (Porsche SE in
+  Volkswagen: 31.9% and 53.3%).
+- **No share is stated** for a proportion of one class of shares, or for one
+  figure marked as both shares and votes. `share_note` says why, and ends with
+  `refs.SHARE_NOT_STATED`, which the report's sentence reads so that it does
+  not say Wikidata gives no share.
+- **Most figures carry no mark**: about 100 of the 5,500 on companies with an
+  LEI did on 30 Dec 2026. An unmarked one is still read as a share, and the
+  interest's details say that Wikidata does not say. Beside a marked figure for
+  the same owner it is ignored.
+- **Current shares over 100% cannot all be right** (86 of 2,570 companies).
+  Most are old holdings nobody dated, or a parent beside the company it holds
+  through. `_withhold_impossible_shares` keeps a figure only where Wikidata
+  marks it as capital or prefers the statement, or, where it prefers none and
+  dates them all, the latest.
+- Deprecated statements are not read. The cache key is `ownership-v4/`.

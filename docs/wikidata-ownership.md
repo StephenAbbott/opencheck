@@ -164,3 +164,10 @@ fired. Three causes, all in this extraction:
 
 The ownership cache key moved to `ownership-v2/<qid>`: a v1 payload has no
 statement ids or dates and would go on serving concurrent 67% holders.
+
+## 30 Dec 2026 — votes, capital and impossible totals
+
+Caveat 1 above is settled where Wikidata settles it: the ownership query reads
+what each proportion measures (P1013), so Bosch's 93.2% is a `votingRights`
+interest and its 92% a `shareholding`. See
+[the Wikidata development notes](dev-notes/sources/wikidata.md).

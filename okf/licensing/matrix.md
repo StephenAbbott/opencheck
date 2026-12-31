@@ -7,7 +7,7 @@ tags: [licensing, export, compliance]
 status: stable
 generated:
   by: process:generate_okf
-  at: 2026-12-30T07:25:41Z
+  at: 2026-12-31T07:32:36Z
 verified:
 - by: human:StephenAbbott
   at: 2026-12-16T00:00:00Z
@@ -17,6 +17,7 @@ sources:
   resource: https://github.com/StephenAbbott/opencheck/blob/main/backend/opencheck/licensing.py
   title: OpenCheck licence classification (opencheck.licensing)
   author: team:opencheck
+  last_modified: 2026-12-28T15:54:55Z
 - id: attributions
   resource: https://github.com/StephenAbbott/opencheck/blob/main/ATTRIBUTIONS.md
   title: OpenCheck source attributions

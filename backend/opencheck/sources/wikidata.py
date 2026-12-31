@@ -27,7 +27,7 @@ from typing import Any
 import httpx
 
 from .. import degradation, identifiers
-from ..bods.refs import OWN_SHARES
+from ..bods.refs import OWN_SHARES, SHARE_NOT_STATED
 from ..cache import Cache
 from ..config import get_settings
 from ..http import build_client
@@ -179,8 +179,8 @@ SELECT ?roleLabel ?person ?personLabel ?rank ?start ?dod ?dob ?dobPrecision WHER
 # come back alongside each ownership edge. P127 (owned by) and P749 (parent
 # organization) are queried as two UNION branches so we can record which.
 _OWNERSHIP_QUERY = """
-SELECT ?st ?owner ?ownerLabel ?via ?ownerClass ?ownerIso ?ownerCountry ?proportion
-       ?start ?end ?statedIn ?statedInLabel ?refUrl ?retrieved
+SELECT ?st ?rank ?owner ?ownerLabel ?via ?ownerClass ?ownerIso ?ownerCountry
+       ?proportion ?basis ?start ?end ?asOf ?statedIn ?statedInLabel ?refUrl ?retrieved
 WHERE {
   {
     wd:%(qid)s p:P127 ?st . ?st ps:P127 ?owner . BIND("P127" AS ?via)
@@ -190,7 +190,10 @@ WHERE {
   OPTIONAL { ?owner wdt:P31 ?ownerClass }
   OPTIONAL { ?owner wdt:P297 ?ownerIso }
   OPTIONAL { ?owner wdt:P17 ?ownerCountryItem . OPTIONAL { ?ownerCountryItem wdt:P297 ?ownerCountry } }
+  OPTIONAL { ?st wikibase:rank ?rank }
   OPTIONAL { ?st pq:P1107 ?proportion }
+  OPTIONAL { ?st pq:P1013|pq:P518|pq:P5102 ?basis }
+  OPTIONAL { ?st pq:P585 ?asOf }
   OPTIONAL { ?st pq:P580 ?start }
   OPTIONAL { ?st pq:P582 ?end }
   OPTIONAL {
@@ -497,7 +500,8 @@ def _wikidata_date(value: str | None) -> str | None:
 
 def _proportion_to_pct(value: str | None) -> float | None:
     """Wikidata P1107 is stored as a ratio (0.92) or, rarely, a percent. Normalise
-    to a percentage. Indicative only — Wikidata conflates capital / voting / time."""
+    to a percentage. Indicative only, and never a shareholding by itself: what it
+    is a proportion *of* is :func:`_statement_basis`'s to say."""
     if value is None:
         return None
     try:
@@ -506,6 +510,102 @@ def _proportion_to_pct(value: str | None) -> float | None:
         return None
     pct = f * 100 if f <= 1.0 else f
     return round(pct, 4)
+
+
+#: What an ownership statement's figure (P1107) is a proportion of, where the
+#: statement says: the items its "criterion used" (P1013), "applies to part"
+#: (P518) or "nature of statement" (P5102) names. Read on Wikidata on 30 Dec
+#: 2026. Robert Bosch Industrietreuhand's 93.2% is "voting interest"; Robert
+#: Bosch Stiftung's 92% is "share capital".
+_VOTES_ITEMS = frozenset({
+    "Q2350092",    # voting interest
+    "Q111949042",  # voting share
+})
+_CAPITAL_ITEMS = frozenset({
+    "Q330601",  # share capital
+    "Q144368",  # authorised capital
+})
+#: One class of a company's shares. A proportion of a class is not a
+#: proportion of the company (Skechers: 75.2% of the B shares), so the figure
+#: is not stated.
+_SHARE_CLASS_ITEMS = frozenset({
+    "Q1081659",  # common stock
+    "Q622588",   # preferred stock
+    "Q2823721",  # non-voting stock
+    "Q277928",   # A share
+    "Q4073859",  # B share
+})
+
+BASIS_VOTES = "votes"
+BASIS_CAPITAL = "capital"
+
+#: Why an owner has no figure although Wikidata gives one.
+SHARE_CLASS_NOTE = (
+    "Wikidata gives a proportion of one class of shares, not of the company, "
+    + SHARE_NOT_STATED
+)
+SHARES_OR_VOTES_NOTE = (
+    "Wikidata gives one figure and marks it as both shares and votes, "
+    + SHARE_NOT_STATED
+)
+OVER_WHOLE_NOTE = (
+    "the shares Wikidata gives for this company's current owners add up to more "
+    "than 100%, " + SHARE_NOT_STATED
+)
+
+#: Percent the current owners' shares may add up to before they cannot all be
+#: right. One point over, for rounding.
+_WHOLE = 101.0
+
+
+def _statement_basis(items: set[str]) -> str | None:
+    """What a statement's figure is a proportion of: ``votes``, ``capital``, a
+    reason not to state it, or None when Wikidata does not say."""
+    votes, capital = bool(items & _VOTES_ITEMS), bool(items & _CAPITAL_ITEMS)
+    if votes and capital:
+        return SHARES_OR_VOTES_NOTE
+    if votes:
+        return BASIS_VOTES
+    if capital:
+        return BASIS_CAPITAL
+    return SHARE_CLASS_NOTE if items & _SHARE_CLASS_ITEMS else None
+
+
+def _withhold_impossible_shares(owners: list[dict[str, Any]], today: str) -> None:
+    """Take the figure off shares that cannot all be right, in place.
+
+    Wikidata often leaves an old holding undated beside the new one, or files
+    a parent beside the company it holds through, so the shares of one
+    company's current owners can add up to several times the company. Then a
+    figure is kept only where Wikidata marks the statement as share capital or
+    gives it preferred rank, and only while those fit in the whole. Where it
+    prefers none and dates them all, the latest are kept (Nippon Steel's 100% of
+    U.S. Steel, beside funds' stakes from five years before).
+    """
+    held = [
+        o for o in owners
+        if o["share_percent"] is not None
+        and not (o["end_date"] and o["end_date"] <= today)
+    ]
+
+    def fits(rows: list[dict[str, Any]]) -> bool:
+        return sum(o["share_percent"] for o in rows) <= _WHOLE
+
+    if fits(held):
+        return
+    capital = [o for o in held if o["share_basis"] == BASIS_CAPITAL]
+    marked = [o for o in held if o["share_basis"] == BASIS_CAPITAL or o["preferred"]]
+    keep = marked if fits(marked) else capital if fits(capital) else []
+    if not marked and all(o["share_date"] for o in held):
+        latest = max(o["share_date"] for o in held)
+        newest = [o for o in held if o["share_date"] == latest]
+        keep = newest if fits(newest) else []
+    kept = {o["qid"] for o in keep}
+    for owner in held:
+        if owner["qid"] not in kept:
+            owner["share_percent"] = None
+            owner["share_basis"] = None
+            owner["share_note"] = OVER_WHOLE_NOTE
 
 
 def _parse_ownership(
@@ -535,6 +635,12 @@ def _parse_ownership(
     still open is a current owner, dated from that statement; an owner whose
     every statement has ended carries the latest end date, and the mapper
     emits it as an ended relationship.
+
+    **Votes are never a share** (the Bosch votes ticket, 30 Dec 2026).
+    ``share_percent`` is a proportion of the company, ``voting_percent`` one of
+    its votes, each from its own statement; ``share_basis`` is ``capital`` where
+    Wikidata says so and None where it does not say. ``share_note`` is why a
+    figure Wikidata gives is not stated.
     """
     from datetime import date as _date
 
@@ -542,6 +648,8 @@ def _parse_ownership(
     roots = class_roots or {}
     by: dict[str, dict[str, Any]] = {}
     for row in bindings:
+        if (_bv(row, "rank") or "").endswith("#DeprecatedRank"):
+            continue  # Wikidata's own mark for a statement that is wrong
         oqid = _qid_from_uri(_bv(row, "owner"))
         if not oqid or not oqid.startswith("Q"):
             continue
@@ -572,8 +680,16 @@ def _parse_ownership(
         # one undated statement, which is what they always meant.
         st_key = _bv(row, "st") or "_"
         st = rec["statements"].setdefault(
-            st_key, {"proportion": None, "start": None, "end": None}
+            st_key,
+            {"proportion": None, "start": None, "end": None, "as_of": None,
+             "basis": set(), "preferred": _is_preferred(row)},
         )
+        basis = _qid_from_uri(_bv(row, "basis"))
+        if basis:
+            st["basis"].add(basis)
+        as_of = _wikidata_date(_bv(row, "asOf"))
+        if as_of and (st["as_of"] or "") < as_of:
+            st["as_of"] = as_of
         prop = _bv(row, "proportion")
         if prop and st["proportion"] is None:
             st["proportion"] = prop
@@ -602,12 +718,32 @@ def _parse_ownership(
         statements = list(rec["statements"].values())
         current = [s for s in statements if not s["end"] or s["end"] > today]
         pool = current or statements
-        # The statement the relationship is dated from: one with a share if
-        # any has one, then the most recently started.
-        pick = max(
-            pool,
-            key=lambda s: (s["proportion"] is not None, s["start"] or ""),
-        )
+        # Within one kind of figure: the statement Wikidata prefers, then the
+        # most recent.
+        def newest(rows: list[dict[str, Any]]) -> dict[str, Any] | None:
+            return max(
+                rows,
+                key=lambda s: (s["preferred"], max(s["start"] or "", s["as_of"] or "")),
+                default=None,
+            )
+
+        sized = [s for s in pool if s["proportion"] is not None]
+        by_basis: dict[str | None, list[dict[str, Any]]] = {}
+        for s in sized:
+            by_basis.setdefault(_statement_basis(s["basis"]), []).append(s)
+        votes = newest(by_basis.get(BASIS_VOTES, []))
+        shares = newest(by_basis.get(BASIS_CAPITAL, []))
+        # A figure that does not say what it measures is read as a share only
+        # where no other statement about this owner says: beside Mark
+        # Zuckerberg's 52.9% of the votes, the unmarked 53.9% is votes too.
+        if shares is None and votes is None:
+            shares = newest(by_basis.get(None, []))
+        # The statement the relationship is dated from.
+        pick = shares or votes or newest(pool)
+        assert pick is not None  # every owner has a statement
+        note = None
+        if shares is None and votes is None and sized:
+            note = next(b for b in by_basis if b is not None)
         ends = [s["end"] for s in statements if s["end"]]
         end_date = None if current or not ends else max(ends)
 
@@ -621,7 +757,18 @@ def _parse_ownership(
             "bods_kind": bods_kind,        # "person" | "entity"
             "entity_type": entity_type,    # BODS entityType.type, or None for persons
             "via": sorted(rec["via"]),     # ["P127"] owned-by / ["P749"] parent
-            "share_percent": _proportion_to_pct(pick["proportion"]),  # INDICATIVE only
+            "share_percent": _proportion_to_pct(shares["proportion"]) if shares else None,  # INDICATIVE only
+            "share_basis": (
+                BASIS_CAPITAL if shares and _statement_basis(shares["basis"]) == BASIS_CAPITAL
+                else None
+            ),
+            "share_note": note,
+            "voting_percent": _proportion_to_pct(votes["proportion"]) if votes else None,
+            "voting_start_date": votes["start"] if votes else None,
+            # Whether Wikidata prefers the statement, and its latest date:
+            # read by ``_withhold_impossible_shares``, never shown.
+            "preferred": pick["preferred"],
+            "share_date": max(pick["start"] or "", pick["as_of"] or "") or None,
             "start_date": pick["start"],
             "end_date": end_date,          # None while any statement is open
             # One country only: an owner Wikidata places in two is left
@@ -630,6 +777,7 @@ def _parse_ownership(
             "references": rec["references"],
             "has_reference": bool(rec["references"]),
         })
+    _withhold_impossible_shares(out, today)
     return out
 
 
@@ -856,8 +1004,9 @@ class WikidataAdapter(SourceAdapter):
         rh_cache_key  = f"{_CACHE_NS}/roleholders-v4/{qid}"
         # v2 (Phase 240): the payload now carries statement ids, P580/P582
         # dates and owner countries. A cached v1 payload has none of them and
-        # would keep serving Equinor its three concurrent 67% holders.
-        own_cache_key = f"{_CACHE_NS}/ownership-v3/{qid}"
+        # would keep serving Equinor its three concurrent 67% holders. v4: rows
+        # carry ?rank, ?basis (votes or capital) and ?asOf.
+        own_cache_key = f"{_CACHE_NS}/ownership-v4/{qid}"
 
         # Run all three SPARQL queries concurrently — roleholders (P169/P488…)
         # and controlling owners (P127/P749) are separate queries because they
@@ -928,7 +1077,7 @@ class WikidataAdapter(SourceAdapter):
         qid = hit_id.strip().upper()
         if not qid.startswith("Q") or not qid[1:].isdigit():
             return []
-        cache_key = f"{_CACHE_NS}/ownership-v3/{qid}"
+        cache_key = f"{_CACHE_NS}/ownership-v4/{qid}"
         if not self.info.live_available and not self._cache.has(cache_key):
             return []
         payload = await self._sparql(_OWNERSHIP_QUERY % {"qid": qid}, cache_key=cache_key)
