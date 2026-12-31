@@ -28,8 +28,11 @@ from .latin_names import shown_name
 from .ui_dates import ui_date
 
 HEADING = "Under the EU AML Regulation"
-#: Most people one group lists; the rest are counted.
-GROUP_MAX = 8
+#: Most people one group carries; the rest are counted. The page shows the
+#: first three and keeps the others behind "Show more".
+GROUP_MAX = 50
+#: Most people one group prints in the reports, where nothing can be folded.
+REPORT_MAX = 8
 
 NOTE = (
     "Worked out from the records read. OpenCheck does not decide who a beneficial owner is, and "
@@ -249,11 +252,13 @@ def report_section(answer: Any) -> dict[str, Any] | None:
     groups = []
     for g in raw.get("groups") or []:
         title = f"{g['title']} (Article{'s' if ' and ' in g['article'] else ''} {g['article']})" if g.get("article") else g["title"]
+        people = g.get("people") or []
         rows = [
-            f"{p['name']}: {p['detail']}" + (" (possible)" if p.get("uncertain") else "") for p in g.get("people") or []
+            f"{p['name']}: {p['detail']}" + (" (possible)" if p.get("uncertain") else "") for p in people[:REPORT_MAX]
         ]
-        if g.get("more"):
-            rows.append(f"and {g['more']} more")
+        more = (g.get("more") or 0) + max(0, len(people) - REPORT_MAX)
+        if more:
+            rows.append(f"and {more} more")
         groups.append({"title": title, "rows": rows, "note": g.get("note") or ""})
     return {"heading": raw["heading"], "sentence": raw["sentence"], "groups": groups, "note": raw.get("note") or ""}
 

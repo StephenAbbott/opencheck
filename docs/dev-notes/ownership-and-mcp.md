@@ -353,7 +353,9 @@ an EU member state only, `owners_answer` under the AMLR rule, regrouped under
 one heading per article. `AmlrSection.tsx` draws it on QuickCheck and
 `report_section` gives the reports the same words. It never looks anything up,
 so a chain stops where the run did. Stephen asked for it to see how it looks:
-expect the wording and place to change.
+expect the wording and place to change. Each group shows three people and folds
+the rest behind "Show more" (Stephen, 30 Dec 2026), so the register results stay
+near the top. The reports cannot fold, so they print eight and count the rest.
 
 **Nigeria's register is quoted, not repeated as fact** (the MTN Nigeria ticket,
 28 Dec 2026): "Nigeria's register lists A as holding 73.39% of it", and each
