@@ -142,13 +142,19 @@ def percent(value: float | int | str | None) -> str | None:
     return f"{number:g}%"
 
 
-def holding_clause(name: str | None, share_percent: float | int | str | None) -> str | None:
+def holding_clause(
+    name: str | None,
+    share_percent: float | int | str | None,
+    voting_percent: float | int | str | None = None,
+) -> str | None:
     """Word one party's stake — the ONLY place a percentage is described.
 
     Rule 5 lives here: a stake below 50 is never given a word implying control.
     "Rosneftegaz JSC holds 40.4%" is a minority holding stated as filed;
     only at 50 or above does the sentence say "a majority stake". A holder
     with no published percentage is reported as an owner, not as a controller.
+    ``voting_percent`` is a proportion of the votes, and is always called that:
+    it is never a stake.
     """
     if not name:
         return None
@@ -156,6 +162,13 @@ def holding_clause(name: str | None, share_percent: float | int | str | None) ->
     if not holder:
         return None
     share = percent(share_percent)
+    votes = percent(voting_percent)
+    if votes is not None:
+        return (
+            f"{holder} holds {votes} of the votes"
+            if share is None
+            else f"{holder} holds {share} of the shares and {votes} of the votes"
+        )
     if share is None:
         return f"{holder} is recorded as an owner"
     try:
@@ -1364,7 +1377,9 @@ def _wikidata_lead_owner(owners: list[dict[str, Any]]) -> dict[str, Any] | None:
     Pension Fund Norway holds 3.45%" beside the state's 67% (the Wikidata
     lead-holder ticket, 14 Dec 2026). A holding whose end date has passed is
     never the lead, since the sentence says "holds". Holders with a share come
-    before holders without one, the larger share first, then by name.
+    before holders without one, the larger share first, then by name. A
+    holder's share of the votes counts as its share here: the sentence says
+    which it is.
     """
     today = datetime.now().date().isoformat()
 
@@ -1373,11 +1388,15 @@ def _wikidata_lead_owner(owners: list[dict[str, Any]]) -> dict[str, Any] | None:
         return not end or end > today
 
     def share(owner: dict[str, Any]) -> float | None:
-        try:
-            value = float(owner.get("share_percent"))  # type: ignore[arg-type]
-        except (TypeError, ValueError):
-            return None
-        return value if value == value else None  # NaN is no share
+        values = []
+        for key in ("share_percent", "voting_percent"):
+            try:
+                value = float(owner.get(key))  # type: ignore[arg-type]
+            except (TypeError, ValueError):
+                continue
+            if value == value:  # NaN is no share
+                values.append(value)
+        return max(values, default=None)
 
     candidates = [
         o
@@ -1431,7 +1450,9 @@ def finding_wikidata(summary: dict[str, Any]) -> str | None:
     owner = _wikidata_lead_owner(summary.get("controlling_owners") or [])
     parents = [str(p.get("label") or "") for p in (summary.get("parent_orgs") or [])]
     if owner:
-        lead = holding_clause(owner.get("name"), owner.get("share_percent"))
+        lead = holding_clause(
+            owner.get("name"), owner.get("share_percent"), owner.get("voting_percent")
+        )
     elif parents:
         lead = f"part of {_join_names(parents)}"
     else:

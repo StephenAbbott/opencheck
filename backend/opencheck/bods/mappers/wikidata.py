@@ -49,7 +49,7 @@ def _emit_wikidata_owner(
     The owner is already classified (person / foundation / arrangement / company /
     glie / state / stateBody) with family owners dropped upstream, so this maps it
     to the correct BODS ``entityType`` (or a personStatement), records the
-    **indicative** share as ``share.exact``, and points the BODS ``source`` at the
+    **indicative** share of the company, of its votes or of each, and points the BODS ``source`` at the
     underlying reference where Wikidata carries one.
     """
     oqid = owner.get("qid") or ""
@@ -113,31 +113,53 @@ def _emit_wikidata_owner(
     # publishes no BO declaration, so a person owner gets NO flag ("not
     # stated" — the old hard-coded True over-claimed, audit finding 4), while
     # an entity party is never the beneficial owner (definitional -> false).
-    interest: dict[str, Any] = set_beneficial_ownership(
-        {},
-        "wikidata",
-        record_kind=(
-            "owner_natural_person" if ip_type == "person" else "owner_entity"
-        ),
-    )
+    votes = owner.get("voting_percent")
+    interests: list[dict[str, Any]] = []
+
+    def add(interest_type: str, percent: float | None, detail: str, start: str | None) -> None:
+        interest: dict[str, Any] = set_beneficial_ownership(
+            {},
+            "wikidata",
+            record_kind=(
+                "owner_natural_person" if ip_type == "person" else "owner_entity"
+            ),
+        )
+        interest["type"] = interest_type
+        if percent is not None:
+            interest["share"] = {"exact": percent}
+        # Phase 240: P580 / P582 on the ownership statement. An ended holding
+        # keeps its end date and is drawn as ended (Phases 219/220) rather than
+        # dropped — Stephen, 24 Sept 2026.
+        if start:
+            interest["startDate"] = start
+        if owner.get("end_date"):
+            interest["endDate"] = owner["end_date"]
+            detail += f"; ended {owner['end_date']} (Wikidata end time)"
+        if ref_src:
+            detail += f"; source: {ref_src}"
+        interest["details"] = detail
+        interests.append(interest)
+
     if share is not None:
-        interest["type"] = "shareholding"
-        interest["share"] = {"exact": share}
-        detail = f"Ownership declared on Wikidata ({via}); {share}% (indicative)"
-    else:
-        interest["type"] = "otherInfluenceOrControl"
-        detail = f"Controlling owner declared on Wikidata ({via})"
-    # Phase 240: P580 / P582 on the ownership statement. An ended holding
-    # keeps its end date and is drawn as ended (Phases 219/220) rather than
-    # dropped — Stephen, 24 Sept 2026.
-    if owner.get("start_date"):
-        interest["startDate"] = owner["start_date"]
-    if owner.get("end_date"):
-        interest["endDate"] = owner["end_date"]
-        detail += f"; ended {owner['end_date']} (Wikidata end time)"
-    if ref_src:
-        detail += f"; source: {ref_src}"
-    interest["details"] = detail
+        measure = (
+            f"{share}% of the share capital (indicative)"
+            if owner.get("share_basis") == "capital"
+            else f"{share}% (indicative; Wikidata does not say whether of the shares or the votes)"
+        )
+        add("shareholding", share, f"Ownership declared on Wikidata ({via}); {measure}",
+            owner.get("start_date"))
+    if votes is not None:
+        # Votes are not a share of the company (Robert Bosch Industrietreuhand:
+        # 93.2% of the votes, 0.01% of the capital).
+        add("votingRights", votes,
+            f"Voting rights declared on Wikidata ({via}); {votes}% of the votes (indicative)",
+            owner.get("voting_start_date"))
+    if not interests:
+        note = owner.get("share_note")
+        add("otherInfluenceOrControl", None,
+            f"Owner declared on Wikidata ({via}); {note}" if note
+            else f"Controlling owner declared on Wikidata ({via})",
+            owner.get("start_date"))
 
     reference_retrieved = latest_record_date(r.get("retrieved") for r in refs)
     relationship = make_relationship_statement(
@@ -155,7 +177,7 @@ def _emit_wikidata_owner(
             if unnamed_as
             else None
         ),
-        interests=[interest],
+        interests=interests,
         source_url=(ref0.get("url") or subject_source_url),
     )
     if reference_retrieved:
