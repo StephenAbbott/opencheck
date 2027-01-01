@@ -1627,7 +1627,7 @@ wheels = [
 
 [[package]]
 name = "opencheck"
-version = "2026.12.1"
+version = "2027.1.0"
 source = { editable = "." }
 dependencies = [
     { name = "anthropic" },
