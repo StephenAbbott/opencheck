@@ -16,6 +16,7 @@ import gzip
 import json
 import sqlite3
 import zipfile
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -280,7 +281,9 @@ def test_build_writes_meta_counts_and_dates(store_path: Path):
     # 00675216, 00323208, 02339274, 02588889, 00000001, 00000002, SC012345,
     # 00000010, 00000011, 00000004
     assert int(meta[psc_graph.META_COMPANY_COUNT]) == 10
-    assert meta[psc_graph.META_BUILT_AT].startswith("2026")
+    # The moment of this build, on whatever day the suite runs.
+    built_at = datetime.fromisoformat(meta[psc_graph.META_BUILT_AT])
+    assert timedelta(0) <= datetime.now(UTC) - built_at < timedelta(hours=1)
     assert meta[psc_graph.META_SOURCE_URL].startswith("file://")
     assert psc_graph.META_STREAM_TIMEPOINT not in meta
 
