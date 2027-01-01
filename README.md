@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 905** — In the EU AML Regulation section, a foundation's founder or a trust's settlor who was removed from the register is now listed last with the removal date and counted apart, and a Czech founder who only changed name is one founder.
+**Latest: Phase 906** — The beneficial ownership access table now covers the Democratic Republic of the Congo, whose July 2026 order creates a register that is not yet open.
 
 → [Full development history](docs/status.md)
 
