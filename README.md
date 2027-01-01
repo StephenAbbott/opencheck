@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 903** — Belgium's beneficial ownership entry is checked against the official gazette to 30 December 2026, and discrepancy notes for Belgian companies now explain how Flemish Bar lawyers report a mismatch.
+**Latest: Phase 904** — Estonia's e-Business Register data is credited to Riigi Digikeskus (Govtech Estonia), the name the Centre of Registers and Information Systems (RIK) took on 1 January 2027.
 
 → [Full development history](docs/status.md)
 
