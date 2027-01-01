@@ -19,6 +19,13 @@ describe("tableRows", () => {
     expect(table().rows[2].cells.map((c) => c.text)).toEqual(["25%", ""]);
   });
 
+  it("puts a large owner only another source names after the bar's holders, never behind the fold", () => {
+    const rowsWith = COMPARISON.rows.map((r) => (r.key === "w2" ? { ...r, large: true } : r));
+    const { rows, more } = table({ ...COMPARISON, rows: rowsWith });
+    expect(rows.map((r) => r.label)).toEqual(["Alpha Bank", "Beta Bank", "Delta Fund", "Not settled by the ranges filed"]);
+    expect(more.map((r) => r.label)).toEqual(["Gamma Fund"]);
+  });
+
   it("marks only the cells of an owner whose figures differ", () => {
     const { rows } = table();
     expect(rows[0].cells.map((c) => c.differs)).toEqual([true, true]);

@@ -15,6 +15,7 @@ NAMES = {
     "companies_house": "UK Companies House", "gleif": "GLEIF", "wikidata": "Wikidata",
     "climatetrace": "Global Energy Monitor / Climate TRACE",
     "ariregister": "Estonian e-Business Register (e-Äriregister)", "opensanctions": "OpenSanctions",
+    "sec_edgar": "SEC EDGAR — U.S. Securities and Exchange Commission",
 }
 
 
@@ -140,6 +141,56 @@ def test_small_holders_are_never_called_the_owner():
     a = answer(ent("g", "Fund One", "climatetrace"), rel("r1", "g", shares(5.6), s="climatetrace"))
     assert a["case"] == "small_holders"
     assert a["sentence"].startswith("No one is recorded as holding 25% or more of it.")
+
+
+def _filers(*sizes, **kw):
+    """Shareholders in SEC filings made before the company was sold."""
+    return [x for i, n in enumerate(sizes) for x in (
+        ent(f"f{i}", f"Filer {i} Inc", "sec_edgar", code="US"),
+        rel(f"fr{i}", f"f{i}", shares(n), s="sec_edgar", date="2025-05-07"))]
+
+
+NEW_OWNER = (ent("g", "New Parent Inc", "climatetrace", code="US"), rel("rg", "g", shares(100.0), s="climatetrace"))
+
+
+def test_small_holders_in_a_filing_do_not_hide_the_owner_another_source_names():
+    """U.S. Steel: the last SEC filings are from before Nippon Steel bought it."""
+    a = answer(*_filers(8.8, 4.6), *NEW_OWNER,
+               ent("w", "Parent of Parent KK", "wikidata", code="JP"), rel("rw", "w", shares(100.0), s="wikidata"),
+               home="US")
+    assert a["sentence"] == (
+        "New Parent Inc owns 100% of it, according to Global Energy Monitor. "
+        "SEC EDGAR names no holder of 25% or more; its latest record is dated 7 May 2025.")
+    assert a["said_by"] == "climatetrace" and a["case"] == "holders"
+    assert a["reach"]["text"] == "Stops at New Parent Inc: no source read names its owners."
+    assert [n["text"] for n in a["notes"]] == ["Wikidata names Parent of Parent KK (100%)."]
+    assert [(r["label"], r["large"]) for r in a["comparison"]["rows"]] == [
+        ("New Parent Inc", True), ("Parent of Parent KK", True), ("Filer 0 Inc", False), ("Filer 1 Inc", False)]
+
+
+def test_filings_that_add_up_to_most_of_it_are_still_only_filings():
+    a = answer(*_filers(20.0, 20.0, 15.0), *NEW_OWNER, home="US")
+    assert a["said_by"] == "climatetrace"
+
+
+def test_partners_in_a_register_stay_the_answer_whatever_another_source_says():
+    a = answer(*(per(f"p{i}", f"Person {i}") for i in range(5)),
+               *(rel(f"r{i}", f"p{i}", shares(20.0, bo=True)) for i in range(5)), *NEW_OWNER)
+    assert a["said_by"] == "companies_house"
+
+
+def test_filings_keep_the_sentence_when_no_source_names_a_large_holder():
+    a = answer(*_filers(8.8), ent("w", "Fund Two", "wikidata"), rel("rw", "w", shares(9.5), s="wikidata"), home="US")
+    assert a["said_by"] == "sec_edgar" and a["case"] == "small_holders"
+    assert a["sentence"] == (
+        "No one is recorded as holding 25% or more of it. The largest named holder is Filer 0 Inc (8.8%).")
+
+
+def test_a_small_filers_beneficial_ownership_is_not_denied():
+    """An SEC filer with 5.4% is a "beneficial owner" in the SEC's sense."""
+    a = answer(per("l", "Lee Loe", "sec_edgar"), rel("rl", "l", shares(5.4, bo=True), s="sec_edgar"),
+               *NEW_OWNER, home="US")
+    assert a["people"] == "No source read names a beneficial owner with 25% or more."
 
 
 def test_partners_who_each_hold_a_little_are_named_together():
