@@ -2,6 +2,31 @@
 
 <!-- Moved from CLAUDE.md on 10 Dec 2026, unchanged. Where a section says "below" or "above", the section it means may now be in another file under docs/dev-notes/: CLAUDE.md lists every section title by file. -->
 
+## RIK is Riigi Digikeskus since 1 January 2027 (the RIK rename ticket, 30 Dec 2026)
+
+The Centre of Registers and Information Systems (RIK) became **Riigi
+Digikeskus (Govtech Estonia)** on 1 January 2027. Same registry code
+(70000310), same contracts, terms and services. What follows for OpenCheck:
+
+- **Text a reader sees uses the new name**, with "formerly the Centre of
+  Registers and Information Systems (RIK)" in the attribution line, or says
+  "the register". `RIK` stays in comments, class names (`RikError`), the
+  `/signalstats` key `ariregister_rik`, these notes and the status history: it
+  is a short name, and renaming a key would break readers.
+- **Left alone on purpose**: GLEIF's own name for `RA000181`
+  (`data/gleif_ra_names.json` follows GLEIF's list), the org-id fixture, and
+  the blog posts (written before the rename). The company register's name in
+  `jurisdictions.json` comes from the Notion table.
+- **No address has changed yet.** On 30 Dec 2026 rik.ee said it stays up "a
+  few more months" and will then redirect to a new site; nothing was published
+  about the `*.rik.ee` service hosts (`ariregister`, `avaandmed.ariregister`,
+  `ar-rest`, `ariregxmlv6`, `abiinfo`). If they move, **do not count on a
+  redirect for the credentialed services**: the REST client has
+  `follow_redirects=False` and the SOAP call is a `POST`. Change `REST_BASE`,
+  `_SOAP_URL`, `_BASE_URL`, `DATASET_URL`, the builder's `BASE_URL` /
+  `PAGE_URL`, the record links in the mapper and `register_links.py` (and its
+  frontend mirror) from an address the agency has published, never a guess.
+
 ## Estonia is an index first, the page second (Phase 330)
 
 `sources/ariregister.py`, `scripts/build_ariregister_index.py`,

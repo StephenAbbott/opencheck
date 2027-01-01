@@ -1,7 +1,7 @@
 name: Refresh Estonian e-Business Register index
 
 # Rebuilds the Estonian e-Business Register (e-Äriregister) index from RIK's
-# nine daily open-data files — companies, persons on the registry card,
+# (the agency is Riigi Digikeskus, Govtech Estonia, since 1 January 2027) nine daily open-data files — companies, persons on the registry card,
 # shareholders, beneficial owners, persons outside the registry card, the
 # registry cards, the general data, the rulings and the commercial pledges
 # (CC BY 4.0) — and replaces the
@@ -118,7 +118,7 @@ jobs:
         run: |
           gh release view ariregister-index >/dev/null 2>&1 || gh release create ariregister-index \
             --title "Estonian e-Business Register index" \
-            --notes "Built daily by refresh-ariregister-index.yml from RIK's open-data files (CC BY 4.0, avaandmed.ariregister.rik.ee). Downloaded by the backend at boot (ARIREGISTER_DB_URL)."
+            --notes "Built daily by refresh-ariregister-index.yml from the open-data files published by Riigi Digikeskus (Govtech Estonia), formerly RIK (CC BY 4.0, avaandmed.ariregister.rik.ee). Downloaded by the backend at boot (ARIREGISTER_DB_URL)."
           bash backend/scripts/replace_release_asset.sh ariregister-index \
             "$RUNNER_TEMP/ariregister.sqlite.gz" ariregister.sqlite.gz \
             "$(cat summary.txt) Rebuilt automatically by refresh-ariregister-index on $(date -u +%Y-%m-%d)."

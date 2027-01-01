@@ -47,7 +47,7 @@ demo = _load("rete_demo_queries")
 ESTONIA = {
     "dataset": "estonia-2026-10-25",
     "generated": "2026-10-26T08:04:45+00:00",
-    "licence": "CC-BY-4.0 (combined; GLEIF layer CC0-1.0, RIK layer CC-BY-4.0)",
+    "licence": "CC-BY-4.0 (combined; GLEIF layer CC0-1.0, e-Business Register layer CC-BY-4.0)",
     "statement_counts": {"entity": 74069, "person": 88349, "relationship": 186376},
     "total_statements": 348794,
     "sources": {"gleif": {"watermark": "2026-10-26"}, "ariregister": {"cut": "2026-10-25"}},

@@ -51,7 +51,7 @@ Usage (from ``backend/``)::
         --ariregister-index ../data/ariregister.sqlite \\
         --out-dir ../data/estonia [--libcove]
 
-Licence of the combined output: **CC-BY-4.0** (GLEIF CC0 + RIK CC-BY-4.0;
+Licence of the combined output: **CC-BY-4.0** (GLEIF CC0 + e-Business Register CC-BY-4.0;
 most restrictive wins). Every statement names its source
 (``source.opencheckSourceId``), so the RDF projection stamps a per-statement
 licence without ``--fallback-license``.
@@ -518,25 +518,27 @@ legally required; acknowledging GLEIF is good practice.
 
 ## Estonian e-Business Register open data — CC BY 4.0
 
-Source: open data of the e-Business Register, published by the Centre of
-Registers and Information Systems (RIK):
+Source: open data of the e-Business Register, published by Riigi
+Digikeskus (Govtech Estonia), formerly the Centre of Registers and Information
+Systems (RIK):
 [avaandmed.ariregister.rik.ee](https://avaandmed.ariregister.rik.ee/en)
 Licence: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
 > Data from the Estonian e-Business Register (e-Äriregister), published
-> by the Centre of Registers and Information Systems (RIK), CC BY 4.0.
+> by Riigi Digikeskus (Govtech Estonia), formerly the Centre of Registers and
+> Information Systems (RIK), CC BY 4.0.
 
 ## Personal data / GDPR
 
 The Estonian layer contains the names of shareholders, officers, supervisory
 board members, founders and (where included) beneficial owners, lawfully
-published as open data by RIK. The open-data files carry no personal
+published as open data by the register. The open-data files carry no personal
 identification codes (removed since 1 November 2024); OpenCheck keeps a
 person apart from another of the same name only by the register's
 pseudonymous person key, which is published as an annotation, never as an
 identifier. No person's street or e-mail address is carried. Re-users are
 obliged to comply with the GDPR when further processing personal data (see
-RIK's terms: https://avaandmed.ariregister.rik.ee/en/terms-service). This
+the register's terms: https://avaandmed.ariregister.rik.ee/en/terms-service). This
 dataset is a dated snapshot — always check the live registers for current
 data.
 """
@@ -645,7 +647,7 @@ def stage_assemble(args: argparse.Namespace) -> dict[str, Any]:
         "dataset": name,
         "generated": dt.datetime.now(dt.UTC).isoformat(timespec="seconds"),
         "bods_version": "0.4",
-        "licence": "CC-BY-4.0 (combined; GLEIF layer CC0-1.0, RIK layer CC-BY-4.0)",
+        "licence": "CC-BY-4.0 (combined; GLEIF layer CC0-1.0, e-Business Register layer CC-BY-4.0)",
         "statement_counts": dict(counts),
         "statements_by_source": dict(by_source),
         "total_statements": sum(counts.values()),
@@ -670,7 +672,7 @@ def stage_assemble(args: argparse.Namespace) -> dict[str, Any]:
             "Register layer: every LEI holder's registry code (RA000181) plus every Estonian "
             "company above one in the index's shareholder lists, each mapped on the index tier "
             "(current lists, off-card persons, general data, rulings, pledges). The register's "
-            "ended-ownership history is not included: it comes from RIK's credentialed services.",
+            "ended-ownership history is not included: it comes from the register's credentialed services.",
             "register-missing.csv lists the LEIs whose registry code the register's open data "
             "does not hold: GLEIF records them as active, the register has deleted the company "
             "(the open data carries no deleted company) or entered it after the cut. Their GLEIF "

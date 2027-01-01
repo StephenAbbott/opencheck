@@ -222,7 +222,7 @@ UBO names into the store — that waits for the GDPR ticket, with email.
 
 **Tier 3 — a register's own changes (Estonia).** Estonia is the one register
 whose whole content OpenCheck rebuilds every day: the Phase 330 index, cut
-from RIK's open-data files each morning. The refresh workflow
+from the register's open-data files each morning. The refresh workflow
 (`refresh-ariregister-index.yml`) downloads the build it is about to replace,
 builds today's, and diffs the two with `scripts/diff_ariregister_index.py`
 (about 40 s on the 380,000-company register). Per registry code it hashes

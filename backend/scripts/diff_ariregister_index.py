@@ -271,7 +271,7 @@ def merge_history(history: dict[str, Any] | None, day: dict[str, Any], *, keep: 
     days = days[-keep:]
     return {
         "schema": DELTA_SCHEMA,
-        "source": "Estonian e-Business Register open data (RIK), CC BY 4.0",
+        "source": "Estonian e-Business Register open data (Riigi Digikeskus, formerly RIK), CC BY 4.0",
         "source_page": "https://avaandmed.ariregister.rik.ee/en/downloading-open-data",
         "generated_by": "backend/scripts/diff_ariregister_index.py",
         "updated_at": dt.datetime.now(dt.UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
