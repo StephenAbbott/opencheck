@@ -25,7 +25,6 @@ from . import amlr_control, amlr_people
 from . import integrated_ownership as io
 from .bods.national_thresholds import AMLR_APPLIES_FROM, EU_MEMBERS
 from .latin_names import shown_name
-from .ui_dates import ui_date
 
 HEADING = "Under the EU AML Regulation"
 #: Most people one group carries; the rest are counted. The page shows the
@@ -70,12 +69,17 @@ def _roles(row: Mapping[str, Any]) -> str:
     """"Supervisory board since 20 June 2022"; the source once at the end."""
     said = []
     for r in row["roles"]:
-        words = r["label"] if r["role"] != amlr_people.BOARD else (r["said_as"] or "Board member")
-        text = f"{words} since {ui_date(r['since'])}" if r.get("since") else words
+        text = amlr_people.role_words(r, (r["said_as"] or "Board member") if r["role"] == amlr_people.BOARD else None)
         if text not in said:
             said.append(text)
     sources = list(dict.fromkeys(r["source"] for r in row["roles"]))
     return f"{'; '.join(said)}, {' and '.join(sources)}"
+
+
+def _holder(row: Mapping[str, Any]) -> dict[str, Any]:
+    """A person in a position. ``removed``: only ever a founder or settlor,
+    shown but not counted with those in a position now."""
+    return {**_person(row, _roles(row)), "removed": amlr_people.is_removed(row)}
 
 
 def _through(bodies: list[Mapping[str, Any]]) -> list[dict[str, Any]]:
@@ -88,7 +92,7 @@ def _through(bodies: list[Mapping[str, Any]]) -> list[dict[str, Any]]:
             continue
         held = next(iter(b["holding"]), "")
         groups.append(_group(
-            "through", f"Through {shown_name(b)}", "55", [_person(p, _roles(p)) for p in b["people"]],
+            "through", f"Through {shown_name(b)}", "55", [_holder(p) for p in b["people"]],
             " ".join(x for x in (f"A {b['entity']} in the chain ({held})." if held else "",
                                  amlr_people.missing_sentence(b["roles_not_given"])) if x),
         ))
@@ -125,7 +129,7 @@ def section(answer: Mapping[str, Any], jurisdiction: str | None, as_of: str) -> 
         noun = rule["entity"]
         groups.append(_group(
             "positions", f"People in the {noun}'s positions", rule["article"],
-            [_person(p, _roles(p)) for p in rule["people"]],
+            [_holder(p) for p in rule["people"]],
             amlr_people.missing_sentence(rule["roles_not_given"]),
         ))
     owners = [o for o in answer["calculated_owners"] if o["kind"] == "person"]
@@ -168,17 +172,23 @@ def section(answer: Mapping[str, Any], jurisdiction: str | None, as_of: str) -> 
             [_person(p, _roles(p)) for p in managers["people"]], managers["note"],
         ))
 
-    tested = [p for g in groups if g["key"] in ("positions", "shares", "control", "rights", "through") for p in g["people"]]
+    tested = [p for g in groups if g["key"] in ("positions", "shares", "control", "rights", "through")
+              for p in g["people"] if not p.get("removed")]
     people = {p["party"]: p["uncertain"] for p in sorted(tested, key=lambda p: not p["uncertain"]) if p["kind"] == "person"}
     sure = sum(1 for uncertain in people.values() if not uncertain)
     maybe = len(people) - sure
-    bodies = len({p["party"] for g in groups if g["key"] == "positions" for p in g["people"] if p["kind"] != "person"})
+    bodies = len({p["party"] for g in groups if g["key"] == "positions" for p in g["people"]
+                  if p["kind"] != "person" and not p.get("removed")})
+    gone = [p for b in ([rule] if rule and rule["people"] else answer["owners_through_arrangements"]["bodies"])
+            for p in b["people"] if p["party"] not in people]
     return {
         "heading": HEADING,
         "applies_from": AMLR_APPLIES_FROM,
         "in_force": as_of >= AMLR_APPLIES_FROM,
         "sentence": " ".join(x for x in (
-            _sentence(rule, sure, maybe, bool(also), as_of, bodies), _stops(answer["chain_stops"], sure)) if x),
+            _sentence(rule, sure, maybe, bool(also), as_of, bodies),
+            amlr_people.removed_sentence(gone, bool(sure or maybe or bodies), "" if rule else " in the chain"),
+            _stops(answer["chain_stops"], sure)) if x),
         "groups": [_capped(g) for g in groups],
         "note": NOTE,
     }
