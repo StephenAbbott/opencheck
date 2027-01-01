@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 904** — Estonia's e-Business Register data is credited to Riigi Digikeskus (Govtech Estonia), the name the Centre of Registers and Information Systems (RIK) took on 1 January 2027.
+**Latest: Phase 905** — In the EU AML Regulation section, a foundation's founder or a trust's settlor who was removed from the register is now listed last with the removal date and counted apart, and a Czech founder who only changed name is one founder.
 
 → [Full development history](docs/status.md)
 
