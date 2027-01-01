@@ -768,7 +768,8 @@ def through_arrangements(
         })
         for p in found["people"]:
             row = people.setdefault(p["party"], {**{k: p[k] for k in ("party", "name", "kind")}, "through": []})
-            row["through"].append({"party": ids[0], "name": stop["name"], "roles": [r["label"] for r in p["roles"]]})
+            row["through"].append({"party": ids[0], "name": stop["name"], "roles": [
+                amlr_people.role_words(r) if r["ended"] else r["label"] for r in p["roles"]]})
     note = amlr_people.THROUGH_NOTE if amlr else amlr_people.THROUGH_NOT_APPLIED
     return {"applied": amlr, "bodies": bodies, "people": list(people.values()), "note": note}
 

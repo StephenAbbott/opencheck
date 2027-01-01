@@ -171,7 +171,11 @@ decisions on the Phase 340 ticket. Things that will be re-derived otherwise:
   (`owners_through_arrangements`), with `roles_not_given` always said. A board
   seat counts only from an official register and by the register's own words
   (`seat`): add a new register's words to `test_amlr_people.py` before
-  trusting it. A founder stays one after the link ends; nobody else does. A
+  trusting it. A founder stays one after the link ends; nobody else does. One with
+  an end date carries it (`ended`), is listed last, and is counted apart ("Three
+  more founders have been removed from the register"; 1 Jan 2027). A closed
+  record with no end date is not called removed: Estonia closes the founder's
+  shareholding, and the register still names the founder. A
   procurator, liquidator, secretary, auditor or deputy member holds no seat.
 - **Senior managers are offered only when no person is found (item 5).**
   `senior_managers` is null as soon as anyone is named, even as possible.

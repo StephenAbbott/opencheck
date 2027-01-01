@@ -6,7 +6,8 @@ from __future__ import annotations
 import pytest
 
 from opencheck import amlr_people as P
-from tests.test_owners_phase340 import X, answer, ent, per, rel
+from opencheck import ownership_answer as OA
+from tests.test_owners_phase340 import AS_OF, X, answer, ent, per, rel
 from tests.test_owners_phase340 import _before_the_amlr_applies  # noqa: F401 — autouse
 
 EE = "ariregister"
@@ -79,7 +80,9 @@ def _boards(subj="T"):
         per("M", "Mari Mets", EE), per("S", "Siim Saar", EE), per("F", "Fred Fond", EE), per("O", "Olev Old", EE),
         _role("1", subj, "M", "Board member (juhatuse liige)"),
         _role("2", subj, "S", "Supervisory board member (nõukogu liige)"),
-        _role("3", subj, "F", "Founder (asutaja), founding contribution 100 EUR", t="shareholding", end="2001-01-01"),
+        # As the Estonian mapper closes a founding shareholding: with no end date.
+        {**_role("3", subj, "F", "Founder (asutaja), founding contribution 100 EUR", t="shareholding"),
+         "recordStatus": "closed"},
         _role("4", subj, "O", "Board member (juhatuse liige)", end="2020-01-01"),
     ]
 
@@ -99,6 +102,34 @@ def test_a_foundation_lists_its_people_by_role_and_says_what_is_missing():
     assert "No source read gives the beneficiaries." in a["summary"]
     assert "OpenCheck does not work that out" not in a["summary"]
     assert a["senior_managers"] is None
+
+
+def test_a_founder_or_settlor_with_an_end_date_is_listed_last_with_it():
+    trust = ent("T", "The Pat Trust", etype="arrangement")
+    bods = [trust, per("A", "Ann", EE), per("B", "Bo", EE), per("C", "Cy", EE),
+            rel("1", "T", "A", s=EE, t="settlor", end="2010-12-07"), rel("2", "T", "B", s=EE, t="trustee"),
+            # Ended and entered again: a settlor now.
+            rel("3", "T", "C", s=EE, t="settlor", end="2011-01-01"), rel("4", "T", "C", s=EE, t="settlor")]
+    a = answer(bods, "IE", rule="amlr")
+    people = a["entity_rule"]["people"]
+    assert [(p["name"], [r["ended"] for r in p["roles"]]) for p in people] == [
+        ("Cy", [None]), ("Bo", [None]), ("Ann", ["2010-12-07"])]
+    assert "Settlor: Cy; Trustee: Bo; Settlor, removed from the register: Ann." in a["summary"]
+    assert P.role_words(people[-1]["roles"][0]) == "Settlor, removed from the register on 7 Dec 2010"
+    assert P.removed_sentence(people, True) == "One more settlor has been removed from the register."
+    # Only a register's entry can be removed from the register.
+    wiki = {"role": "founder", "label": "Founder", "since": None, "ended": "2010", "source_id": "wikidata"}
+    assert P.role_words(wiki) == "Founder until 2010"
+    assert P.removed_sentence([{"party": "x", "roles": [wiki]}], False) == "One founder is recorded with an end date."
+
+
+def test_a_removed_founder_of_a_foundation_in_the_chain_says_so():
+    bods = [ent("T", "Target", EE), _foundation("H"), rel("0", "T", "H", X(40), s=EE), per("F", "Fred Fond", EE),
+            _role("1", "H", "F", "Founder (asutaja)", t="shareholding", end="2001-01-01")]
+    (person,) = answer(bods, "EE", rule="amlr")["owners_through_arrangements"]["people"]
+    assert person["through"][0]["roles"] == ["Founder, removed from the register on 1 Jan 2001"]
+    section = OA.compute(bods, ["T"], jurisdiction="EE", integrated=None, disclosure=None, as_of=AS_OF)["amlr"]
+    assert "reach nobody in the records read. One founder in the chain has been removed from the register." in section["sentence"]
 
 
 def test_a_board_only_counts_from_an_official_register():

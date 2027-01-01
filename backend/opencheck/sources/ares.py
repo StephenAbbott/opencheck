@@ -91,7 +91,8 @@ _CACHE_NS = "ares"
 # own wording is ``stake_text``. A v3 bundle dropped every fractional share.
 # bundle-v5: founders are their own list, never partners; the supervisory board
 # is read; the record in force is chosen; legal forms follow ARES's code list.
-_BUNDLE_NS = f"{_CACHE_NS}/bundle-v5"
+# bundle-v6: a founder renamed on the register is one founder.
+_BUNDLE_NS = f"{_CACHE_NS}/bundle-v6"
 
 # Degradation details — fixed sentences, never an entity name (the
 # ``DegradedSource`` privacy contract).
@@ -339,25 +340,36 @@ def _is_founder(group: dict[str, Any], osoba: dict[str, Any]) -> bool:
     ).startswith("ZAKLADATEL")
 
 
+def _name_words(row: dict[str, Any]) -> list[str]:
+    return re.findall(r"\w+", row["name"].casefold())
+
+
+def _same_founder(row: dict[str, Any], struck: dict[str, Any]) -> bool:
+    """Whether ``struck`` is an earlier entry of ``row``. Two entries agree on
+    the birth date or IČO where both have one, and on the name; or the name
+    changed: the same IČO, or an entry made the day the other was struck for a
+    person born the same day, or for an organisation filed once without its
+    IČO under a shorter or longer name."""
+    key = "birth_date" if row["type"] == "person" else "ico"
+    a, b = row.get(key), struck.get(key)
+    if row["type"] != struck["type"] or (a and b and a != b):
+        return False
+    words, before = _name_words(row), _name_words(struck)
+    if words == before:
+        return True
+    same_day = row.get("start_date") == struck["end_date"]
+    if a and b:
+        return key == "ico" or same_day
+    return key == "ico" and same_day and (set(words) <= set(before) or set(before) <= set(words))
+
+
 def _merge_founders(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """One row per founder. The register changes an address by striking the
-    entry and making a new one, so a struck entry is left out where another
-    names the same founder; the first entry's date is kept."""
+    """One row per founder. The register changes an address or a name by
+    striking the entry and making a new one, so a struck entry is left out
+    where another is the same founder's; the first entry's date is kept."""
     kept: list[dict[str, Any]] = []
     for row in sorted(rows, key=lambda r: r.get("end_date") or "9999", reverse=True):
-        same = next(
-            (
-                k for k in kept
-                if row.get("end_date")
-                and k["type"] == row["type"]
-                and k["name"].casefold() == row["name"].casefold()
-                and all(
-                    not k.get(f) or not row.get(f) or k[f] == row[f]
-                    for f in ("birth_date", "ico")
-                )
-            ),
-            None,
-        )
+        same = next((k for k in kept if row.get("end_date") and _same_founder(k, row)), None)
         if same is None:
             kept.append(row)
         elif row.get("start_date") and row["start_date"] < (same.get("start_date") or "9999"):
