@@ -119,7 +119,7 @@ def test_a_company_reached_by_votes_is_followed():
     lei = "5493001KJTIIGC8Y1R12"
     bods = [ent("T", "Target"), ent("H", "HoldCo", lei=lei), rel("r", "T", "H", X(40), t=V)]
     (stop,) = answer(bods, "BR")["chain_stops"]
-    assert stop["name"] == "HoldCo" and stop["figures"] == ["40%"]
+    assert stop["name"] == "HoldCo" and stop["figures"] == ["40% of the voting rights"]
 
     async def hop(got, anchor):
         assert got == lei

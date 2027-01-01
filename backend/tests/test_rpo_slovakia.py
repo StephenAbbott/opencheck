@@ -1,482 +1,261 @@
-"""Tests for the Slovak RPO adapter and BODS mapper.
-
-Uses fixture data representative of live RPO API responses.  No network
-calls are made; ``_cache`` is mocked out and ``live_available`` is forced
-True so the code paths that build bundles from API responses are exercised.
-"""
+"""The Slovak Register of Legal Persons (RPO): reading a record, the API path
+and the BODS mapper. The index is in ``test_rpo_slovakia_index.py``."""
 
 from __future__ import annotations
 
 from typing import Any
-from unittest.mock import AsyncMock, MagicMock, patch
 
+import httpx
 import pytest
+import respx
 
+from opencheck.bods.mapper import map_rpo_slovakia
+from opencheck.config import get_settings
+from opencheck.sources import rpo_slovakia as rpo
+from opencheck.sources.base import SearchKind
 from opencheck.sources.rpo_slovakia import (
     RpoSlovakiaAdapter,
-    SK_RPO_RA_CODE,
+    best_record,
+    extract_address,
+    extract_ico,
     normalise_ico,
-    _extract_ico,
-    _extract_current,
-    _extract_current_address,
-    _entity_link,
+    record_from_item,
 )
-from opencheck.bods.mapper import map_rpo_slovakia
+
+def _entry(value: str, start: str, end: str | None = None) -> dict[str, Any]:
+    return {"value": value, "validFrom": start, **({"validTo": end} if end else {})}
 
 
-# ---------------------------------------------------------------------------
-# Fixtures — raw RPO API response snapshots
-# ---------------------------------------------------------------------------
+_SK = {"value": "Slovenská republika", "code": "703", "codelistCode": "CL000086"}
+_OR = {"value": "Obchodný register", "code": "1", "codelistCode": "CL010112"}
 
-# Representative RPO search result for an active Slovak a.s. (joint-stock company).
-# Based on the actual RPO /search?fullName=... response structure.
-RAW_ACTIVE_AS: dict[str, Any] = {
-    "id": "c7e1a234-0001-4000-8000-000000000001",
-    "identifiers": [
-        {
-            "type": {"id": "ICO", "value": "IČO"},
-            "value": "31320155",
-        }
-    ],
+# Records below are copied from the register (30 Dec 2026), shortened. An
+# identifier carries no type and an address entry is flat: fixtures invented in
+# another shape hid that no search returned a company.
+SLOVNAFT: dict[str, Any] = {
+    "id": 1003617,
+    "identifiers": [_entry("31322832", "1992-04-29")],
     "fullNames": [
-        {
-            "validFrom": "1992-01-01",
-            "validTo": None,
-            "value": {"value": "SLOVENSKÁ SPORITEĽŇA, a.s."},
-        },
-        {
-            "validFrom": "1990-01-01",
-            "validTo": "1991-12-31",
-            "value": {"value": "ŠTÁTNA SPORITEĽŇA"},
-        },
+        _entry("SLOVNAFT a.s.", "1992-04-29", "1998-11-29"),
+        _entry("SLOVNAFT , a.s.", "1998-11-30", "2008-05-29"),
+        _entry("SLOVNAFT, a.s.", "2008-05-30"),
     ],
     "addresses": [
         {
-            "validFrom": "2000-01-01",
-            "validTo": None,
-            "value": {
-                "street": "Tomášikova",
-                "buildingNumber": "48",
-                "municipality": "Bratislava",
-                "postalCode": "832 37",
-                "country": "SK",
-            },
-        }
+            "validFrom": "2006-06-16", "street": "Vlčie hrdlo", "regNumber": 0,
+            "buildingNumber": "1", "postalCodes": ["82412"],
+            "municipality": {"value": "Bratislava"}, "country": _SK,
+        },
+        {
+            "validFrom": "1992-04-29", "validTo": "2006-06-15", "street": "Vlčie hrdlo",
+            "regNumber": 0, "postalCodes": ["82412"],
+            "municipality": {"value": "Bratislava"}, "country": _SK,
+        },
     ],
-    "establishment": "1990-01-01",
-    "termination": None,
+    "establishment": "1992-05-01",
     "sourceRegister": {
-        "registrationNumbers": [
-            {"value": "B 601/B"},
-        ],
-        "registrationOffices": [
-            {"value": "Mestský súd Bratislava III"},
-        ],
-        "value": {"value": "Obchodný register"},
+        "value": _OR,
+        "registrationOffices": [_entry("Mestský súd Bratislava III", "1992-04-29")],
+        "registrationNumbers": [_entry("Sa/426/B", "1992-04-29")],
     },
 }
 
-# Representative RPO result for a dissolved s.r.o. (LLC).
-RAW_DISSOLVED_SRO: dict[str, Any] = {
-    "id": "c7e1a234-0002-4000-8000-000000000002",
-    "identifiers": [
-        {
-            "type": {"id": "ICO", "value": "IČO"},
-            "value": "12345678",
-        }
-    ],
-    "fullNames": [
-        {
-            "validFrom": "2000-05-15",
-            "validTo": None,
-            "value": {"value": "EXAMPLE SK, s.r.o."},
-        }
-    ],
-    "addresses": [
-        {
-            "validFrom": "2000-05-15",
-            "validTo": None,
-            "value": {
-                "street": "Obchodná",
-                "buildingNumber": "5",
-                "municipality": "Košice",
-                "postalCode": "040 01",
-                "country": "SK",
-            },
-        }
-    ],
-    "establishment": "2000-05-15",
-    "termination": "2022-03-01",
-    "sourceRegister": {
-        "registrationNumbers": [{"value": "Sro 12345/K"}],
-        "registrationOffices": [{"value": "Mestský súd Košice"}],
-        "value": {"value": "Obchodný register"},
-    },
-}
-
-# Entity whose IČO identifier is marked "Neuvedené" (not provided).
-RAW_NO_ICO: dict[str, Any] = {
-    "id": "c7e1a234-0003-4000-8000-000000000003",
-    "identifiers": [
-        {
-            "type": {"id": "ICO", "value": "IČO"},
-            "value": "Neuvedené",
-        }
-    ],
-    "fullNames": [
-        {
-            "validFrom": "2010-01-01",
-            "validTo": None,
-            "value": {"value": "NO ICO ENTITY"},
-        }
-    ],
+IMAFEX: dict[str, Any] = {
+    "id": 642838,
+    "identifiers": [_entry("36396567", "2001-01-29")],
+    "fullNames": [_entry("IMAFEX, spol. s r.o.", "2001-01-29", "2023-02-08")],
     "addresses": [],
-    "establishment": "2010-01-01",
-    "termination": None,
-    "sourceRegister": {},
+    "establishment": "2001-01-29",
+    "termination": "2023-02-09",
+    "sourceRegister": {"value": _OR, "registrationNumbers": [_entry("Sro/12684/L", "2001-01-29")]},
+}
+
+#: Three records under one IČO, in the order the API returns them.
+VUB: list[dict[str, Any]] = [
+    {
+        "id": 590949, "identifiers": [_entry("31320155", "1992-08-21")],
+        "fullNames": [
+            _entry("Všeobecná úverová banka a.s. Bratislava, pobočka Modrý Kameň", "1992-08-21", "1996-10-20"),
+            _entry("Všeobecná úverová banka a.s. pobočka Veľký Krtíš", "1996-10-21", "2003-08-19"),
+        ],
+        "establishment": "1992-08-21", "termination": "2003-08-20",
+        "sourceRegister": {"value": _OR, "registrationNumbers": [_entry("Sa/133/S", "1992-08-21")]},
+    },
+    {
+        "id": 777733, "identifiers": [_entry("31320155", "1992-08-12")],
+        "fullNames": [_entry("Všeobecná úverová banka a.s. Bratislava, pobočka Bardejov", "1992-08-12", "1999-07-06")],
+        "establishment": "1992-08-12", "termination": "1999-07-07",
+        "sourceRegister": {"value": _OR, "registrationNumbers": [_entry("Sa/121/P", "1992-08-12")]},
+    },
+    {
+        "id": 1039155, "identifiers": [_entry("31320155", "1992-03-25")],
+        "fullNames": [_entry("Všeobecná úverová banka, a.s.; skrátený názov: VÚB, a.s.", "1992-03-25")],
+        "establishment": "1992-04-01",
+        "sourceRegister": {"value": _OR, "registrationNumbers": [_entry("Sa/341/B", "1992-03-25")]},
+    },
+]
+
+NO_ICO: dict[str, Any] = {
+    "id": 5, "identifiers": [_entry("Neuvedené", "2010-01-01")],
+    "fullNames": [_entry("Bez čísla", "2010-01-01")], "establishment": "2010-01-01",
+}
+
+#: Dated in the future: no name and no number yet.
+FUTURE: dict[str, Any] = {
+    "id": 20891417, "establishment": "2027-01-01",
+    "sourceRegister": {"value": _OR}, "containsInconsistency": False,
 }
 
 
-# ---------------------------------------------------------------------------
-# Unit tests: normalise_ico
-# ---------------------------------------------------------------------------
+@pytest.fixture
+def live(monkeypatch, tmp_path):
+    """Live mode, an empty cache and no index."""
+    monkeypatch.setenv("OPENCHECK_ALLOW_LIVE", "true")
+    monkeypatch.setenv("OPENCHECK_DATA_ROOT", str(tmp_path))
+    get_settings.cache_clear()
+    rpo.reset_connection()
+    yield tmp_path
+    rpo.reset_connection()
+    get_settings.cache_clear()
 
 
-class TestNormaliseIco:
-    def test_zero_pads_short(self) -> None:
-        assert normalise_ico("123456") == "00123456"
-
-    def test_eight_digit_unchanged(self) -> None:
-        assert normalise_ico("31320155") == "31320155"
-
-    def test_strips_whitespace(self) -> None:
-        assert normalise_ico("  31320155  ") == "31320155"
-
-    def test_int_input(self) -> None:
-        assert normalise_ico(31320155) == "31320155"
+def _api(*items: dict[str, Any]) -> httpx.Response:
+    return httpx.Response(200, json={"results": list(items), "license": "CC BY 4.0"})
 
 
-# ---------------------------------------------------------------------------
-# Unit tests: _extract_ico
-# ---------------------------------------------------------------------------
+@pytest.mark.parametrize("raw", ["603481", "00603481", " 00603481 ", 603481])
+def test_an_ico_has_eight_digits(raw):
+    assert normalise_ico(raw) == "00603481"
 
 
-class TestExtractIco:
-    def test_extracts_ico_value(self) -> None:
-        assert _extract_ico(RAW_ACTIVE_AS["identifiers"]) == "31320155"
-
-    def test_zero_pads_result(self) -> None:
-        idents = [{"type": {"value": "IČO"}, "value": "123456"}]
-        assert _extract_ico(idents) == "00123456"
-
-    def test_neuvedene_returns_none(self) -> None:
-        assert _extract_ico(RAW_NO_ICO["identifiers"]) is None
-
-    def test_empty_list_returns_none(self) -> None:
-        assert _extract_ico([]) is None
+def test_the_ico_is_read_without_a_type():
+    assert extract_ico(SLOVNAFT["identifiers"]) == "31322832"
+    assert extract_ico(NO_ICO["identifiers"]) is None
+    assert extract_ico([]) is None
 
 
-# ---------------------------------------------------------------------------
-# Unit tests: _extract_current
-# ---------------------------------------------------------------------------
+def test_the_current_ico_wins_over_an_earlier_one():
+    assert extract_ico([
+        _entry("11111111", "2000-01-01", "2010-01-01"), _entry("22222222", "2010-01-02"),
+    ]) == "22222222"
 
 
-class TestExtractCurrent:
-    def test_returns_entry_without_valid_to(self) -> None:
-        result = _extract_current(RAW_ACTIVE_AS["fullNames"])
-        assert result == "SLOVENSKÁ SPORITEĽŇA, a.s."
-
-    def test_prefers_later_valid_from_when_multiple_active(self) -> None:
-        names = [
-            {"validFrom": "2000-01-01", "validTo": None, "value": {"value": "Newer Name"}},
-            {"validFrom": "1990-01-01", "validTo": None, "value": {"value": "Older Name"}},
-        ]
-        assert _extract_current(names) == "Newer Name"
-
-    def test_falls_back_to_most_recent_when_all_have_valid_to(self) -> None:
-        names = [
-            {"validFrom": "2010-01-01", "validTo": "2015-01-01", "value": {"value": "Last Name"}},
-            {"validFrom": "2000-01-01", "validTo": "2009-12-31", "value": {"value": "Earlier Name"}},
-        ]
-        assert _extract_current(names) == "Last Name"
-
-    def test_empty_list_returns_none(self) -> None:
-        assert _extract_current([]) is None
+def test_a_record_has_its_current_name_address_and_former_names():
+    record = record_from_item(SLOVNAFT)
+    assert record is not None
+    assert record["name"] == "SLOVNAFT, a.s."
+    assert record["former_names"] == ["SLOVNAFT a.s.", "SLOVNAFT , a.s."]
+    assert (record["address"], record["address_country"]) == (
+        "Vlčie hrdlo 1, 82412 Bratislava", "SK",
+    )
+    assert record["registration_number"] == "Sa/426/B"
 
 
-# ---------------------------------------------------------------------------
-# Unit tests: _extract_current_address
-# ---------------------------------------------------------------------------
+def test_a_dissolved_company_keeps_the_last_name_it_had():
+    record = record_from_item(IMAFEX)
+    assert record is not None
+    assert record["name"] == "IMAFEX, spol. s r.o."
+    assert record["former_names"] == []
 
 
-class TestExtractCurrentAddress:
-    def test_builds_address_string(self) -> None:
-        result = _extract_current_address(RAW_ACTIVE_AS["addresses"])
-        assert result is not None
-        assert "Tomášikova" in result
-        assert "48" in result
-        assert "Bratislava" in result
-
-    def test_empty_list_returns_none(self) -> None:
-        assert _extract_current_address([]) is None
+@pytest.mark.parametrize("item", [NO_ICO, FUTURE])
+def test_a_record_with_no_number_is_not_read(item):
+    assert record_from_item(item) is None
 
 
-# ---------------------------------------------------------------------------
-# Unit tests: _entity_link
-# ---------------------------------------------------------------------------
+@pytest.mark.parametrize(("entry", "expected"), [
+    ({"street": "Plechotická", "regNumber": 1059, "buildingNumber": "52", "postalCodes": ["07801"],
+      "municipality": {"value": "Sečovce"}, "country": _SK},
+     ("Plechotická 1059/52, 07801 Sečovce", "SK")),
+    # A village with no street names.
+    ({"regNumber": 12, "postalCodes": ["97213"], "municipality": {"value": "Nitrica"}, "country": _SK},
+     ("Nitrica 12, 97213 Nitrica", "SK")),
+    ({"municipality": {"value": "Praha"}, "country": {"value": "Česká republika", "code": "203"}},
+     ("Praha", "CZ")),
+])
+def test_an_address_line(entry, expected):
+    assert extract_address([{"validFrom": "2020-01-01", **entry}]) == expected
 
 
-class TestEntityLink:
-    def test_returns_portal_url(self) -> None:
-        link = _entity_link("31320155")
-        assert "31320155" in link
-        assert link.startswith("http")
+def test_an_ico_stands_for_the_live_bank_not_its_dissolved_branch():
+    records = [r for item in VUB if (r := record_from_item(item))]
+    best = best_record(records)
+    assert best is not None and best["id"] == 1039155
+    # With no live record, the one that ended last.
+    ended = best_record(records[:2])
+    assert ended is not None and ended["id"] == 590949
 
 
-# ---------------------------------------------------------------------------
-# Unit tests: SK_RPO_RA_CODE
-# ---------------------------------------------------------------------------
+@respx.mock
+async def test_a_name_search_returns_the_companies_the_api_names(live):
+    respx.get(url__startswith="https://api.statistics.sk/rpo/v1/search").mock(
+        return_value=_api(IMAFEX, NO_ICO, SLOVNAFT)
+    )
+    hits = await RpoSlovakiaAdapter().search("Slovnaft", SearchKind.ENTITY)
+    assert [(h.name, h.identifiers) for h in hits] == [
+        ("SLOVNAFT, a.s.", {"sk_ico": "31322832"}),
+        ("IMAFEX, spol. s r.o.", {"sk_ico": "36396567"}),
+    ]
+    assert hits[0].summary == "IČO 31322832 · Vlčie hrdlo 1, 82412 Bratislava · active"
+    assert hits[1].summary == "IČO 36396567 · dissolved"
 
 
-def test_ra_code() -> None:
-    assert SK_RPO_RA_CODE == "RA000526"
+async def test_a_person_search_asks_nothing(live):
+    assert await RpoSlovakiaAdapter().search("Alice Example", SearchKind.PERSON) == []
 
 
-# ---------------------------------------------------------------------------
-# Adapter: info property
-# ---------------------------------------------------------------------------
+@respx.mock
+async def test_a_lookup_reads_the_live_record_of_a_shared_number(live):
+    respx.get(url__startswith="https://api.statistics.sk/rpo/v1/search").mock(return_value=_api(*VUB))
+    bundle = await RpoSlovakiaAdapter().fetch("31320155")
+    assert bundle["name"].startswith("Všeobecná úverová banka, a.s.;")
+    assert (bundle["status"], bundle["termination"]) == ("active", None)
+    assert bundle["registration_numbers"] == ["Sa/341/B"]
 
 
-class TestAdapterInfo:
-    def test_id(self) -> None:
-        adapter = RpoSlovakiaAdapter()
-        assert adapter.info.id == "rpo_slovakia"
-
-    def test_supports_entity_only(self) -> None:
-        from opencheck.sources.base import SearchKind
-        adapter = RpoSlovakiaAdapter()
-        assert SearchKind.ENTITY in adapter.info.supports
-        assert SearchKind.PERSON not in adapter.info.supports
-
-    def test_homepage(self) -> None:
-        adapter = RpoSlovakiaAdapter()
-        assert adapter.info.homepage.startswith("http")
-
-    def test_license(self) -> None:
-        adapter = RpoSlovakiaAdapter()
-        assert "CC" in adapter.info.license.upper()
-
-    def test_attribution(self) -> None:
-        adapter = RpoSlovakiaAdapter()
-        assert adapter.info.attribution
-
-    def test_no_api_key_required(self) -> None:
-        adapter = RpoSlovakiaAdapter()
-        assert adapter.info.requires_api_key is False
+async def test_a_lookup_is_a_stub_when_live_is_off(monkeypatch, live):
+    monkeypatch.setenv("OPENCHECK_ALLOW_LIVE", "false")
+    get_settings.cache_clear()
+    assert (await RpoSlovakiaAdapter().fetch("31320155"))["is_stub"] is True
 
 
 # ---------------------------------------------------------------------------
-# Adapter: search() — stub path
+# BODS mapper
 # ---------------------------------------------------------------------------
 
 
-class TestSearch:
-    def test_stub_search_returns_hit(self) -> None:
-        adapter = RpoSlovakiaAdapter()
-        hits = adapter._stub_search("Test Company")
-        assert len(hits) == 1
-        assert "Test Company" in hits[0].name
-        assert hits[0].is_stub is True
-        assert hits[0].source_id == "rpo_slovakia"
-
-    @pytest.mark.asyncio
-    async def test_live_search_calls_api(self) -> None:
-        from opencheck.sources.base import SearchKind
-        adapter = RpoSlovakiaAdapter()
-
-        with (
-            patch("opencheck.sources.rpo_slovakia.get_settings") as mock_settings,
-            patch.object(adapter, "_get_list", new=AsyncMock(return_value=[RAW_ACTIVE_AS])),
-        ):
-            mock_settings.return_value.allow_live = True
-            hits = await adapter.search("SLOVENSKÁ SPORITEĽŇA", SearchKind.ENTITY)
-
-        assert len(hits) == 1
-        assert hits[0].source_id == "rpo_slovakia"
-        assert hits[0].hit_id == "31320155"
-        assert "SLOVENSKÁ" in hits[0].name
-
-    @pytest.mark.asyncio
-    async def test_person_search_returns_empty(self) -> None:
-        from opencheck.sources.base import SearchKind
-        adapter = RpoSlovakiaAdapter()
-        hits = await adapter.search("Alice Example", SearchKind.PERSON)
-        assert hits == []
+def _statement(item: dict[str, Any]) -> dict[str, Any]:
+    record = record_from_item(item)
+    assert record is not None
+    statements = list(map_rpo_slovakia(RpoSlovakiaAdapter()._build_bundle(record)))
+    assert len(statements) == 1
+    return statements[0]["recordDetails"]
 
 
-# ---------------------------------------------------------------------------
-# Adapter: _entity_hit()
-# ---------------------------------------------------------------------------
+def test_the_statement_carries_the_registered_address_and_both_numbers():
+    details = _statement(SLOVNAFT)
+    assert details["name"] == "SLOVNAFT, a.s."
+    assert details["foundingDate"] == "1992-05-01"
+    assert details["addresses"] == [{
+        "type": "registered", "address": "Vlčie hrdlo 1, 82412 Bratislava",
+        "country": {"name": "Slovakia", "code": "SK"},
+    }]
+    assert {i["scheme"]: i["id"] for i in details["identifiers"]} == {
+        "SK-ICO": "31322832", "SK-OR": "Sa/426/B",
+    }
 
 
-class TestEntityHit:
-    def test_active_entity(self) -> None:
-        adapter = RpoSlovakiaAdapter()
-        hit = adapter._entity_hit(RAW_ACTIVE_AS)
-        assert hit is not None
-        assert hit.source_id == "rpo_slovakia"
-        assert hit.hit_id == "31320155"
-        assert "SLOVENSKÁ" in hit.name
-        assert "active" in hit.summary
-        assert hit.identifiers["sk_ico"] == "31320155"
-        assert hit.is_stub is False
-
-    def test_dissolved_entity_summary(self) -> None:
-        adapter = RpoSlovakiaAdapter()
-        hit = adapter._entity_hit(RAW_DISSOLVED_SRO)
-        assert hit is not None
-        assert "dissolved" in hit.summary
-
-    def test_no_ico_returns_none(self) -> None:
-        adapter = RpoSlovakiaAdapter()
-        result = adapter._entity_hit(RAW_NO_ICO)
-        assert result is None
+def test_a_dissolved_company_has_its_dissolution_date():
+    assert _statement(IMAFEX)["dissolutionDate"] == "2023-02-09"
 
 
-# ---------------------------------------------------------------------------
-# Adapter: fetch() — build_bundle path
-# ---------------------------------------------------------------------------
+def test_another_registers_number_is_not_a_business_register_number():
+    association = {**SLOVNAFT, "sourceRegister": {
+        **SLOVNAFT["sourceRegister"], "value": {"value": "Register občianskych združení"},
+    }}
+    assert [i["scheme"] for i in _statement(association)["identifiers"]] == ["SK-ICO"]
 
 
-class TestFetch:
-    @pytest.mark.asyncio
-    async def test_fetch_by_ico(self) -> None:
-        adapter = RpoSlovakiaAdapter()
-        with (
-            patch("opencheck.sources.rpo_slovakia.get_settings") as mock_settings,
-            patch.object(adapter, "_get_list", new=AsyncMock(return_value=[RAW_ACTIVE_AS])),
-        ):
-            mock_settings.return_value.allow_live = True
-            bundle = await adapter.fetch("31320155")
-
-        assert bundle["is_stub"] is False
-        assert bundle["source_id"] == "rpo_slovakia"
-        assert bundle["sk_ico"] == "31320155"
-        assert "SLOVENSKÁ" in bundle["name"]
-        assert bundle["status"] == "active"
-        assert bundle["establishment"] == "1990-01-01"
-        assert bundle["termination"] is None
-
-    @pytest.mark.asyncio
-    async def test_fetch_zero_pads_ico(self) -> None:
-        adapter = RpoSlovakiaAdapter()
-        short_ico_raw = dict(RAW_ACTIVE_AS, identifiers=[
-            {"type": {"id": "ICO", "value": "IČO"}, "value": "1234567"}
-        ])
-        with (
-            patch("opencheck.sources.rpo_slovakia.get_settings") as mock_settings,
-            patch.object(adapter, "_get_list", new=AsyncMock(return_value=[short_ico_raw])),
-        ):
-            mock_settings.return_value.allow_live = True
-            bundle = await adapter.fetch("01234567")
-
-        assert bundle["hit_id"] == "01234567"
-
-    @pytest.mark.asyncio
-    async def test_fetch_stub_when_live_disabled(self) -> None:
-        adapter = RpoSlovakiaAdapter()
-        adapter._cache = MagicMock()
-        adapter._cache.has.return_value = False
-        with patch("opencheck.sources.rpo_slovakia.get_settings") as mock_settings:
-            mock_settings.return_value.allow_live = False
-            bundle = await adapter.fetch("31320155")
-        assert bundle["is_stub"] is True
-        assert bundle["source_id"] == "rpo_slovakia"
-
-    @pytest.mark.asyncio
-    async def test_fetch_dissolved_status(self) -> None:
-        adapter = RpoSlovakiaAdapter()
-        with (
-            patch("opencheck.sources.rpo_slovakia.get_settings") as mock_settings,
-            patch.object(adapter, "_get_list", new=AsyncMock(return_value=[RAW_DISSOLVED_SRO])),
-        ):
-            mock_settings.return_value.allow_live = True
-            bundle = await adapter.fetch("12345678")
-
-        assert bundle["status"] == "dissolved"
-        assert bundle["termination"] == "2022-03-01"
-
-
-# ---------------------------------------------------------------------------
-# BODS mapper: map_rpo_slovakia
-# ---------------------------------------------------------------------------
-
-
-class TestMapRpoSlovakia:
-    def _make_bundle(self, raw: dict[str, Any] = RAW_ACTIVE_AS) -> dict[str, Any]:
-        adapter = RpoSlovakiaAdapter()
-        ico = _extract_ico(raw.get("identifiers") or []) or "00000000"
-        return adapter._build_bundle(raw, ico)
-
-    def test_yields_entity_statement(self) -> None:
-        bundle = self._make_bundle()
-        stmts = list(map_rpo_slovakia(bundle))
-        assert len(stmts) == 1
-        assert stmts[0]["recordType"] == "entity"
-
-    def test_entity_name(self) -> None:
-        bundle = self._make_bundle()
-        stmts = list(map_rpo_slovakia(bundle))
-        rd = stmts[0]["recordDetails"]
-        assert "SLOVENSKÁ" in rd["name"]
-
-    def test_jurisdiction_sk(self) -> None:
-        bundle = self._make_bundle()
-        stmts = list(map_rpo_slovakia(bundle))
-        rd = stmts[0]["recordDetails"]
-        jur = rd.get("jurisdiction") or {}
-        assert jur.get("code") == "SK"
-
-    def test_sk_rpo_identifier(self) -> None:
-        bundle = self._make_bundle()
-        stmts = list(map_rpo_slovakia(bundle))
-        rd = stmts[0]["recordDetails"]
-        idents = rd.get("identifiers") or []
-        schemes = [i["scheme"] for i in idents]
-        assert "SK-ICO" in schemes
-
-    def test_or_identifier_when_reg_number_present(self) -> None:
-        bundle = self._make_bundle()
-        stmts = list(map_rpo_slovakia(bundle))
-        rd = stmts[0]["recordDetails"]
-        idents = rd.get("identifiers") or []
-        schemes = [i["scheme"] for i in idents]
-        assert "SK-OR" in schemes
-
-    def test_founding_date(self) -> None:
-        bundle = self._make_bundle()
-        stmts = list(map_rpo_slovakia(bundle))
-        rd = stmts[0]["recordDetails"]
-        assert rd.get("foundingDate") == "1990-01-01"
-
-    def test_stub_yields_nothing(self) -> None:
-        assert list(map_rpo_slovakia({"is_stub": True})) == []
-
-    def test_empty_bundle_yields_nothing(self) -> None:
-        assert list(map_rpo_slovakia({})) == []
-
-    def test_dissolved_entity_mapped(self) -> None:
-        adapter = RpoSlovakiaAdapter()
-        bundle = adapter._build_bundle(RAW_DISSOLVED_SRO, "12345678")
-        stmts = list(map_rpo_slovakia(bundle))
-        assert len(stmts) == 1
-        rd = stmts[0]["recordDetails"]
-        assert "EXAMPLE" in rd["name"]
-
-    def test_source_url_present(self) -> None:
-        bundle = self._make_bundle()
-        stmts = list(map_rpo_slovakia(bundle))
-        # Statement should carry some form of source reference.
-        stmt = stmts[0]
-        stmt_str = str(stmt)
-        assert "rpo" in stmt_str.lower() or "statistics.sk" in stmt_str.lower()
+@pytest.mark.parametrize("bundle", [{}, {"is_stub": True}])
+def test_a_stub_maps_to_nothing(bundle):
+    assert list(map_rpo_slovakia(bundle)) == []

@@ -779,6 +779,22 @@ class Settings(BaseSettings):
         alias="BOLAGSVERKET_DB_URL",
     )
 
+    # --- Slovakia RPO ---
+    # The index packed by scripts/build_rpo_slovakia_index.py from the
+    # register's bulk export, daily on GitHub Actions
+    # (.github/workflows/refresh-rpo-slovakia-index.yml). Unset: the data-root
+    # default (``rpo_slovakia.sqlite``).
+    rpo_slovakia_db_file: str | None = Field(default=None, alias="RPO_SLOVAKIA_DB_FILE")
+    # Downloaded at boot when absent, replaced when the asset changed. Empty
+    # string disables the download.
+    rpo_slovakia_db_url: str = Field(
+        default=(
+            "https://github.com/StephenAbbott/opencheck/releases/download/"
+            "rpo-slovakia-index/rpo_slovakia.sqlite.gz"
+        ),
+        alias="RPO_SLOVAKIA_DB_URL",
+    )
+
     # --- Singapore ACRA (data.gov.sg datastore_search) ---
     # Optional. The API answers without a key at 4 requests per 10 seconds; a
     # free developer key (data.gov.sg → log in → Create API Key) raises that to

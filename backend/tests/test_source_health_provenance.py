@@ -250,6 +250,7 @@ def test_the_warm_up_script_writes_where_requires_files_looks() -> None:
         "prozorro_ukraine": PROBES["prozorro_ukraine"].requires_files,
         "find_tender_uk": PROBES["find_tender_uk"].requires_files,
         "bolagsverket": PROBES["bolagsverket"].requires_files,
+        "rpo_slovakia": PROBES["rpo_slovakia"].requires_files,
         "jar_lithuania": PROBES["jar_lithuania"].requires_files,
         "bce_belgium": PROBES["bce_belgium"].requires_files,
         "edr_ukraine": PROBES["edr_ukraine"].requires_files,

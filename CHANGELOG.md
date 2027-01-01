@@ -24,6 +24,7 @@ Everything else that changed is in [docs/status.md](docs/status.md).
 - Phase 886: The default summary model is now `claude-sonnet-5-6`; set `OPENCHECK_NARRATIVE_MODEL` to keep another one.
 - Phase 887: The licence id for UK Companies House data is now `Crown-Copyright` instead of `OGL-3.0`, so update anything that matches on the old id.
 - Phase 897: The shared-address counts are a new release asset, address-counts-index, downloaded at boot (ADDRESS_COUNTS_DB_URL; ADDRESS_COUNTS_DB_FILE to place it); run refresh-address-counts.yml once to publish it.
+- Phase 902: Set `RPO_SLOVAKIA_DB_FILE` to a path on a persistent disk if you use one; without it the 164 MB index is downloaded to the data folder at start.
 
 ## v2026.12.1 (12 December 2026)
 

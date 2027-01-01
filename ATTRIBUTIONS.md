@@ -489,7 +489,8 @@ OpenCheck's own source code is MIT-licensed (see [`LICENSE`](LICENSE)).
 
 ## RPO — Register právnických osôb (Slovak Register of Legal Persons)
 
-- **Data:** entity name history, address history, IČO, establishment date, termination date, registration numbers, registration offices, and source register type (e.g. Obchodný register) — sourced from the Register of Legal Persons (RPO) REST API operated by the Statistical Office of the Slovak Republic (Štatistický úrad SR / ŠÚ SR)
+- **Data:** entity name history, address history, IČO, establishment date, termination date, registration numbers, registration offices, and source register type (e.g. Obchodný register) — sourced from the bulk export and the REST API of the Register of Legal Persons (RPO), operated by the Statistical Office of the Slovak Republic (Štatistický úrad SR / ŠÚ SR)
+- **How OpenCheck reads it:** a SQLite index of the bulk export, built daily by `backend/scripts/build_rpo_slovakia_index.py`, without sole traders; the API answers for a number the index lacks
 - **API:** `https://api.statistics.sk/rpo/v1/search` — no authentication required
 - **Portal:** <https://rpo.statistics.sk/>
 - **Documentation:** <https://susrrpo.docs.apiary.io/>
@@ -497,7 +498,7 @@ OpenCheck's own source code is MIT-licensed (see [`LICENSE`](LICENSE)).
 - **License:** [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
 - **Attribution:** "Contains data from the Slovak Register of Legal Persons (RPO), published by the Statistical Office of the Slovak Republic (ŠÚ SR) under CC BY 4.0. Source: rpo.statistics.sk."
 - **Entry point:** `sk_ico` (8-digit IČO, zero-padded) derived from GLEIF RA code `RA000526` (Obchodný register SR / Slovak Commercial Register, Ministry of Justice)
-- **Note on data scope:** The RPO API returns entity-level data only. Officers, shareholders, and beneficial ownership declarations are not available via this API. Beneficial ownership for companies supplying public bodies is covered separately by the RPVS adapter — see below.
+- **Note on data scope:** OpenCheck reads entity-level data only. The bulk export also names statutory bodies and shareholders, which OpenCheck does not read. Beneficial ownership for companies supplying public bodies is covered separately by the RPVS adapter — see below.
 - **Note on IČO:** Some entities in RPO have `identifiers[].value = "Neuvedené"` (not provided) — these are non-commercial entities (e.g. state organisations) registered before IČO assignment became mandatory. OpenCheck skips those entities as they cannot be cross-referenced by identifier.
 
 ## RPVS — Register partnerov verejného sektora (Slovak Public Sector Partners Register)

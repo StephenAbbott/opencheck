@@ -23,6 +23,7 @@ Every credential, with what it unlocks and where to sign up, is in [API keys](ap
 | `INPI_PASSWORD` | INPI (France) API password. |
 | `KVK_API_KEY` | KvK (Netherlands) Handelsregister API key. |
 | `BOLAGSVERKET_API_KEY` | Bolagsverket (Sweden) API key for the company information portal. Optional: asked only for a number the index lacks. |
+| `RPO_SLOVAKIA_DB_FILE` | Path to the index built by `scripts/build_rpo_slovakia_index.py`. Unset, the data-root default (`rpo_slovakia.sqlite`), which `RPO_SLOVAKIA_DB_URL` (the `rpo-slovakia-index` release asset) fills at boot. |
 | `BOLAGSVERKET_DB_FILE` | Path to the index built by `scripts/build_bolagsverket_index.py`. Unset, the data-root default (`bolagsverket.sqlite`), which `BOLAGSVERKET_DB_URL` (the `bolagsverket-index` release asset) fills at boot. |
 | `ZEFIX_USERNAME` | Zefix (Switzerland) API username. |
 | `ZEFIX_PASSWORD` | Zefix (Switzerland) API password. |

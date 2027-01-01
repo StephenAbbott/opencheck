@@ -151,6 +151,8 @@ data/chilecompra.sqlite
 data/chilecompra.sqlite.gz
 # The Swedish Bolagsverket index, a release asset downloaded at boot.
 data/bolagsverket.sqlite
+data/rpo_slovakia.sqlite
+data/rpo_slovakia.sqlite.gz
 data/bolagsverket.sqlite.gz
 data/bolagsverket.sqlite.building
 # Phase 325: the Lithuanian JAR index, a release asset downloaded at boot.

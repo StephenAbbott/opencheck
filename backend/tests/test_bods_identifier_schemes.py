@@ -459,6 +459,7 @@ class TestAdapterSpecificSchemes:
         bundle = {
             **_RPO_SLOVAKIA_BUNDLE,
             "registration_numbers": ["Vložka č. 123/B, Bratislava I"],
+            "source_register": "Obchodný register",
         }
         ids = _identifiers(map_rpo_slovakia, bundle)
         schemes = _scheme_ids(ids)

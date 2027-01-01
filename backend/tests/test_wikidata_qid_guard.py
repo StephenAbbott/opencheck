@@ -241,7 +241,7 @@ async def test_fetch_survives_a_class_roots_timeout(monkeypatch) -> None:
     async def sparql(_query: str, *, cache_key: str) -> dict:
         if "class-roots-query" in cache_key:
             raise httpx.ReadTimeout("")
-        if "/ownership-v3/" in cache_key:
+        if "/ownership-v4/" in cache_key:
             return {"results": {"bindings": [owner_row]}}
         if "/roleholders-v4/" in cache_key:
             return {"results": {"bindings": []}}
