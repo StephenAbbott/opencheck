@@ -39,6 +39,7 @@ from .bods.refs import resolver
 from .bods.source_ids import source_id_of
 from .bods.statements import OFFICIAL_REGISTER_SOURCES
 from .integrated_ownership import party_name, source_key
+from .ui_dates import ui_date
 
 FOUNDER = "founder"
 MANAGEMENT = "management_board"
@@ -222,27 +223,68 @@ def _same_name(row: Mapping[str, Any]) -> tuple[str, frozenset[str]]:
 def _add(rows: list[dict[str, Any]], new: dict[str, Any], role: dict[str, Any]) -> None:
     """Add a role to the party's row. Two sources' records of one board share
     no identifier, so the same name from another source is the same row; the
-    same name twice in one source stays two people."""
+    same name twice in one source stays two people. Current roles come first,
+    so an ended one a source also records as current is not added."""
     for r in rows:
         if r["party"] == new["party"] or (
             _same_name(r) == _same_name(new)
             and role["source_id"] not in {x["source_id"] for x in r["roles"]}
         ):
-            if not any(x["role"] == role["role"] and x["said_as"] == role["said_as"]
-                       and x["source_id"] == role["source_id"] for x in r["roles"]):
+            if not any(x["role"] == role["role"] and x["source_id"] == role["source_id"]
+                       and (role.get("ended") or x["said_as"] == role["said_as"]) for x in r["roles"]):
                 r["roles"].append(role)
             return
     rows.append({**new, "roles": [role]})
+
+
+def role_words(role: Mapping[str, Any], name: str | None = None) -> str:
+    """A role as said: "Founder since 1 Jan 2020", or "Founder, removed from
+    the register on 7 Dec 2010"."""
+    said = name or role["label"]
+    if role.get("ended"):
+        on = ui_date(role["ended"])
+        return f"{said}, removed from the register on {on}" if _registered(role) else f"{said} until {on}"
+    return f"{said} since {ui_date(role['since'])}" if role.get("since") else said
+
+
+def _registered(role: Mapping[str, Any]) -> bool:
+    return role["source_id"] in OFFICIAL_REGISTER_SOURCES
+
+
+def is_removed(row: Mapping[str, Any]) -> bool:
+    """Every role the sources record for this party has an end date."""
+    return all(r.get("ended") for r in row["roles"])
+
+
+def removed_sentence(rows: Iterable[Mapping[str, Any]], more: bool, where: str = "") -> str:
+    """The founders or settlors counted apart from those in a position now.
+    ``more``: others are counted in the sentence before. ``where``: " in the
+    chain" when the body is not the one looked up."""
+    from .ownership_answer import _cap, _number
+
+    gone = list({r["party"]: r for r in rows if is_removed(r)}.values())
+    if not gone:
+        return ""
+    n, one = len(gone), len(gone) == 1
+    noun = gone[0]["roles"][0]["role"] if len({r["roles"][0]["role"] for r in gone}) == 1 else "founder or settlor"
+    what = f"{_cap(_number(n))}{' more' if more else ''} {noun if one else noun.replace(' or ', 's or ') + 's'}{where}"
+    if all(_registered(x) for r in gone for x in r["roles"]):
+        return f"{what} {'has' if one else 'have'} been removed from the register."
+    return f"{what} {'is' if one else 'are'} recorded with an end date."
 
 
 def role_holders(links: Links, ids: Iterable[str], kind: str) -> dict[str, Any]:
     """Who holds each Article 57 or 58 position at one foundation or trust.
 
     ``people`` are current, except founders and settlors: founding is an act,
-    not an office that ends. ``roles_not_given`` are the positions no source
-    names anyone for."""
+    not an office that ends. One whose entry has an end date carries it as
+    ``ended`` and is listed last. A closed record with no end date has none:
+    Estonia closes a founder's shareholding, not the founding. ``roles_not_given``
+    are the positions no source names anyone for."""
     rows: list[dict[str, Any]] = []
-    for party, stmt, i, ended in links.interests(ids):
+    # Current first, then the latest end: the first entry of a role is kept.
+    found = sorted(links.interests(ids), key=lambda x: str(x[2].get("endDate") or ""), reverse=True)
+    for party, stmt, i, ended in sorted(found, key=lambda x: x[3]):
         sid = source_id_of(stmt) or ""
         role = _role(i, kind, sid in OFFICIAL_REGISTER_SOURCES)
         if role is None and i.get("beneficialOwnershipOrControl") is True and not ended:
@@ -251,13 +293,14 @@ def role_holders(links: Links, ids: Iterable[str], kind: str) -> dict[str, Any]:
             continue
         _add(rows, links.row(party), {
             "role": role, "label": LABELS[role], "said_as": said_as(i) or None,
-            "since": i.get("startDate") if not ended else None,
+            "since": i.get("startDate") if not ended or i.get("endDate") else None,
+            "ended": i.get("endDate") if ended else None,
             "source": source_key(stmt)[1], "source_id": sid,
         })
     order = {r: n for n, r in enumerate((*POSITIONS[kind], BOARD, DECLARED))}
     for r in rows:
-        r["roles"].sort(key=lambda x: (order.get(x["role"], 9), x["source"]))
-    rows.sort(key=lambda r: (order.get(r["roles"][0]["role"], 9), r["name"].casefold()))
+        r["roles"].sort(key=lambda x: (bool(x["ended"]), order.get(x["role"], 9), x["source"]))
+    rows.sort(key=lambda r: (is_removed(r), order.get(r["roles"][0]["role"], 9), r["name"].casefold()))
     held = {x["role"] for r in rows for x in r["roles"]}
     if BOARD in held:
         held |= {MANAGEMENT, SUPERVISORY}
@@ -279,7 +322,9 @@ def people_sentence(holders: Mapping[str, Any], cap: int = 8) -> str:
     """The recorded people by role, then the roles nobody is recorded in."""
     by_role: dict[str, list[str]] = {}
     for r in holders["people"]:
-        by_role.setdefault(r["roles"][0]["label"], []).append(r["name"])
+        role = r["roles"][0]
+        gone = ", removed from the register" if _registered(role) else ", with an end date"
+        by_role.setdefault(role["label"] + (gone if is_removed(r) else ""), []).append(r["name"])
     bits = [
         f"{label}: {', '.join(names[:cap])}" + (f" and {len(names) - cap} more" if len(names) > cap else "")
         for label, names in by_role.items()

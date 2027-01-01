@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 904** — Estonia's e-Business Register data is credited to Riigi Digikeskus (Govtech Estonia), the name the Centre of Registers and Information Systems (RIK) took on 1 January 2027.
+**Latest: Phase 907** — The beneficial ownership access table now says that Argentina's law allows wider access to its register on the tax authority's terms, and records the IMF's December 2026 recommendations.
 
 → [Full development history](docs/status.md)
 

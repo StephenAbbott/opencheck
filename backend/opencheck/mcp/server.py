@@ -736,6 +736,8 @@ async def opencheck_owners(
     whom the Regulation counts instead. For a foundation or trust, ``people``
     lists who the sources record in those positions and ``roles_not_given``
     the positions no source gives: say both, and never "no beneficial owner".
+    A founder or settlor whose role has ``ended`` was removed from the record
+    on that date: say so, and count them apart.
     ``owners_through_arrangements`` lists the same people for a foundation or
     trust in the company's chain (Article 55). ``senior_managers`` is set only
     when no person is found to own a company: name them as senior managers,

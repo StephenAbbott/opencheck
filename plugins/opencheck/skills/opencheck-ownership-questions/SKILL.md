@@ -47,7 +47,8 @@ share: never add the two.
 `entity_rule` is set when the entity itself is a foundation, trust,
 association or fund. The 25% test is for companies. Say what `counts` says and
 name the `article`. For a foundation or trust, name the `people` by role, then
-say which roles no source gives (`roles_not_given`). For an association or a
+say which roles no source gives (`roles_not_given`). A founder or settlor with
+an `ended` date was removed from the record then: say so, and count them apart. For an association or a
 fund OpenCheck finds nobody: never report "no beneficial owner". A `chain_stops` row with `entity` is a holder of that kind:
 a foundation has no owners, so do not say its owners are missing. Its people
 are in `owners_through_arrangements`: under Article 55 they count for the

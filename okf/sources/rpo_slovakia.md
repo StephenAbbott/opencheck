@@ -8,6 +8,10 @@ status: stable
 generated:
   by: process:generate_okf
   at: 2026-12-30T18:55:18Z
+verified:
+- by: human:StephenAbbott
+  at: 2027-01-01T00:00:00Z
+stale_after: 2028-01-01T00:00:00Z
 sources:
 - id: register
   resource: https://rpo.statistics.sk/
