@@ -188,7 +188,7 @@ server's answers. What is left out is every **copy** that leaves the
 instance:
 
 - `/export` in every format, and `/export-network` (the FullCheck canvas);
-- the PDF, Markdown and discrepancy-note reports;
+- the PDF, Markdown and discrepancy-note reports, and the ownership worksheet;
 - `/batch-export`;
 - a saved report, which is a link anyone holding it can read: the source
   is removed before the report is frozen and hashed, so its page, its JSON

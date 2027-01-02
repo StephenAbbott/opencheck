@@ -126,8 +126,8 @@ def test_pdf_route_passes_the_saved_block_to_the_renderer(
     meta = _saved(client)
     seen: dict = {}
 
-    def fake_pdf(report, *, narrative=None, dispositions=None, saved=None):
-        seen.update(report=report, saved=saved, narrative=narrative)
+    def fake_pdf(report, *, narrative=None, dispositions=None, saved=None, review=False):
+        seen.update(report=report, saved=saved, narrative=narrative, review=review)
         return b"%PDF-1.7 fake"
 
     monkeypatch.setattr(export_mod, "build_report_pdf", fake_pdf)
@@ -433,8 +433,8 @@ def _records(client: TestClient, report_id: str):
 def fake_pdf(monkeypatch: pytest.MonkeyPatch) -> dict:
     seen: dict = {}
 
-    def build(report, *, narrative=None, dispositions=None, saved=None):
-        seen.update(report=report, saved=saved, narrative=narrative)
+    def build(report, *, narrative=None, dispositions=None, saved=None, review=False):
+        seen.update(report=report, saved=saved, narrative=narrative, review=review)
         return b"%PDF-1.7 fake"
 
     monkeypatch.setattr(export_mod, "build_report_pdf", build)
@@ -470,6 +470,17 @@ def test_the_records_zip_holds_the_saved_record_and_hashes_every_file(
     # Extending the report moves this date, so it is not in the file.
     assert ui_date(meta["expires_at"]) not in readme
     assert _records(client, meta["report_id"]).content == r.content
+
+
+def test_the_review_page_reaches_the_renderer_only_when_asked_for(client: TestClient, no_new_runs, fake_pdf) -> None:
+    body = {"saved_report_id": _saved(client)["report_id"]}
+    for path in ("/export/pdf", "/export/records"):
+        assert client.post(path, json=body).status_code == 200 and fake_pdf["review"] is False
+        assert client.post(path, json={**body, "review_page": True}).status_code == 200 and fake_pdf["review"] is True
+    plain = client.post("/export/markdown", json=body).text
+    asked = client.post("/export/markdown", json={**body, "review_page": True}).text
+    assert "Your firm's review" not in plain and asked.startswith(plain.rstrip()[:-5])
+    assert "This page is not part of the saved report." in asked
 
 
 def test_the_records_zip_needs_a_saved_report(client: TestClient, no_new_runs, fake_pdf) -> None:

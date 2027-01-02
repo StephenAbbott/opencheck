@@ -389,12 +389,20 @@ export function ApiPage() {
             <code className={mono}>dispositions</code>, so the accept / dispute / needs-review
             decisions and notes are rendered into the report’s audit trail. With{" "}
             <code className={mono}>saved_report_id</code> it renders a saved report instead —
-            its own summary and sign-off, its SHA-256 in every page’s footer, no new check.
+            its own summary and sign-off, its SHA-256 in every page’s footer, no new check. With{" "}
+            <code className={mono}>review_page: true</code> the report ends with a blank
+            page for the firm’s own decision and reasons.
           </ApiEndpoint>
           <ApiEndpoint method="POST" path="/export/records">
             One ZIP of a saved report to file away: the PDF, the saved record byte for
             byte, the BODS data, the licences and a manifest with the SHA-256 of each
             file. Takes only a <code className={mono}>saved_report_id</code>.
+          </ApiEndpoint>
+          <ApiEndpoint method="POST" path="/export/ownership-worksheet">
+            A worksheet for a firm that may have to report a beneficial ownership
+            discrepancy: what the register and the other sources say, and blanks for who
+            the firm considers the owners to be, and why. Markdown, or PDF with{" "}
+            <code className={mono}>format: &quot;pdf&quot;</code>.
           </ApiEndpoint>
         </BtsCard>
 

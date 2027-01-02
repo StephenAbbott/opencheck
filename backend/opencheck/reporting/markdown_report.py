@@ -19,7 +19,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from .. import check_record
+from .. import check_record, review_page
 from ..bods.refs import statement_index
 from ..identifier_labels import identifier_label, published_identifier_label
 from ..knowability import (
@@ -777,6 +777,16 @@ def _about_check(report: dict[str, Any], saved: dict[str, Any] | None = None) ->
     return [*lines, check_record.keep_line(saved), ""]
 
 
+def _review_page(narrative: dict[str, Any] | None, saved: dict[str, Any] | None) -> list[str]:
+    """The text twin of ``html_report._review_page``."""
+    lines = [f"## {review_page.HEADING}", ""]
+    for text in review_page.sentences(narrative=narrative, saved=saved):
+        lines += [text, ""]
+    for label, hint, _ in review_page.FIELDS:
+        lines += [f"**{label}**", *([hint] if hint else []), "", "_" * 24, ""]
+    return lines
+
+
 # ---- assembly ---------------------------------------------------------------
 
 
@@ -786,6 +796,7 @@ def build_report_markdown(
     narrative: dict[str, Any] | None = None,
     dispositions: dict[str, Any] | None = None,
     saved: dict[str, Any] | None = None,
+    review: bool = False,
 ) -> str:
     """Assemble the full report as portable Markdown for a lookup result.
     ``saved`` as in ``build_report_html`` (Phase 218)."""
@@ -821,6 +832,8 @@ def build_report_markdown(
         "Not legal or financial advice — verify against primary sources.",
         "",
     ]
+    if review:
+        sections += _review_page(narrative, saved)
     return "\n".join(sections)
 
 

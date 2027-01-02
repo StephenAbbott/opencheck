@@ -202,6 +202,14 @@ OPERATIONS: dict[tuple[str, str], tuple[str, str, str]] = {
         "with their dates and licences. Markdown by default, or PDF. 404 when the check found no "
         "disagreement to report.",
     ),
+    ("post", "/export/ownership-worksheet"): (
+        "Export", "Prepare a beneficial ownership discrepancy worksheet",
+        "For a firm that may have to report a discrepancy to a central beneficial ownership register. "
+        "It sets out what the register and the other sources say about the company's owners, with dates, "
+        "links and licences, and leaves blank who the firm considers the beneficial owners to be, why, "
+        "and when it found the difference. It does not say that there is a discrepancy. Markdown by "
+        "default, or PDF.",
+    ),
     # Company details
     ("get", "/securities"): (
         "Company details", "Securities issued",
@@ -482,6 +490,9 @@ CONTENT_TYPES: dict[tuple[str, str], dict[str, str]] = {
     ("post", "/export/markdown"): {"text/markdown": "The report."},
     ("post", "/export/records"): {"application/zip": "The PDF, the saved record, BODS, licences and manifest."},
     ("post", "/export/discrepancy-note"): {"text/markdown": "The note.", "application/pdf": "The note, as PDF."},
+    ("post", "/export/ownership-worksheet"): {
+        "text/markdown": "The worksheet.", "application/pdf": "The worksheet, as PDF.",
+    },
     ("get", "/batch-export"): {"application/zip": "Merged BODS, rows.csv, manifest and licences."},
     ("get", "/watch/{token}.atom"): {"application/atom+xml": "The feed."},
     ("get", "/watch/{token}/record.md"): {"text/markdown": "The review record."},
@@ -509,6 +520,7 @@ _HAS_404 = {
     ("get", "/saved-reports/{report_id}"), ("get", "/saved-reports/{report_id}.json"),
     ("post", "/saved-reports/{report_id}/extend"), ("delete", "/saved-reports/{report_id}"),
     ("get", "/watch/{token}"), ("get", "/watch/{token}.atom"), ("post", "/export/discrepancy-note"),
+    ("post", "/export/ownership-worksheet"),
     ("get", "/lookup-register"), ("get", "/daily-changes/{day}.json"), ("get", "/changes/{name}"),
 }
 _HAS_409 = {("post", "/saved-reports")}
