@@ -143,6 +143,10 @@ report exports what its run said; nothing is recomputed at export time.
 
 ## The discrepancy note
 
+*For a difference about beneficial owners, use the
+[ownership discrepancy worksheet](risk-signals.md#what-eu-rules-expect-a-firm-to-hold-on-the-ownership-chain)
+instead.*
+
 A disagreement is only useful if it can be handed back to the register that holds the
 stale record. The **discrepancy note** does that: `POST /export/discrepancy-note`
 (`lei`, or `scheme` + `id` for a company with no LEI; `format` `markdown` or `pdf`;

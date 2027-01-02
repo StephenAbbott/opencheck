@@ -313,6 +313,33 @@ the Records compared table in `SignalEvidence.tsx`; reader's page
   `tests/test_discrepancy_note.py` pins the golden *shape* (Companies House
   dissolved since 3 Apr 2019 beside GLEIF ACTIVE) on a fixture.
 
+## The ownership discrepancy worksheet (the Article 77 ticket, 2 Jan 2027)
+
+`opencheck/ownership_worksheet.py`, `POST /export/ownership-worksheet`, menu
+words in `frontend/src/lib/firmRecords.ts`. Stephen: "Yes. Add BO discrepancy
+worksheet". It is a separate document from the discrepancy note above, whose
+3 Nov scope stands.
+
+- **It never says there is a discrepancy.** AMLR Article 24 compares the
+  register with what the firm collected, which OpenCheck has not seen. So it is
+  offered for every company, and never greyed out for want of a difference.
+- **The firm's half stays blank**: owners, nominees, reasons, dates. Do not
+  work out the 14 day deadline.
+- **Figures are as filed.** `_rows_by_source(run, None)` is called without the
+  integrated figures, which would put an OpenCheck multiplication in a
+  register's mouth.
+- **"Recorded as" follows `beneficialOwnershipOrControl`.** Estonia's source
+  returns shareholders and beneficial owners together, and a UK corporate PSC
+  is never flagged.
+- **Article 24 is said only for EU member states.** Elsewhere the worksheet
+  says that country's rules apply, with the route note from the table.
+- A route note marked "Drafted by Claude … unverified" prints as "a draft that
+  no one has checked yet". Clearing that wording in Notion clears the line.
+- `blocks()` is rendered twice, so the PDF and the Markdown cannot differ.
+
+The review page (`opencheck/review_page.py`, off by default) follows the same
+rule: blank, never stored, and never said to meet a requirement.
+
 ## What each source says about owners — the disclosure status (the disclosure-status ticket)
 
 `opencheck/disclosure.py`, `frontend/src/lib/disclosureStatus.ts`; the mapping

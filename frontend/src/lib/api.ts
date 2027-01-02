@@ -1914,8 +1914,9 @@ export function reportRequestBody(
   narrative: NarrativeResponse | null,
   dispositions: DispositionRecord | null,
   savedReportId: string | null,
+  reviewPage = false,
 ): Record<string, unknown> {
-  const subject = subjectParams(lei);
+  const subject = { ...subjectParams(lei), ...(reviewPage ? { review_page: true } : {}) };
   if (savedReportId) return { ...subject, saved_report_id: savedReportId };
   // A company with no LEI has no AI summary (lib/registerSubject.ts).
   if (isRegisterSubject(lei)) return subject;
@@ -1967,12 +1968,13 @@ async function downloadReport(
   narrative?: NarrativeResponse | null,
   dispositions?: DispositionRecord | null,
   savedReportId?: string | null,
+  reviewPage?: boolean,
 ): Promise<void> {
   // A saved report is rendered from its own summary and frozen sign-off;
   // the server refuses a posted one beside it (Phase 218).
   return postForDownload(
     path,
-    reportRequestBody(lei, narrative ?? null, dispositions ?? null, savedReportId ?? null),
+    reportRequestBody(lei, narrative ?? null, dispositions ?? null, savedReportId ?? null, reviewPage),
     `opencheck-${lei}.${fallbackExt}`,
   );
 }
@@ -1988,8 +1990,9 @@ export async function downloadReportPdf(
   narrative?: NarrativeResponse | null,
   dispositions?: DispositionRecord | null,
   savedReportId?: string | null,
+  reviewPage?: boolean,
 ): Promise<void> {
-  return downloadReport("/export/pdf", "pdf", lei, narrative, dispositions, savedReportId);
+  return downloadReport("/export/pdf", "pdf", lei, narrative, dispositions, savedReportId, reviewPage);
 }
 
 /**
@@ -2002,8 +2005,9 @@ export async function downloadReportMarkdown(
   narrative?: NarrativeResponse | null,
   dispositions?: DispositionRecord | null,
   savedReportId?: string | null,
+  reviewPage?: boolean,
 ): Promise<void> {
-  return downloadReport("/export/markdown", "md", lei, narrative, dispositions, savedReportId);
+  return downloadReport("/export/markdown", "md", lei, narrative, dispositions, savedReportId, reviewPage);
 }
 
 /**
@@ -2026,15 +2030,32 @@ export async function downloadDiscrepancyNote(
 }
 
 /**
+ * Download the beneficial ownership discrepancy worksheet as a PDF: what the
+ * register and the other sources say, and blanks for the firm's own view
+ * (`opencheck/ownership_worksheet.py`). There for any company, because only
+ * the firm knows whether there is a discrepancy.
+ */
+export async function downloadOwnershipWorksheet(
+  lei: string,
+  savedReportId?: string | null,
+): Promise<void> {
+  return postForDownload(
+    "/export/ownership-worksheet",
+    { ...subjectParams(lei), format: "pdf", saved_report_id: savedReportId ?? null },
+    `opencheck-ownership-worksheet-${lei}.pdf`,
+  );
+}
+
+/**
  * Download one ZIP of a saved report to file away: the PDF, the saved record,
  * the BODS data, the licences and a manifest with a SHA-256 for each (the
  * Article 77 ticket). Only a saved report has one, because only its record
  * cannot change.
  */
-export async function downloadSavedRecords(savedReportId: string): Promise<void> {
+export async function downloadSavedRecords(savedReportId: string, reviewPage = false): Promise<void> {
   return postForDownload(
     "/export/records",
-    { saved_report_id: savedReportId },
+    { saved_report_id: savedReportId, ...(reviewPage ? { review_page: true } : {}) },
     `opencheck-${savedReportId}-records.zip`,
   );
 }

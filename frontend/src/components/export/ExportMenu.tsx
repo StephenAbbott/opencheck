@@ -88,16 +88,19 @@ const ReportItem = forwardRef<
   {
     busy?: boolean;
     unavailable?: boolean;
+    /** Given, the item is a switch for the downloads beside it. */
+    checked?: boolean;
     describedBy?: string;
     onSelect: () => void;
     children: ReactNode;
   }
->(function ReportItem({ busy = false, unavailable = false, describedBy, onSelect, children }, ref) {
+>(function ReportItem({ busy = false, unavailable = false, checked, describedBy, onSelect, children }, ref) {
   return (
     <button
       ref={ref}
       type="button"
-      role="menuitem"
+      role={checked === undefined ? "menuitem" : "menuitemcheckbox"}
+      aria-checked={checked}
       disabled={busy}
       aria-disabled={unavailable || undefined}
       aria-describedby={describedBy}
@@ -108,7 +111,7 @@ const ReportItem = forwardRef<
       className={`${ITEM_CLASSES} ${unavailable ? "cursor-default" : ""}`}
     >
       <span aria-hidden="true" className="text-oo-blue mt-px">
-        ⬇
+        {checked === undefined ? "⬇" : checked ? "☑" : "☐"}
       </span>
       <span className={unavailable ? "text-oo-muted" : undefined}>{children}</span>
     </button>
@@ -130,6 +133,8 @@ export function ExportMenu({
   save,
   note,
   records,
+  review,
+  worksheet,
   savedExpiresAt,
 }: {
   pdfBusy: boolean;
@@ -163,6 +168,11 @@ export function ExportMenu({
    *  under Report. Disabled, with the reason, until the report is saved
    *  (`lib/savedReport.ts` `recordsItem`). */
   records?: { label: string; description: string; disabled?: boolean; onSelect: () => void };
+  /** The blank review page: a switch for the downloads beside it, which
+   *  never closes the menu. */
+  review?: { label: string; description: string; checked: boolean; onToggle: () => void };
+  /** The beneficial ownership discrepancy worksheet (`lib/firmRecords.ts`). */
+  worksheet?: { label: string; description: string; disabled?: boolean; onSelect: () => void };
   /** On a saved report, when it is deleted unless extended. */
   savedExpiresAt?: string;
 }) {
@@ -219,8 +229,10 @@ export function ExportMenu({
   // focus indexes the items that exist, never a fixed count — the menu is
   // rendered without a share item on surfaces that have no link to copy.
   const saveIndex = onShare ? 1 : 0;
-  const recordsIndex = saveIndex + (save ? 1 : 0);
+  const reviewIndex = saveIndex + (save ? 1 : 0);
+  const recordsIndex = reviewIndex + (review ? 1 : 0);
   const reportIndex = recordsIndex + (records ? 1 : 0);
+  const worksheetIndex = reportIndex + 2 + (note ? 1 : 0);
 
   function item(index: number) {
     return (el: HTMLButtonElement | null) => {
@@ -281,8 +293,8 @@ export function ExportMenu({
             className={
               // <sm: bottom sheet. sm+: dropdown anchored to the trigger.
               "z-50 bg-white border border-oo-rule shadow-oo-card " +
-              "fixed inset-x-0 bottom-0 rounded-t-xl p-2 pb-4 " +
-              "sm:absolute sm:inset-x-auto sm:bottom-auto sm:right-0 sm:top-full sm:mt-1.5 sm:w-64 sm:rounded-oo sm:p-1.5"
+              "fixed inset-x-0 bottom-0 max-h-[85vh] overflow-y-auto rounded-t-xl p-2 pb-4 sm:max-h-none sm:overflow-visible " +
+              "sm:absolute sm:inset-x-auto sm:bottom-auto sm:right-0 sm:top-full sm:mt-1.5 sm:w-80 sm:rounded-oo sm:p-1.5"
             }
           >
             <div
@@ -344,6 +356,12 @@ export function ExportMenu({
               </>
             )}
             <GroupHeading>Report</GroupHeading>
+            {review && (
+              <ReportItem ref={item(reviewIndex)} checked={review.checked} onSelect={review.onToggle}>
+                {review.label}
+                <span className="block text-oo-meta text-oo-muted">{review.description}</span>
+              </ReportItem>
+            )}
             {records && (
               <ReportItem
                 ref={item(recordsIndex)}
@@ -395,6 +413,19 @@ export function ExportMenu({
                 <span className="block text-oo-meta text-oo-muted">{note.description}</span>
               </ReportItem>
             )}
+            {worksheet && (
+              <ReportItem
+                ref={item(worksheetIndex)}
+                unavailable={worksheet.disabled}
+                onSelect={() => {
+                  close(false);
+                  worksheet.onSelect();
+                }}
+              >
+                {worksheet.label}
+                <span className="block text-oo-meta text-oo-muted">{worksheet.description}</span>
+              </ReportItem>
+            )}
             <p id={keepId} role="presentation" className="px-3 pt-1 pb-1.5 text-oo-meta text-oo-muted">
               {keepLine(name, savedExpiresAt)}
             </p>
@@ -404,7 +435,7 @@ export function ExportMenu({
             />
             <GroupHeading>Data</GroupHeading>
             <button
-              ref={item(reportIndex + (note ? 3 : 2))}
+              ref={item(worksheetIndex + (worksheet ? 1 : 0))}
               type="button"
               role="menuitem"
               onClick={() => {

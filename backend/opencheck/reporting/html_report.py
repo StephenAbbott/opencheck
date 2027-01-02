@@ -20,7 +20,7 @@ UTC = timezone.utc
 from html import escape
 from typing import Any
 
-from .. import check_record, pep_wording
+from .. import check_record, pep_wording, review_page
 from ..bods.refs import statement_index
 from ..identifier_labels import identifier_label, published_identifier_label
 from ..knowability import (
@@ -84,6 +84,11 @@ thead th { background:#f5f5f7; color:#191d23; border-bottom:1px solid #d9d9de; }
 .chain tr { break-inside:avoid; }
 .chain th, .chain td { padding:1.5mm; }
 .chain th[scope="row"] { width:auto; color:#191d23; }
+.review { break-before:page; }
+.review h2 { margin-top:0; }
+.review th[scope="row"] { color:#191d23; }
+.review th .hint { display:block; font-size:8pt; color:#595959; }
+.review th, .review td { border:0.5px solid #b9b9c2; }
 .mono { font-family:"DejaVu Sans Mono", monospace; font-size:8.5pt; }
 .live { display:flex; gap:6mm; align-items:center; border:1px solid #3d30d4; background:#f3f1fb; border-radius:6px; padding:4mm 5mm; margin:3mm 0; }
 .live .qr { width:26mm; height:26mm; flex:none; }
@@ -1271,6 +1276,22 @@ def _about_check(report: dict[str, Any], saved: dict[str, Any] | None = None) ->
     )
 
 
+def _review_page(narrative: dict[str, Any] | None, saved: dict[str, Any] | None) -> str:
+    """The blank page a firm fills in (``opencheck.review_page``), asked for
+    with ``review_page`` and always last."""
+    rows = "".join(
+        f'<tr><th scope="row">{escape(label)}'
+        + (f'<span class="hint">{escape(hint)}</span>' if hint else "")
+        + f'</th><td style="height:{mm}mm"></td></tr>'
+        for label, hint, mm in review_page.FIELDS
+    )
+    words = "".join(f"<p>{escape(t)}</p>" for t in review_page.sentences(narrative=narrative, saved=saved))
+    return (
+        f'<section class="review" aria-labelledby="review"><h2 id="review">{escape(review_page.HEADING)}</h2>'
+        f"{words}<table><tbody>{rows}</tbody></table></section>"
+    )
+
+
 def _generated_line(saved: dict[str, Any] | None = None) -> str:
     if saved:
         return saved_report_lines(saved)["generated"]
@@ -1286,12 +1307,13 @@ def build_report_html(
     narrative: dict[str, Any] | None = None,
     dispositions: dict[str, Any] | None = None,
     saved: dict[str, Any] | None = None,
+    review: bool = False,
 ) -> str:
     """Assemble the full, accessible report HTML for a lookup result.
 
     ``saved`` (Phase 218) marks a report rendered from a saved report:
     ``{report_id, content_hash, saved_at, run_completed_at, report_url,
-    json_url, licensing, expires_at, generator_version}``.
+    json_url, licensing, expires_at, generator_version}``. ``review`` adds the blank review page.
     """
     bods = report.get("bods") or []
     subject = _subject_entity(bods, subject_id(report))
@@ -1329,5 +1351,6 @@ def build_report_html(
         "beneficial ownership data and maps it to BODS v0.4. It is an information tool, not a substitute "
         "for regulated due diligence. Always confirm findings against the primary registers before "
         "relying on them.</p></footer>"
-        "</body></html>"
+        + (_review_page(narrative, saved) if review else "")
+        +        "</body></html>"
     )

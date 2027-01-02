@@ -261,6 +261,12 @@ WeasyPrint writes the time into its fonts. The other files are the same each
 time. On the page it is the first item under *Report* in *Share and export*,
 greyed out with its reason until the report is saved.
 
+**A blank review page** (`"review_page": true` on `/export/pdf`,
+`/export/markdown` and `/export/records`; *Add a blank review page* on the
+page) ends the report with space for the firm's purpose, decision and reasons
+(`opencheck/review_page.py`). It is off by default, and it says that it is not
+part of the saved report.
+
 **About this check** (every report, live or saved): when the check finished,
 the identifier searched, the OpenCheck version and one row per source asked,
 with its result, the time it was read, a link and its licence

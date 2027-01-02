@@ -176,7 +176,7 @@ How the structural signals line up with the frameworks that look at the same fac
 
 ### What EU rules expect a firm to hold on the ownership chain
 
-The table above lines up signals with rules about *complexity*. Three further provisions are about the *record*: what an obliged entity obtains on each company between its customer and the beneficial owners, how long it keeps it, and how it would report it. No signal answers them; the BODS export and the saved report do, in part. The AMLR applies from 10 July 2027.
+The table above lines up signals with rules about *complexity*. Further provisions are about the *record*: what an obliged entity obtains on each company between its customer and the beneficial owners, what it writes down about its decision, how long it keeps it, and what it reports. No signal answers them; the BODS export and the saved report do, in part. The AMLR applies from 10 July 2027.
 
 **Per-entity information (Art 11(2) of the CDD RTS, final draft, 30 Sep 2026).** It applies where there is more than one legal entity or arrangement between the customer and its beneficial owners.
 
@@ -189,6 +189,14 @@ The table above lines up signals with rules about *complexity*. Three further pr
 | (e) shares of interest, by class or type, and voting rights, as a percentage | `interests[].share` on each relationship, per source, with shareholdings and voting rights kept apart | UK figures are bands. Share class is rarely published |
 | (f) where an intermediate entity is listed: the market, and the number and percentage of shares listed | A listing is looked up for the subject only | Not looked up for its owners. The number and percentage listed are not in OpenCheck's sources |
 
+**Recording the decision (Arts 21(3), 22(2) and 76(5) AMLR).** Article 77 says what to keep and for how long. The duty to write down the decision is in these three.
+
+| Provision | How OpenCheck relates to it |
+|---|---|
+| Art 21(3): a record of the actions taken on customer due diligence, "including records of the decisions taken and the relevant supporting documents and justifications", also where the firm refuses or ends the relationship | The report is a supporting document. The decision and the reasons are the firm's. A report can end with a blank review page for them (*Add a blank review page* in *Share and export*, or `review_page: true`). OpenCheck does not see what is written on it |
+| Art 22(2): where no beneficial owner is identified after every possible means, or there is doubt, record that, identify the senior managing officials, and keep records of the actions taken and the difficulties met | The report says which sources were asked and did not answer, what each source says about owners, and who may see the country's register. "No source read names an owner" is not a finding that there is none. Only the firm can say that it has exhausted the means |
+| Art 76(5): a decision to enter, refuse or maintain a relationship, or to change the due diligence applied, may use automated processes or AI only with meaningful human intervention, and the customer may obtain an explanation and challenge it | OpenCheck makes no decision about a customer. Its AI summary is optional, is labelled as AI, cites the record behind each claim and lets an analyst accept or dispute each one. A firm that relies on it still needs a person to decide, and to record why |
+
 **Keeping it (Art 77 AMLR).**
 
 | Art 77 | How OpenCheck relates to it |
@@ -198,6 +206,16 @@ The table above lines up signals with rules about *complexity*. Three further pr
 | (3) five years from the end of the relationship or the occasional transaction, then deletion of personal data | The firm's duty, not OpenCheck's. OpenCheck does not hold personal data for years on a firm's behalf |
 
 **A saved report is therefore not a firm's compliance record.** A firm that uses OpenCheck in its due diligence downloads the file and keeps it in its own system.
+
+**Reporting a discrepancy (Art 24 AMLR).**
+
+| Art 24 | How OpenCheck relates to it |
+|---|---|
+| (1) report any discrepancy between the central register and the information the firm collected, without undue delay and within 14 calendar days of detecting it | OpenCheck has not seen what the firm collected, so it never says that there is a discrepancy. The *Ownership discrepancy worksheet* (`POST /export/ownership-worksheet`) sets out what the register and the other sources say, with dates, links and licences. Where OpenCheck does not read the register, it leaves room for the entry the firm reads |
+| (1) with the supporting information, who the firm considers the beneficial owners and any nominee shareholders and directors to be, and why | Blank on the worksheet, with the date the firm detected the discrepancy |
+| (2) and (3) for typing errors, transliterations, minor inaccuracies or outdated data, the firm may ask the customer to correct the register within 14 calendar days, and reports if it does not. Not where enhanced due diligence applies | The worksheet says so and has a line for the date the customer was asked |
+
+The *discrepancy note* is a different document. It compares two registers' status or jurisdiction for a company, and is not a beneficial ownership report ([record consistency](record-consistency.md#the-discrepancy-note)). Each country's reporting route comes from OpenCheck's table of registers. Where none is recorded, the worksheet says so.
 
 **Reporting it (the common format for reports of suspicion, Art 69(3) AMLR, final draft ITS and interpretative note, 30 Nov 2026).** Reports of suspicion are set to use it from 10 July 2032, and transaction records from 10 July 2031.
 
