@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 911** — The Czech, New Zealand and Washington DC registers' records now show only the country of a person's address, in the source's original response as well as in the BODS.
+**Latest: Phase 912** — A report can end with a blank page for the firm's decision and reasons, and a new worksheet sets out what each source says about a company's owners beside blanks for the firm's own view.
 
 → [Full development history](docs/status.md)
 
