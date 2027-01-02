@@ -12,6 +12,9 @@
  *   the reporting currency at World Bank exchange rates, and some are NRGI's
  *   own derivations, so they can differ from the company's accounts. They
  *   are shown as published, never summed or compared with EITI or ESTMA.
+ * - **Every figure's source is said.** Where the company's reports and the
+ *   country's EITI report (or Ghana's PIAC) disagree, the builder takes the
+ *   company's; a figure from another source than the year's carries its name.
  * - **A blank is not zero.** An indicator NRGI left empty is not shown.
  * - **The LEI is a reviewed name match**; NRGI's file carries no identifier.
  */
@@ -40,6 +43,8 @@ export interface NrgiYear {
   figures: Partial<Record<NrgiFigureKey, number>>;
   answers: Partial<Record<NrgiAnswerKey, boolean>>;
   data_source: string | null;
+  /** Figures taken from a source other than `data_source`, by key. */
+  figure_sources?: Partial<Record<NrgiFigureKey, string>>;
   converted: boolean;
   documents: string[];
 }
@@ -93,6 +98,13 @@ export function dataSourceWords(source: string | null): string | null {
   if (source === "EITI") return "the country's EITI report";
   if (source === "PIAC") return "Ghana's Public Interest and Accountability Committee (PIAC)";
   return null;
+}
+
+/** A figure's own source, in short, when it is not the year's — else null. */
+export function figureSourceLabel(y: NrgiYear, key: NrgiFigureKey): string | null {
+  const source = y.figure_sources?.[key];
+  if (!source) return null;
+  return source === "Company Reporting" ? "company report" : source;
 }
 
 /** US dollars from a figure in USD million — `US$42.9bn`, `US$312.4m`. */

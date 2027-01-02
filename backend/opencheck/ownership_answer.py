@@ -29,6 +29,13 @@ And on 28 Dec 2026 (the MTN Nigeria ticket):
   register lists A as holding 73.39% of it", never "A owns" (``register_claims``),
   with the parent another source names said beside it (``_parent_beside``).
 
+And on 1 Jan 2027 (the U.S. Steel ticket):
+
+* **"Names an owner" means 25% or more.** An official register with only
+  smaller holders does not stop another source that names a larger one from
+  writing the sentence; the sentence then says what the register has
+  (``_register_beside``).
+
 Context, never a signal: ``risk``, ``verdict`` and ``signalstats`` do not read
 this module.
 """
@@ -70,7 +77,7 @@ from .ui_dates import ui_date
 _LOG = logging.getLogger(__name__)
 
 #: Raised when the wording changes, as ``verdict.VERDICT_TEMPLATE`` is.
-ANSWER_TEMPLATE = 2
+ANSWER_TEMPLATE = 3
 
 #: Parties a sentence names; the rest are counted.
 NAMED_MAX = 2
@@ -132,6 +139,7 @@ _SHORT_SOURCES = {
     "companies_house": "UK Companies House",
     "ariregister": "the Estonian e-Business Register",
     "climatetrace": "Global Energy Monitor",
+    "sec_edgar": "SEC EDGAR",
 }
 
 
@@ -392,19 +400,60 @@ def _lead_rows(source: Mapping[str, Any]) -> list[dict[str, Any]]:
 _THIRD_PARTY_ORDER = {"climatetrace": 0, "opensanctions": 1, "wikidata": 9}
 
 
+#: Official, but filings about single stakes, each left standing until the
+#: filer amends it: never a list of who holds the company. Old ones can add up
+#: to most of it after it was sold.
+_STAKE_FILINGS = frozenset({"sec_edgar"})
+
+
+def _may_reach(row: Mapping[str, Any]) -> bool:
+    """Whether the holding is, or may be, 25% or more: no size is unknown."""
+    size = row["shares"] or row["votes"]
+    return not size or size[1] is None or size[1] >= LEAD_MIN
+
+
+def _large(source: Mapping[str, Any]) -> bool:
+    return any((r["shares"] or (0.0, None))[0] >= LEAD_MIN for r in source["rows"].values())
+
+
+def _only_small(source: Mapping[str, Any]) -> bool:
+    """Every holder it names is under 25%, and together they are not the
+    company: five partners with 20% each are its owners."""
+    return not any(_may_reach(r) for r in source["rows"].values()) and (
+        source["id"] in _STAKE_FILINGS or _measure(source) <= 50)
+
+
 def _choose(sources: Mapping[str, dict[str, Any]]) -> dict[str, Any] | None:
     """The source that writes the sentence: an official register before any
     other, a beneficial ownership register before a filing, one that names a
-    holder of 25% or more before one that does not, then the fixed order."""
+    holder of 25% or more before one that does not, then the fixed order. An
+    official one with small holders only gives way to any source that names a
+    large one: U.S. Steel's last SEC filings are from before it was sold."""
     def rank(s: Mapping[str, Any]) -> tuple[Any, ...]:
         regime = get_regime(s["id"])
         register = bool(regime and regime.regime_kind == "bo_register")
-        large = any((r["shares"] or (0.0, None))[0] >= LEAD_MIN for r in s["rows"].values())
-        return (not _is_official(s["id"]), not register, not large,
+        official, large = _is_official(s["id"]), _large(s)
+        first = 0 if official and not _only_small(s) else 1 if large else 2
+        return (first, not official, not register, not large,
                 _THIRD_PARTY_ORDER.get(s["id"], 5), -_measure(s), s["id"])
 
     named = [s for s in sources.values() if s["rows"]]
     return min(named, key=rank) if named else None
+
+
+def _register_beside(sources: Mapping[str, dict[str, Any]], lead: Mapping[str, Any]) -> str:
+    """" SEC EDGAR names no holder of 25% or more; its latest record is dated
+    7 May 2025." after a sentence another source writes. Which of the two is
+    out of date is not worked out: the date is there to judge by."""
+    if _is_official(lead["id"]) or not _large(lead):
+        return ""
+    small = [s for s in sources.values() if _is_official(s["id"]) and s["rows"] and _only_small(s)]
+    said = []
+    for s in sorted(small, key=lambda s: str(s["id"])):
+        dates = sorted(d for r in s["rows"].values() for _, d in r["dates"] if d)
+        dated = f"; its latest record is dated {ui_date(dates[-1])}" if dates else ""
+        said.append(f" {_cap(_source_words(s['id'], s['label']))} names no holder of {LEAD_MIN:g}% or more{dated}.")
+    return "".join(said)
 
 
 # ----------------------------------------------------------------------
@@ -502,10 +551,7 @@ def _sentence(rows: list[dict[str, Any]], home: str | None, told: str = "") -> t
     """(case, sentence, how many rows it is about) for the parties one source
     names, largest first. ``told``: ", according to Wikidata"."""
     sized = [r for r in rows if r["shares"]]
-    main = [
-        r for r in rows
-        if not (size := r["shares"] or r["votes"]) or size[1] is None or size[1] >= LEAD_MIN
-    ]
+    main = [r for r in rows if _may_reach(r)]
     total = sum(r["shares"][0] for r in sized)
     if sized and not main and total <= 50:
         return "small_holders", (
@@ -639,12 +685,16 @@ def _people_line(
     rows: list[dict[str, Any]],
     disclosure: Mapping[str, Any] | None,
     home: str | None,
+    others: Iterable[Mapping[str, Any]] = (),
 ) -> str:
     declared = [r for r in (source or {}).get("rows", {}).values() if r["declared"] and r["kind"] == "person"]
     if not declared:
         country = _country(home)
         if any(True for _ in _entries(disclosure, "restricted", ("beneficial_owners",))):
             return f"Beneficial owners{f' in {country}' if country else ''} are not public."
+        elsewhere = [r for s in others for r in s["rows"].values() if r["declared"] and r["kind"] == "person"]
+        if elsewhere and not any(_may_reach(r) for r in elsewhere):
+            return f"No source read names a beneficial owner with {LEAD_MIN:g}% or more."
         return "No source read names a beneficial owner."
     if declared and all(r in rows for r in declared):
         if len(declared) == 1:
@@ -1018,6 +1068,7 @@ def compute(
     else:
         told = "" if _is_official(lead["id"]) else f", according to {_source_words(lead['id'], lead['label'])}"
         case, sentence, about = _sentence(rows, jurisdiction, told)
+        sentence += _register_beside(sources, lead)
         said_by = lead["id"]
         if exempt and not _is_official(lead["id"]):
             case, sentence = "exempt", f"No register names an owner. {exempt[1]}"
@@ -1048,7 +1099,7 @@ def compute(
         "diagram": _diagram(
             run, lead, rows[:about] if case not in ("small_holders", "exempt") else [], jurisdiction),
         "unnamed": [{"text": u["text"], "minimum": u["minimum"], "maximum": u["maximum"]} for u in unnamed],
-        "people": _people_line(lead, rows, disclosure, jurisdiction),
+        "people": _people_line(lead, rows, disclosure, jurisdiction, sources.values()),
         "reach": _reach(run, lead, [r for r in rows[:about] if case not in ("small_holders", "exempt")]),
         "notes": _notes(run, sources, lead, rows, disclosure),
         "paths": _paths(run, rows),

@@ -327,6 +327,16 @@ Decisions Stephen took, and traps:
 - **One source writes the sentence.** The official register first, then GEM,
   OpenSanctions and Wikidata, with the source named in it. A source that
   disagrees gets a note under the answer, never a merged figure.
+- **"Names an owner" means 25% or more (the U.S. Steel ticket, 1 Jan 2027).**
+  An official source with only smaller holders gives way to any source that
+  names one of 25% or more; the sentence then ends with what the official one
+  has and its newest date (`_register_beside`), because the other source may
+  be the one out of date. U.S. Steel's last SEC filings are from before Nippon
+  Steel bought it. Small holders who together have more than half keep the
+  sentence (five partners with 20%), **except in SEC EDGAR**
+  (`_STAKE_FILINGS`): its filings are single stakes, never a list of who holds
+  the company. In the table, a row with 25% or more from any source is `large`
+  and stays above the fold.
 - **Never infer.** "Companies registered in Iran", not "Iranian banks";
   "nominee" only when a source states it. "No source read names an owner" is
   about the sources, not the company.

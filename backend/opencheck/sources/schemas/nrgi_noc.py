@@ -29,6 +29,8 @@ class NrgiNocYear(_Base):
     figures: dict[str, float] = Field(default_factory=dict)
     answers: dict[str, bool] = Field(default_factory=dict)
     data_source: str | None = None
+    #: Figures taken from a source other than ``data_source``, by key.
+    figure_sources: dict[str, str] = Field(default_factory=dict)
     converted: bool = False
     documents: list[str] = Field(default_factory=list)
 

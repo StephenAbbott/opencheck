@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Build OpenCheck's extract of NRGI's National Oil Company Database.
 
-    python3 scripts/build_nrgi_noc.py --download --edition "December 2025"
+    python3 scripts/build_nrgi_noc.py --download --edition "December 2026"
     python3 scripts/build_nrgi_noc.py --csv NRGI-NOCdatabase-FullDataset.csv \\
-        --edition "December 2025"
+        --edition "December 2026"
 
 What it reads
 -------------
@@ -13,10 +13,16 @@ whole database at ``/api/export`` (~35 MB, served as
 ``NRGI-NOCdatabase-FullDataset.csv``, no ``Last-Modified``). Licence: CC BY-SA
 4.0; NRGI says the data is not intended for use in investment decisions.
 
-The file, measured on 10 Dec 2026 (edition "December 2025")
------------------------------------------------------------
-* 149,661 rows, one per company × indicator × unit × year; 55,900 carry a
-  value. 71 national oil companies in 61 countries, years 2011–2025.
+The file, measured on 1 Jan 2027 (edition "December 2026")
+----------------------------------------------------------
+* 149,285 rows, one per company × indicator × unit × year × data source;
+  60,698 carry a value. 71 national oil companies in 61 countries, years
+  2011–2025.
+* **One figure can be stated twice.** For ENH, GNPC, NNPC, Petroci and SNH,
+  NRGI holds a row from the company's own reports and another from the
+  country's EITI report (or Ghana's PIAC), and 176 of those pairs disagree.
+  The order of the two rows changes between editions, so it decides nothing:
+  see "When two sources disagree".
 * Money comes twice: ``LCU million`` (the company's reporting currency) and
   ``USD million``. Most USD rows say in ``notes`` that NRGI converted them
   with World Bank exchange rates. Only the USD rows are kept, with that note
@@ -35,6 +41,20 @@ reporting, EITI or Ghana's PIAC) and the source documents NRGI cites. All 71
 companies are kept so a crosswalk change needs no rebuild. The LEI join is
 the reviewed crosswalk committed at
 ``opencheck/data/nrgi_noc_lei_crosswalk.csv``; nothing here matches names.
+
+When two sources disagree
+-------------------------
+* The company's own reports come first, then EITI, then PIAC
+  (``SOURCE_ORDER``). A figure only a later source states is kept.
+* Transfers to government (the total, its breakdown and its share of
+  revenue) are taken from **one** source per year, the first that states a
+  total, so a breakdown is never set under another source's total.
+* A figure whose source is not the year's ``data_source`` is named in
+  ``figure_sources``; the card labels it.
+* Whether a report was audited, under IFRS or qualified is a fact about the
+  report the row came from. EITI and PIAC rows answer it for the EITI or PIAC
+  report (NNPC's always say NO beside the company's YES), so those answers
+  are never read as the company's.
 
 The builder refuses a changed header, fewer than ``MIN_ROWS`` rows or
 ``MIN_COMPANIES`` companies, or more than ``MAX_MALFORMED`` unreadable values,
@@ -97,6 +117,16 @@ _FIGURE_KEYS = {v: k for k, v in FIGURES.items()}
 _ANSWER_KEYS = {v: k for k, v in ANSWERS.items()}
 #: Data sources NRGI names, in its words; "None" means none is named.
 DATA_SOURCES = {"Company Reporting", "EITI", "PIAC"}
+#: Which source wins when two state the same figure for a year.
+SOURCE_ORDER = ("Company Reporting", "EITI", "PIAC")
+#: Taken from one source per year, never mixed.
+TRANSFER_KEYS = frozenset({
+    "transfers_total", "royalties", "income_tax", "dividends", "bonus_payments",
+    "profit_petroleum", "other_transfers", "transfers_share_of_revenue",
+})
+#: Answers about the report itself, so only the company's own report counts.
+REPORT_ANSWERS = frozenset({"audited", "ifrs", "qualified_opinion"})
+THIRD_PARTY_SOURCES = frozenset({"EITI", "PIAC"})
 MAX_DOCUMENTS = 4
 _CONVERTED = re.compile(r"transformed from local currency", re.I)
 
@@ -112,6 +142,56 @@ def _number(text: str) -> float | None:
     return round(float(raw), 2)
 
 
+def _rank(source: str) -> int:
+    return SOURCE_ORDER.index(source) if source in SOURCE_ORDER else len(SOURCE_ORDER)
+
+
+def _company_year(year: str, by_source: dict[str, dict[str, Any]]) -> dict[str, Any] | None:
+    """One company-year from what each source states for it, by the rules in
+    the module docstring. ``None`` when nothing the card shows is stated."""
+    ranked = sorted(by_source, key=lambda s: (_rank(s), s))
+    with_transfers = [s for s in ranked if TRANSFER_KEYS & by_source[s]["figures"].keys()]
+    transfers_from = next(
+        (s for s in with_transfers if "transfers_total" in by_source[s]["figures"]),
+        with_transfers[0] if with_transfers else None,
+    )
+    figures: dict[str, float] = {}
+    answers: dict[str, bool] = {}
+    chosen: dict[str, str] = {}
+    used: list[str] = []
+    for source in ranked:
+        kept = False
+        for key, value in by_source[source]["figures"].items():
+            if key in figures or (key in TRANSFER_KEYS and source != transfers_from):
+                continue
+            figures[key], chosen[key], kept = value, source, True
+        for key, answer in by_source[source]["answers"].items():
+            if key in answers or (key in REPORT_ANSWERS and source in THIRD_PARTY_SOURCES):
+                continue
+            answers[key], kept = answer, True
+        if kept:
+            used.append(source)
+    if not figures and not answers:
+        return None
+    counts = Counter(chosen.values())
+    main = max(used, key=lambda s: (counts[s], -_rank(s)))
+    documents: list[str] = []
+    for source in sorted(used, key=lambda s: s != main):
+        documents += [d for d in by_source[source]["documents"] if d not in documents]
+    entry: dict[str, Any] = {
+        "year": year,
+        "figures": figures,
+        "answers": answers,
+        "data_source": main if main in DATA_SOURCES else None,
+        "converted": any(chosen[k] == s for s in used for k in by_source[s]["converted"] if k in chosen),
+        "documents": documents[:MAX_DOCUMENTS],
+    }
+    others = {k: s for k, s in chosen.items() if s != main and s in DATA_SOURCES}
+    if others:
+        entry["figure_sources"] = others
+    return entry
+
+
 def build(
     rows: list[dict[str, str]],
     *,
@@ -120,9 +200,8 @@ def build(
     min_companies: int = MIN_COMPANIES,
 ) -> dict[str, Any]:
     companies: dict[str, dict[str, Any]] = {}
-    years: dict[str, dict[str, dict[str, Any]]] = defaultdict(dict)
-    sources: dict[tuple[str, str], Counter[str]] = defaultdict(Counter)
-    documents: dict[tuple[str, str], list[str]] = defaultdict(list)
+    #: company → year → data source → what that source states
+    stated: dict[str, dict[str, dict[str, dict[str, Any]]]] = defaultdict(lambda: defaultdict(dict))
     malformed = 0
     for row in rows:
         name = (row.get("company") or "").strip()
@@ -150,13 +229,13 @@ def build(
         ind = (row.get("indicatorName") or "").strip()
         units = (row.get("units") or "").strip()
         ds = (row.get("dataSource") or "").strip()
-        if ds in DATA_SOURCES:
-            sources[(name, year)][ds] += 1
-        entry = years[name].setdefault(year, {"year": year, "figures": {}, "answers": {}})
         fkey = _FIGURE_KEYS.get((ind, units))
         akey = _ANSWER_KEYS.get(ind) if units == "question" else None
         if fkey is None and akey is None:
             continue
+        entry = stated[name][year].setdefault(
+            ds, {"figures": {}, "answers": {}, "converted": set(), "documents": []}
+        )
         if akey is not None:
             if obs not in ("YES", "NO"):
                 malformed += 1
@@ -170,12 +249,13 @@ def build(
                 continue
             if value is None:
                 continue
+            assert fkey is not None
             entry["figures"][fkey] = value
             if units == "USD million" and _CONVERTED.search(row.get("notes") or ""):
-                entry["converted"] = True
+                entry["converted"].add(fkey)
         doc = (row.get("source") or "").strip()
-        if doc and doc not in documents[(name, year)] and len(documents[(name, year)]) < MAX_DOCUMENTS:
-            documents[(name, year)].append(doc)
+        if doc and doc not in entry["documents"]:
+            entry["documents"].append(doc)
     if malformed > MAX_MALFORMED:
         raise RefusedError(f"{malformed} unreadable rows (more than {MAX_MALFORMED})")
     if len(companies) < min_companies:
@@ -183,16 +263,12 @@ def build(
     out: dict[str, Any] = {}
     for name in sorted(companies):
         company = dict(companies[name])
-        company_years = []
-        for year in sorted(years.get(name, {}), reverse=True):
-            entry = years[name][year]
-            if not entry["figures"] and not entry["answers"]:
-                continue
-            ds = sources.get((name, year))
-            entry["data_source"] = ds.most_common(1)[0][0] if ds else None
-            entry["converted"] = bool(entry.get("converted"))
-            entry["documents"] = documents.get((name, year), [])
-            company_years.append(entry)
+        by_year = stated[name] if name in stated else {}
+        company_years = [
+            entry
+            for year in sorted(by_year, reverse=True)
+            if (entry := _company_year(year, by_year[year])) is not None
+        ]
         company["years"] = company_years
         out[name] = company
     return {

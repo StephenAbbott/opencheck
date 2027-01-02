@@ -19,7 +19,7 @@ function hit(): SourceHit {
       lei: "OW6OFBNCKXC4US5C7523",
       gleif_legal_name: "EQUINOR ASA",
       latest_year: "2024",
-      edition: "December 2025",
+      edition: "December 2026",
       terms_url: "https://www.nationaloilcompanydata.org/legal/terms-of-use",
       not_for_investment: "NRGI says the data is not intended for use in investment decisions.",
       companies: [
@@ -36,6 +36,8 @@ function hit(): SourceHit {
               converted: true,
               documents: ["Statoil Annual Report & Form 20-F 2024"],
             },
+            { year: "2013", figures: { total_revenue: 130000, transfers_total: 50000 }, answers: {}, data_source: "Company Reporting",
+              figure_sources: { transfers_total: "EITI" }, converted: false, documents: [] },
             { year: "2012", figures: { total_revenue: 120000 }, answers: {}, data_source: "EITI", converted: false, documents: [] },
           ],
         },
@@ -53,6 +55,17 @@ describe("NrgiNocCard", () => {
     expect(screen.getByText(/Audited by an independent external auditor/)).toBeInTheDocument();
     expect(screen.getByText(/NRGI converted the amounts to US dollars/)).toBeInTheDocument();
     expect(screen.getByText(/can differ from the company's accounts/)).toBeInTheDocument();
+  });
+
+  it("names a figure's source when it is not the year's", () => {
+    const h = hit();
+    const latest = (h.raw as { companies: { years: Record<string, unknown>[] }[] }).companies[0].years[0];
+    latest.figure_sources = { reserves_boe: "EITI" };
+    render(<NrgiNocCard hit={h} />);
+    expect(screen.getByText("Reserves (EITI)")).toBeInTheDocument();
+    expect(screen.getByText("Total revenue")).toBeInTheDocument();
+    expect(screen.getByText(/took the figures not marked otherwise from the company's own reports/)).toBeInTheDocument();
+    expect(screen.getByText("revenue US$130.0bn · to government US$50.0bn (EITI)")).toBeInTheDocument();
   });
 
   it("never shows a blank as zero", () => {
