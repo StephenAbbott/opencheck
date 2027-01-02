@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 907** — The beneficial ownership access table now says that Argentina's law allows wider access to its register on the tax authority's terms, and records the IMF's December 2026 recommendations.
+**Latest: Phase 908** — The national oil company card reads NRGI's December 2026 edition and takes each figure from the company's own reports before EITI or PIAC.
 
 → [Full development history](docs/status.md)
 
