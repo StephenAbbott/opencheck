@@ -7,7 +7,7 @@ tags: [licensing, export, compliance]
 status: stable
 generated:
   by: process:generate_okf
-  at: 2027-01-01T23:56:25Z
+  at: 2027-01-02T00:00:53Z
 verified:
 - by: human:StephenAbbott
   at: 2026-12-16T00:00:00Z

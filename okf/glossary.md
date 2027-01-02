@@ -72,7 +72,7 @@ sources:
   resource: https://github.com/StephenAbbott/opencheck/blob/main/backend/opencheck/saved_reports.py
   title: Saved reports (opencheck.saved_reports)
   author: team:opencheck
-  last_modified: 2026-12-23T08:31:01Z
+  last_modified: 2027-01-02T00:00:53Z
 - id: nominees
   resource: https://github.com/StephenAbbott/opencheck/blob/main/backend/opencheck/bods/nominees.py
   title: Nominee arrangements a register states (opencheck.bods.nominees)

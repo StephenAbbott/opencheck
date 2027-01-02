@@ -7,7 +7,7 @@ tags: [cdd, aggregator, Public registers; DRC and Armenia state no licence — i
 status: stable
 generated:
   by: process:generate_okf
-  at: 2027-01-01T23:56:25Z
+  at: 2027-01-02T00:00:53Z
 verified:
 - by: human:StephenAbbott
   at: 2026-12-16T00:00:00Z
@@ -22,7 +22,7 @@ sources:
   resource: https://github.com/StephenAbbott/opencheck/blob/main/backend/opencheck/sources/eiti_bo.py
   title: OpenCheck eiti_bo adapter
   author: team:opencheck
-  last_modified: 2027-01-01T23:56:25Z
+  last_modified: 2027-01-02T00:00:53Z
 - id: licence-matrix
   resource: /licensing/matrix.md
   title: OpenCheck licensing compatibility matrix
