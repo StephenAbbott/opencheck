@@ -138,13 +138,13 @@ See also: [Risk signal](#risk-signal), [Signal codes](#signal-codes).
 
 <a id="signal-count"></a>**Signal count** (`counts.risk_signals`, `counts.context_signals`)
 
-How many signals a check found, counted one way on every surface: risk findings are the distinct codes of risk signals that are not name-only leads; possible name matches are counted by related party and listed for review; context is the distinct codes of context signals.[^signal-tally]
+How many signals a check found, counted one way on every surface: risk findings are the distinct codes of risk signals that are not name-only leads; possible name matches are counted by party and listed for review; context is the distinct codes of context signals.[^signal-tally]
 
 See also: [Possible name match](#possible-name-match).
 
 <a id="possible-name-match"></a>**Possible name match**
 
-A match between a related party and a sanctions, PEP or leaks record that rests on the name, and perhaps a birth year, with no shared identifier. It is a lead to review. It is never counted as a risk finding and never asserted as the same person or company.[^signal-tally]
+A match between a related party, or the company itself, and a sanctions, PEP, debarment or leaks record where nothing but the name agrees: no identifier, birth date, nationality or country in common. However close the names are, it is a lead to review. It is never in the headline, never counted as a risk finding and never asserted as the same person or company.[^signal-tally]
 
 See also: [Signal count](#signal-count), [Related party](#related-party).
 

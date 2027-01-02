@@ -2,7 +2,7 @@
   "lei": "5493005044RTLQ5RZU70",
   "name": "Eesti Energia AS",
   "role": "curated",
-  "why": "Curated example. Estonian state company: STATE_CONTROLLED and a related PEP; read from the e-Business Register index (a snapshot dated by the files' cut since Phase 330; the print page, live, only for a code the index lacks) — the Phase 45 provenance bug's home.",
+  "why": "Curated example. Estonian state company: STATE_CONTROLLED, and supervisory board members who match PEP records by name only, so they are leads to review and never in the verdict (2 Jan 2027); read from the e-Business Register index (a snapshot dated by the files' cut since Phase 330; the print page, live, only for a code the index lacks) — the Phase 45 provenance bug's home.",
   "example_card": true,
   "no_risk": false,
   "risk": {
@@ -19,7 +19,9 @@
     "matches": [
       "control of the company by a state"
     ],
-    "not_matches": []
+    "not_matches": [
+      "politically exposed person"
+    ]
   },
   "sources_found": [
     "gleif",

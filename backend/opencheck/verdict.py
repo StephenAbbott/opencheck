@@ -127,12 +127,14 @@ _STRUCTURE_CODES = frozenset({"COMPLEX_OWNERSHIP_LAYERS", "GLEIF_REPORTING_EXCEP
 #: over nothing but "Possible name match only" chips asserted the identity
 #: every chip declined to. State ownership, a watch-list jurisdiction and the
 #: shape of the ownership are read off the company's own records; their
-#: confidence is about something else, and they keep one wording.
+#: confidence is about something else, and they keep one wording. So do the
+#: company's own listings, read by LEI: one matched on its name alone is a lead
+#: (``is_name_only_lead``) and never reaches the clause.
 _RISK_CLAUSES: tuple[tuple[tuple[str, ...], str, str | None], ...] = (
     (
         _SUBJECT_SANCTIONS,
         "sanctions findings on the company itself",
-        "possible sanctions findings on the company itself",
+        None,
     ),
     (
         _SANCTIONS_OWNERSHIP,
@@ -142,7 +144,7 @@ _RISK_CLAUSES: tuple[tuple[tuple[str, ...], str, str | None], ...] = (
     (
         _SUBJECT_EXPORT,
         "export-control findings on the company itself",
-        "possible export-control findings on the company itself",
+        None,
     ),
     (
         _CRIME_RECORD,
@@ -173,7 +175,7 @@ _RISK_CLAUSES: tuple[tuple[tuple[str, ...], str, str | None], ...] = (
     (
         _SUBJECT_TRADE_RISK,
         "a trade-risk listing on the company itself",
-        "a possible trade-risk listing on the company itself",
+        None,
     ),
     (
         _RELATED_TRADE_RISK,
@@ -196,12 +198,6 @@ _RISK_CLAUSES: tuple[tuple[tuple[str, ...], str, str | None], ...] = (
     ),
 )
 
-#: Clauses about the company itself. Its listings are read by LEI, where a
-#: medium confidence is about the listing and not about identity, so these are
-#: "possible" only when every signal behind them is a name match and nothing
-#: more: a company looked up by register number, screened by name (Phase 290).
-_SUBJECT_LISTINGS = (_SUBJECT_SANCTIONS, _SUBJECT_EXPORT, _SUBJECT_TRADE_RISK)
-
 #: Confidences that make a name-match clause "possible".
 _TENTATIVE = frozenset({"medium", "low"})
 
@@ -219,16 +215,11 @@ def _codes(signals: list[dict[str, Any]], kind: str | None = None) -> set[str]:
 
 
 def _all_tentative(signals: list[dict[str, Any]], codes: tuple[str, ...]) -> bool:
-    """True when every risk signal behind a clause is medium or lower; for a
-    clause about the company itself, when every one is a name match only."""
+    """True when every risk signal behind a clause is medium or lower."""
     behind = [
         s for s in signals
         if s.get("code") in codes and (s.get("kind") or "risk") == "risk"
     ]
-    if codes in _SUBJECT_LISTINGS:
-        return bool(behind) and all(
-            (s.get("evidence") or {}).get("name_match_only") for s in behind
-        )
     return bool(behind) and all(
         str(s.get("confidence") or "").lower() in _TENTATIVE for s in behind
     )
@@ -415,30 +406,17 @@ def _gleif_exception_sentence(signals: list[dict[str, Any]]) -> str:
     return sentence + "."
 
 
-#: Related-party codes whose low, name-only matches are leads, not findings
-#: (the findings-regression ticket, 17 Nov 2026 — Stephen chose "treat them
-#: as leads"). The batched OpenSanctions /match returns near-miss candidates
-#: the name score lets through at 0.88: Eli Lilly's "Anat Hakim" against
-#: "Hakim Azat", Maersk's "Vincent Clerc" against "Vincent Clech" and
-#: "Cédric Vincent". Each was capped at low as a name-only match and still
-#: made the verdict assert a sanctions or PEP finding. They stay on the card.
-_RELATED_LEAD_CODES = frozenset({
-    "RELATED_PEP",
-    "RELATED_SANCTIONED",
-    "RELATED_SANCTIONS_CONTROLLED",
-    "RELATED_SANCTIONS_LINKED",
-    # The Glyn / Gwyn ticket (23 Nov 2026): the same related-party screen
-    # raises these, from the same name match, at the same confidence.
-    "RELATED_DEBARMENT",
-    "RELATED_EXPORT_CONTROLLED",
-    "RELATED_EXPORT_CONTROL_LINKED",
-    "RELATED_EXPORT_RISK",
-    "RELATED_COUNTER_SANCTIONED",
-})
-
 #: The word each lead family is named by, in the order the sentence names them.
 _LEAD_FAMILY = (
     ("OFFSHORE_LEAKS", "offshore-leaks"),
+    ("SANCTIONED", "sanctions"),
+    ("SANCTIONS_CONTROLLED", "sanctions"),
+    ("SANCTIONS_LINKED", "sanctions"),
+    ("EXPORT_CONTROLLED", "export-control"),
+    ("EXPORT_CONTROL_LINKED", "export-control"),
+    ("EXPORT_RISK", "trade-risk"),
+    ("DEBARMENT", "debarment"),
+    ("COUNTER_SANCTIONED", "counter-sanctions"),
     ("RELATED_PEP", "PEP"),
     ("RELATED_SANCTIONED", "sanctions"),
     ("RELATED_SANCTIONS_CONTROLLED", "sanctions"),
@@ -451,51 +429,46 @@ _LEAD_FAMILY = (
 )
 
 
+#: Codes a name match can raise, so the codes that can be a lead.
+_LEAD_CODES = frozenset(code for code, _ in _LEAD_FAMILY)
+
+
 def is_name_only_lead(signal: dict[str, Any]) -> bool:
-    """A low-confidence, name-only match on a related PERSON: a lead to
-    review, never a finding in the verdict.
+    """A match where nothing but the name agrees: a lead to review, never a
+    finding in the verdict, whatever its confidence (Stephen, 2 Jan 2027).
 
-    Phase 293 (Stephen, 6 Oct 2026) made this rule for offshore leaks. Phase
-    282 caps a person match that nothing corroborates at ``low`` — ICIJ
-    person nodes carry no birth date, so the jurisdiction is the only
-    corroborator, and without it a match rests on spelling alone. A.P.
-    Møller - Mærsk read "The records show a possible appearance in
-    offshore-leaks data" on the strength of former chair Michael Pram
-    Rasmussen against "MICHAEL RASMUSSEN"; the same shape is DMGT's
-    adjudicated true match NICHOLAS PAUL RATCLIFFE → "NICHOLAS RATCLIFFE",
-    so the match is kept rather than dropped — only its weight in the
-    sentence changes.
+    It covers people and companies, related parties and the looked-up
+    company's own name. An identifier, birth year, nationality or country in
+    common makes the match a finding again, in its "possible" form where the
+    confidence is medium: an offshore-leaks person match that shares a country
+    is one of those, because something besides the name agrees.
 
-    The findings-regression ticket (17 Nov 2026) applied the same rule to
-    the related-party PEP and sanctions screens (``_RELATED_LEAD_CODES``): a
-    ``low`` signal whose evidence says ``name_match_only`` and that no
-    identifier joined. A medium or high match, a match on the company's own
-    name and an identifier match keep driving the verdict. So does a company
-    matched on its name alone, which is ``medium`` (24 Dec 2026), unless it is
-    named only as an officer (``low``).
-    """
-    if (signal.get("kind") or "risk") != "risk":
-        return False
-    if str(signal.get("confidence") or "").lower() != "low":
+    Until then only a ``low`` match on a related person was a lead (Phase 293
+    and the findings-regression ticket), and an exact name was ``medium``, so
+    Jaguar Land Rover read "possible procurement debarment findings" because a
+    director shares a name with someone excluded from Medicaid in 2011. The
+    match stays on the card, counted and exported: a real one with no birth
+    date looks the same."""
+    if (signal.get("kind") or "risk") != "risk" or signal.get("code") not in _LEAD_CODES:
         return False
     evidence = signal.get("evidence") or {}
-    if evidence.get("subject"):
+    if evidence.get("identifier_match"):
         return False
-    code = signal.get("code")
-    if code == "OFFSHORE_LEAKS":
-        if evidence.get("kind") != "person":
-            return False
+    if evidence.get("name_match_only"):
+        return True
+    # ICIJ's person matches carry the jurisdiction gate instead of the flag.
+    if signal.get("code") == "OFFSHORE_LEAKS" and evidence.get("kind") == "person":
         gate = evidence.get("jurisdiction_gate") or {}
         return gate.get("status") != "corroborated"
-    if code in _RELATED_LEAD_CODES:
-        return bool(evidence.get("name_match_only")) and not evidence.get(
-            "identifier_match"
-        )
     return False
 
 
+#: The party key of a lead about the looked-up company's own name.
+SUBJECT_PARTY = "subject"
+
+
 def lead_party_keys(signals: list[dict[str, Any]]) -> list[str]:
-    """Which related party each name-only lead is about, in input order: the
+    """Which party each name-only lead is about, in input order: the
     key the verdict counts leads by ("on 3 related parties"), and so the key
     every surface counts them by (``opencheck.signal_tally``;
     ``lib/signalTally.ts`` mirrors it).
@@ -504,7 +477,7 @@ def lead_party_keys(signals: list[dict[str, Any]]) -> list[str]:
     upstream record they matched: Shell's Roxburgh is filed by two sources
     under two spellings, and is one person. A record that matches two people
     (``record_also_matches``) joins nobody. With neither, the name screened is
-    the key."""
+    the key. Leads on the company's own name are one party, ``SUBJECT_PARTY``."""
     root: dict[str, str] = {}
 
     def find(x: str) -> str:
@@ -515,6 +488,9 @@ def lead_party_keys(signals: list[dict[str, Any]]) -> list[str]:
     firsts: list[str] = []
     for i, signal in enumerate(signals):
         ev = signal.get("evidence") or {}
+        if ev.get("subject"):
+            firsts.append(SUBJECT_PARTY)
+            continue
         ids = [ev.get("subject_statement_id"), *(ev.get("subject_statement_ids") or ())]
         keys = [f"statement:{x}" for x in ids if x]
         if not keys:
@@ -541,15 +517,13 @@ def _lead_sentence(leads: list[dict[str, Any]]) -> str | None:
         if code in codes and word not in families:
             families.append(word)
     family = " and ".join(families)
+    related = len(parties - {SUBJECT_PARTY})
+    who = "one related party" if related == 1 else f"{related} related parties"
+    if SUBJECT_PARTY in parties:
+        who = f"the company's own name and {who}" if related else "the company's own name"
     if len(parties) == 1:
-        return (
-            f"A possible name-only {family} match on one related party "
-            "is listed for review."
-        )
-    return (
-        f"Possible name-only {family} matches on {len(parties)} related "
-        "parties are listed for review."
-    )
+        return f"A possible name-only {family} match on {who} is listed for review."
+    return f"Possible name-only {family} matches on {who} are listed for review."
 
 
 #: Bumped whenever the wording of ``build_verdict`` changes without the
@@ -594,8 +568,10 @@ def _lead_sentence(leads: list[dict[str, Any]]) -> str | None:
 #: associate is called that, never a PEP),
 #: 19 = the state-shareholder ticket (24 Dec 2026: the state clause names
 #: control, since only STATE_CONTROLLED reaches it; a minority or unstated
-#: state holding is context and never enters the sentence).
-VERDICT_TEMPLATE = 19
+#: state holding is context and never enters the sentence),
+#: 20 = the name-only ticket (2 Jan 2027: a match where nothing but the name
+#: agrees is a lead whatever its confidence, for a company as for a person).
+VERDICT_TEMPLATE = 20
 
 
 def _human_day(iso: str | None) -> str | None:
@@ -648,8 +624,8 @@ def build_verdict(
     """What was found, then the company's shape, in two short sentences, then
     one more when a check did not fully run.
 
-    Phase 293: where the first sentence would say nothing surfaced but a low
-    name-only offshore-leaks person match is on the card, one more short
+    Phase 293: where the first sentence would say nothing surfaced but a
+    name-only match is on the card, one more short
     sentence names it as a lead to review (``is_name_only_lead``).
 
     ``signals`` is the merged signal list exactly as it crosses the wire
@@ -681,9 +657,7 @@ def build_verdict(
 
 def _build_verdict(signals: list[dict[str, Any]], degraded: list[dict[str, Any]]) -> str | None:
 
-    # Phase 293: low name-only person matches (offshore leaks; since the
-    # findings-regression ticket also PEP and sanctions) are leads, read
-    # out of the sentence and named after it only where it would otherwise
+    # Name-only matches are leads, read out of the sentence and named after it only where it would otherwise
     # say nothing surfaced (``is_name_only_lead``).
     leads = [s for s in signals if is_name_only_lead(s)]
     if leads:

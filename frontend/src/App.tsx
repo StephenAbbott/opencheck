@@ -1044,7 +1044,7 @@ export default function App() {
     [aggregatedCodes],
   );
   // The one counting rule (lib/signalTally.ts, 7 Dec 2026): a code whose
-  // every instance is a low name-only match on a related person is a lead to
+  // every instance is a name-only match is a lead to
   // review, as the verdict says — its chip sits apart from the findings and
   // it is never counted as a risk signal. Leads are counted by party.
   const signalTally = useMemo(() => tallySignals(riskSignals), [riskSignals]);
@@ -1135,6 +1135,7 @@ export default function App() {
           riskSignals={riskCodes}
           contextSignals={contextCodes}
           leadParties={signalTally.leadParties}
+          leadSubject={signalTally.leadSubject}
           degraded={degradedSources}
           sourcesAnswered={answeredApplicable}
           sourcesApplicable={applicableSources.length}
@@ -1172,6 +1173,7 @@ export default function App() {
           riskSignals={riskSignals}
           riskCodes={riskCodes}
           leadParties={signalTally.leadParties}
+          leadSubject={signalTally.leadSubject}
           degraded={degradedSources}
           sourcesAnswered={answeredApplicable}
           sourcesApplicable={applicableSources.length}
@@ -1707,6 +1709,7 @@ export default function App() {
                   riskCodes={riskCodes}
                   leadCodes={leadCodes}
                   leadParties={signalTally.leadParties}
+                  leadSubject={signalTally.leadSubject}
                   contextCodes={contextCodes}
                   sourceLiveness={sourceLiveness}
                   selectedSignalCode={selectedSignalCode}

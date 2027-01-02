@@ -74,6 +74,7 @@ export default function QuickCheckPanel({
   riskCodes,
   leadCodes = [],
   leadParties = 0,
+  leadSubject = false,
   contextCodes,
   sourceLiveness,
   selectedSignalCode,
@@ -130,6 +131,8 @@ export default function QuickCheckPanel({
   leadCodes?: RiskSignal[];
   /** Related parties with a name-only lead — the verdict's count. */
   leadParties?: number;
+  /** One of those parties is the looked-up company, on its own name. */
+  leadSubject?: boolean;
   contextCodes: RiskSignal[];
   sourceLiveness: Record<string, SourceLiveness>;
   selectedSignalCode: string | null;
@@ -452,16 +455,15 @@ export default function QuickCheckPanel({
           )}
 
           {/* Name-only leads (the risk-signal counts ticket, 7 Dec 2026): a
-              related person's name matches a record and nothing confirms it
-              is the same person. The verdict lists them for review and
+              name matches a record and nothing else agrees. The verdict lists them for review and
               never counts them, so they sit apart from the findings, in the
               verdict's words, counted by party. */}
           {leadCodes.length > 0 && (
             <div className="mt-5" id="name-only-leads">
               <p className="text-oo-small text-oo-muted mb-2">
-                Possible name-only matches to review — {leadPhrase(leadParties)}.
-                Nothing confirms they are the same person; not counted as risk
-                signals.
+                Possible name-only matches to review — {leadPhrase(leadParties, leadSubject)}.
+                Nothing confirms they are the same person or company; not counted
+                as risk signals.
               </p>
               <div className="flex flex-wrap gap-2">
                 {leadCodes.map((sig) => (

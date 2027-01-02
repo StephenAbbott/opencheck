@@ -220,7 +220,7 @@ async def share_page(request: Request, lei: str) -> HTMLResponse:
         counted = tally(signals)
         risk_count = counted.risk
         leads = (
-            f" · {lead_phrase(counted.lead_parties)} to review"
+            f" · {lead_phrase(counted)} to review"
             if counted.lead_parties
             else ""
         )
