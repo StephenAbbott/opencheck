@@ -120,6 +120,10 @@ export interface ExampleLei {
 // 24 Dec 2026: Rosneft's card loses EXPORT_RISK and RELATED_EXPORT_RISK. Both
 // came from the Iran UANI Business Registry, a campaign group's list, which is
 // context now (TRADE_RISK_REPORTED).
+//
+// 2 Jan 2027: a match where nothing but the name agrees is a lead to review,
+// not a finding, so RELATED_PEP leaves Eesti Energia's card and RELATED_PEP
+// and OFFSHORE_LEAKS leave Ørsted's. The report still lists those matches.
 export const EXAMPLE_LEIS: ExampleLei[] = [
   {
     lei: "253400JT3MQWNDKMJE44",
@@ -156,7 +160,6 @@ export const EXAMPLE_LEIS: ExampleLei[] = [
     name: "Eesti Energia AS",
     hint: "Estonian energy company",
     signals: [
-      { code: "RELATED_PEP", confidence: "medium" },
       { code: "STATE_CONTROLLED", confidence: "medium" },
     ],
   },
@@ -165,9 +168,7 @@ export const EXAMPLE_LEIS: ExampleLei[] = [
     name: "Ørsted A/S",
     hint: "Danish offshore energy company",
     signals: [
-      { code: "RELATED_PEP", confidence: "medium" },
       { code: "STATE_CONTROLLED", confidence: "medium" },
-      { code: "OFFSHORE_LEAKS", confidence: "medium" },
     ],
   },
 ];

@@ -2,7 +2,7 @@
   "lei": "W9NG6WMZIYEU8VEDOG48",
   "name": "Ørsted A/S",
   "role": "curated",
-  "why": "Curated example. Danish state-controlled company: STATE_CONTROLLED (Phase 240) and board members whose only PEP role is this company, labelled context since Phase 247. Since Phase 282 an ICIJ entity match (related party \"Goldman Sachs\" ↔ \"Goldman Sachs & Co\", medium) is screened on every run; the verdict reads two clauses at most and offshore leaks outranks state ownership, so the verdict no longer names state ownership — STATE_CONTROLLED stays asserted under risk.",
+  "why": "Curated example. Danish state-controlled company: STATE_CONTROLLED (Phase 240) and board members whose only PEP role is this company, labelled context since Phase 247. Its other matches rest on the name alone (board members Julia King and Karl Johnny Hersvik as PEPs, \"Goldman Sachs\" in the ICIJ data), so since 2 Jan 2027 they are leads to review: still raised, and never in the verdict.",
   "example_card": true,
   "no_risk": false,
   "risk": {
@@ -16,9 +16,12 @@
   "absent": [],
   "verdict": {
     "matches": [
-      "politically exposed person"
+      "control of the company by a state"
     ],
-    "not_matches": []
+    "not_matches": [
+      "politically exposed person",
+      "offshore-leaks"
+    ]
   },
   "sources_found": [
     "gleif",

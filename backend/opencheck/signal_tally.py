@@ -19,7 +19,7 @@ The one rule, which the verdict already applied:
 
 * **Risk findings** are the distinct codes of ``kind: risk`` signals that
   are not name-only leads (``verdict.is_name_only_lead``).
-* **Name-only leads** are counted by **related party**
+* **Name-only leads** are counted by **party**
   (``verdict.lead_party_keys``): one person against five records is one
   lead. They are listed for review, never counted as findings.
 * **Structural context** is the distinct codes of ``kind: context`` signals.
@@ -37,7 +37,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any
 
-from .verdict import is_name_only_lead, lead_party_keys
+from .verdict import SUBJECT_PARTY, is_name_only_lead, lead_party_keys
 
 
 @dataclass(frozen=True)
@@ -46,8 +46,10 @@ class SignalTally:
     risk_codes: list[str] = field(default_factory=list)
     #: Distinct codes that carry at least one name-only lead, in order.
     lead_codes: list[str] = field(default_factory=list)
-    #: Distinct related parties with a name-only lead.
+    #: Distinct parties with a name-only lead, the company itself included.
     lead_parties: int = 0
+    #: One of those parties is the looked-up company, on its own name.
+    lead_subject: bool = False
     #: Distinct structural-context codes, in pipeline order.
     context_codes: list[str] = field(default_factory=list)
 
@@ -64,6 +66,7 @@ class SignalTally:
             "risk": self.risk,
             "risk_codes": list(self.risk_codes),
             "name_only_leads": self.lead_parties,
+            "lead_subject": self.lead_subject,
             "lead_codes": list(self.lead_codes),
             "context": self.context,
             "context_codes": list(self.context_codes),
@@ -92,10 +95,12 @@ def tally(signals: list[dict[str, Any]] | None) -> SignalTally:
             leads.append(sig)
         else:
             risk.setdefault(code)
+    parties = set(lead_party_keys(leads))
     return SignalTally(
         risk_codes=list(risk),
         lead_codes=list(lead_codes),
-        lead_parties=len(set(lead_party_keys(leads))),
+        lead_parties=len(parties),
+        lead_subject=SUBJECT_PARTY in parties,
         context_codes=list(context),
     )
 
@@ -120,7 +125,7 @@ def split(
 
 
 def lead_groups(leads: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """Name-only leads folded to one row per (code, related party): James J.
+    """Name-only leads folded to one row per (code, party): James J.
     Murphy against five PEP records is one row saying five records. Order
     is first appearance."""
     groups: dict[tuple[str, str], dict[str, Any]] = {}
@@ -144,9 +149,15 @@ def lead_groups(leads: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return list(groups.values())
 
 
-def lead_phrase(parties: int) -> str:
+def lead_phrase(counted: SignalTally) -> str:
     """"3 related parties with possible name-only matches" — the share card,
     the meta description and the reports say it in these words."""
-    if parties == 1:
-        return "1 related party with a possible name-only match"
-    return f"{parties} related parties with possible name-only matches"
+    related = counted.lead_parties - int(counted.lead_subject)
+    if counted.lead_subject and not related:
+        return "a possible name-only match on the company itself"
+    noun = "related party" if related == 1 else "related parties"
+    if counted.lead_subject:
+        return f"the company itself and {related} {noun} with possible name-only matches"
+    if related == 1:
+        return f"1 {noun} with a possible name-only match"
+    return f"{related} {noun} with possible name-only matches"

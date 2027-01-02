@@ -7,18 +7,18 @@ tags: [glossary, terminology, beneficial-ownership, risk-signals]
 status: stable
 generated:
   by: process:generate_okf
-  at: 2026-12-30T14:24:33Z
+  at: 2027-01-02T11:21:49Z
 sources:
 - id: risk-signals
   resource: https://github.com/StephenAbbott/opencheck/blob/main/docs/risk-signals.md
   title: 'OpenCheck risk signals: the codes and their rules'
   author: team:opencheck
-  last_modified: 2026-12-30T14:24:33Z
+  last_modified: 2027-01-02T11:21:49Z
 - id: signal-tally
   resource: https://github.com/StephenAbbott/opencheck/blob/main/backend/opencheck/signal_tally.py
   title: How OpenCheck counts signals (opencheck.signal_tally)
   author: team:opencheck
-  last_modified: 2026-12-26T19:40:37Z
+  last_modified: 2027-01-02T11:21:49Z
 - id: degradation
   resource: https://github.com/StephenAbbott/opencheck/blob/main/backend/opencheck/degradation.py
   title: Sources that did not answer (opencheck.degradation)
@@ -62,7 +62,7 @@ sources:
   resource: https://github.com/StephenAbbott/opencheck/blob/main/docs/data-dictionary.md
   title: The OpenCheck output data dictionary
   author: team:opencheck
-  last_modified: 2026-12-30T18:42:25Z
+  last_modified: 2027-01-02T11:21:49Z
 - id: check-modes
   resource: https://github.com/StephenAbbott/opencheck/blob/main/frontend/src/lib/checkMode.ts
   title: The check modes (frontend/src/lib/checkMode.ts)
@@ -138,13 +138,13 @@ See also: [Risk signal](#risk-signal), [Signal codes](#signal-codes).
 
 <a id="signal-count"></a>**Signal count** (`counts.risk_signals`, `counts.context_signals`)
 
-How many signals a check found, counted one way on every surface: risk findings are the distinct codes of risk signals that are not name-only leads; possible name matches are counted by related party and listed for review; context is the distinct codes of context signals.[^signal-tally]
+How many signals a check found, counted one way on every surface: risk findings are the distinct codes of risk signals that are not name-only leads; possible name matches are counted by party and listed for review; context is the distinct codes of context signals.[^signal-tally]
 
 See also: [Possible name match](#possible-name-match).
 
 <a id="possible-name-match"></a>**Possible name match**
 
-A match between a related party and a sanctions, PEP or leaks record that rests on the name, and perhaps a birth year, with no shared identifier. It is a lead to review. It is never counted as a risk finding and never asserted as the same person or company.[^signal-tally]
+A match between a related party, or the company itself, and a sanctions, PEP, debarment or leaks record where nothing but the name agrees: no identifier, birth date, nationality or country in common. However close the names are, it is a lead to review. It is never in the headline, never counted as a risk finding and never asserted as the same person or company.[^signal-tally]
 
 See also: [Signal count](#signal-count), [Related party](#related-party).
 

@@ -117,7 +117,7 @@ RETIRED_SIGNAL_CODES: frozenset[str] = frozenset({"COMPLEX_CORPORATE_STRUCTURE"}
 #: Phase 245's ``verdict_template``. Bump it whenever a rule change moves which
 #: codes fire for an unchanged company, and record the codes it moved below.
 #: A snapshot written before Phase 273 carries no number: it was version 1.
-SIGNAL_RULES = 17
+SIGNAL_RULES = 18
 
 #: version -> the codes whose firing that rules version changed. Comparing a
 #: baseline from an older version, appearances and disappearances of these
@@ -177,6 +177,9 @@ SIGNAL_RULES = 17
 #: Companies House default address gains it with nothing in its record changed.
 #: 17 = the shared-address ticket (30 Dec 2026): the context code
 #: SHARED_ADDRESS is new, from monthly counts of nine registers' bulk files.
+#: 18 = the name-only ticket (2 Jan 2027): a PEP matched on an exact name and
+#: nothing else is a lead, so the co-owner note JOINT_BO_WITH_PEP no longer
+#: rests on one and can go with nothing in the records changed.
 SIGNAL_RULES_CHANGED: dict[int, frozenset[str]] = {
     2: frozenset(
         {
@@ -229,6 +232,7 @@ SIGNAL_RULES_CHANGED: dict[int, frozenset[str]] = {
     15: frozenset({"SANCTIONS_OWNERSHIP_TEST", "SANCTIONS_OWNERSHIP_TEST_POSSIBLE"}),
     16: frozenset({"REGISTERED_OFFICE_DEFAULT_ADDRESS"}),
     17: frozenset({"SHARED_ADDRESS"}),
+    18: frozenset({"JOINT_BO_WITH_PEP"}),
 }
 
 

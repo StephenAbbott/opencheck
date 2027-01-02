@@ -10,7 +10,7 @@
  *
  * - **Risk findings**: distinct codes of `kind: "risk"` signals that are not
  *   name-only leads.
- * - **Name-only leads**: counted by **related party** — one person against
+ * - **Name-only leads**: counted by **party** — one person against
  *   five records is one lead. Listed for review, never a finding.
  * - **Structural context**: distinct codes of `kind: "context"` signals.
  *
@@ -19,9 +19,17 @@
  */
 import type { RiskSignal } from "./api";
 
-/** Related-party codes whose low, name-only matches are leads
- *  (`verdict._RELATED_LEAD_CODES`). */
-export const RELATED_LEAD_CODES: readonly string[] = [
+/** Codes a name match can raise (`verdict._LEAD_CODES`). */
+export const LEAD_CODES: readonly string[] = [
+  "OFFSHORE_LEAKS",
+  "SANCTIONED",
+  "SANCTIONS_CONTROLLED",
+  "SANCTIONS_LINKED",
+  "EXPORT_CONTROLLED",
+  "EXPORT_CONTROL_LINKED",
+  "EXPORT_RISK",
+  "DEBARMENT",
+  "COUNTER_SANCTIONED",
   "RELATED_PEP",
   "RELATED_SANCTIONED",
   "RELATED_SANCTIONS_CONTROLLED",
@@ -33,26 +41,26 @@ export const RELATED_LEAD_CODES: readonly string[] = [
   "RELATED_COUNTER_SANCTIONED",
 ];
 
+/** `verdict.SUBJECT_PARTY`: the looked-up company, matched on its own name. */
+const SUBJECT_PARTY = "subject";
+
 type Evidence = Record<string, unknown>;
 
 function evidenceOf(signal: RiskSignal): Evidence {
   return (signal.evidence ?? {}) as Evidence;
 }
 
-/** `verdict.is_name_only_lead`: a low, name-only match on a related person —
- *  a lead to review, never a finding. */
+/** `verdict.is_name_only_lead`: a match where nothing but the name agrees,
+ *  whatever its confidence — a lead to review, never a finding. */
 export function isNameOnlyLead(signal: RiskSignal): boolean {
-  if ((signal.kind ?? "risk") !== "risk") return false;
-  if (String(signal.confidence ?? "").toLowerCase() !== "low") return false;
+  if ((signal.kind ?? "risk") !== "risk" || !LEAD_CODES.includes(signal.code)) return false;
   const ev = evidenceOf(signal);
-  if (ev.subject) return false;
-  if (signal.code === "OFFSHORE_LEAKS") {
-    if (ev.kind !== "person") return false;
+  if (ev.identifier_match) return false;
+  if (ev.name_match_only) return true;
+  // ICIJ's person matches carry the jurisdiction gate instead of the flag.
+  if (signal.code === "OFFSHORE_LEAKS" && ev.kind === "person") {
     const gate = (ev.jurisdiction_gate ?? {}) as Evidence;
     return gate.status !== "corroborated";
-  }
-  if (RELATED_LEAD_CODES.includes(signal.code)) {
-    return Boolean(ev.name_match_only) && !ev.identifier_match;
   }
   return false;
 }
@@ -68,6 +76,7 @@ export function leadPartyKeys(signals: RiskSignal[]): string[] {
   };
   const firsts = signals.map((signal, i) => {
     const ev = evidenceOf(signal);
+    if (ev.subject) return SUBJECT_PARTY;
     const many = Array.isArray(ev.subject_statement_ids) ? ev.subject_statement_ids : [];
     const keys = [ev.subject_statement_id, ...many].filter(Boolean).map((x) => `statement:${String(x)}`);
     if (keys.length === 0) keys.push(ev.search_name ? `name:${String(ev.search_name)}` : `#${i}`);
@@ -86,8 +95,10 @@ export interface SignalTally {
   riskCodes: string[];
   /** Distinct codes carrying at least one name-only lead. */
   leadCodes: string[];
-  /** Distinct related parties with a name-only lead. */
+  /** Distinct parties with a name-only lead, the company itself included. */
   leadParties: number;
+  /** One of those parties is the looked-up company, on its own name. */
+  leadSubject: boolean;
   /** Distinct structural-context codes. */
   contextCodes: string[];
 }
@@ -108,7 +119,14 @@ export function tallySignals(signals: RiskSignal[] | null | undefined): SignalTa
       risk.push(sig.code);
     }
   });
-  return { riskCodes: risk, leadCodes: leads, leadParties: new Set(leadPartyKeys(leadSignals)).size, contextCodes: context };
+  const parties = new Set(leadPartyKeys(leadSignals));
+  return {
+    riskCodes: risk,
+    leadCodes: leads,
+    leadParties: parties.size,
+    leadSubject: parties.has(SUBJECT_PARTY),
+    contextCodes: context,
+  };
 }
 
 /** The shape `signal_tally.SignalTally.as_dict` serialises — for the parity
@@ -118,6 +136,7 @@ export function tallyAsDict(t: SignalTally) {
     risk: t.riskCodes.length,
     risk_codes: t.riskCodes,
     name_only_leads: t.leadParties,
+    lead_subject: t.leadSubject,
     lead_codes: t.leadCodes,
     context: t.contextCodes.length,
     context_codes: t.contextCodes,
@@ -125,9 +144,14 @@ export function tallyAsDict(t: SignalTally) {
 }
 
 /** "3 related parties with possible name-only matches" — the words the
- *  backend's `lead_phrase` uses. */
-export function leadPhrase(parties: number): string {
-  return parties === 1
-    ? "1 related party with a possible name-only match"
-    : `${parties} related parties with possible name-only matches`;
+ *  backend's `lead_phrase` uses. `parties` includes the company itself when
+ *  `subject` is true. */
+export function leadPhrase(parties: number, subject = false): string {
+  const related = parties - (subject ? 1 : 0);
+  if (subject && related === 0) return "a possible name-only match on the company itself";
+  const noun = related === 1 ? "related party" : "related parties";
+  if (subject) return `the company itself and ${related} ${noun} with possible name-only matches`;
+  return related === 1
+    ? `1 ${noun} with a possible name-only match`
+    : `${related} ${noun} with possible name-only matches`;
 }

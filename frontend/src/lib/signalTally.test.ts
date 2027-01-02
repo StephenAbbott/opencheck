@@ -17,5 +17,8 @@ describe("signalTally — the one counting rule, shared with the backend", () =>
   it("words the leads as the backend does", () => {
     expect(leadPhrase(1)).toBe("1 related party with a possible name-only match");
     expect(leadPhrase(3)).toBe("3 related parties with possible name-only matches");
+    expect(leadPhrase(1, true)).toBe("a possible name-only match on the company itself");
+    expect(leadPhrase(2, true)).toBe("the company itself and 1 related party with possible name-only matches");
+    expect(leadPhrase(3, true)).toBe("the company itself and 2 related parties with possible name-only matches");
   });
 });

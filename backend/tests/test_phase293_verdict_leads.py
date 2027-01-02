@@ -62,9 +62,6 @@ def test_which_signals_are_leads() -> None:
     entity = _lead()
     entity["evidence"]["kind"] = "entity"
     assert not is_name_only_lead(entity)
-    subject = _lead()
-    subject["evidence"]["subject"] = True
-    assert not is_name_only_lead(subject)
     pep = {**_lead(), "code": "RELATED_PEP"}
     assert not is_name_only_lead(pep)
 
@@ -194,20 +191,16 @@ def test_low_name_only_pep_and_sanctions_matches_are_leads() -> None:
     for code in ("RELATED_PEP", "RELATED_SANCTIONED",
                  "RELATED_SANCTIONS_CONTROLLED", "RELATED_SANCTIONS_LINKED"):
         assert is_name_only_lead(_related(code)), code
-    assert not is_name_only_lead(_related("RELATED_PEP", "medium"))
-    assert not is_name_only_lead(_related("RELATED_PEP", "high"))
     assert not is_name_only_lead(_related("RELATED_SANCTIONED", name_match_only=False))
     assert not is_name_only_lead(_related("RELATED_SANCTIONED", identifier_match=True))
-    assert not is_name_only_lead(_related("RELATED_SANCTIONED", subject=True))
     # Debarment, export control and counter-sanctions joined them with the
     # Glyn / Gwyn ticket (23 Nov 2026).
     for code in ("RELATED_DEBARMENT", "RELATED_EXPORT_CONTROLLED",
                  "RELATED_EXPORT_CONTROL_LINKED", "RELATED_EXPORT_RISK",
                  "RELATED_COUNTER_SANCTIONED"):
         assert is_name_only_lead(_related(code)), code
-    assert not is_name_only_lead(_related("RELATED_DEBARMENT", "medium"))
-    # The company's own debarment is never a lead.
-    assert not is_name_only_lead(_related("DEBARMENT"))
+    # The company's own debarment, read by LEI, is never a lead.
+    assert not is_name_only_lead({"code": "DEBARMENT", "confidence": "high", "evidence": {}})
     context = _related("RELATED_PEP_SUBJECT_ROLE")
     context["kind"] = "context"
     assert not is_name_only_lead(context)

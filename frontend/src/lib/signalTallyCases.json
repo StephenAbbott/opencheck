@@ -167,6 +167,7 @@
     "risk": 0,
     "risk_codes": [],
     "name_only_leads": 3,
+    "lead_subject": false,
     "lead_codes": [
      "RELATED_PEP",
      "OFFSHORE_LEAKS"
@@ -179,7 +180,7 @@
    }
   },
   {
-   "name": "A medium PEP match on one person makes the code a finding; a name-only match on another is still a lead",
+   "name": "A medium PEP match a birth year confirms makes the code a finding; a name-only match on another person is still a lead",
    "signals": [
     {
      "code": "RELATED_PEP",
@@ -191,7 +192,10 @@
       "subject_statement_id": "p1",
       "search_name": "Ann Smith",
       "kind": "person",
-      "name_match_only": true
+      "name_match_only": false,
+      "corroboration": [
+       "birth_year"
+      ]
      }
     },
     {
@@ -227,6 +231,7 @@
      "RELATED_PEP"
     ],
     "name_only_leads": 1,
+    "lead_subject": false,
     "lead_codes": [
      "RELATED_PEP"
     ],
@@ -235,7 +240,7 @@
    }
   },
   {
-   "name": "An identifier match, a subject match and a corroborated offshore-leaks person are findings",
+   "name": "An identifier match and a corroborated offshore-leaks person are findings; a name-only match on the company's own name is a lead",
    "signals": [
     {
      "code": "RELATED_SANCTIONED",
@@ -294,14 +299,16 @@
     }
    ],
    "expect": {
-    "risk": 3,
+    "risk": 2,
     "risk_codes": [
      "RELATED_SANCTIONED",
-     "RELATED_PEP",
      "OFFSHORE_LEAKS"
     ],
-    "name_only_leads": 0,
-    "lead_codes": [],
+    "name_only_leads": 1,
+    "lead_subject": true,
+    "lead_codes": [
+     "RELATED_PEP"
+    ],
     "context": 0,
     "context_codes": []
    }
@@ -373,6 +380,7 @@
      "SANCTIONED"
     ],
     "name_only_leads": 1,
+    "lead_subject": false,
     "lead_codes": [
      "RELATED_DEBARMENT",
      "RELATED_EXPORT_RISK"
@@ -437,6 +445,7 @@
     "risk": 0,
     "risk_codes": [],
     "name_only_leads": 1,
+    "lead_subject": false,
     "lead_codes": [
      "RELATED_PEP",
      "RELATED_SANCTIONED"
@@ -487,6 +496,7 @@
     "risk": 0,
     "risk_codes": [],
     "name_only_leads": 2,
+    "lead_subject": false,
     "lead_codes": [
      "RELATED_PEP",
      "RELATED_SANCTIONED"
@@ -502,7 +512,110 @@
     "risk": 0,
     "risk_codes": [],
     "name_only_leads": 0,
+    "lead_subject": false,
     "lead_codes": [],
+    "context": 0,
+    "context_codes": []
+   }
+  },
+  {
+   "name": "An exact name with nothing else in common is a lead, for a person and for a company (the name-only ticket, 2 Jan 2027)",
+   "signals": [
+    {
+     "code": "RELATED_DEBARMENT",
+     "kind": "risk",
+     "confidence": "medium",
+     "source_id": "opensanctions",
+     "summary": "RELATED_DEBARMENT David Michael Williams",
+     "evidence": {
+      "subject_statement_id": "p1",
+      "search_name": "David Michael Williams",
+      "kind": "person",
+      "name_match_only": true
+     }
+    },
+    {
+     "code": "RELATED_EXPORT_RISK",
+     "kind": "risk",
+     "confidence": "medium",
+     "source_id": "opensanctions",
+     "summary": "RELATED_EXPORT_RISK Clearstream",
+     "evidence": {
+      "subject_statement_id": "e1",
+      "search_name": "Clearstream",
+      "kind": "entity",
+      "name_match_only": true
+     }
+    }
+   ],
+   "expect": {
+    "risk": 0,
+    "risk_codes": [],
+    "name_only_leads": 2,
+    "lead_subject": false,
+    "lead_codes": [
+     "RELATED_DEBARMENT",
+     "RELATED_EXPORT_RISK"
+    ],
+    "context": 0,
+    "context_codes": []
+   }
+  },
+  {
+   "name": "Two name-only matches on the company's own name are one party, beside a related party",
+   "signals": [
+    {
+     "code": "SANCTIONED",
+     "kind": "risk",
+     "confidence": "medium",
+     "source_id": "opensanctions",
+     "summary": "SANCTIONED Acme LLP",
+     "evidence": {
+      "statement_id": "c0",
+      "subject": true,
+      "search_name": "Acme LLP",
+      "kind": "entity",
+      "name_match_only": true
+     }
+    },
+    {
+     "code": "OFFSHORE_LEAKS",
+     "kind": "risk",
+     "confidence": "medium",
+     "source_id": "icij",
+     "summary": "OFFSHORE_LEAKS Acme LLP",
+     "evidence": {
+      "statement_id": "c0",
+      "subject": true,
+      "search_name": "Acme LLP",
+      "kind": "entity",
+      "name_match_only": true
+     }
+    },
+    {
+     "code": "RELATED_PEP",
+     "kind": "risk",
+     "confidence": "medium",
+     "source_id": "opensanctions",
+     "summary": "RELATED_PEP Gary Moore",
+     "evidence": {
+      "subject_statement_id": "p1",
+      "search_name": "Gary Moore",
+      "kind": "person",
+      "name_match_only": true
+     }
+    }
+   ],
+   "expect": {
+    "risk": 0,
+    "risk_codes": [],
+    "name_only_leads": 2,
+    "lead_subject": true,
+    "lead_codes": [
+     "SANCTIONED",
+     "OFFSHORE_LEAKS",
+     "RELATED_PEP"
+    ],
     "context": 0,
     "context_codes": []
    }
