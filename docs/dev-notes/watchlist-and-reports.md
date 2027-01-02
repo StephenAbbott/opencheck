@@ -214,6 +214,11 @@ Things that will be re-derived otherwise:
 
 ---
 
+**One rule rewrites a stored report**: `apply_person_countries` holds reports on
+Armenian EITI records to a country only for people, as the source does. It keeps
+the link, dates and manage token and recomputes the hash. Nothing else may
+rewrite a payload.
+
 ## Watchlist robustness, schema versions and backups (Phase 260)
 
 From the Opus 5.5 check (C-M5, C-M6, C-L5). `opencheck/watchlist.py`,

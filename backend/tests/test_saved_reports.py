@@ -521,3 +521,37 @@ def test_deepen_result_carries_what_a_source_drawer_renders(client: TestClient, 
     # The stream still never sends it.
     with client.stream("GET", "/lookup-stream", params={"lei": LEI}) as r:
         assert "event: deepen_result" not in "".join(r.iter_text())
+
+
+def test_saved_armenian_reports_keep_only_a_persons_country(client: TestClient, env: Path) -> None:
+    """A report saved on an Armenian EITI record follows the source's rule:
+    countries only for people. Link, dates and manage token are kept, the
+    hash names the new bytes, other reports are untouched, and a second pass
+    changes nothing."""
+    from opencheck.sources.eiti_bo import armenian_leis
+
+    lei = armenian_leis()[0]
+    company = {"statementType": "entityStatement", "addresses": [{"address": "Office st. 1", "country": "AM"}]}
+    person = {"statementType": "personStatement", "addresses": [{"address": "Test st. 1", "country": "AM"}]}
+    hit = {"source_id": "eiti_bo", "raw": {"record": {"armenia": {"bods_v02": [company, person]}}}}
+    store = sr.get_store()
+    assert store is not None
+    rid, other = "A" * 22, "B" * 22
+    for report_id, subject in ((rid, lei), (other, LEI)):
+        store.insert(
+            report_id=report_id, lei=subject, legal_name="Test",
+            data=sr.canonical_bytes({"events": [{"event": "hit", "data": hit}]}),
+            saved_at=datetime.now(UTC), manage_token="t",
+        )
+    before, untouched = store.read(rid), store.read(other)
+    assert sr.apply_person_countries(store) == 1
+    assert sr.apply_person_countries(store) == 0
+    assert store.read(other) == untouched
+
+    meta, data = sr.load_report(store, rid)
+    held = json.loads(data)["events"][0]["data"]["raw"]["record"]["armenia"]["bods_v02"]
+    assert held == [company, {**person, "addresses": [{"country": "AM"}]}]
+    after = store.read(rid)
+    assert before is not None and after is not None
+    assert meta["content_hash"] == hashlib.sha256(data).hexdigest() != before[0]["content_hash"]
+    assert (after[0]["expires_at"], after[2]) == (before[0]["expires_at"], before[2])
