@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 909** — The ownership answer no longer says "No one is recorded as holding 25% or more" when another source names a holder that large.
+**Latest: Phase 910** — The EITI source's Armenian records now keep only the country of a person's address, in the bundled data as well as in the BODS.
 
 → [Full development history](docs/status.md)
 

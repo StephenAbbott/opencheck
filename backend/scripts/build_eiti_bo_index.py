@@ -63,6 +63,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from opencheck.sources.eiti_bo import person_countries_only
+
 DATA = Path(__file__).resolve().parent.parent / "opencheck" / "data"
 
 RAW_DRC = DATA / "eiti_bo_raw_drc.json.gz"
@@ -275,7 +277,8 @@ def harvest_armenia() -> None:
                     "uuid": uuid,
                     "date": ddate,
                     "url": f"{_EREG}/en/companies/{cid}/declaration/{uuid}",
-                    "bods": rj.json(),
+                    # People keep a country only; the rest is never written.
+                    "bods": person_countries_only(rj.json()),
                 }
             else:
                 entry["latest"] = None
