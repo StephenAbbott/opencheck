@@ -25,11 +25,13 @@ import {
   ANSWER_WORDS,
   TRANSFER_LABELS,
   dataSourceWords,
+  figureSourceLabel,
   formatCount,
   formatUsdMillion,
   yearSpan,
   type NrgiAnswerKey,
   type NrgiCompany,
+  type NrgiFigureKey,
   type NrgiNocBundle,
   type NrgiYear,
 } from "../../lib/nrgiNoc";
@@ -62,36 +64,42 @@ function Row({ label, value }: { label: string; value: string }) {
   );
 }
 
-function rows(entries: [string, number | undefined, (v: number) => string][]) {
-  return entries
-    .filter((e): e is [string, number, (v: number) => string] => e[1] !== undefined)
-    .map(([label, v, fmt]) => <Row key={label} label={label} value={fmt(v)} />);
+type Entry = [NrgiFigureKey, string, (v: number) => string];
+
+/** One row per figure NRGI states, naming its source when it is not the year's. */
+function rows(y: NrgiYear, entries: Entry[]) {
+  return entries.flatMap(([key, label, fmt]) => {
+    const v = y.figures[key];
+    if (v === undefined) return [];
+    const source = figureSourceLabel(y, key);
+    return [<Row key={key} label={source ? `${label} (${source})` : label} value={fmt(v)} />];
+  });
 }
 
 const pct = (v: number) => `${v.toLocaleString("en-GB", { maximumFractionDigits: 1 })}%`;
 
 function LatestYear({ y }: { y: NrgiYear }) {
-  const f = y.figures;
-  const transfers = rows([
-    ["Total transfers to government", f.transfers_total, formatUsdMillion],
-    ...TRANSFER_LABELS.map(([k, label]) => [label, f[k], formatUsdMillion] as [string, number | undefined, (v: number) => string]),
-    ["Transfers as a share of revenue", f.transfers_share_of_revenue, pct],
+  const transfers = rows(y, [
+    ["transfers_total", "Total transfers to government", formatUsdMillion],
+    ...TRANSFER_LABELS.map(([key, label]): Entry => [key, label, formatUsdMillion]),
+    ["transfers_share_of_revenue", "Transfers as a share of revenue", pct],
   ]);
-  const finances = rows([
-    ["Total revenue", f.total_revenue, formatUsdMillion],
-    ["Net income after taxes", f.net_income, formatUsdMillion],
-    ["Total assets", f.total_assets, formatUsdMillion],
-    ["Total liabilities", f.total_liabilities, formatUsdMillion],
+  const finances = rows(y, [
+    ["total_revenue", "Total revenue", formatUsdMillion],
+    ["net_income", "Net income after taxes", formatUsdMillion],
+    ["total_assets", "Total assets", formatUsdMillion],
+    ["total_liabilities", "Total liabilities", formatUsdMillion],
   ]);
-  const operations = rows([
-    ["Oil and gas production", f.production_boe_d, (v) => `${formatCount(v)} boe/day`],
-    ["Reserves", f.reserves_boe, (v) => `${formatCount(v)} boe`],
-    ["Employees", f.employees, formatCount],
+  const operations = rows(y, [
+    ["production_boe_d", "Oil and gas production", (v) => `${formatCount(v)} boe/day`],
+    ["reserves_boe", "Reserves", (v) => `${formatCount(v)} boe`],
+    ["employees", "Employees", formatCount],
   ]);
   const answers = (Object.keys(ANSWER_WORDS) as NrgiAnswerKey[])
     .filter((k) => y.answers[k] !== undefined)
     .map((k) => ANSWER_WORDS[k][y.answers[k] ? 0 : 1]);
   const source = dataSourceWords(y.data_source);
+  const mixed = Object.keys(y.figure_sources ?? {}).length > 0;
   return (
     <section aria-label={`NRGI figures for ${y.year}`} className="space-y-3">
       <div className="text-oo-small font-semibold text-oo-esg-strong">{y.year}</div>
@@ -121,7 +129,7 @@ function LatestYear({ y }: { y: NrgiYear }) {
       )}
       {(source || y.documents.length > 0) && (
         <p className="text-oo-meta text-oo-esg-text">
-          {source ? `NRGI took these figures from ${source}` : "NRGI's sources"}
+          {source ? `NRGI took ${mixed ? "the figures not marked otherwise" : "these figures"} from ${source}` : "NRGI's sources"}
           {y.documents.length > 0 ? `: ${y.documents.join("; ")}` : ""}.
           {y.converted ? " NRGI converted the amounts to US dollars at World Bank exchange rates." : ""}
         </p>
@@ -149,12 +157,13 @@ function CompanyBlock({ company }: { company: NrgiCompany }) {
               <li key={y.year} className="flex items-baseline justify-between gap-3 text-oo-meta text-oo-esg-strong">
                 <span className="font-semibold">{y.year}</span>
                 <span className="font-mono">
-                  {[
-                    y.figures.total_revenue !== undefined ? `revenue ${formatUsdMillion(y.figures.total_revenue)}` : null,
-                    y.figures.transfers_total !== undefined
-                      ? `to government ${formatUsdMillion(y.figures.transfers_total)}`
-                      : null,
-                  ]
+                  {([["total_revenue", "revenue"], ["transfers_total", "to government"]] as const)
+                    .map(([key, words]) => {
+                      const v = y.figures[key];
+                      if (v === undefined) return null;
+                      const own = figureSourceLabel(y, key);
+                      return `${words} ${formatUsdMillion(v)}${own ? ` (${own})` : ""}`;
+                    })
                     .filter(Boolean)
                     .join(" · ") || "other figures only"}
                 </span>

@@ -484,6 +484,29 @@ class SavedReportsStore:
         with self._conn() as conn:
             return conn.execute("DELETE FROM reports WHERE expires_at <= ?", (cutoff,)).rowcount
 
+    def report_ids(self, leis: list[str]) -> list[str]:
+        """The reports saved on any of these LEIs."""
+        marks = ",".join("?" * len(leis))
+        with self._conn() as conn:
+            return [
+                r[0] for r in conn.execute(
+                    f"SELECT report_id FROM reports WHERE lei IN ({marks}) ORDER BY saved_at", leis
+                )
+            ]
+
+    def rewrite(self, report_id: str, data: bytes, *, was: str) -> bool:
+        """Replace one payload, if its hash is still ``was``. The old bytes
+        are overwritten in the file, not only unlinked."""
+        with self._conn() as conn:
+            conn.execute("PRAGMA secure_delete=ON")
+            done = conn.execute(
+                "UPDATE reports SET payload_gz = ?, content_hash = ?, size_bytes = ? "
+                "WHERE report_id = ? AND content_hash = ?",
+                (gzip.compress(data, mtime=0), content_hash(data), len(data), report_id, was),
+            ).rowcount > 0
+            conn.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+        return done
+
     def count(self) -> int:
         with self._conn() as conn:
             return conn.execute("SELECT COUNT(*) FROM reports").fetchone()[0]
@@ -716,8 +739,45 @@ def delete_report(
     return store.delete(report_id)
 
 
+def apply_person_countries(store: SavedReportsStore) -> int:
+    """Hold saved reports to the EITI source's rule for Armenian records: a
+    person carries a country and nothing finer
+    (:func:`opencheck.sources.eiti_bo.person_countries_only`).
+
+    The one case where a stored payload is rewritten. The link, the dates and
+    the manage token stay; the content hash is recomputed, because it names
+    the bytes served. A report that already follows the rule, or that fails
+    its integrity check, is left alone. Returns how many were rewritten.
+    """
+    from .sources.eiti_bo import armenian_leis, person_countries_only
+
+    changed = 0
+    for report_id in store.report_ids(armenian_leis()):
+        got = store.read(report_id)
+        if got is None:
+            continue
+        meta, data, _ = got
+        if content_hash(data) != meta["content_hash"]:
+            continue
+        payload = json.loads(data)
+        for event in payload.get("events") or []:
+            hit = event.get("data")
+            if event.get("event") != "hit" or not isinstance(hit, dict):
+                continue
+            if hit.get("source_id") != "eiti_bo":
+                continue
+            armenia = ((hit.get("raw") or {}).get("record") or {}).get("armenia")
+            if isinstance(armenia, dict) and armenia.get("bods_v02"):
+                armenia["bods_v02"] = person_countries_only(armenia["bods_v02"])
+        new = canonical_bytes(payload)
+        if new != data and store.rewrite(report_id, new, was=meta["content_hash"]):
+            changed += 1
+    return changed
+
+
 async def prune_loop(interval_s: float) -> None:
-    """Delete expired reports every ``interval_s``. Never raises."""
+    """Delete expired reports every ``interval_s``, and hold the rest to
+    :func:`apply_person_countries`. Never raises."""
     while True:
         try:
             store = get_store()
@@ -725,6 +785,8 @@ async def prune_loop(interval_s: float) -> None:
                 n = await asyncio.to_thread(store.prune_expired)
                 if n:
                     log.info("saved reports: pruned %d expired", n)
+                n = await asyncio.to_thread(apply_person_countries, store)
+                log.info("saved reports: person-country rule rewrote %d", n)
         except asyncio.CancelledError:
             raise
         except Exception:  # pragma: no cover - defensive

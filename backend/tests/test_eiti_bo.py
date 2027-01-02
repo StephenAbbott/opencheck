@@ -12,6 +12,12 @@ Two layers, mirroring test_cac_nigeria.py:
 
 from __future__ import annotations
 
+import gzip
+import json
+from collections.abc import Iterator
+from pathlib import Path
+from typing import Any
+
 import pytest
 
 from opencheck.bods import map_eiti_bo, validate_shape
@@ -538,6 +544,59 @@ async def test_committed_zangezur_owners_carry_the_registers_latin_names():
         "Evgeniia Vasileva", "Irina Gorshkova",
     }
     eiti_bo._reset_index_for_tests()
+
+
+def _armenian_people(node: Any) -> Iterator[dict[str, Any]]:
+    if isinstance(node, dict):
+        if node.get("statementType") == "personStatement":
+            yield node
+        for v in node.values():
+            yield from _armenian_people(v)
+    elif isinstance(node, list):
+        for v in node:
+            yield from _armenian_people(v)
+
+
+def _assert_countries_only(people: list[dict[str, Any]]) -> None:
+    assert people
+    for p in people:
+        assert not {"placeOfResidence", "placeOfBirth"} & set(p)
+        for a in p.get("addresses") or []:
+            assert set(a) <= {"type", "country"}
+
+
+@pytest.mark.parametrize("name", ["eiti_bo_raw_armenia.json.gz", "eiti_bo_index.json.gz"])
+def test_committed_files_hold_only_a_persons_country(name):
+    path = Path(eiti_bo.__file__).resolve().parent.parent / "data" / name
+    with gzip.open(path, "rt", encoding="utf-8") as f:
+        _assert_countries_only(list(_armenian_people(json.load(f))))
+
+
+async def test_bundle_holds_only_a_persons_country(adapter, monkeypatch):
+    """The raw bundle is republished, so the rule holds whatever the index
+    carries; a company's registered address stays."""
+    people = [{
+        "statementType": "personStatement", "statementID": "p",
+        "addresses": [
+            {"type": "residence", "address": "Test st. 1", "postCode": "0001", "country": "AM"},
+            {"address": "Test st. 2"},
+        ],
+        "placeOfResidence": {"address": "Test st. 1", "country": "AM"},
+    }]
+    company = {
+        "statementType": "entityStatement", "statementID": "e",
+        "addresses": [{"type": "registered", "address": "Test st. 3", "country": "AM"}],
+    }
+    record = {
+        **_AM_RECORD,
+        "armenia": {**_AM_RECORD["armenia"], "bods_v02": [company, *people]},
+    }
+    monkeypatch.setattr(eiti_bo, "_index", {_LEI_AM: record})
+    bundle = await adapter.fetch_by_lei(_LEI_AM)
+    held = bundle["record"]["armenia"]["bods_v02"]
+    _assert_countries_only(list(_armenian_people(held)))
+    assert held[1]["addresses"] == [{"type": "residence", "country": "AM"}]
+    assert held[0] == company
 
 
 # ---------------------------------------------------------------------------

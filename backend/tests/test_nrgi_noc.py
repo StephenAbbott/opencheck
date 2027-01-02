@@ -111,6 +111,65 @@ def test_builder_keeps_usd_figures_percentages_and_answers(extract):
     assert eq["years"][-1]["data_source"] == "EITI"
 
 
+def _petroci(*rows: tuple[str, str, str, str, str]) -> list[dict[str, str]]:
+    return [
+        _row("Petroci", ind, units, "2018", obs, dataSource=src, source=doc)
+        for src, ind, units, obs, doc in rows
+    ]
+
+
+TWO_SOURCES = _petroci(
+    ("Company Reporting", "Total revenue", "USD million", "464.95", "Petroci report"),
+    ("EITI", "Total revenue", "USD million", "122.85", "EITI report"),
+    ("Company Reporting", "Total transfers to government", "USD million", "54", "Petroci report"),
+    ("Company Reporting", "Royalties", "USD million", "50", "Petroci report"),
+    ("EITI", "Total transfers to government", "USD million", "200", "EITI report"),
+    ("EITI", "Proceeds of state profit/equity petroleum", "USD million", "150", "EITI report"),
+    ("EITI", "Oil & gas production", "barrels of oil equiv./day", "30000", "EITI report"),
+    ("Company Reporting", "Report audited by independent external auditor?", "question", "YES", "Petroci report"),
+    ("EITI", "Report audited by independent external auditor?", "question", "NO", "EITI report"),
+)
+
+
+@pytest.mark.parametrize("rows", [TWO_SOURCES, TWO_SOURCES[::-1]], ids=["filed", "reversed"])
+def test_the_companys_own_reports_win_whatever_the_row_order(rows):
+    data = build.build(rows, edition=None, built_at=BUILT_AT, min_companies=1)
+    (year,) = data["companies"]["Petroci"]["years"]
+    # EITI's profit petroleum is left out: it is not part of the company's total.
+    assert year["figures"] == {
+        "total_revenue": 464.95, "transfers_total": 54.0, "royalties": 50.0, "production_boe_d": 30000.0,
+    }
+    assert year["data_source"] == "Company Reporting"
+    assert year["figure_sources"] == {"production_boe_d": "EITI"}
+    assert year["answers"] == {"audited": True}
+    assert year["documents"] == ["Petroci report", "EITI report"]
+
+
+def test_transfers_come_whole_from_the_first_source_stating_a_total():
+    rows = _petroci(
+        ("Company Reporting", "Total revenue", "USD million", "10", ""),
+        ("Company Reporting", "Total assets", "USD million", "20", ""),
+        ("Company Reporting", "Total liabilities", "USD million", "5", ""),
+        ("Company Reporting", "Dividends", "USD million", "1", ""),
+        ("EITI", "Total transfers to government", "USD million", "7", ""),
+        ("EITI", "Royalties", "USD million", "7", ""),
+    )
+    (year,) = build.build(rows, edition=None, built_at=BUILT_AT, min_companies=1)["companies"]["Petroci"]["years"]
+    assert "dividends" not in year["figures"]
+    assert year["figure_sources"] == {"transfers_total": "EITI", "royalties": "EITI"}
+
+
+def test_an_eiti_report_never_says_the_company_was_not_audited():
+    rows = _petroci(
+        ("EITI", "Total revenue", "USD million", "10", ""),
+        ("EITI", "Report audited by independent external auditor?", "question", "NO", ""),
+        ("EITI", "Any shares publicly traded?", "question", "NO", ""),
+    )
+    (year,) = build.build(rows, edition=None, built_at=BUILT_AT, min_companies=1)["companies"]["Petroci"]["years"]
+    assert year["answers"] == {"shares_traded": False}
+    assert year["data_source"] == "EITI" and "figure_sources" not in year
+
+
 def test_builder_refuses_a_changed_header(tmp_path):
     path = tmp_path / "x.csv"
     path.write_text("company,year\nEquinor,2024\n", encoding="utf-8")

@@ -130,6 +130,35 @@ def _reset_index_for_tests() -> None:
     _meta = None
 
 
+def person_countries_only(statements: list[Any]) -> list[Any]:
+    """A v0.2 statement array whose people carry a country, never a street.
+
+    The adapter's raw bundle is republished (the Data drawer, ``/lookup``, the
+    export manifest), so what the mapper leaves out has to be left out here
+    too. Applied when the harvest is written and again when a bundle is built,
+    so an index built elsewhere (``EITI_BO_INDEX_PATH``) gets the same rule.
+    Companies' registered addresses are untouched. Returns a new list.
+    """
+    out: list[Any] = []
+    for s in statements:
+        if isinstance(s, dict) and s.get("statementType") == "personStatement":
+            s = {k: v for k, v in s.items() if k not in ("placeOfResidence", "placeOfBirth")}
+            if "addresses" in s:
+                s["addresses"] = [
+                    {k: a[k] for k in ("type", "country") if a.get(k)}
+                    for a in s["addresses"] or []
+                    if isinstance(a, dict) and a.get("country")
+                ]
+        out.append(s)
+    return out
+
+
+def armenian_leis() -> list[str]:
+    """The LEIs whose record comes from the Armenian register."""
+    index, _ = _load()
+    return sorted(k for k, v in index.items() if v.get("register_id") == "armenia_eregister")
+
+
 class EitiBoAdapter(SourceAdapter):
     """Pooled EITI national beneficial ownership registers — CDD category."""
 
@@ -216,6 +245,15 @@ class EitiBoAdapter(SourceAdapter):
         self, lei: str, record: dict[str, Any], meta: dict[str, Any]
     ) -> dict[str, Any]:
         register_id = str(record.get("register_id") or "")
+        armenia = record.get("armenia")
+        if isinstance(armenia, dict):
+            record = {
+                **record,
+                "armenia": {
+                    **armenia,
+                    "bods_v02": person_countries_only(armenia.get("bods_v02") or []),
+                },
+            }
         register_meta = (meta.get("registers") or {}).get(register_id) or {}
         # Corroboration rule: assert only identifiers the register itself
         # publishes — never the derived LEI.

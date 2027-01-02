@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 907** — The beneficial ownership access table now says that Argentina's law allows wider access to its register on the tax authority's terms, and records the IMF's December 2026 recommendations.
+**Latest: Phase 909** — The ownership answer no longer says "No one is recorded as holding 25% or more" when another source names a holder that large.
 
 → [Full development history](docs/status.md)
 
