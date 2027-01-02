@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 908** — The national oil company card reads NRGI's December 2026 edition and takes each figure from the company's own reports before EITI or PIAC.
+**Latest: Phase 909** — The ownership answer no longer says "No one is recorded as holding 25% or more" when another source names a holder that large.
 
 → [Full development history](docs/status.md)
 
