@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 915** — The weekly live API check now skips the Malta test with a visible warning when the registry refuses or does not answer, and still fails when an answer cannot be read.
+**Latest: Phase 916** — The beneficial ownership access table now reflects Indonesia's Minister of Law Regulation 35/2026, in force since 23 December 2026, including what it leaves for the Minister to decide.
 
 → [Full development history](docs/status.md)
 
