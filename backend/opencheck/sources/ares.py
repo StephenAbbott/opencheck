@@ -92,7 +92,8 @@ _CACHE_NS = "ares"
 # bundle-v5: founders are their own list, never partners; the supervisory board
 # is read; the record in force is chosen; legal forms follow ARES's code list.
 # bundle-v6: a founder renamed on the register is one founder.
-_BUNDLE_NS = f"{_CACHE_NS}/bundle-v6"
+# bundle-v7: a person row carries the country of residence, not the address.
+_BUNDLE_NS = f"{_CACHE_NS}/bundle-v7"
 
 # Degradation details — fixed sentences, never an entity name (the
 # ``DegradedSource`` privacy contract).
@@ -293,9 +294,9 @@ def _extract_person(member: dict) -> dict[str, Any] | None:
             "family_name": prijmeni,
             "birth_date": fo.get("datumNarozeni"),
             "nationality": fo.get("statniObcanstvi"),
-            "address": addr.get("textovaAdresa"),
             # A natural person's address in the commercial register is their
-            # residence (bydliště); only its country is published as BODS.
+            # residence (bydliště): the country is kept, never the street,
+            # because the bundle is served as the source's original response.
             "residence_country": addr.get("kodStatu"),
         }
     po = member.get("pravnickaOsoba")

@@ -293,9 +293,12 @@ def classify_owner(name: str | None) -> str:
 
 
 def parse_owner_address(
-    text: str | None, *, address_type: str = "residence"
+    text: str | None, *, address_type: str = "business"
 ) -> dict[str, Any] | None:
-    """Split a Table 2 ``ADDRESS`` into a BODS address object, or None.
+    """Split a legal entity's Table 2 ``ADDRESS`` into a BODS address, or None.
+
+    For an owner that is a legal entity only: a person's address goes through
+    ``owner_residence``, which keeps the country and nothing else.
 
     The register writes a consistent comma-separated tail — ``street[, unit],
     city, state, ZIP, ISO3`` — on every row seen (4,000 of 4,000 populated,
@@ -304,13 +307,10 @@ def parse_owner_address(
     they SHOULD NOT be repeated inside ``address``; everything the filer wrote
     before them is carried through unchanged.
 
-    ``address_type`` defaults to ``residence``, which is what
-    § 29-102.11(a)(6) asks a natural person for and what the open dataset
-    publishes. It has to be overridden for an owner row that is a legal
-    entity: BODS v0.4 allows ``residence`` only on a person record and
-    ``registered``/``business``/``alternative`` only on an entity record, so
-    an entity owner takes ``business`` — the register does not say the address
-    is the entity's registered office, only that it is the address filed.
+    ``address_type`` defaults to ``business``: BODS v0.4 allows
+    ``registered``/``business``/``alternative`` on an entity record, and the
+    register does not say the address is the entity's registered office, only
+    that it is the address filed.
     """
     raw = clean_field(text)
     if not raw:
@@ -335,6 +335,34 @@ def parse_owner_address(
     if country:
         address["country"] = country
     return address
+
+
+def owner_residence(text: str | None) -> dict[str, Any] | None:
+    """A person's Table 2 ``ADDRESS`` as a BODS residence: the country only.
+
+    ``None`` when the address does not end in an ISO alpha-3 code.
+    """
+    tail = clean_field(text).split(",")[-1].strip()
+    if not _ISO3_RE.match(tail):
+        return None
+    return {"type": "residence", "country": _country_from_iso3(tail)}
+
+
+def person_countries_only(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Owner rows with a person's ``ADDRESS`` cut to its country code.
+
+    The District publishes the full address; OpenCheck does not repeat where
+    a person lives. A row with no name counts as a person. A legal entity's
+    address is kept.
+    """
+    out = []
+    for row in rows:
+        name = clean_field(row.get("NAME"))
+        if "ADDRESS" in row and not (name and classify_owner(name) == "entity"):
+            tail = clean_field(row["ADDRESS"]).split(",")[-1].strip()
+            row = {**row, "ADDRESS": tail if _ISO3_RE.match(tail) else None}
+        out.append(row)
+    return out
 
 
 def _country_from_iso3(code: str) -> dict[str, str]:
@@ -780,7 +808,7 @@ class DlcpDcAdapter(SourceAdapter):
         )
         if owner_rows is None:
             return None, None
-        return trade_name_list(trade_rows), owner_rows
+        return trade_name_list(trade_rows), person_countries_only(owner_rows)
 
     # ------------------------------------------------------------------
     # Helpers
@@ -802,7 +830,8 @@ class DlcpDcAdapter(SourceAdapter):
             "source_id": self.id,
             "file_number": file_number,
             "company": company,
-            "owners": list(owners or []),
+            # Here as well as in _related, for rows cached before the cut.
+            "owners": person_countries_only(owners or []),
             "trade_names": list(trade_names or []),
             "matched_by": matched_by,
             "legal_name": legal_name,
@@ -829,7 +858,9 @@ __all__ = [
     "is_live_status",
     "names_agree",
     "normalise_file_number",
+    "owner_residence",
     "parse_owner_address",
+    "person_countries_only",
     "record_url",
     "trade_name_list",
 ]

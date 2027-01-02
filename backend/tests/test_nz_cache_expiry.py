@@ -79,3 +79,24 @@ async def test_role_search_answers_are_read_with_the_expiry(monkeypatch, tmp_pat
     assert cache.get_payload.call_count >= 2
     for call in cache.get_payload.call_args_list:
         assert call.kwargs.get("max_age_days") == NZ_CACHE_MAX_AGE_DAYS
+
+
+@pytest.mark.asyncio
+async def test_a_cached_record_is_served_without_peoples_addresses(monkeypatch, tmp_path) -> None:
+    """``fetch`` is republished; only the associations grading sees an address."""
+    from opencheck.sources import nz_companies
+
+    monkeypatch.setattr(nz_companies, "Cache", lambda: Cache(tmp_path))
+    where = {"address": "12 Example Street, Wellington, 6011", "paf_id": "123456"}
+    person = {"kind": "person", "name": "Jane Example", "residence_country": "NZ", **where}
+    entity = {"kind": "entity", "name": "EXAMPLE LIMITED", **where}
+    Cache(tmp_path).put(f"nz_companies/company-v2/{_NZBN}", {
+        "company": {"name": "X"}, "roles": [person, entity], "shareholders": [person],
+    })
+    adapter = NzCompaniesAdapter()
+    public = await adapter.fetch(_NZBN, legal_name="")
+    bare = {"kind": "person", "name": "Jane Example", "residence_country": "NZ"}
+    assert public["roles"] == [bare, entity]
+    assert public["shareholders"] == [bare]
+    full = await adapter.fetch_with_addresses(_NZBN, legal_name="")
+    assert full["roles"] == [person, entity]

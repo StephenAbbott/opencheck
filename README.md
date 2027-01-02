@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 910** — The EITI source's Armenian records now keep only the country of a person's address, in the bundled data as well as in the BODS.
+**Latest: Phase 911** — The Czech, New Zealand and Washington DC registers' records now show only the country of a person's address, in the source's original response as well as in the BODS.
 
 → [Full development history](docs/status.md)
 
