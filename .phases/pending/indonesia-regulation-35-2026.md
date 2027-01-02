@@ -1,0 +1,9 @@
+---
+title: Indonesia's beneficial ownership entry covers the new Regulation 35/2026.
+readme: The beneficial ownership access table now reflects Indonesia's Minister of Law Regulation 35/2026, in force since 23 December 2026, including what it leaves for the Minister to decide.
+---
+Thirteen proposals Stephen approved, checked against the full text of the regulation and applied to the Notion table "Beneficial ownership access status" on 2 January 2027, then synced to `jurisdictions.json` and `docs/knowability.md`. One row changes, ID. The access status stays `public`.
+
+Regulation 35/2026 (enacted 18 December 2026, State Gazette 2026 No. 976) merges and revokes Regulations 15/2019 and 2/2025, mostly word for word. The definition of a beneficial owner is unchanged, and the more than 25% tests stay in Presidential Regulation 13/2018. What changed is that the new regulation has no annexes: the detailed criteria, reporting and verification procedures and the questionnaire are now to be set by the Minister. No such decision had been found by 2 January 2027.
+
+Also added: public access since 1 July 2022, the fields published (names, nature of control), coverage, reporting basis, how reports are verified, and the two public access routes. The `verification` value stays empty on purpose, because about 14% of reported corporations had been verified (figure from ANTARA; the reported total is the Ministry's own). The PDF came from a third-party site and was re-saved, so its digital signature could not be checked. The legal basis, register holder, bulk access and procurement values stay in Notion only, because the sync does not carry those columns. The row was spliced into the file through the sync script's own transform, not regenerated from the whole table. Check in production: `/knowability?jurisdictions=ID`.
