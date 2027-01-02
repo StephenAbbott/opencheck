@@ -153,6 +153,12 @@ def person_countries_only(statements: list[Any]) -> list[Any]:
     return out
 
 
+def armenian_leis() -> list[str]:
+    """The LEIs whose record comes from the Armenian register."""
+    index, _ = _load()
+    return sorted(k for k, v in index.items() if v.get("register_id") == "armenia_eregister")
+
+
 class EitiBoAdapter(SourceAdapter):
     """Pooled EITI national beneficial ownership registers — CDD category."""
 
