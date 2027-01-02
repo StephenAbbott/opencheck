@@ -206,6 +206,23 @@ def _residence_country(blocks: Any) -> str | None:
     return None
 
 
+#: What identifies a dwelling: the address, and NZ Post's delivery-point id.
+_PERSON_ADDRESS_KEYS = frozenset({"address", "paf_id"})
+
+
+def person_countries_only(bundle: dict[str, Any]) -> dict[str, Any]:
+    """A copy of ``bundle`` whose person rows keep ``residence_country`` and
+    lose the address. Entity rows are untouched."""
+    out = dict(bundle)
+    for key in ("roles", "shareholders"):
+        out[key] = [
+            {k: v for k, v in row.items() if k not in _PERSON_ADDRESS_KEYS}
+            if row.get("kind") != "entity" else row
+            for row in bundle.get(key) or []
+        ]
+    return out
+
+
 def _norm_roles(roles: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Normalise governance roles (directors etc.) → person/entity role-holders."""
     out: list[dict[str, Any]] = []
@@ -361,6 +378,23 @@ class NzCompaniesAdapter(SourceAdapter):
     # ------------------------------------------------------------------
 
     async def fetch(self, hit_id: str, *, legal_name: str = "") -> dict[str, Any]:
+        """The register's record, with people's addresses cut to the country.
+
+        This is what ``/deepen``, the exports and saved reports republish.
+        """
+        return person_countries_only(
+            await self.fetch_with_addresses(hit_id, legal_name=legal_name)
+        )
+
+    async def fetch_with_addresses(
+        self, hit_id: str, *, legal_name: str = ""
+    ) -> dict[str, Any]:
+        """The record as cached, people's filed addresses included.
+
+        For ``nz_associations`` only, which compares two filings' addresses to
+        grade a name match and returns the grade. Never return this bundle, or
+        an address from it, in a response.
+        """
         number = normalise_nz_company_number(hit_id)
 
         def _bundle(company, roles, shareholders, uhc, nzbn, is_stub) -> dict[str, Any]:

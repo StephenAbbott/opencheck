@@ -323,6 +323,21 @@ class TestBuildBundle:
         assert owner["role"] == "shareholder"
         assert owner["country"] == "CY"
 
+    def test_a_person_row_carries_no_street(self) -> None:
+        """The bundle is served as the source's original response."""
+        from opencheck.sources.ares import _extract_person
+
+        adresa = {"textovaAdresa": "Ukázková 1, 11000 Praha 1", "kodStatu": "CZ"}
+        person = _extract_person(
+            {"fyzickaOsoba": {"jmeno": "Jan", "prijmeni": "Ukázka", "adresa": adresa}}
+        )
+        assert person is not None and person["residence_country"] == "CZ"
+        assert "Ukázková" not in str(person)
+        entity = _extract_person(
+            {"pravnickaOsoba": {"obchodniJmeno": "Ukázka s.r.o.", "adresa": adresa}}
+        )
+        assert entity is not None and entity["address"] == "Ukázková 1, 11000 Praha 1"
+
     def test_alza_current_director_only(self) -> None:
         """Historic directors (with datumVymazu) should be excluded."""
         bundle = self.adapter._build_bundle("27082440", AGGREGATE_ALZA, VR_ALZA)

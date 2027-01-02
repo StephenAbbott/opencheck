@@ -133,6 +133,7 @@ def map_dlcp_dc(bundle: dict[str, Any]) -> Iterable[dict[str, Any]]:
         TERMINAL_STATUSES,
         classify_owner,
         clean_field,
+        owner_residence,
         parse_owner_address,
         record_url,
     )
@@ -207,11 +208,12 @@ def map_dlcp_dc(bundle: dict[str, Any]) -> Iterable[dict[str, Any]]:
         # valid only on a person, ``business`` only on an entity. The register
         # publishes one address per owner and does not say which it is, so a
         # person's is filed as their residence (what the statute asks for) and
-        # an entity's as a business address.
+        # an entity's as a business address. A residence is the country only.
         owner_kind = "person" if not owner_name else classify_owner(owner_name)
-        address = parse_owner_address(
-            row.get("ADDRESS"),
-            address_type="business" if owner_kind == "entity" else "residence",
+        address = (
+            parse_owner_address(row.get("ADDRESS"))
+            if owner_kind == "entity"
+            else owner_residence(row.get("ADDRESS"))
         )
         addresses = [address] if address else []
 

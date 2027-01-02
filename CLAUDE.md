@@ -279,6 +279,11 @@ bundle, under `ares/bundle-v3/`, only when VR returned data).
   status error becomes `HTTPStatusError: HTTP 401 Unauthorized from <host>`;
   anything else is scrubbed of configured secret values, credential-named query
   parameters and URL userinfo. `tests/test_secret_scrub.py` pins every sink.
+- **A person's address is the country only, in the raw bundle as well as the
+  BODS** (2 Jan 2027). `/deepen`, the export manifest and saved reports
+  republish the bundle, so an adapter drops the street before it returns or
+  caches it. An entity's address is kept. New Zealand's
+  `fetch_with_addresses` is the one exception, for grading name matches only.
 - Schema files use `extra="allow"` via `_Base` so unknown API fields don't break validation.
 - `validate_raw()` is called at the end of `fetch()` on the fully-assembled bundle, before returning.
 - BODS interest type for **directors/managing officials** is `seniorManagingOfficial`, not `appointmentOfBoard`.
