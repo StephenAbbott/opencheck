@@ -43,6 +43,9 @@ export interface ComparisonRow {
   nominee: string | null;
   /** How two sources' records were read as one owner, when no identifier did it. */
   matched_by: "name" | "state" | null;
+  /** A source gives it 25% or more: never folded away. Absent from a report
+   *  saved before 1 Jan 2027. */
+  large?: boolean;
   differs: boolean;
   ids: string[];
   cells: ComparisonCell[];
@@ -68,7 +71,8 @@ export interface TableRow extends Omit<AnswerRow, "text" | "width"> {
 }
 
 /** The table's rows: the bar's, in the bar's order, then owners only another
- *  source names. */
+ *  source names. One of those with 25% or more goes in the first rows, after
+ *  the bar's own holders. */
 export function tableRows(
   comparison: OwnerComparison,
   bar: readonly AnswerRow[],
@@ -90,7 +94,7 @@ export function tableRows(
         : comparison.columns.map((c, i) => ({ sourceId: c.id, text: i === 0 ? b.text : "", named: false, differs: false })),
     };
   });
-  const more = [...left.values()].map(
+  const others = [...left.values()].map(
     (row): TableRow => ({
       key: row.key,
       label: row.label,
@@ -103,7 +107,12 @@ export function tableRows(
       cells: cellsOf(row),
     }),
   );
-  return { rows, more };
+  const large = others.filter((r) => r.row?.large);
+  const end = rows.reduce((at, r, i) => (r.holder ? i + 1 : at), 0);
+  return {
+    rows: [...rows.slice(0, end), ...large, ...rows.slice(end)],
+    more: others.filter((r) => !r.row?.large),
+  };
 }
 
 /** "3 more owners named only by Wikidata", or "3 more owners" when more than

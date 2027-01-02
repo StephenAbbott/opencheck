@@ -322,6 +322,9 @@ def compare(
             "key": first["party"], "party": first["party"], "kind": first["kind"],
             "label": first["shown"], "country": first["country"], "nominee": first["nominee"],
             "matched_by": g["matched_by"],
+            # Kept in view whichever source names it, never behind "N more
+            # owners" (U.S. Steel: Wikidata's 100% owner).
+            "large": any((c["minimum"] or 0.0) >= oa.LEAD_MIN for c in named),
             "differs": any(_apart(a, b) for i, a in enumerate(named) for b in named[i + 1:]),
             "ids": sorted({str(s[k]) for r in g["by"].values() for s in run.parties.get(r["party"]) or []
                            for k in ("statementId", "recordId") if s.get(k)}),
@@ -330,8 +333,8 @@ def compare(
     in_bar = {r["party"] for r in lead_rows[:ROWS_MAX]}
     top = [r for r in rows if r["key"] in in_bar]
     more = [r for r in rows if r["key"] not in in_bar]
-    # A row whose figures differ is never the one left out.
-    more.sort(key=lambda r: not r["differs"])
+    # A large owner, then a row whose figures differ, is never the one left out.
+    more.sort(key=lambda r: (not r["large"], not r["differs"]))
     kept = top + more[:MORE_MAX]
     wanted = {i for r in kept for c in r["cells"] for i in c.get("statement_ids") or []}
     for r in everyone:
@@ -348,7 +351,7 @@ def compare(
             row = same[0]
         else:
             row = {"key": f"unnamed:{label}", "party": None, "kind": "unnamed", "label": label,
-                   "country": None, "nominee": None, "matched_by": None, "differs": False, "ids": [],
+                   "country": None, "nominee": None, "matched_by": None, "large": False, "differs": False, "ids": [],
                    "cells": [{"source_id": sid, "named": False, "text": NOT_STATED} for sid in shown]}
             kept.append(row)
         for c in row["cells"]:

@@ -1,0 +1,43 @@
+{
+  "lei": "JNLUVFYJT1OZSIQ24U47",
+  "name": "United States Steel Corporation",
+  "country": "US",
+  "why": "1 Jan 2027: the report said no one holds 25% or more, from SEC filings older than the sale to Nippon Steel.",
+  "checked_on": "2027-01-01",
+  "owners": [
+    {
+      "fact": "holds",
+      "name": "Nippon Steel North America",
+      "also": [
+        "Nippon Steel Corporation"
+      ],
+      "share": [
+        99,
+        100
+      ],
+      "note": "The merger of 18 June 2025. The US Government has one share with no economic interest.",
+      "source": "https://www.nipponsteel.com/en/ir/library/pdf/20250619_200.pdf"
+    },
+    {
+      "fact": "not_holder",
+      "name": "BlackRock",
+      "note": "The merger turned every other share into cash.",
+      "source": "https://www.sec.gov/Archives/edgar/data/1163302/000110465925062586/tm2518973d1_8k.htm"
+    }
+  ],
+  "directors": [
+    {
+      "fact": "former",
+      "name": "David S. Sutherland",
+      "left": "2025-06-18",
+      "source": "https://www.sec.gov/Archives/edgar/data/1163302/000110465925062586/tm2518973d1_8k.htm"
+    },
+    {
+      "fact": "former",
+      "name": "Paul A. Mascarenas",
+      "left": "2025-06-18",
+      "source": "https://www.sec.gov/Archives/edgar/data/1163302/000110465925062586/tm2518973d1_8k.htm"
+    }
+  ],
+  "claims": []
+}
