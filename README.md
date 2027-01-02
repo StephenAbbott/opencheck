@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 914** — The beneficial ownership access table now says who must report a register discrepancy, to whom and how fast, in 25 EU countries and the UK, read on official sources.
+**Latest: Phase 915** — The weekly live API check now skips the Malta test with a visible warning when the registry refuses or does not answer, and still fails when an answer cannot be read.
 
 → [Full development history](docs/status.md)
 
