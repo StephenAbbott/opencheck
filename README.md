@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 913** — A sanctions, PEP, debarment or offshore-leaks match where nothing but the name agrees is now a lead to review, never a finding in the headline.
+**Latest: Phase 914** — The beneficial ownership access table now says who must report a register discrepancy, to whom and how fast, in 25 EU countries and the UK, read on official sources.
 
 → [Full development history](docs/status.md)
 
