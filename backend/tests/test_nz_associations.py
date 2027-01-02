@@ -480,7 +480,7 @@ def live_nz(monkeypatch):
     async def fake_fetch(number, legal_name=""):
         return _BUNDLE
 
-    monkeypatch.setattr(_nza.REGISTRY["nz_companies"], "fetch", fake_fetch)
+    monkeypatch.setattr(_nza.REGISTRY["nz_companies"], "fetch_with_addresses", fake_fetch)
     searched: list[str] = []
 
     async def fake_search(client, name, key):

@@ -51,7 +51,9 @@ from opencheck.sources.dlcp_dc import (
     is_live_status,
     names_agree,
     normalise_file_number,
+    owner_residence,
     parse_owner_address,
+    person_countries_only,
     trade_name_list,
 )
 from opencheck.sources.gleif import GleifAdapter
@@ -179,7 +181,7 @@ class TestParseOwnerAddress:
     def test_splits_the_registers_own_tail(self):
         got = parse_owner_address("1155 16th Street, NW, Washington, DC, 20036, USA")
         assert got == {
-            "type": "residence",
+            "type": "business",
             "address": "1155 16th Street, NW, Washington, DC",
             "postCode": "20036",
             "country": {"name": "United States", "code": "US"},
@@ -193,10 +195,7 @@ class TestParseOwnerAddress:
 
     def test_entity_owners_take_a_business_address(self):
         """BODS v0.4 allows ``residence`` only on a person record."""
-        got = parse_owner_address(
-            "222 Trolley Car Way, Morrisville, NC, 27560, USA",
-            address_type="business",
-        )
+        got = parse_owner_address("222 Trolley Car Way, Morrisville, NC, 27560, USA")
         assert got["type"] == "business"
 
     def test_an_unresolvable_country_code_is_kept_as_the_name(self):
@@ -206,6 +205,50 @@ class TestParseOwnerAddress:
     @pytest.mark.parametrize("raw", ["", "   ", None])
     def test_empty_is_none(self, raw):
         assert parse_owner_address(raw) is None
+
+
+class TestPersonAddressIsTheCountryOnly:
+    STREET = "12 Example Street, Washington, DC, 20001, USA"
+
+    def _rows(self):
+        return [
+            {"NAME": "JANE EXAMPLE", "ADDRESS": self.STREET},
+            {"NAME": " ", "ADDRESS": self.STREET},
+            {"NAME": "EXAMPLE HOLDINGS, LLC", "ADDRESS": self.STREET},
+            {"NAME": "JOHN EXAMPLE", "ADDRESS": "12 Example Street, Washington, DC, 20001"},
+        ]
+
+    def test_only_an_entity_keeps_its_street(self):
+        rows = self._rows()
+        assert [r["ADDRESS"] for r in person_countries_only(rows)] == [
+            "USA", "USA", self.STREET, None,
+        ]
+        assert rows[0]["ADDRESS"] == self.STREET, "the caller's rows are not changed"
+        assert person_countries_only(person_countries_only(rows)) == person_countries_only(rows)
+
+    def test_the_residence_is_the_same_before_and_after_the_cut(self):
+        want = {"type": "residence", "country": {"name": "United States", "code": "US"}}
+        assert owner_residence(self.STREET) == owner_residence("USA") == want
+        assert owner_residence("12 Example Street") is None
+        assert owner_residence(None) is None
+
+    async def test_a_record_cached_before_the_cut_is_served_without_the_street(self, monkeypatch):
+        adapter = DlcpDcAdapter()
+        record = {"company": _bundle()["company"], "owners": self._rows()[:2],
+                  "trade_names": [], "matched_by": "file_number"}
+        monkeypatch.setattr(adapter, "_cached", lambda key: record)
+        number = record["company"]["FILE_NUMBER"]
+        bundle = await adapter.fetch(number, legal_name=record["company"]["BUSINESS_NAME"])
+        assert len(bundle["owners"]) == 2
+        assert "Example Street" not in json.dumps(bundle)
+
+    def test_no_street_reaches_a_person_statement(self):
+        bundle = _bundle()
+        bundle["owners"] = self._rows()
+        people = _by_type(list(map_dlcp_dc(bundle)), "person")
+        assert len(people) == 3
+        assert "Example Street" not in json.dumps(people)
+        assert "20001" not in json.dumps(people)
 
 
 # ----------------------------------------------------------------------

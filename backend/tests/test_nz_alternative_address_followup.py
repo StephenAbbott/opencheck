@@ -108,7 +108,7 @@ def adapter_fetch(monkeypatch):
             raise AssertionError(f"unexpected NZBN read {number}")
         return answer
 
-    monkeypatch.setattr(nza.REGISTRY["nz_companies"], "fetch", fake_fetch)
+    monkeypatch.setattr(nza.REGISTRY["nz_companies"], "fetch_with_addresses", fake_fetch)
     return answers, calls
 
 

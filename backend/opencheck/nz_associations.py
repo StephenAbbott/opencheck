@@ -463,7 +463,7 @@ async def follow_up_withheld(
     companies. Keyed on NZBN: ``{"status": "checked", "holder": {...} | None}``
     or ``{"status": "failed"}``. A company not in the result was not checked.
 
-    Goes through ``REGISTRY["nz_companies"].fetch`` so the adapter's cache is
+    Goes through ``REGISTRY["nz_companies"].fetch_with_addresses`` so the adapter's cache is
     shared with the lookup, and a failure there raises rather than reading as
     an empty record.
     """
@@ -478,7 +478,7 @@ async def follow_up_withheld(
     async def _one(nzbn: str, rec: dict[str, Any]) -> tuple[str, dict[str, Any]]:
         async with sem:
             try:
-                bundle = await adapter.fetch(nzbn, legal_name="")
+                bundle = await adapter.fetch_with_addresses(nzbn, legal_name="")
             except Exception as exc:  # noqa: BLE001 — one company must not fail the rest
                 _LOG.warning("nz_associations: follow-up for %s failed: %s",
                              nzbn, describe_exception(exc))
@@ -646,7 +646,7 @@ async def assemble_associations(company_number: str) -> dict[str, Any]:
     # "unavailable", never bubble a 500 onto the results page.
     try:
         adapter = REGISTRY["nz_companies"]  # present: checked above
-        bundle = await adapter.fetch(number, legal_name="")
+        bundle = await adapter.fetch_with_addresses(number, legal_name="")
         subject_number = str(bundle.get("nz_company_number") or number)
 
         all_role_holders = _collect_role_holders(bundle)
@@ -765,7 +765,7 @@ async def person_associations(company_number: str, name: str) -> dict[str, Any]:
 
     try:
         adapter: Any = REGISTRY["nz_companies"]  # present: checked above
-        bundle = await adapter.fetch(number, legal_name="")
+        bundle = await adapter.fetch_with_addresses(number, legal_name="")
         subject_number = str(bundle.get("nz_company_number") or number)
         rh = _find_holder(_collect_role_holders(bundle), name)
         if rh is None:
