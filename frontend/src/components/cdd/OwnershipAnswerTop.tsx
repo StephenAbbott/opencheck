@@ -34,6 +34,7 @@ export function OwnershipAnswerTop({
   riskSignals,
   riskCodes,
   leadParties = 0,
+  leadSubject = false,
   degraded,
   sourcesAnswered,
   sourcesApplicable,
@@ -57,6 +58,8 @@ export function OwnershipAnswerTop({
    *  signals, but said here when there is none, so "no risk signals" does not
    *  hide that there is something to review. */
   leadParties?: number;
+  /** One of those parties is the looked-up company, on its own name. */
+  leadSubject?: boolean;
   degraded: DegradedSource[];
   sourcesAnswered: number;
   sourcesApplicable: number;
@@ -175,7 +178,7 @@ export function OwnershipAnswerTop({
           <SectionLabel as="h2" className="sr-only sm:not-sr-only">
             What else we found
           </SectionLabel>
-          <RiskBox codes={riskCodes} leads={leadParties} screening={screening} onClick={onShowSignals} />
+          <RiskBox codes={riskCodes} leads={leadParties} leadSubject={leadSubject} screening={screening} onClick={onShowSignals} />
           <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-oo-meta text-oo-muted">
             <span>
               {coverage.answered} of {coverage.applicable} {coverage.applicable === 1 ? "source" : "sources"} answered
@@ -363,11 +366,13 @@ export function SanctionedTag({ className = "" }: { className?: string }) {
 function RiskBox({
   codes,
   leads,
+  leadSubject,
   screening,
   onClick,
 }: {
   codes: RiskSignal[];
   leads: number;
+  leadSubject: boolean;
   screening: boolean;
   onClick: () => void;
 }) {
@@ -377,7 +382,7 @@ function RiskBox({
       : riskBox(codes.map((s) => associateLabel([s]) ?? RISK_PRESENTATION[s.code]?.label ?? s.code));
   const found = codes.length > 0;
   const count = found && screening ? `${box.count} so far` : box.count;
-  const detail = !found && !screening && leads > 0 ? `${leadPhrase(leads)} to review` : box.detail;
+  const detail = !found && !screening && leads > 0 ? `${leadPhrase(leads, leadSubject)} to review` : box.detail;
   return (
     <a
       href="#risk-signals"

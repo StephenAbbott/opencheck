@@ -370,7 +370,7 @@ def summarise(payload: Mapping[str, Any], lei: str) -> dict[str, Any]:
         if sid and sid not in row["sources"]:
             row["sources"].append(sid)
         row["count"] += 1
-        # Phase 293: a low name-only offshore-leaks person match is a lead the
+        # A name-only match is a lead the
         # verdict does not count as a finding (``verdict.is_name_only_lead``).
         if is_name_only_lead(sig):
             row["leads"] += 1
@@ -593,7 +593,8 @@ def evaluate(
         if card is None:
             fail("card_drift", "no EXAMPLE_LEIS card for this curated subject")
         else:
-            live = _risk_codes(summary)
+            # A chip on a card reads as a finding, so a name-only lead is not one.
+            live = _finding_codes(summary)
             for code in sorted(set(live) - set(card)):
                 fail(
                     "card_drift",

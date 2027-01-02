@@ -102,7 +102,7 @@ export function exampleViewHref(lei: string, mode: CheckMode): string {
  * The examples a phone shows (Stephen, 16 Nov 2026). With six tiles each, four
  * stacked cards made the homepage very long on a phone, so below `md` (where
  * the cards stack) only these two render; from `md` up every example does.
- * Rosneft (sanctions) and Eesti Energia AS (state control, a related PEP) keep
+ * Rosneft (sanctions) and Eesti Energia AS (state control) keep
  * two different kinds of finding on the small screen.
  */
 export const PHONE_EXAMPLE_LEIS: ReadonlySet<string> = new Set([

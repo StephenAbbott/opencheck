@@ -189,7 +189,7 @@ def _leads_note(counted: Any) -> str:
         return ""
     return (
         f" Possible name-only matches to review, not findings: "
-        f"{lead_phrase(counted.lead_parties)} ({', '.join(counted.lead_codes)})."
+        f"{lead_phrase(counted)} ({', '.join(counted.lead_codes)})."
     )
 
 
@@ -738,8 +738,8 @@ def shape_lookup(payload: Any) -> dict[str, Any]:
             "risk_signals rows carry kind='risk' (a finding) or kind='context' "
             "(how the company is put together, not a finding against it) — "
             "never report a context row as a risk. A row with "
-            "name_only_lead=true is a possible name-only match on a related "
-            "party, folded over its records: a lead to review, not a finding, "
+            "name_only_lead=true is a match where nothing but the name agrees, "
+            "whatever its confidence, folded over its records: a lead to review, not a finding, "
             "and not counted in counts.risk_signals. Call opencheck_export_bods "
             "for the full machine-readable ownership graph."
         ),

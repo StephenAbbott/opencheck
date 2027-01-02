@@ -19,11 +19,18 @@ import pytest
 from fastapi.testclient import TestClient
 
 from opencheck import verdict
-from opencheck.signal_tally import lead_phrase, split, tally
+from opencheck.signal_tally import SignalTally, lead_phrase, split, tally
 
 FRONTEND = Path(__file__).resolve().parents[2] / "frontend" / "src" / "lib"
 CASES = json.loads((FRONTEND / "signalTallyCases.json").read_text())["cases"]
 LEI = "254900MXXKFFFNQ1NE70"
+LEAD_PHRASES = [
+    "1 related party with a possible name-only match",
+    "3 related parties with possible name-only matches",
+    "a possible name-only match on the company itself",
+    "the company itself and 1 related party with possible name-only matches",
+    "the company itself and 2 related parties with possible name-only matches",
+]
 
 
 @pytest.fixture
@@ -67,17 +74,19 @@ def _ts() -> str:
 
 
 def test_the_frontend_lead_codes_are_the_verdicts() -> None:
-    block = re.search(r"RELATED_LEAD_CODES[^=]*=\s*\[(.*?)\]", _ts(), re.S)
-    assert block, "RELATED_LEAD_CODES not found in signalTally.ts"
+    block = re.search(r"LEAD_CODES[^=]*=\s*\[(.*?)\]", _ts(), re.S)
+    assert block, "LEAD_CODES not found in signalTally.ts"
     codes = set(re.findall(r'"([A-Z_]+)"', block.group(1)))
-    assert codes == set(verdict._RELATED_LEAD_CODES)  # noqa: SLF001
+    assert codes == set(verdict._LEAD_CODES)  # noqa: SLF001
 
 
 def test_the_frontend_lead_phrase_is_the_backends() -> None:
-    ts = _ts()
-    for n in (1, 3):
-        words = lead_phrase(n).replace(str(n), "").strip()
-        assert words in ts, f"signalTally.ts leadPhrase lacks {words!r}"
+    """The words themselves; ``signalTally.test.ts`` pins the same five."""
+    assert [lead_phrase(SignalTally(lead_parties=n, lead_subject=s)) for n, s in
+            ((1, False), (3, False), (1, True), (2, True), (3, True))] == LEAD_PHRASES
+    test_ts = (FRONTEND / "signalTally.test.ts").read_text()
+    for words in LEAD_PHRASES:
+        assert f'"{words}"' in test_ts
 
 
 # --- every surface, one count -------------------------------------------------
@@ -128,7 +137,7 @@ def test_every_surface_gives_the_same_count() -> None:
 
     alt = card_alt_text("Énergie Éolienne PPAW 2 Inc.", LEI, signals)
     assert "showing no risk signals found" in alt
-    assert lead_phrase(3) in alt
+    assert LEAD_PHRASES[1] in alt
 
     report = resp.model_dump()
     sentence = tally_sentence(report)

@@ -241,7 +241,7 @@ def card_alt_text(
     codes = list(counted.risk_codes)
     if not codes:
         leads = (
-            f", and {lead_phrase(counted.lead_parties)} to review"
+            f", and {lead_phrase(counted)} to review"
             if counted.lead_parties
             else ""
         )
@@ -469,8 +469,7 @@ def render_share_card(
         # observations, not risk findings — they must neither inflate the
         # headline count nor occupy one of the three named chip slots.
         # The risk-signal counts ticket (7 Dec 2026): counted by the one rule
-        # (``opencheck.signal_tally``) — a low name-only match on a related
-        # person is a lead to review, as the verdict says, never a finding
+        # (``opencheck.signal_tally``) — a name-only match is a lead to review, as the verdict says, never a finding
         # on the card.
         counted = tally(signals)
         signals, _leads, _ctx = split(signals)

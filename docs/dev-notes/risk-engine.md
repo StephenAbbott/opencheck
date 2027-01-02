@@ -160,8 +160,8 @@ five upstream records is five signals, so instance counts and summary-text
 merges both inflate.
 
 - **Never count signals by hand.** Risk = distinct `kind: risk` codes that are
-  not name-only leads (`verdict.is_name_only_lead`); leads = related parties
-  (`verdict.lead_party_key`); context = distinct `kind: context` codes. Read
+  not name-only leads (`verdict.is_name_only_lead`); leads = parties, the
+  company's own name included (`verdict.lead_party_keys`); context = distinct `kind: context` codes. Read
   `tally()` / `tallySignals()`; `split()` / `lead_groups()` to list them.
 - A new surface that prints a count adds an assertion to
   `test_every_surface_gives_the_same_count`. A change to the lead rule edits
@@ -659,9 +659,8 @@ office is one of the registrar's three default addresses.
   before the PEP merge, and covers every code. `are_different_people` is slow
   to say so on purpose: one director spelt two ways by two sources must not
   demote their own match.
-- Not decided here: whether an exact name with nothing else in common
-  (`medium`) should make the headline at all. DZ Bank still reads as having a
-  possible PEP through "Dirk Becker", an exact name match.
+- An exact name with nothing else in common (`medium`) is a lead since
+  2 Jan 2027: see "A name-only match never makes the headline".
 
 ## A legal form never carries a company match (the lookalikes fix, 24 Dec 2026)
 
@@ -682,9 +681,9 @@ office is one of the registrar's three default addresses.
   corporate officer; `match_confidence` caps an entity with no corroboration
   at `medium`. A new screen that matches companies by name sets
   `name_match_only` and words the sentence with `NO_COMPANY_CORROBORATION`.
-- **Medium, not low, on purpose** (the ticket says "cap at medium"): low
-  would make it a lead and take it out of the verdict. Only a company named
-  solely as an officer is `low`.
+- **Medium, not low** (the ticket says "cap at medium"). Since 2 Jan 2027 the
+  rung no longer decides: a company matched on its name alone is a lead
+  either way. Only a company named solely as an officer is `low`.
 - **The 50% test does not count a country** (`sanctions_ownership.match_basis`).
   Counting it moved Rosneft from "may meet" to "meets" for Canada on live
   records (Rosneftegaz plus a depository's 10.7%). Whether it should is
@@ -693,9 +692,27 @@ office is one of the registrar's three default addresses.
   OpenSanctions record is that record's id plus a signature
   (`_is_upstream_record`).
 - A subject screened by name carries its own identifiers and countries
-  (`_subject_targets`). `_all_tentative` reads `name_match_only`, not the
-  confidence, for clauses about the company itself: `SANCTIONS_LINKED` read
-  by LEI is `medium` and is not a doubt about identity.
+  (`_subject_targets`). Clauses about the company itself have no "possible"
+  form: `SANCTIONS_LINKED` read by LEI is `medium` and is not a doubt about
+  identity, and a name-only match never reaches the clause.
+
+## A name-only match never makes the headline (the name-only ticket, 2 Jan 2027)
+
+- Stephen's rule: where nothing but the name agrees, the match is a lead
+  **whatever its confidence**. `verdict.is_name_only_lead` reads
+  `evidence.name_match_only` (and ICIJ's jurisdiction gate for a person),
+  never the confidence. Do not put a confidence test back.
+- It covers companies and the looked-up company's own name as well as people.
+  Leads on the company's own name are one party, `SUBJECT_PARTY`, and
+  `lead_phrase` / `leadPhrase` say "the company itself".
+- A country in common is more than the name, so ICIJ person matches with one
+  (`medium`) stay in the headline as "possible" (MACPAC LIMITED).
+- Everything that asks "is this a finding?" reads the one function: the tally,
+  `joint_bo`, the accuracy test, the findings regression and its `card_drift`
+  check. A homepage example card lists findings only.
+- A new name screen sets `name_match_only`, and a new code it can raise goes
+  in `_LEAD_FAMILY` and `LEAD_CODES` (`signalTally.ts`), or its name-only
+  matches are findings.
 
 ## A register's end date beats an open role elsewhere (the former-directors ticket, 23 Dec 2026)
 

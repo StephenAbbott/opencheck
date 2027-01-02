@@ -1154,7 +1154,7 @@ One row per LEI screened, in paste order. The same columns, in the same order, a
 | `reason` | Why a row failed (an unknown LEI, a rate limit), empty when done. |
 | `report_url` | The report page for the LEI on opencheck.world. |
 | `disclosure` | Each source's disclosure status, as space-separated `source/covers=value` tokens (`companies_house/beneficial_owners=exempt gleif/parent=exempt`); empty when no source stated one. |
-| `name_only_leads` | Number of related parties with a possible name-only match (a low-confidence PEP, sanctions or offshore-leaks match nothing confirms), counted per party, never as risk signals; 0 when none. |
+| `name_only_leads` | Number of parties (related parties, or the company itself) with a possible name-only match: a PEP, sanctions, debarment or offshore-leaks match where nothing but the name agrees, counted per party, never as risk signals; 0 when none. |
 
 ### Senzing — `format=senzing`
 

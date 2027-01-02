@@ -65,6 +65,7 @@ from .findings_regression import (
 )
 from .names import normalise_name
 from .register_roles import STAKE_INTERESTS, no_end_date_interests, unconfirmed_interests
+from .verdict import is_name_only_lead
 
 BACKEND = Path(__file__).resolve().parent.parent
 ACCURACY_DIR = BACKEND / "accuracy_set"
@@ -365,13 +366,14 @@ def _judge_claim(fact: Mapping[str, Any], payload: Mapping[str, Any]) -> tuple[b
         found = re.search(fact["pattern"], verdict, re.I) is not None
         return found == (kind == "says"), f"headline: {verdict or 'none'}"
     wanted = _tokens(fact.get("party"))
-    # A low-confidence match is a lead: listed for review, kept out of the
+    # A name-only or low-confidence match is a lead: listed for review, kept out of the
     # headline, and so not something OpenCheck claims.
     raised = [
         s
         for s in payload.get("risk_signals") or []
         if s.get("code") == fact["code"]
         and s.get("confidence") != "low"
+        and not is_name_only_lead(dict(s))
         and (not fact.get("kind") or s.get("kind") == fact["kind"])
         and (not wanted or wanted <= _tokens(s.get("summary")))
     ]

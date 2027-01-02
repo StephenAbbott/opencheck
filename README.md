@@ -16,7 +16,7 @@ The structural risk signals report the elements due-diligence standards use to j
 
 ## Status
 
-**Latest: Phase 912** — A report can end with a blank page for the firm's decision and reasons, and a new worksheet sets out what each source says about a company's owners beside blanks for the firm's own view.
+**Latest: Phase 915** — The weekly live API check now skips the Malta test with a visible warning when the registry refuses or does not answer, and still fails when an answer cannot be read.
 
 → [Full development history](docs/status.md)
 

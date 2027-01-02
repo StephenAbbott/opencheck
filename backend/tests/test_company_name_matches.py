@@ -104,9 +104,12 @@ async def test_clearstream_with_nothing_in_common(monkeypatch, details, props) -
         "record on OpenSanctions, with no identifier or country in common to confirm "
         "they are the same organisation — "
     )
-    # Listed as a possible finding: not a lead, not an assertion.
-    assert not is_name_only_lead(sig.to_dict())
-    assert "possible trade-risk listings" in (build_verdict([sig.to_dict()]) or "")
+    # A lead since 2 Jan 2027: listed for review, never in the headline.
+    assert is_name_only_lead(sig.to_dict())
+    assert build_verdict([sig.to_dict()]) == (
+        "No risk signals surfaced across the sources that answered. A possible "
+        "name-only trade-risk match on one related party is listed for review."
+    )
 
 
 async def test_a_country_in_common_confirms_the_name(monkeypatch) -> None:
@@ -165,7 +168,7 @@ def _subject(**details: Any) -> list[dict[str, Any]]:
     return [stmt]
 
 
-async def test_the_subjects_own_name_alone_is_only_possible(monkeypatch) -> None:
+async def test_the_subjects_own_name_alone_is_a_lead(monkeypatch) -> None:
     _screen(monkeypatch, name="METASTAR INVEST LLP", topic="sanction")
     [sig] = await assess_cross_source_names(
         _subject(), subject_lei="GB-COH:OC346224", screen_subject=True
@@ -174,7 +177,8 @@ async def test_the_subjects_own_name_alone_is_only_possible(monkeypatch) -> None
     assert sig.evidence["name_match_only"] is True
     assert sig.summary.startswith("Possible name match only: the looked-up company's name")
     assert build_verdict([sig.to_dict()]) == (
-        "The records show possible sanctions findings on the company itself."
+        "No risk signals surfaced across the sources that answered. A possible "
+        "name-only sanctions match on the company's own name is listed for review."
     )
 
 

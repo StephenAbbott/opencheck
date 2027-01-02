@@ -60,6 +60,7 @@ export function VerdictStrip({
   riskSignals,
   contextSignals,
   leadParties = 0,
+  leadSubject = false,
   degraded,
   sourcesAnswered,
   sourcesApplicable,
@@ -85,6 +86,8 @@ export function VerdictStrip({
   /** Related parties with a possible name-only match (`tallySignals`):
    *  leads to review, never counted as risk signals. */
   leadParties?: number;
+  /** One of those parties is the looked-up company, on its own name. */
+  leadSubject?: boolean;
   degraded: DegradedSource[];
   /** From `answeredCount` — excludes the GLEIF anchor, which `coverageCopy`
    *  adds back: it is one of the registry's sources and it answered. */
@@ -139,7 +142,7 @@ export function VerdictStrip({
   const total = riskCount + contextSignals.length + leadParties;
   const others = [
     contextSignals.length > 0 ? `${contextSignals.length} structural` : null,
-    leadParties > 0 ? `${leadPhrase(leadParties)} to review` : null,
+    leadParties > 0 ? `${leadPhrase(leadParties, leadSubject)} to review` : null,
   ].filter(Boolean);
 
   // Nothing to say yet, and a half-finished verdict is worse than none.

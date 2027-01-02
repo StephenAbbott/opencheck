@@ -668,9 +668,9 @@ _LEADS_AFTER_CLEAR = (
 
 #: Under "Possible name-only matches to review" in both reports.
 _LEADS_NOTE = (
-    "A related party's name matches a record, with nothing — a birth date, a "
-    "nationality, an identifier, a jurisdiction — to confirm it is the same "
-    "person. Listed for review, one line per party, not counted as risk signals."
+    "A name matches a record, with nothing — a birth date, a nationality, an "
+    "identifier, a country — to confirm it is the same person or organisation. "
+    "Listed for review, one line per party, not counted as risk signals."
 )
 
 
@@ -682,7 +682,7 @@ def tally_sentence(report: dict[str, Any]) -> str:
     counted = tally(report.get("risk_signals"))
     clauses = [f"{counted.risk} risk signal{'s' if counted.risk != 1 else ''}"]
     if counted.lead_parties:
-        clauses.append(f"{lead_phrase(counted.lead_parties)} to review")
+        clauses.append(f"{lead_phrase(counted)} to review")
     if counted.context:
         clauses.append(
             f"{counted.context} structural observation{'s' if counted.context != 1 else ''}"
@@ -697,7 +697,8 @@ def lead_line_parts(group: dict[str, Any], reg: Any) -> tuple[str, str, str]:
     n = group["records"]
     party = group["party"] or "A related party"
     records = "1 record shares this name" if n == 1 else f"{n} records share this name"
-    sentence = f"{party}: {records}, none confirmed as the same person."
+    same = "organisation" if (sig.get("evidence") or {}).get("kind") == "entity" else "person"
+    sentence = f"{party}: {records}, none confirmed as the same {same}."
     names = [
         _signal_source_name({**sig, "source_id": sid, "evidence": {}}, reg)
         for sid in group["sources"]

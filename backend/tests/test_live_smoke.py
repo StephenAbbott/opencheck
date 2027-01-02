@@ -48,6 +48,8 @@ from opencheck.bods.validator import validate_shape
 from opencheck.config import get_settings
 from opencheck.sources import REGISTRY, SearchKind
 
+from tests._live_refusal import malta_failures, skip_if_refused
+
 pytestmark = pytest.mark.live
 
 
@@ -122,27 +124,31 @@ def test_malta_mbr_is_key_free_and_live():
     assert info.live_available is True
 
 
-async def test_malta_mbr_live_fetch_maps_to_valid_bods():
+async def test_malta_mbr_live_fetch_maps_to_valid_bods(caplog, capsys):
     """Fetch a real company from the live MBR Open Data API and confirm the
     response still parses and maps to valid BODS.
 
-    This is also the production access check: if the MBR endpoint starts
-    rejecting non-browser clients (WAF / IP block) the fetch returns a stub
-    and this test fails loudly. A few stable registration numbers are tried so
+    If the registry refuses or does not answer every request, as its firewall
+    has since late December 2026, the test skips with a warning
+    (``_live_refusal``): the source-health sweep reports the outage. An answer
+    that no longer parses still fails. A few stable registration numbers are tried so
     one company being purged can't rot the test (struck-off companies normally
     remain queryable, so this is belt-and-braces)."""
     adapter = REGISTRY["malta_mbr"]
 
     bundle = None
-    for reg in ("C 113927", "C 1", "C 100", "C 1000"):
+    regs = ("C 113927", "C 1", "C 100", "C 1000")
+    for reg in regs:
         b = await adapter.fetch(reg, legal_name="")
         if not b.get("is_stub") and (b.get("company") or {}).get("name"):
             bundle = b
             break
 
+    if bundle is None:
+        skip_if_refused("Malta MBR", malta_failures(caplog), len(regs), capsys)
     assert bundle is not None, (
-        "Malta MBR live fetch returned no parseable record — the API shape or "
-        "access policy (e.g. a WAF blocking non-browser clients) may have changed"
+        "Malta MBR answered but returned no parseable record — the API shape "
+        "may have changed"
     )
 
     company = bundle["company"]
