@@ -9,8 +9,11 @@ generated:
   by: process:generate_okf
   at: 2026-12-10T15:30:57Z
 verified:
+- by: human:StephenAbbott
+  at: 2027-01-02T00:00:00Z
 - by: process:source-health-sweep
   at: 2026-12-28T18:07:57Z
+stale_after: 2028-01-02T00:00:00Z
 sources:
 - id: register
   resource: https://www.nationaloilcompanydata.org/
