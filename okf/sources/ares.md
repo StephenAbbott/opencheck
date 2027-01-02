@@ -7,7 +7,7 @@ tags: [cdd, national-register, CC-BY-4.0, commercial-yes]
 status: stable
 generated:
   by: process:generate_okf
-  at: 2026-12-30T15:44:34Z
+  at: 2027-01-01T08:24:52Z
 verified:
 - by: human:StephenAbbott
   at: 2026-12-16T00:00:00Z
@@ -22,7 +22,7 @@ sources:
   resource: https://github.com/StephenAbbott/opencheck/blob/main/backend/opencheck/sources/ares.py
   title: OpenCheck ares adapter
   author: team:opencheck
-  last_modified: 2026-12-30T15:44:34Z
+  last_modified: 2027-01-01T08:24:52Z
 - id: licence
   resource: https://creativecommons.org/licenses/by/4.0/
   title: Creative Commons Attribution 4.0
