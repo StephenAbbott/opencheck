@@ -21,6 +21,7 @@ import {
   DISCREPANCY_NOTE_LABEL,
   DISCREPANCY_NOTE_UNAVAILABLE,
 } from "../../lib/discrepancyNote";
+import { REVIEW_PAGE_DESCRIPTION, REVIEW_PAGE_LABEL, WORKSHEET_LABEL, worksheetItem } from "../../lib/firmRecords";
 
 function open(note: { label: string; description: string; disabled?: boolean; onSelect: () => void }) {
   render(
@@ -141,5 +142,56 @@ describe("ExportMenu keep line (the Article 77 ticket)", () => {
     expect(openMenu("2027-03-29T12:00:00Z")).toHaveAccessibleDescription(
       "Download and keep this file in your own records. OpenCheck deletes this saved report after 29 Mar 2027 unless it is extended.",
     );
+  });
+});
+
+describe("ExportMenu items for a firm's own file (the Article 77 ticket)", () => {
+  function openMenu(checked = false) {
+    const onToggle = vi.fn();
+    const onSelect = vi.fn();
+    render(
+      <ExportMenu
+        pdfBusy={false}
+        mdBusy={false}
+        onPdf={() => {}}
+        onMarkdown={() => {}}
+        review={{ label: REVIEW_PAGE_LABEL, description: REVIEW_PAGE_DESCRIPTION, checked, onToggle }}
+        worksheet={{ ...worksheetItem(false), onSelect }}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: /export/i }));
+    return { onToggle, onSelect };
+  }
+
+  it("offers the review page as a switch that is off, and keeps the menu open", () => {
+    const { onToggle } = openMenu();
+    const item = screen.getByRole("menuitemcheckbox", { name: new RegExp(REVIEW_PAGE_LABEL) });
+    expect(item).toHaveAttribute("aria-checked", "false");
+    fireEvent.click(item);
+    expect(onToggle).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("menu")).toBeInTheDocument();
+  });
+
+  it("says when the switch is on", () => {
+    openMenu(true);
+    expect(screen.getByRole("menuitemcheckbox")).toHaveAttribute("aria-checked", "true");
+  });
+
+  it("downloads the worksheet and closes", () => {
+    const { onSelect } = openMenu();
+    fireEvent.click(screen.getByRole("menuitem", { name: new RegExp(WORKSHEET_LABEL) }));
+    expect(onSelect).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+  });
+
+  it("keeps both in the arrow-key order", () => {
+    openMenu();
+    const items = screen.getByRole("menu").querySelectorAll<HTMLElement>("[role^=menuitem]");
+    expect(items).toHaveLength(5);
+    for (const el of items) {
+      expect(el).toHaveFocus();
+      fireEvent.keyDown(el, { key: "ArrowDown" });
+    }
+    expect(items[0]).toHaveFocus();
   });
 });

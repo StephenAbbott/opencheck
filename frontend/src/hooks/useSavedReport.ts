@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { trackEvent } from "../lib/analytics";
 import {
   downloadDiscrepancyNote,
+  downloadOwnershipWorksheet,
   downloadSavedRecords,
   downloadReportMarkdown,
   downloadReportPdf,
@@ -71,6 +72,10 @@ export function useSavedReport({
   const [mdBusy, setMdBusy] = useState(false);
   const [exportError, setExportError] = useState<string | null>(null);
 
+  // The blank review page: off until asked for, and asked for again on the
+  // next visit. Nothing about it is stored.
+  const [reviewPage, setReviewPage] = useState(false);
+
   const downloadPdf = useCallback(async () => {
     if (!streamingLei) return;
     setPdfBusy(true);
@@ -80,7 +85,8 @@ export function useSavedReport({
         streamingLei,
         exportPayload.narrative,
         exportPayload.dispositions,
-        savedReport?.report_id ?? null
+        savedReport?.report_id ?? null,
+        reviewPage
       );
       trackEvent("pdf_export");
     } catch (e) {
@@ -88,7 +94,7 @@ export function useSavedReport({
     } finally {
       setPdfBusy(false);
     }
-  }, [streamingLei, exportPayload, savedReport]);
+  }, [streamingLei, exportPayload, savedReport, reviewPage]);
 
   const downloadMarkdown = useCallback(async () => {
     if (!streamingLei) return;
@@ -101,7 +107,8 @@ export function useSavedReport({
         streamingLei,
         exportPayload.narrative,
         exportPayload.dispositions,
-        savedReport?.report_id ?? null
+        savedReport?.report_id ?? null,
+        reviewPage
       );
     } catch (e) {
       setExportError(
@@ -110,7 +117,7 @@ export function useSavedReport({
     } finally {
       setMdBusy(false);
     }
-  }, [streamingLei, exportPayload, savedReport]);
+  }, [streamingLei, exportPayload, savedReport, reviewPage]);
 
   const [noteBusy, setNoteBusy] = useState(false);
   const downloadNote = useCallback(async () => {
@@ -132,6 +139,21 @@ export function useSavedReport({
     }
   }, [streamingLei, savedReport]);
 
+  const [worksheetBusy, setWorksheetBusy] = useState(false);
+  const downloadWorksheet = useCallback(async () => {
+    if (!streamingLei) return;
+    setWorksheetBusy(true);
+    setExportError(null);
+    try {
+      await downloadOwnershipWorksheet(streamingLei, savedReport?.report_id ?? null);
+      trackEvent("ownership_worksheet_export");
+    } catch (e) {
+      setExportError(e instanceof Error ? e.message : "Could not generate the worksheet.");
+    } finally {
+      setWorksheetBusy(false);
+    }
+  }, [streamingLei, savedReport]);
+
   // The saved report the records file is made from: the one opened, else the
   // one just saved from this run.
   const recordsId = savedReport?.report_id ?? savedFromRun?.report_id ?? null;
@@ -141,14 +163,14 @@ export function useSavedReport({
     setRecordsBusy(true);
     setExportError(null);
     try {
-      await downloadSavedRecords(recordsId);
+      await downloadSavedRecords(recordsId, reviewPage);
       trackEvent("records_export");
     } catch (e) {
       setExportError(e instanceof Error ? e.message : "Could not prepare the file for your records.");
     } finally {
       setRecordsBusy(false);
     }
-  }, [recordsId]);
+  }, [recordsId, reviewPage]);
 
   // Phase 217: a saved report is shared by link and never indexed. robots.txt
   // already disallows /report on this host; the meta tag covers a crawler that
@@ -294,6 +316,10 @@ export function useSavedReport({
     downloadMarkdown,
     downloadNote,
     noteBusy,
+    downloadWorksheet,
+    worksheetBusy,
+    reviewPage,
+    setReviewPage,
     recordsId,
     recordsBusy,
     downloadRecords,

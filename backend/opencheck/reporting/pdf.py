@@ -31,8 +31,12 @@ def build_report_pdf(
     narrative: dict[str, Any] | None = None,
     dispositions: dict[str, Any] | None = None,
     saved: dict[str, Any] | None = None,
+    review: bool = False,
 ) -> bytes:
     """Build the report HTML for a lookup result and render it to a tagged PDF.
-    ``saved`` renders it as a saved report (Phase 218)."""
-    html = build_report_html(report, narrative=narrative, dispositions=dispositions, saved=saved)
+    ``saved`` renders it as a saved report (Phase 218); ``review``
+    adds the blank review page at the end."""
+    html = build_report_html(
+        report, narrative=narrative, dispositions=dispositions, saved=saved, review=review
+    )
     return render_html_to_pdf(html)

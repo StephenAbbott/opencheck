@@ -50,7 +50,7 @@ def test_export_pdf_streams_a_pdf(monkeypatch):
     monkeypatch.setattr("opencheck.routers.export._lookup_impl", _fake_lookup)
     captured = {}
 
-    def _fake_build(report, *, narrative=None, dispositions=None):
+    def _fake_build(report, *, narrative=None, dispositions=None, review=False):
         captured["report"] = report
         captured["narrative"] = narrative
         captured["dispositions"] = dispositions
@@ -75,7 +75,7 @@ def test_export_pdf_forwards_narrative(monkeypatch):
     monkeypatch.setattr("opencheck.routers.export._lookup_impl", _fake_lookup)
     seen = {}
 
-    def _fake_build(report, *, narrative=None, dispositions=None):
+    def _fake_build(report, *, narrative=None, dispositions=None, review=False):
         seen["narrative"] = narrative
         seen["dispositions"] = dispositions
         return b"%PDF-1.7\n"
@@ -107,7 +107,7 @@ def test_export_pdf_falls_back_to_stored_dispositions(monkeypatch, tmp_path):
 
     seen = {}
 
-    def _fake_build(report, *, narrative=None, dispositions=None):
+    def _fake_build(report, *, narrative=None, dispositions=None, review=False):
         seen["dispositions"] = dispositions
         return b"%PDF-1.7\n"
 
@@ -133,7 +133,7 @@ def test_export_pdf_falls_back_to_stored_dispositions(monkeypatch, tmp_path):
 def test_export_pdf_503_when_toolchain_missing(monkeypatch):
     monkeypatch.setattr("opencheck.routers.export._lookup_impl", _fake_lookup)
 
-    def _raise(report, *, narrative=None, dispositions=None):
+    def _raise(report, *, narrative=None, dispositions=None, review=False):
         raise PdfUnavailable("WeasyPrint not installed")
 
     monkeypatch.setattr("opencheck.routers.export.build_report_pdf", _raise)

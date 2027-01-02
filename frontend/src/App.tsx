@@ -18,6 +18,7 @@ import {
 import { countLeiConfirmingSources } from "./lib/identifierBadge";
 import { rank } from "./components/risk/RiskChip";
 import { discrepancyNoteItem } from "./lib/discrepancyNote";
+import { REVIEW_PAGE_DESCRIPTION, REVIEW_PAGE_LABEL, worksheetItem } from "./lib/firmRecords";
 import { aboutAssociate } from "./lib/pepRelation";
 import { partitionByKind } from "./lib/signalKind";
 import { tallySignals } from "./lib/signalTally";
@@ -293,6 +294,10 @@ export default function App() {
     downloadMarkdown,
     downloadNote,
     noteBusy,
+    downloadWorksheet,
+    worksheetBusy,
+    reviewPage,
+    setReviewPage,
     recordsId,
     recordsBusy,
     downloadRecords,
@@ -302,6 +307,19 @@ export default function App() {
   const noteItem = useMemo(
     () => ({ ...discrepancyNoteItem(riskSignals, noteBusy), onSelect: downloadNote }),
     [riskSignals, noteBusy, downloadNote],
+  );
+  const worksheetMenuItem = useMemo(
+    () => ({ ...worksheetItem(worksheetBusy), onSelect: downloadWorksheet }),
+    [worksheetBusy, downloadWorksheet],
+  );
+  const reviewItem = useMemo(
+    () => ({
+      label: REVIEW_PAGE_LABEL,
+      description: REVIEW_PAGE_DESCRIPTION,
+      checked: reviewPage,
+      onToggle: () => setReviewPage((on) => !on),
+    }),
+    [reviewPage, setReviewPage],
   );
   const recordsMenuItem = useMemo(
     () => ({ ...recordsItem(recordsId, recordsBusy), onSelect: downloadRecords }),
@@ -1453,6 +1471,8 @@ export default function App() {
             save={saveItem}
             note={noteItem}
             records={recordsMenuItem}
+            review={reviewItem}
+            worksheet={worksheetMenuItem}
             notice={saveNotice}
             listing={primaryListing}
             registerRecord={registerRecord}

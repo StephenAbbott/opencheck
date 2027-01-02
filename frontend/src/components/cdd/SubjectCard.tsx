@@ -59,6 +59,8 @@ export function SubjectCard({
   save,
   note,
   records,
+  review,
+  worksheet,
   notice,
   listing = null,
   registerRecord = null,
@@ -126,6 +128,11 @@ export function SubjectCard({
   note?: { label: string; description: string; disabled?: boolean; onSelect: () => void };
   /** The "Download for your records" item (see `ExportMenu`). */
   records?: { label: string; description: string; disabled?: boolean; onSelect: () => void };
+  /** The blank review page: a switch for the downloads beside it, which
+   *  never closes the menu. */
+  review?: { label: string; description: string; checked: boolean; onToggle: () => void };
+  /** The beneficial ownership discrepancy worksheet (`lib/firmRecords.ts`). */
+  worksheet?: { label: string; description: string; disabled?: boolean; onSelect: () => void };
   /** Phase 217: a one-line outcome of a save, under the header row. */
   notice?: string | null;
   /** Phase 236: the primary stock-exchange listing from PermID, as the
@@ -208,6 +215,8 @@ export function SubjectCard({
             save={save}
             note={note}
             records={records}
+            review={review}
+            worksheet={worksheet}
             savedExpiresAt={savedShare?.expiresAt}
           />
         </div>

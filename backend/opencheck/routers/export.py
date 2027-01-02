@@ -936,6 +936,13 @@ class PdfExportRequest(BaseModel):
     # each claim so the PDF is the analyst's defensible record. When omitted,
     # the stored record for narrative.run_id is used if one exists.
     dispositions: dict[str, Any] | None = None
+    review_page: bool = Field(
+        default=False,
+        description=(
+            "Add a blank page at the end for the reader to record the purpose of the check, the "
+            "beneficial owners identified, the decision and the reasons. Nothing written on it is sent back."
+        ),
+    )
 
 
 async def _resolve_dispositions(
@@ -1021,7 +1028,7 @@ async def export_pdf(request: Request, req: PdfExportRequest) -> Response:
     report = payload.model_dump()
 
     try:
-        pdf_bytes = await asyncio.to_thread(build_report_pdf, report, **kwargs)
+        pdf_bytes = await asyncio.to_thread(build_report_pdf, report, review=req.review_page, **kwargs)
     except PdfUnavailable as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
 
@@ -1050,7 +1057,7 @@ async def export_markdown(request: Request, req: PdfExportRequest) -> Response:
     norm_lei = _payload_subject(payload) or ""
     report = payload.model_dump()
 
-    markdown = await asyncio.to_thread(build_report_markdown, report, **kwargs)
+    markdown = await asyncio.to_thread(build_report_markdown, report, review=req.review_page, **kwargs)
 
     slug = _filename_slug(payload.legal_name or payload.lei or norm_lei) + ("-saved" if saved else "")
     stamp = saved.stamp if saved else datetime.now(UTC).strftime("%Y%m%d")
@@ -1070,6 +1077,7 @@ class RecordsExportRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     saved_report_id: str = Field(pattern=r"^[A-Za-z0-9_-]{22}$")
+    review_page: bool = Field(default=False, description="Add a blank review page at the end of the PDF.")
 
 
 @router.post("/export/records")
@@ -1081,7 +1089,9 @@ async def export_records(request: Request, req: RecordsExportRequest) -> Respons
     saved = await open_for_export(req.saved_report_id)
     payload = saved.response
     try:
-        pdf = await asyncio.to_thread(build_report_pdf, payload.model_dump(), **_saved_kwargs(saved))
+        pdf = await asyncio.to_thread(
+            build_report_pdf, payload.model_dump(), review=req.review_page, **_saved_kwargs(saved)
+        )
     except PdfUnavailable as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
     # As in ``export``: one statement per id, with the run's disagreements.
@@ -1113,7 +1123,7 @@ async def export_records(request: Request, req: RecordsExportRequest) -> Respons
 
 class DiscrepancyNoteRequest(BaseModel):
     """Body for ``POST /export/discrepancy-note`` (the discrepancy-report
-    ticket). The subject is an LEI, or a register number as ``scheme`` +
+    ticket) and ``POST /export/ownership-worksheet``. The subject is an LEI, or a register number as ``scheme`` +
     ``id`` (the Phase 290 anchor — a company with no LEI). A saved report is
     rendered from its own frozen run, as the PDF and Markdown routes do."""
 
@@ -1187,6 +1197,37 @@ async def export_discrepancy_note(request: Request, req: DiscrepancyNoteRequest)
         content=str(rendered).encode("utf-8"),
         media_type="text/markdown; charset=utf-8",
         headers={"Content-Disposition": f'attachment; filename="opencheck-discrepancy-note-{slug}-{stamp}.md"'},
+    )
+
+
+@router.post("/export/ownership-worksheet")
+@limiter.limit(heavy_tier)
+async def export_ownership_worksheet(request: Request, req: DiscrepancyNoteRequest) -> Response:
+    """A worksheet for a firm that may have to report a beneficial ownership
+    discrepancy to a central register (``opencheck.ownership_worksheet``):
+    what the register and the other sources say, and blanks for the firm's own
+    view. There for any company, because only the firm knows whether there is a
+    discrepancy. Markdown by default, PDF where the toolchain is installed."""
+    from .. import ownership_worksheet
+
+    payload, saved = await _discrepancy_note_payload(req)
+    try:
+        rendered = await asyncio.to_thread(
+            ownership_worksheet.build, payload.model_dump(), fmt=req.format, saved=saved.saved if saved else None
+        )
+    except PdfUnavailable as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    subject = payload.legal_name or payload.lei or f"{req.scheme}-{req.id}"
+    slug = _filename_slug(subject) + ("-saved" if saved else "")
+    stamp = saved.stamp if saved else datetime.now(UTC).strftime("%Y%m%d")
+    pdf = req.format == "pdf"
+    return Response(
+        content=rendered if isinstance(rendered, bytes) else rendered.encode("utf-8"),
+        media_type="application/pdf" if pdf else "text/markdown; charset=utf-8",
+        headers={
+            "Content-Disposition":
+                f'attachment; filename="opencheck-ownership-worksheet-{slug}-{stamp}.{"pdf" if pdf else "md"}"',
+        },
     )
 
 
