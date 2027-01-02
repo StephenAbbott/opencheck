@@ -6,7 +6,9 @@ name: Live API smoke
 # Deliberately NOT run on push/pull_request: a transient upstream blip must never
 # block a merge. It runs weekly and on manual dispatch instead. A red run means
 # either an upstream API shape changed (update the adapter/mapper) or a transient
-# outage (just re-run). Only open, key-free sources are exercised — no secrets,
+# outage (just re-run). The Malta test skips with a warning on the run when the
+# registry refuses or does not answer; the source-health sweep reports that.
+# Only open, key-free sources are exercised — no secrets,
 # PII, or licence-restricted data are involved.
 on:
   schedule:
@@ -29,5 +31,5 @@ jobs:
       # Also reads OpenSanctions' published model.json (schema metadata, no
       # listed entity) to catch a new target topic: test_opensanctions_live.
       - name: Live API smoke tests (GLEIF, Wikidata, OpenSanctions topic drift)
-        run: uv run pytest --run-live -m live
+        run: uv run pytest --run-live -m live -rs
         working-directory: backend
